@@ -55,7 +55,8 @@ pub fn rule_for(
             browser_id: chosen.browser_id.clone(),
             profile_id: chosen.profile_id.clone(),
         },
-        private,
+        // An app has no private window, so a rule for one never promises it.
+        private: private && !linkunbound_shell::opener::is_app(&chosen.browser_id),
     })
 }
 

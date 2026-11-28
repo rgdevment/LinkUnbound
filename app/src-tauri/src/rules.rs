@@ -7,6 +7,7 @@ use linkunbound_core::{
     file_type_named, host_of, is_public_suffix, local_file_type, local_web_file_extensions,
     normalise, same_name, site_of, why_first,
 };
+use linkunbound_shell::opener;
 use serde::Serialize;
 
 use crate::{app_icon_data, app_icons_dir, catalogue, icon_data, store};
@@ -89,8 +90,16 @@ fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
         Scope::Site(d) => ("site", d.clone()),
         Scope::FileType(kind) => ("file_type", kind.clone()),
     };
+    // An app is looked for among the apps of the type the rule covers, or of every type sent here.
+    let app = opener::is_app(&rule.target.browser_id).then(|| match &rule.scope {
+        Scope::FileType(kind) => opener::app_name(&rule.target.browser_id, &[kind.as_str()]),
+        _ => opener::app_name(&rule.target.browser_id, local_web_file_extensions()),
+    });
     // A profile that is gone is a rule that never fires, however present its browser.
-    let resolved = found.is_some() && (rule.target.profile_id.is_none() || profile.is_some());
+    let resolved = match &app {
+        Some(name) => name.is_some(),
+        None => found.is_some() && (rule.target.profile_id.is_none() || profile.is_some()),
+    };
     let profile_gone = found.is_some() && rule.target.profile_id.is_some() && profile.is_none();
     RuleView {
         id: rule.id.clone(),
@@ -98,7 +107,10 @@ fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
         profile_id: rule.target.profile_id.clone(),
         kind,
         covers,
-        browser: found.map_or_else(|| rule.target.browser_id.clone(), |b| b.name.clone()),
+        browser: app
+            .flatten()
+            .or_else(|| found.map(|b| b.name.clone()))
+            .unwrap_or_else(|| rule.target.browser_id.clone()),
         profile,
         icon: found.and_then(|b| icon_data(&b.exe, &b.id)),
         private: rule.private,
@@ -1091,6 +1103,22 @@ mod tests {
         assert_eq!(none.file_type.as_deref(), Some("html"));
         let link = probed(&rules, "https://a.test/x.pdf", None, &[]).expect("a link");
         assert_eq!(link.file_type, None, "a link is not a document");
+    }
+
+    /// An app the picker remembered is named, never flagged as a browser that is gone, while it is
+    /// installed; once it is not, the rule says so like any other that cannot fire.
+    #[test]
+    fn a_rule_for_an_app_that_is_not_there_says_so() {
+        let rule = rule_of(
+            "type:pdf",
+            Scope::FileType("pdf".to_owned()),
+            None,
+            "app:nowhere/no-such-reader.exe",
+        );
+        let shown = describe(&rule, &[detected("chrome")]);
+        assert!(!shown.resolved);
+        assert_eq!(shown.browser, "app:nowhere/no-such-reader.exe");
+        assert!(!shown.profile_gone);
     }
 
     #[test]
