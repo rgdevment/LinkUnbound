@@ -186,7 +186,9 @@ const ES = {
   browsersMine: "Añadidos por ti",
   appsForFiles: "Apps para archivos",
   appsForFilesNote:
-    "Al abrir un archivo de estos tipos, las que estén activadas aparecen debajo de los navegadores.",
+    "Elige, para cada tipo de archivo, qué apps aparecen en el selector debajo de los navegadores. Ninguna aparece hasta que la elijas.",
+  appsForFilesOn: "Mostrar {} en el selector para los archivos {}",
+  appsForFilesOff: "Dejar de mostrar {} en el selector para los archivos {}",
   browsersNone: "Windows no reporta ningún navegador instalado.",
   browsersAdd: "Añadir un navegador",
   profilesNone: "Sin perfiles",
@@ -636,7 +638,9 @@ const EN: Record<Key, string> = {
   browsersMine: "Added by you",
   appsForFiles: "Apps for files",
   appsForFilesNote:
-    "When you open a file of these types, the ones switched on appear below the browsers.",
+    "Choose, for each type of file, which apps appear in the picker below the browsers. None appear until you choose them.",
+  appsForFilesOn: "Show {} in the picker for {} files",
+  appsForFilesOff: "Stop showing {} in the picker for {} files",
   browsersNone: "Windows reports no installed browser.",
   browsersAdd: "Add a browser",
   profilesNone: "No profiles",

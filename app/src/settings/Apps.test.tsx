@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Apps from "./Apps";
@@ -6,28 +6,33 @@ import Apps from "./Apps";
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
-const PHOTOS = { key: "Photos", name: "Photos", icon: null, kinds: ["svg", "webp"], hidden: false };
-const PAINT = {
-  key: "paintapp/mspaint.exe",
-  name: "Paint",
-  icon: null,
-  kinds: ["webp"],
-  hidden: true,
-};
+const photos = (chosen: boolean) => ({ key: "Photos", name: "Photos", icon: null, chosen });
+const PAINT = { key: "paintapp/mspaint.exe", name: "Paint", icon: null, chosen: false };
 
 describe("apps for files", () => {
   beforeEach(() => invoke.mockReset());
 
-  it("lists each app with the types it opens, and sends the switch flipped", async () => {
-    invoke.mockResolvedValue([PHOTOS, PAINT]);
+  it("lists the apps of each type on their own, and chooses one for that type alone", async () => {
+    invoke.mockResolvedValue([
+      { kind: "svg", apps: [photos(false)] },
+      { kind: "webp", apps: [photos(true), PAINT] },
+    ]);
     render(<Apps />);
-    expect(await screen.findByText(".svg · .webp")).toBeInTheDocument();
-    const paint = screen.getByRole("switch", { name: "Mostrar Paint en el selector" });
-    expect(paint).toHaveAttribute("aria-checked", "false");
-    await userEvent.click(paint);
-    expect(invoke).toHaveBeenCalledWith("apps_set_hidden", {
+    const webp = await screen.findByRole("group", { name: ".webp" });
+    const svg = screen.getByRole("group", { name: ".svg" });
+    expect(within(webp).getByRole("button", { name: "Photos" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(svg).getByRole("button", { name: "Photos" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await userEvent.click(within(webp).getByRole("button", { name: "Paint" }));
+    expect(invoke).toHaveBeenCalledWith("apps_set_chosen", {
+      kind: "webp",
       key: "paintapp/mspaint.exe",
-      hidden: false,
+      chosen: true,
     });
   });
 

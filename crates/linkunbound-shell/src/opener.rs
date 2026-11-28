@@ -2,7 +2,7 @@
 //! type, as «Open with» lists them. A rule names one as it names a browser, by an id that starts
 //! with `app:`, and what opens it is the shell, never a command line built here.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 use linkunbound_core::{Browser, LaunchError, Store, data_dir, local_file_type};
 
@@ -91,34 +91,42 @@ fn worth_a_row(offered: Vec<Offered>, browsers: &[Browser]) -> Vec<Offered> {
                     .iter()
                     .any(|b| b.name.eq_ignore_ascii_case(&app.name))
         })
-        .take(MOST_APPS)
         .collect()
 }
 
-/// The apps a rule for this type can name, as the picker would list them after the browsers.
+/// The apps that can be chosen for this type, in settings or by a rule.
 #[must_use]
 pub fn apps_of_type(kind: &str, browsers: &[Browser]) -> Vec<Offered> {
     worth_a_row(platform::offered(kind), browsers)
 }
 
-/// The rows for a link: the browsers, and for a document on this machine the apps after them,
-/// but for the ones the person switched off in settings.
+/// Of what is offered, the apps chosen, in the order they were chosen: one chosen that Windows
+/// no longer offers for the type is left out.
+fn chosen_of(offered: &[Offered], chosen: &[String]) -> Vec<Offered> {
+    chosen
+        .iter()
+        .filter_map(|key| offered.iter().find(|app| &app.key == key).cloned())
+        .take(MOST_APPS)
+        .collect()
+}
+
+/// The rows for a link: the browsers, and for a document on this machine the apps the person
+/// chose for its type after them. Nothing is chosen until the person chooses it.
 #[must_use]
 pub fn with_apps(
     mut listed: Vec<Listed>,
     browsers: &[Browser],
-    hidden: &BTreeSet<String>,
+    file_apps: &BTreeMap<String, Vec<String>>,
     url: &str,
     icon_side: u32,
 ) -> Vec<Listed> {
-    let Some(kind) = local_file_type(url) else {
+    let Some(chosen) = local_file_type(url).and_then(|kind| {
+        let picked = file_apps.get(&kind).filter(|picked| !picked.is_empty())?;
+        Some(chosen_of(&apps_of_type(&kind, browsers), picked))
+    }) else {
         return listed;
     };
-    let offered = platform::offered(&kind)
-        .into_iter()
-        .filter(|app| !hidden.contains(&app.key))
-        .collect();
-    for app in worth_a_row(offered, browsers) {
+    for app in chosen {
         let id = format!("{APP}{}", app.key);
         listed.push(Listed {
             icon: platform::icon(&app.icon, &id, icon_side),
@@ -136,14 +144,14 @@ pub fn with_apps(
 /// The browsers a picker lists, and for a document on this machine the apps after them.
 #[must_use]
 pub fn listed(browsers: &[Browser], url: &str, icon_side: u32) -> Vec<Listed> {
-    let hidden = local_file_type(url)
+    let file_apps = local_file_type(url)
         .and_then(|_| Store::at(data_dir()).browsers().ok())
-        .map(|config| config.hidden_apps)
+        .map(|config| config.file_apps)
         .unwrap_or_default();
     with_apps(
         crate::destinations(browsers),
         browsers,
-        &hidden,
+        &file_apps,
         url,
         icon_side,
     )
@@ -254,10 +262,22 @@ mod tests {
 
     #[test]
     fn no_more_apps_than_a_picker_has_room_for() {
-        let many = (0..20)
+        let many: Vec<Offered> = (0..20)
             .map(|at| app(&format!("a/{at}.exe"), &format!("App {at}")))
             .collect();
-        assert_eq!(worth_a_row(many, &[]).len(), super::MOST_APPS);
+        let all: Vec<String> = many.iter().map(|one| one.key.clone()).collect();
+        assert_eq!(super::chosen_of(&many, &all).len(), super::MOST_APPS);
+    }
+
+    #[test]
+    fn the_apps_chosen_come_in_the_order_chosen_and_only_while_still_offered() {
+        let offered = [app("Photos", "Photos"), app("gimp/gimp.exe", "GIMP")];
+        let chosen = ["gimp/gimp.exe", "gone/gone.exe", "Photos"].map(str::to_owned);
+        let names: Vec<String> = super::chosen_of(&offered, &chosen)
+            .into_iter()
+            .map(|one| one.name)
+            .collect();
+        assert_eq!(names, ["GIMP", "Photos"]);
     }
 
     #[test]

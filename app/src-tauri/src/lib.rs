@@ -822,7 +822,7 @@ pub fn run() {
             rules::apps_seen,
             browsers_list,
             apps::apps_list,
-            apps::apps_set_hidden,
+            apps::apps_set_chosen,
             browsers_set_hidden,
             browsers_remove,
             browsers_add,
