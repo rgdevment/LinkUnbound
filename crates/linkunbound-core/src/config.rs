@@ -12,6 +12,9 @@ pub struct BrowserConfig {
     pub schema_version: u32,
     #[serde(default)]
     pub browsers: Vec<Browser>,
+    /// The apps offered for documents that the person keeps out of the picker, by their key.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub hidden_apps: std::collections::BTreeSet<String>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -158,6 +161,7 @@ pub fn read_browsers(raw: &str) -> Result<BrowserConfig, ConfigError> {
                 extra_args: b.extra_args,
             })
             .collect(),
+        hidden_apps: Default::default(),
     };
     for browser in &mut config.browsers {
         crate::hostile::disarm(browser);
@@ -179,6 +183,7 @@ pub fn write_browsers(config: &BrowserConfig) -> Result<String, ConfigError> {
     let sealed = BrowserConfig {
         schema_version: SCHEMA_VERSION,
         browsers: config.browsers.clone(),
+        hidden_apps: config.hidden_apps.clone(),
     };
     Ok(serde_json::to_string_pretty(&sealed)?)
 }

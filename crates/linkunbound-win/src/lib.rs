@@ -7,6 +7,8 @@ mod icons;
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]
+mod packaged;
+#[cfg(windows)]
 mod registration;
 #[cfg(windows)]
 mod startup;

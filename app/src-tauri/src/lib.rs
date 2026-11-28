@@ -1,5 +1,6 @@
 mod about;
 mod appearance;
+mod apps;
 mod editing;
 mod fonts;
 mod news;
@@ -820,6 +821,8 @@ pub fn run() {
             rules::rules_probe,
             rules::apps_seen,
             browsers_list,
+            apps::apps_list,
+            apps::apps_set_hidden,
             browsers_set_hidden,
             browsers_remove,
             browsers_add,

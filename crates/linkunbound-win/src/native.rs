@@ -1026,11 +1026,14 @@ fn handlers(extension: &str) -> Vec<(FileApp, windows::Win32::UI::Shell::IAssocH
             .ok()
             .and_then(taken)
             .unwrap_or_else(|| app_key(&named));
-        let icon = if named.contains('\\') {
-            named.clone()
-        } else {
-            format!(r"shell:AppsFolder\{named}")
-        };
+        // A packaged app names its logo in its package, `@{Package?ms-resource://…/Files/…}`;
+        // a desktop one names the program its icon is in.
+        let mut location = windows::core::PWSTR::null();
+        let mut index = 0i32;
+        let icon = unsafe { handler.GetIconLocation(&raw mut location, &raw mut index) }
+            .ok()
+            .and_then(|()| taken(location))
+            .unwrap_or_else(|| named.clone());
         found.push((
             FileApp {
                 key: app_key(&named),

@@ -2,7 +2,9 @@
 //! type, as «Open with» lists them. A rule names one as it names a browser, by an id that starts
 //! with `app:`, and what opens it is the shell, never a command line built here.
 
-use linkunbound_core::{Browser, LaunchError, local_file_type};
+use std::collections::BTreeSet;
+
+use linkunbound_core::{Browser, LaunchError, Store, data_dir, local_file_type};
 
 use crate::Listed;
 
@@ -99,18 +101,24 @@ pub fn apps_of_type(kind: &str, browsers: &[Browser]) -> Vec<Offered> {
     worth_a_row(platform::offered(kind), browsers)
 }
 
-/// The rows for a link: the browsers, and for a document on this machine the apps after them.
+/// The rows for a link: the browsers, and for a document on this machine the apps after them,
+/// but for the ones the person switched off in settings.
 #[must_use]
 pub fn with_apps(
     mut listed: Vec<Listed>,
     browsers: &[Browser],
+    hidden: &BTreeSet<String>,
     url: &str,
     icon_side: u32,
 ) -> Vec<Listed> {
     let Some(kind) = local_file_type(url) else {
         return listed;
     };
-    for app in worth_a_row(platform::offered(&kind), browsers) {
+    let offered = platform::offered(&kind)
+        .into_iter()
+        .filter(|app| !hidden.contains(&app.key))
+        .collect();
+    for app in worth_a_row(offered, browsers) {
         let id = format!("{APP}{}", app.key);
         listed.push(Listed {
             icon: platform::icon(&app.icon, &id, icon_side),
@@ -128,7 +136,17 @@ pub fn with_apps(
 /// The browsers a picker lists, and for a document on this machine the apps after them.
 #[must_use]
 pub fn listed(browsers: &[Browser], url: &str, icon_side: u32) -> Vec<Listed> {
-    with_apps(crate::destinations(browsers), browsers, url, icon_side)
+    let hidden = local_file_type(url)
+        .and_then(|_| Store::at(data_dir()).browsers().ok())
+        .map(|config| config.hidden_apps)
+        .unwrap_or_default();
+    with_apps(
+        crate::destinations(browsers),
+        browsers,
+        &hidden,
+        url,
+        icon_side,
+    )
 }
 
 /// What a notice calls a rule's destination: the browser's name, the app's, or failing both the id.

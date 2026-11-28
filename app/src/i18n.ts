@@ -184,6 +184,9 @@ const ES = {
 
   browsersDetected: "Detectados en el equipo",
   browsersMine: "Añadidos por ti",
+  appsForFiles: "Apps para archivos",
+  appsForFilesNote:
+    "Al abrir un archivo de estos tipos, las que estén activadas aparecen debajo de los navegadores.",
   browsersNone: "Windows no reporta ningún navegador instalado.",
   browsersAdd: "Añadir un navegador",
   profilesNone: "Sin perfiles",
@@ -631,6 +634,9 @@ const EN: Record<Key, string> = {
 
   browsersDetected: "Detected on this computer",
   browsersMine: "Added by you",
+  appsForFiles: "Apps for files",
+  appsForFilesNote:
+    "When you open a file of these types, the ones switched on appear below the browsers.",
   browsersNone: "Windows reports no installed browser.",
   browsersAdd: "Add a browser",
   profilesNone: "No profiles",
