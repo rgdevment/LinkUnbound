@@ -258,12 +258,19 @@ function Form({
         onClick={() => setHelping((now) => !now)}
         className="flex items-center gap-1.5 self-start text-sm text-accent"
       >
-        <span
+        <svg
+          viewBox="0 0 24 24"
           aria-hidden="true"
-          className="grid h-4 w-4 place-items-center rounded-full border border-current text-xs font-semibold"
+          className="h-4 w-4 flex-none"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
-          ?
-        </span>
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" />
+        </svg>
         {t("helpTitle")}
       </button>
       {helping && (
