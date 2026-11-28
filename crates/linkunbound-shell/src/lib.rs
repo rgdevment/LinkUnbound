@@ -107,7 +107,7 @@ pub fn destinations(browsers: &[Browser]) -> Vec<Listed> {
                 key: browser.key_for(None),
             };
             browser
-                .rows()
+                .shown_rows()
                 .into_iter()
                 .map(|profile| match profile {
                     None => base.clone(),
@@ -545,6 +545,7 @@ mod tests {
             custom: false,
             hidden: false,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
         }
     }
 
@@ -568,6 +569,7 @@ mod tests {
         let hidden = Browser {
             hidden: true,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
             ..browser("edge", &[], true)
         };
         assert!(destinations(&[hidden]).is_empty());

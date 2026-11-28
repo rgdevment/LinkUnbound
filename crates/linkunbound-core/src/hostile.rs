@@ -148,6 +148,7 @@ mod tests {
             custom: false,
             hidden: false,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
         }
     }
 
