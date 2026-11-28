@@ -5,7 +5,7 @@ import { saidPlainly } from "../../refusal";
 import AppPicker from "./AppPicker";
 import DestinationPicker from "./DestinationPicker";
 import Glyph, { BrowserIcon } from "./Glyph";
-import { covers, type Destination, named, type RuleView, unnamed } from "./types";
+import { covers, type Destination, isApp, named, type RuleView, unnamed } from "./types";
 
 export type FormKind = "site" | "host" | "url" | "app" | "file_type";
 
@@ -18,6 +18,41 @@ const KINDS: { id: FormKind; label: Key; hint: Key }[] = [
 ];
 
 export type Draft = { kind: FormKind; value: string };
+
+type AppChoice = { id: string; name: string; icon: string | null };
+
+/// A type of document can also go to an app Windows offers for it, after the browsers.
+function useAppsFor(kind: FormKind, value: string): Destination[] {
+  const [apps, setApps] = useState<Destination[]>([]);
+  useEffect(() => {
+    if (kind !== "file_type" || value.trim() === "") {
+      setApps([]);
+      return;
+    }
+    let current = true;
+    const asked = setTimeout(() => {
+      void invoke<AppChoice[]>("rules_apps", { kind: value })
+        .then((found) => {
+          if (!current) return;
+          setApps(
+            (found ?? []).map((app) => ({
+              browserId: app.id,
+              profileId: null,
+              label: app.name,
+              icon: app.icon,
+              opensPrivately: false,
+            })),
+          );
+        })
+        .catch(() => current && setApps([]));
+    }, 200);
+    return () => {
+      current = false;
+      clearTimeout(asked);
+    };
+  }, [kind, value]);
+  return apps;
+}
 
 export function draftOf(rule: RuleView): Draft {
   if (rule.source_app && rule.kind === "any") return { kind: "app", value: rule.source_app };
@@ -50,7 +85,9 @@ export default function RuleForm({
   const [saving, setSaving] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const hint = KINDS.find((k) => k.id === kind)?.hint ?? "ruleNewValueSite";
-  const destination = choices.find((c) => named(c.browserId, c.profileId) === where);
+  const apps = useAppsFor(kind, value);
+  const offered = kind === "file_type" ? [...choices, ...apps] : choices;
+  const destination = offered.find((c) => named(c.browserId, c.profileId) === where);
   // A browser with no private window cannot be asked for one: the box is greyed rather than the
   // rule refused after the fact.
   const opensPrivately = destination?.opensPrivately ?? true;
@@ -59,6 +96,13 @@ export default function RuleForm({
   useEffect(() => {
     if (where === "" && choices[0]) setWhere(named(choices[0].browserId, choices[0].profileId));
   }, [choices, where]);
+
+  // Only a type of document can go to an app: another kind falls back to the first browser.
+  useEffect(() => {
+    if (kind !== "file_type" && isApp(unnamed(where).browserId) && choices[0]) {
+      setWhere(named(choices[0].browserId, choices[0].profileId));
+    }
+  }, [kind, where, choices]);
 
   const valueBox = useRef<HTMLInputElement>(null);
   useEffect(() => valueBox.current?.focus(), []);
@@ -149,7 +193,7 @@ export default function RuleForm({
         <span className="text-sm text-muted">{t("ruleNewBrowser")}</span>
         <DestinationPicker
           label={t("ruleNewBrowser")}
-          choices={choices}
+          choices={offered}
           value={where}
           onChange={setWhere}
           face={

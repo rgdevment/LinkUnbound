@@ -93,6 +93,12 @@ fn worth_a_row(offered: Vec<Offered>, browsers: &[Browser]) -> Vec<Offered> {
         .collect()
 }
 
+/// The apps a rule for this type can name, as the picker would list them after the browsers.
+#[must_use]
+pub fn apps_of_type(kind: &str, browsers: &[Browser]) -> Vec<Offered> {
+    worth_a_row(platform::offered(kind), browsers)
+}
+
 /// The rows for a link: the browsers, and for a document on this machine the apps after them.
 #[must_use]
 pub fn with_apps(
@@ -134,15 +140,14 @@ pub fn called(browsers: &[Browser], id: &str, url: &str) -> String {
         .map_or_else(|| named(id, url), |b| b.name.clone())
 }
 
-/// An app's name, looked for among the apps of the types given: `None` once it is gone.
+/// An app, looked for among the apps of the types given: `None` once it is gone.
 #[must_use]
-pub fn app_name(id: &str, kinds: &[&str]) -> Option<String> {
+pub fn app_found(id: &str, kinds: &[&str]) -> Option<Offered> {
     let key = id.strip_prefix(APP)?;
     kinds.iter().find_map(|kind| {
         platform::offered(kind)
             .into_iter()
             .find(|app| app.key == key)
-            .map(|app| app.name)
     })
 }
 

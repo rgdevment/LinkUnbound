@@ -813,6 +813,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             rules::rules_list,
             rules::rules_add,
+            rules::rules_apps,
             rules::rules_edit,
             rules::rules_remove,
             rules::rules_retarget,

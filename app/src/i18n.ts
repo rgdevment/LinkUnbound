@@ -359,6 +359,7 @@ const ES = {
     "Esa terminación la comparten muchos sitios; escribe uno concreto, como bbc.co.uk",
   ruleKindUnknown: "Ese tipo de regla no existe",
   ruleValueNotFileType: "LinkUnbound no recibe ese tipo de archivo; prueba con pdf, html o svg",
+  ruleAppOnlyFileType: "Una app solo puede abrir un tipo de archivo: elige «Tipo de archivo»",
   rulePrivateImpossible: "Ese navegador no abre ventanas privadas; quita «En ventana privada»",
   ruleExists: "Ya hay una regla para eso; cámbiala en la lista en lugar de añadir otra",
   packagedRegistration:
@@ -804,6 +805,7 @@ const EN: Record<Key, string> = {
   ruleValueIsSuffix: "Many sites share that ending; name one of them, like bbc.co.uk",
   ruleKindUnknown: "That kind of rule does not exist",
   ruleValueNotFileType: "LinkUnbound is not sent that type of file; try pdf, html or svg",
+  ruleAppOnlyFileType: "An app can only open a type of file: choose «File type»",
   rulePrivateImpossible: "That browser has no private window; untick «In a private window»",
   ruleExists: "There is a rule for that already; change it in the list rather than adding another",
   packagedRegistration:
