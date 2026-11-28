@@ -1,4 +1,4 @@
-﻿LangString addOrReinstall ${LANG_SPANISH} "Añadir o reinstalar componentes"
+LangString addOrReinstall ${LANG_SPANISH} "Añadir o reinstalar componentes"
 LangString alreadyInstalled ${LANG_SPANISH} "Ya está instalado"
 LangString alreadyInstalledLong ${LANG_SPANISH} "${PRODUCTNAME} ${VERSION} ya está instalado. Seleccione la operación que desee realizar y pulse Siguiente para continuar."
 LangString appRunning ${LANG_SPANISH} "{{product_name}} se está ejecutando. Ciérrelo e inténtelo de nuevo."
