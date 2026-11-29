@@ -14,11 +14,13 @@ jobs:
     name: Check CLA signature
     permissions:
       actions: write
+      contents: read
       pull-requests: write
-    uses: rgdevment/cla-signatures/.github/workflows/cla.yml@0b313d465bc0edf42dc592d5f782434e108564f3 # v1.0.0
+    uses: rgdevment/cla-signatures/.github/workflows/cla.yml@2ad85e0103728b4c3137824761e2df67b997e182 # v1.1.0
     with:
       project: linkunbound
       document-url: https://github.com/rgdevment/LinkUnbound/blob/main/CLA.md
+      document-path: CLA.md
       allowlist: rgdevment,dependabot[bot],github-actions[bot]
       not-signed-message: >-
         Thanks for the pull request. LinkUnbound is released under the GPL-3.0 and offered under
@@ -41,20 +43,23 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - name: cla signed or cla pending
+      - name: cla signed, cla required or cla pending
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.pull_request.number }}
-          SIGNED: ${{ needs.cla.result == 'success' }}
+          STATUS: ${{ needs.cla.outputs.status }}
+          RESULT: ${{ needs.cla.result }}
         run: |
           set -euo pipefail
-          if [ "$SIGNED" = true ]; then
-            add="cla: signed" drop="cla: pending"
-          else
-            add="cla: pending" drop="cla: signed"
+          if [ -z "$STATUS" ]; then
+            if [ "$RESULT" = success ]; then STATUS=signed; else STATUS=pending; fi
           fi
-          gh api -X POST "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=$add" > /dev/null
-          if gh api "repos/$GH_REPO/issues/$NUMBER/labels" --jq '.[].name' | grep -qxF "$drop"; then
-            gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/$(jq -rn --arg name "$drop" '$name | @uri')" > /dev/null
-          fi
+          gh api -X POST "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=cla: $STATUS" > /dev/null
+          labels=$(gh api "repos/$GH_REPO/issues/$NUMBER/labels" --jq '.[].name')
+          for other in signed required pending; do
+            [ "$other" != "$STATUS" ] || continue
+            if grep -qxF "cla: $other" <<< "$labels"; then
+              gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/$(jq -rn --arg name "cla: $other" '$name | @uri')" > /dev/null
+            fi
+          done
