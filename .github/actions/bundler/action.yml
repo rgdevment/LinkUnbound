@@ -1,0 +1,34 @@
+name: The Tauri CLI the lockfile names
+description: >-
+  Installs @tauri-apps/cli at the version app/package-lock.json names, runs no package's scripts,
+  and refuses it unless everything it brought is a build of the CLI carrying the integrity the
+  lockfile records. Nothing else from npm runs where this is used.
+
+outputs:
+  tauri:
+    description: The CLI's entry point, to run with node.
+    value: ${{ steps.install.outputs.tauri }}
+  prebuilt:
+    description: A config that tells the bundler the window is built already.
+    value: ${{ steps.install.outputs.prebuilt }}
+
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      run: |
+        set -euo pipefail
+        dir="$RUNNER_TEMP/bundler"
+        rm -rf "$dir"
+        mkdir -p "$dir"
+        v=$(node -p 'require("./app/package-lock.json").packages["node_modules/@tauri-apps/cli"]?.version ?? ""')
+        if [ -z "$v" ]; then
+          echo "::error::the lockfile names no @tauri-apps/cli"
+          exit 1
+        fi
+        npm install --prefix "$dir" --ignore-scripts --no-audit --no-fund "@tauri-apps/cli@$v"
+        node "$GITHUB_ACTION_PATH/verify.mjs" app/package-lock.json "$dir"
+        printf '%s' '{"build":{"beforeBuildCommand":null}}' > "$dir/prebuilt.json"
+        echo "tauri=$dir/node_modules/@tauri-apps/cli/tauri.js" >> "$GITHUB_OUTPUT"
+        echo "prebuilt=$dir/prebuilt.json" >> "$GITHUB_OUTPUT"

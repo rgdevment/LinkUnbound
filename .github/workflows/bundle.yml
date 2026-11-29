@@ -9,9 +9,13 @@ on:
       - "app/src-tauri/tauri.conf.json"
       - "app/src-tauri/Cargo.toml"
       - "app/src-tauri/build.rs"
+      - "app/package-lock.json"
       - "scripts/sidecar.sh"
+      - "scripts/digest.sh"
       - "Cargo.toml"
       - ".github/workflows/bundle.yml"
+      - ".github/workflows/release.yml"
+      - ".github/actions/bundler/**"
   pull_request:
   workflow_dispatch:
 
@@ -44,10 +48,47 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: bash scripts/touched.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
 
-  nsis:
-    name: the installer builds
+  frontend:
+    name: the settings window builds on its own
     needs: changes
     if: needs.changes.outputs.packaging == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.sum.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Build
+        working-directory: app
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - id: sum
+        run: |
+          sha=$(bash scripts/digest.sh app/dist)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend
+          path: app/dist
+          retention-days: 1
+          if-no-files-found: error
+
+  nsis:
+    name: the installer builds
+    needs: [changes, frontend]
+    if: ${{ !cancelled() && needs.changes.outputs.packaging == 'true' }}
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -62,21 +103,45 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: app/package-lock.json
+          package-manager-cache: false
 
-      - name: Frontend
-        working-directory: app
-        run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: app/dist
+
+      - name: The window is the one the frontend job built
+        shell: bash
+        env:
+          WANT: ${{ needs.frontend.outputs.sha }}
+        run: |
+          got=$(bash scripts/digest.sh app/dist)
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::app/dist is $got, and the frontend job built $WANT"
+            exit 1
+          fi
 
       - name: The resident rides along
         shell: bash
         run: bash scripts/sidecar.sh release
 
+      - id: bundler
+        uses: ./.github/actions/bundler
+
+      - name: Build, as the release does, with the window already built
+        working-directory: app
+        shell: bash
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+          PREBUILT: ${{ steps.bundler.outputs.prebuilt }}
+        run: node "$TAURI" build --no-bundle --config "$PREBUILT"
+
       - name: Bundle
         working-directory: app
         shell: bash
-        run: npm run tauri build -- --bundles nsis --no-sign
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+        run: node "$TAURI" bundle --bundles nsis --no-sign
 
       - name: It carries both binaries, and the hooks it was given
         shell: bash
@@ -110,8 +175,8 @@ jobs:
 
   macos:
     name: the bundle builds
-    needs: changes
-    if: needs.changes.outputs.packaging == 'true'
+    needs: [changes, frontend]
+    if: ${{ !cancelled() && needs.changes.outputs.packaging == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 60
     env:
@@ -130,12 +195,22 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: app/package-lock.json
+          package-manager-cache: false
 
-      - name: Frontend
-        working-directory: app
-        run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: app/dist
+
+      - name: The window is the one the frontend job built
+        env:
+          WANT: ${{ needs.frontend.outputs.sha }}
+        run: |
+          got=$(bash scripts/digest.sh app/dist)
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::app/dist is $got, and the frontend job built $WANT"
+            exit 1
+          fi
 
       - name: One deployment target for the resident and the app
         run: |
@@ -145,9 +220,21 @@ jobs:
       - name: The resident rides along
         run: bash scripts/sidecar.sh release "$TARGET"
 
+      - id: bundler
+        uses: ./.github/actions/bundler
+
+      - name: Build, as the release does, with the window already built
+        working-directory: app
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+          PREBUILT: ${{ steps.bundler.outputs.prebuilt }}
+        run: node "$TAURI" build --target "$TARGET" --no-bundle --config "$PREBUILT"
+
       - name: Bundle
         working-directory: app
-        run: npm run tauri build -- --target "$TARGET" --bundles app --no-sign
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+        run: node "$TAURI" bundle --target "$TARGET" --bundles app --no-sign
 
       - name: It launches the resident, for a link, from the menu bar
         run: |
