@@ -80,83 +80,25 @@ jobs:
       prerelease: ${{ steps.resolve.outputs.prerelease }}
       macos: ${{ steps.resolve.outputs.macos }}
     env:
-      HAS_P12: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
-      HAS_P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD != '' }}
-      HAS_APPLE_ID: ${{ secrets.APPLE_ID != '' }}
-      HAS_APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD != '' }}
-      HAS_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
-      HAS_APPLE_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY != '' }}
-      HAS_UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
-      HAS_UPDATER_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD != '' }}
-      HAS_PFX: ${{ secrets.PFX_BASE64 != '' }}
-      HAS_PFX_PASSWORD: ${{ secrets.PFX_PASSWORD != '' }}
-      HAS_GIST: ${{ secrets.GIST_TOKEN != '' }}
       STORE_PUBLISH: ${{ vars.STORE_PUBLISH }}
       HAS_STORE_APP_ID: ${{ vars.STORE_APP_ID != '' }}
-      HAS_STORE_TENANT: ${{ secrets.STORE_TENANT_ID != '' }}
-      HAS_STORE_SELLER: ${{ secrets.STORE_SELLER_ID != '' }}
-      HAS_STORE_CLIENT: ${{ secrets.STORE_CLIENT_ID != '' }}
-      HAS_STORE_SECRET: ${{ secrets.STORE_CLIENT_SECRET != '' }}
-      WINGET_PUBLISH: ${{ vars.WINGET_PUBLISH }}
-      HAS_WINGET: ${{ secrets.WINGET_TOKEN != '' }}
       HAS_MSIX_IDENTITY: ${{ vars.MSIX_IDENTITY != '' }}
       HAS_MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER != '' }}
     steps:
-      - name: Signing secrets come in pairs
+      - name: A switch turned on names where it publishes
         run: |
-          fail() { echo "::error::$1"; exit 1; }
-
-          if [ "$HAS_PFX" = "true" ] && [ "$HAS_PFX_PASSWORD" != "true" ]; then
-            fail "PFX_BASE64 is set but PFX_PASSWORD is empty"
-          fi
-          if [ "$HAS_P12" = "true" ] && [ "$HAS_P12_PASSWORD" != "true" ]; then
-            fail "MACOS_CERTIFICATE_P12 is set but MACOS_CERTIFICATE_PASSWORD is empty"
-          fi
-          if [ "$HAS_APPLE_ID" = "true" ] &&
-            { [ "$HAS_APPLE_APP_PASSWORD" != "true" ] || [ "$HAS_APPLE_TEAM_ID" != "true" ]; }; then
-            fail "APPLE_ID is set but APPLE_APP_PASSWORD or APPLE_TEAM_ID is empty"
-          fi
-          if [ "$HAS_P12" = "true" ] && [ "$HAS_APPLE_IDENTITY" != "true" ]; then
-            fail "MACOS_CERTIFICATE_P12 is set but APPLE_SIGNING_IDENTITY is empty: the app would be bundled unsigned"
-          fi
-          if [ "$HAS_UPDATER_KEY" = "true" ] && [ "$HAS_UPDATER_PASSWORD" != "true" ]; then
-            echo "::notice::the updater key carries no password; that is fine if it was made without one"
-          fi
-
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF" != *-* && "$STORE_PUBLISH" == "true" ]]; then
             missing=""
             want() { [ "$2" = "true" ] || missing="$missing $1"; }
-            want TAURI_SIGNING_PRIVATE_KEY "$HAS_UPDATER_KEY"
-            want PFX_BASE64 "$HAS_PFX"
-            want PFX_PASSWORD "$HAS_PFX_PASSWORD"
-            if [ "$BUILD_MACOS" = "true" ]; then
-              want MACOS_CERTIFICATE_P12 "$HAS_P12"
-              want MACOS_CERTIFICATE_PASSWORD "$HAS_P12_PASSWORD"
-              want APPLE_SIGNING_IDENTITY "$HAS_APPLE_IDENTITY"
-              want APPLE_ID "$HAS_APPLE_ID"
-              want APPLE_APP_PASSWORD "$HAS_APPLE_APP_PASSWORD"
-              want APPLE_TEAM_ID "$HAS_APPLE_TEAM_ID"
-              want GIST_TOKEN "$HAS_GIST"
+            want MSIX_IDENTITY "$HAS_MSIX_IDENTITY"
+            want MSIX_PUBLISHER "$HAS_MSIX_PUBLISHER"
+            want STORE_APP_ID "$HAS_STORE_APP_ID"
+            if [ -n "$missing" ]; then
+              echo "::error::this tag would be released without:$missing"
+              exit 1
             fi
-            # A switch turned on is a promise to publish there; only a stable version goes.
-            if [[ "$GITHUB_REF" != *-* ]]; then
-              if [ "$STORE_PUBLISH" = "true" ]; then
-                want MSIX_IDENTITY "$HAS_MSIX_IDENTITY"
-                want MSIX_PUBLISHER "$HAS_MSIX_PUBLISHER"
-                want STORE_APP_ID "$HAS_STORE_APP_ID"
-                want STORE_TENANT_ID "$HAS_STORE_TENANT"
-                want STORE_SELLER_ID "$HAS_STORE_SELLER"
-                want STORE_CLIENT_ID "$HAS_STORE_CLIENT"
-                want STORE_CLIENT_SECRET "$HAS_STORE_SECRET"
-              fi
-              if [ "$WINGET_PUBLISH" = "true" ]; then
-                want WINGET_TOKEN "$HAS_WINGET"
-              fi
-            fi
-            [ -z "$missing" ] || fail "this tag would be released without:$missing"
           fi
-
-          echo "signing secrets are coherent"
+          echo "the publishing switches are coherent"
 
       - id: resolve
         env:
@@ -219,6 +161,94 @@ jobs:
             exit 1
           fi
 
+  signing:
+    name: The signing credentials come whole
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'signing' || '' }}
+    env:
+      HAS_PFX: ${{ secrets.PFX_BASE64 != '' }}
+      HAS_PFX_PASSWORD: ${{ secrets.PFX_PASSWORD != '' }}
+      HAS_P12: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
+      HAS_P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD != '' }}
+      HAS_APPLE_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY != '' }}
+      HAS_APPLE_ID: ${{ secrets.APPLE_ID != '' }}
+      HAS_APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD != '' }}
+      HAS_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+    steps:
+      - name: Every certificate comes with what it needs
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          if [ "$HAS_PFX" = "true" ] && [ "$HAS_PFX_PASSWORD" != "true" ]; then
+            fail "PFX_BASE64 is set but PFX_PASSWORD is empty"
+          fi
+          if [ "$HAS_P12" = "true" ] && [ "$HAS_P12_PASSWORD" != "true" ]; then
+            fail "MACOS_CERTIFICATE_P12 is set but MACOS_CERTIFICATE_PASSWORD is empty"
+          fi
+          if [ "$HAS_APPLE_ID" = "true" ] &&
+            { [ "$HAS_APPLE_APP_PASSWORD" != "true" ] || [ "$HAS_APPLE_TEAM_ID" != "true" ]; }; then
+            fail "APPLE_ID is set but APPLE_APP_PASSWORD or APPLE_TEAM_ID is empty"
+          fi
+          if [ "$HAS_P12" = "true" ] && [ "$HAS_APPLE_IDENTITY" != "true" ]; then
+            fail "MACOS_CERTIFICATE_P12 is set but APPLE_SIGNING_IDENTITY is empty: the app would be bundled unsigned"
+          fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            missing=""
+            want() { [ "$2" = "true" ] || missing="$missing $1"; }
+            want PFX_BASE64 "$HAS_PFX"
+            want PFX_PASSWORD "$HAS_PFX_PASSWORD"
+            if [ "$BUILD_MACOS" = "true" ]; then
+              want MACOS_CERTIFICATE_P12 "$HAS_P12"
+              want MACOS_CERTIFICATE_PASSWORD "$HAS_P12_PASSWORD"
+              want APPLE_SIGNING_IDENTITY "$HAS_APPLE_IDENTITY"
+              want APPLE_ID "$HAS_APPLE_ID"
+              want APPLE_APP_PASSWORD "$HAS_APPLE_APP_PASSWORD"
+              want APPLE_TEAM_ID "$HAS_APPLE_TEAM_ID"
+            fi
+            [ -z "$missing" ] || fail "this tag would be released without:$missing"
+          fi
+          echo "the signing credentials are coherent"
+
+  channels:
+    name: The channels have what they need
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: channels
+    env:
+      STORE_PUBLISH: ${{ vars.STORE_PUBLISH }}
+      WINGET_PUBLISH: ${{ vars.WINGET_PUBLISH }}
+      HAS_GIST: ${{ secrets.GIST_TOKEN != '' }}
+      HAS_STORE_TENANT: ${{ secrets.STORE_TENANT_ID != '' }}
+      HAS_STORE_SELLER: ${{ secrets.STORE_SELLER_ID != '' }}
+      HAS_STORE_CLIENT: ${{ secrets.STORE_CLIENT_ID != '' }}
+      HAS_STORE_SECRET: ${{ secrets.STORE_CLIENT_SECRET != '' }}
+      HAS_WINGET: ${{ secrets.WINGET_TOKEN != '' }}
+    steps:
+      - name: Every channel this tag reaches can be published to
+        run: |
+          missing=""
+          want() { [ "$2" = "true" ] || missing="$missing $1"; }
+          if [ "$BUILD_MACOS" = "true" ]; then
+            want GIST_TOKEN "$HAS_GIST"
+          fi
+          if [[ "$GITHUB_REF" != *-* ]]; then
+            if [ "$STORE_PUBLISH" = "true" ]; then
+              want STORE_TENANT_ID "$HAS_STORE_TENANT"
+              want STORE_SELLER_ID "$HAS_STORE_SELLER"
+              want STORE_CLIENT_ID "$HAS_STORE_CLIENT"
+              want STORE_CLIENT_SECRET "$HAS_STORE_SECRET"
+            fi
+            if [ "$WINGET_PUBLISH" = "true" ]; then
+              want WINGET_TOKEN "$HAS_WINGET"
+            fi
+          fi
+          if [ -n "$missing" ]; then
+            echo "::error::this tag would be released without:$missing"
+            exit 1
+          fi
+          echo "every channel this tag reaches is ready"
+
   frontend:
     name: The settings window, built where no key is
     needs: [version]
@@ -257,7 +287,7 @@ jobs:
 
   build-windows:
     name: The Windows binaries, built where no key is
-    needs: [version, frontend]
+    needs: [version, frontend, signing]
     runs-on: windows-latest
     timeout-minutes: 60
     outputs:
@@ -336,6 +366,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       stage: ${{ steps.stage.outputs.sha }}
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'signing' || '' }}
     env:
       TARGET: x86_64-pc-windows-msvc
       HAS_PFX: ${{ secrets.PFX_BASE64 != '' }}
@@ -582,7 +613,7 @@ jobs:
 
   build-macos:
     name: The macOS binaries, built where no key is (${{ matrix.arch }})
-    needs: [version, frontend]
+    needs: [version, frontend, signing]
     if: needs.version.outputs.macos == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
@@ -672,6 +703,7 @@ jobs:
     if: needs.version.outputs.macos == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'signing' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -1007,6 +1039,7 @@ jobs:
       && (needs.bundle-macos.result == 'success' || needs.version.outputs.macos != 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    environment: updater
     permissions:
       contents: read
     steps:
@@ -1042,6 +1075,9 @@ jobs:
             echo "::error::no updater key, so nothing out there could update to this release"
             exit 1
           fi
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" ]; then
+            echo "::notice::the updater key carries no password; that is fine if it was made without one"
+          fi
           v="${{ needs.version.outputs.version }}"
           ships="dist/linkunbound-installer-$v-windows-x86_64.exe"
           if [ "${{ needs.version.outputs.macos }}" = "true" ]; then
@@ -1068,11 +1104,12 @@ jobs:
 
   publish:
     name: GitHub Release
-    needs: [tested, version, bundle-windows, bundle-macos, bundle-msix, sign-updater]
+    needs: [tested, version, channels, bundle-windows, bundle-macos, bundle-msix, sign-updater]
     if: >-
       !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
       && needs.tested.result == 'success'
       && needs.version.result == 'success'
+      && needs.channels.result == 'success'
       && needs.bundle-windows.result == 'success'
       && (needs.bundle-macos.result == 'success' || needs.version.outputs.macos != 'true')
       && (needs.bundle-msix.result == 'success' || needs.bundle-msix.result == 'skipped')
@@ -1476,6 +1513,7 @@ jobs:
     concurrency:
       group: release-msstore-${{ github.ref }}
       cancel-in-progress: false
+    environment: channels
     env:
       STORE_PUBLISH: ${{ vars.STORE_PUBLISH }}
       STORE_APP_ID: ${{ vars.STORE_APP_ID }}
@@ -1569,6 +1607,7 @@ jobs:
     concurrency:
       group: release-homebrew-${{ github.ref }}
       cancel-in-progress: false
+    environment: channels
     env:
       GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
     steps:
@@ -1707,6 +1746,7 @@ jobs:
     concurrency:
       group: release-winget-${{ github.ref }}
       cancel-in-progress: false
+    environment: channels
     env:
       KOMAC: "2.16.0"
       KOMAC_SHA256: 7d2707fa6210f2789a3702de49fbd150b736dbf426ee0b9bc8e098736f9fd82d
