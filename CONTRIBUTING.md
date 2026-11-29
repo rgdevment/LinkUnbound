@@ -66,7 +66,8 @@ first, so nobody builds what would not be merged.
    cd app && npm ci && npm run lint && npm run build && npm test
    ```
 
-5. **Open a Pull Request** to `main`. Say what changes for the person using the
+5. **Push** the branch to your fork (`git push -u origin feat/my-improvement`)
+   and **open a Pull Request** to `main`. Say what changes for the person using the
    app, how you tested it and on which system, and what you could not test.
    LinkUnbound runs on Windows and macOS: if you have only one, say so and CI
    covers the other. On your first pull request the checks wait for a
