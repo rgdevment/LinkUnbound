@@ -27,7 +27,7 @@ We believe in:
 
 - **Use the app** — The most valuable feedback comes from real users.
 - **Report issues** — If something doesn't work, [let us know](https://github.com/rgdevment/LinkUnbound/issues).
-- **Suggest improvements** — Have an idea? [Open an issue](https://github.com/rgdevment/LinkUnbound/issues/new).
+- **Suggest improvements** — Have an idea? [Open an issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose).
 
 ### Report Bugs
 
@@ -45,7 +45,7 @@ We believe in:
 the scripts. Building for each system has its own
 [requirements](#requirements).
 
-**Something large?** Open an [issue](https://github.com/rgdevment/LinkUnbound/issues/new)
+**Something large?** Open an [issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose)
 first, so nobody builds what would not be merged.
 
 1. **Fork** the repository, and add this one beside it as `upstream`
@@ -332,7 +332,7 @@ Only merging code into this repository requires the agreement.
 
 ## Questions?
 
-- **Issues** — For questions, bugs and suggestions.
+- **[Issues](https://github.com/rgdevment/LinkUnbound/issues/new/choose)** — For questions, ideas and bugs alike; the project keeps no Discussions.
 - **Email** — [rgdevment@tisty.app](mailto:rgdevment@tisty.app) for sensitive matters.
 
 There are no stupid questions. If you have doubts, ask.

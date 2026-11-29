@@ -1,0 +1,11 @@
+name: A question
+description: Ask anything about LinkUnbound, or tell how you use it.
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know?
+      description: Questions, doubts and how you use LinkUnbound are all welcome here. English or Spanish, whichever you prefer.
+    validations:
+      required: true
