@@ -140,7 +140,7 @@ I believe in coordinated disclosure:
 ## Questions
 
 - **Security questions:** [rgdevment@tisty.app](mailto:rgdevment@tisty.app)
-- **General questions:** [GitHub Discussions](https://github.com/rgdevment/LinkUnbound/discussions)
+- **General questions:** [an issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose)
 - **Vulnerability reports:** Use the private channels above — never post security issues publicly.
 
 If you're unsure whether something is a security issue, reach out anyway. Better to have a conversation than miss a real problem.

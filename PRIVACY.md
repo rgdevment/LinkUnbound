@@ -350,5 +350,4 @@ Since LinkUnbound is open source, any change to privacy behavior would also be v
 ## Contact
 
 - **Email:** [rgdevment@tisty.app](mailto:rgdevment@tisty.app)
-- **GitHub Discussions:** [github.com/rgdevment/LinkUnbound/discussions](https://github.com/rgdevment/LinkUnbound/discussions)
 - **Issues:** [github.com/rgdevment/LinkUnbound/issues](https://github.com/rgdevment/LinkUnbound/issues)
