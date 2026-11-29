@@ -335,6 +335,21 @@ const kept = [...js.entries()]
   .map(([name, one]) => `### \`${name}\` — ${one.licence}\n\n\`\`\`text\n${one.notice}\n\`\`\``)
   .join("\n\n");
 
+const drawn = [
+  {
+    name: "Lucide",
+    licence: "ISC",
+    what: "Outline icons of the settings and welcome windows, redrawn from its paths",
+    notice: readFileSync(join(root, "scripts", "licences", "Lucide.txt"), "utf8").trim(),
+  },
+];
+
+const drawnRows = drawn.map((one) => `| ${one.name} | ${one.licence} | ${one.what} |`).join("\n");
+
+const drawnNotices = drawn
+  .map((one) => `### ${one.name} — ${one.licence}\n\n${fenced(one.notice)}`)
+  .join("\n\n");
+
 const asWritten = (text) => text.replace(/\r\n/g, "\n");
 
 writeFileSync(
@@ -345,7 +360,8 @@ writeFileSync(
 
 LinkUnbound is GPL-3.0-only. The binary carries the work below, each under its own
 licence. Nothing of it was copied into LinkUnbound's own source, save the crates under
-\`vendor/\`, kept as published with the one change \`vendor/README.md\` describes. The licence text
+\`vendor/\`, kept as published with the one change \`vendor/README.md\` describes, and the icons
+under "Drawn into the window", whose paths were redrawn from the work named there. The licence text
 of every crate is in [THIRD-PARTY-LICENSES.md](https://github.com/rgdevment/LinkUnbound/blob/main/THIRD-PARTY-LICENSES.md),
 also under About → Licence texts.
 
@@ -361,9 +377,17 @@ ${listed(js)}
 | --- | --- | --- |
 ${listed(rs)}
 
+## Drawn into the window
+
+| Work | Licence | What of it |
+| --- | --- | --- |
+${drawnRows}
+
 ## The notices themselves
 
 ${kept}
+
+${drawnNotices}
 `),
 );
 
