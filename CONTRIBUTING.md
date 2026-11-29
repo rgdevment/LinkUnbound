@@ -333,6 +333,6 @@ Only merging code into this repository requires the agreement.
 ## Questions?
 
 - **Issues** — For questions, bugs and suggestions.
-- **Email** — [github@apirest.cl](mailto:github@apirest.cl) for sensitive matters.
+- **Email** — [rgdevment@tisty.app](mailto:rgdevment@tisty.app) for sensitive matters.
 
 There are no stupid questions. If you have doubts, ask.

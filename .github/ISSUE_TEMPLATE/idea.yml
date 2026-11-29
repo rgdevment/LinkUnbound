@@ -1,0 +1,39 @@
+name: An idea
+description: Something LinkUnbound could do, or do better.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        LinkUnbound means to stay small and fast, so every idea is weighed against what it would add to everyone's day. An issue first, before any code, saves both of us work. English or Spanish, whichever you prefer.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What gets in your way today
+      description: The situation, in your own words, before any solution.
+      placeholder: Links from my work chat should always open in my work profile.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like
+    validations:
+      required: true
+  - type: textarea
+    id: instead
+    attributes:
+      label: What you do instead now
+      description: A workaround, another tool, or nothing at all.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it belongs
+      options:
+        - The picker
+        - Rules
+        - Settings
+        - Being the default browser
+        - Somewhere else
+    validations:
+      required: true

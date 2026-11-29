@@ -1,0 +1,70 @@
+name: Something is wrong
+description: LinkUnbound did something it should not, or did not do what it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. English or Spanish, whichever you prefer.
+
+        A security problem goes to [a private advisory](https://github.com/rgdevment/LinkUnbound/security/advisories/new), never here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected to see instead.
+      placeholder: A link clicked in Outlook opened in Edge, though a rule sends that site to Firefox.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The fewest steps that bring it back. «It happened once» helps too.
+      placeholder: |
+        1. Make a rule for github.com that opens Firefox
+        2. Click a github.com link in Outlook
+        3. Edge opens instead
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - The picker
+        - Rules
+        - Settings
+        - Being the default browser
+        - Installing or updating
+        - Somewhere else
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LinkUnbound version
+      description: Settings → About shows it.
+      placeholder: "2.12.0"
+    validations:
+      required: true
+  - type: textarea
+    id: browsers
+    attributes:
+      label: The browsers involved
+      description: Which browsers and profiles, and the app the link was clicked in.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: A screenshot, a short video, or the lines of the log around the moment. Leave out anything private.
