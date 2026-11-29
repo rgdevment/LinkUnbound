@@ -48,7 +48,8 @@ fine, carry on".
   license your own product under the GPL.
 - Written permission you can hand to your legal or procurement team.
 
-It covers LinkUnbound's own code and nothing else. The components it is built
+It covers LinkUnbound's own code, which the project owns or holds under licence
+from its contributors, and nothing else. The components it is built
 on keep their own licences, and the notices those licences ask for still go
 with every copy: see [Third-party components](#third-party-components).
 
@@ -86,9 +87,9 @@ the product is untouched. LinkUnbound ships it unmodified.
 The GPL's section 10 forbids imposing further restrictions on recipients,
 which conflicts with the terms of some application stores — Apple's App Store
 being the well-known case. That conflict binds **licensees**, not the
-copyright holder: a third party cannot publish LinkUnbound there, and the
-project itself can, under separate terms it grants to itself. It holds that
-right over its own code only. For Slint the project is a licensee like anyone
+project: a third party cannot publish LinkUnbound there, and the project itself
+can, under separate terms it grants to itself. It holds that right only over
+the code it owns or holds under licence from its contributors. For Slint the project is a licensee like anyone
 else, so a build for such a store has to take Slint under its Royalty-free
 licence instead of the GPL, with the attribution that licence asks for.
 
