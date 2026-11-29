@@ -178,7 +178,7 @@ describe("browsers", () => {
   it("tells apart what Windows reports from what the user added", async () => {
     render(<Browsers />);
     expect(await screen.findByText("Detectados en el equipo")).toBeInTheDocument();
-    expect(screen.getByText("Añadidos por ti")).toBeInTheDocument();
+    expect(screen.getByText("Agregados por ti")).toBeInTheDocument();
     expect(screen.getByText("Chrome sin extensiones")).toBeInTheDocument();
   });
 
@@ -225,7 +225,7 @@ describe("browsers", () => {
   /// decided in one place, and that place has tests of its own.
   it("sends a new browser with the arguments exactly as they were typed", async () => {
     render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Añadir un navegador" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Agregar un navegador" }));
     await userEvent.type(screen.getByLabelText("Nombre"), "Chrome limpio");
     await userEvent.type(screen.getByLabelText("Ruta del ejecutable"), "C:/x/chrome.exe");
     await userEvent.type(
@@ -249,7 +249,7 @@ describe("browsers", () => {
   /// is why the form asks for it instead of guessing.
   it("carries the private argument so a custom browser can open incognito", async () => {
     render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Añadir un navegador" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Agregar un navegador" }));
     await userEvent.type(screen.getByLabelText("Nombre"), "Brave");
     await userEvent.type(screen.getByLabelText("Ruta del ejecutable"), "C:/b.exe");
     await userEvent.type(screen.getByLabelText("Argumento de ventana privada"), "--incognito");
@@ -326,7 +326,7 @@ describe("browsers", () => {
   /// The advanced options carry examples, since few people know these switches exist.
   it("shows how to make a profile or a separate browser", async () => {
     render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Añadir un navegador" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Agregar un navegador" }));
     await userEvent.click(
       screen.getByRole("button", { name: "¿Cómo creo un perfil o un navegador personalizado?" }),
     );
@@ -371,7 +371,7 @@ describe("browsers", () => {
   it("keeps the form open and says why when the path is wrong", async () => {
     answers([CHROME], { browsers_add: () => Promise.reject("browserNoProgram") });
     render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Añadir un navegador" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Agregar un navegador" }));
     await userEvent.type(screen.getByLabelText("Nombre"), "Roto");
     await userEvent.type(screen.getByLabelText("Ruta del ejecutable"), "C:/nope.exe");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
@@ -400,7 +400,7 @@ describe("browsers", () => {
     expect(
       await screen.findByText(/Se conservan los nombres, argumentos, iconos/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/añadiste a mano/)).toBeInTheDocument();
+    expect(screen.getByText(/agregaste a mano/)).toBeInTheDocument();
   });
 
   /// «Done» alone reads the same whether a browser appeared or nothing changed.

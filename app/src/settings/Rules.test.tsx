@@ -133,7 +133,7 @@ describe("rules", () => {
   it("adds a rule from the empty screen, the way the picker would write it", async () => {
     answers([], { rules_add: () => Promise.resolve([SITE]) });
     render(<Rules />);
-    await userEvent.click(await screen.findByRole("button", { name: "Añadir regla" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
 
     await userEvent.click(screen.getByRole("radio", { name: "Todo el sitio" }));
     await userEvent.type(screen.getByRole("textbox", { name: "google.com" }), "github.com");
@@ -155,7 +155,7 @@ describe("rules", () => {
 
   it("offers the form above an existing list too", async () => {
     render(<Rules />);
-    await userEvent.click(await screen.findByRole("button", { name: "Añadir regla" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
     expect(screen.getByRole("radio", { name: "Todo el sitio" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "google.com" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -166,7 +166,7 @@ describe("rules", () => {
   it("changes the hint with the kind, and sends no profile for a browser without one", async () => {
     answers([], { rules_add: () => Promise.resolve([LINK]) });
     render(<Rules />);
-    await userEvent.click(await screen.findByRole("button", { name: "Añadir regla" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
     await userEvent.click(screen.getByRole("radio", { name: "Los enlaces de una aplicación" }));
     const box = screen.getByRole("combobox", { name: APP_BOX });
     await userEvent.type(box, "teams");
@@ -187,7 +187,7 @@ describe("rules", () => {
   it("cannot ask for a private window from a browser that has none", async () => {
     answers([], { rules_add: () => Promise.resolve([SITE]) });
     render(<Rules />);
-    await userEvent.click(await screen.findByRole("button", { name: "Añadir regla" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
     await userEvent.type(screen.getByRole("textbox", { name: "google.com" }), "github.com");
     const box = screen.getByRole("checkbox", { name: "En ventana privada" });
     await userEvent.click(box);
@@ -210,7 +210,7 @@ describe("rules", () => {
   it("keeps the form and says why when the value is refused", async () => {
     answers([], { rules_add: () => Promise.reject("ruleValueNotHost") });
     render(<Rules />);
-    await userEvent.click(await screen.findByRole("button", { name: "Añadir regla" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
     await userEvent.type(screen.getByRole("textbox", { name: "google.com" }), "just words");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect(await screen.findByText(/no es un dominio/)).toBeInTheDocument();
@@ -449,7 +449,7 @@ describe("rules", () => {
 
     it("gives every Rules control a hover and a focus ring", async () => {
       render(<Rules />);
-      const add = await screen.findByRole("button", { name: "Añadir regla" });
+      const add = await screen.findByRole("button", { name: "Agregar regla" });
       const probe = screen.getByRole("button", { name: /Probar un enlace/ });
       const chip = await screen.findByRole("button", { name: /^Sitio/ });
       const broken = screen.getByRole("button", { name: /^Sin navegador/ });
