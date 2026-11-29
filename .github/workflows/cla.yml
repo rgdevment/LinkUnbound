@@ -7,8 +7,8 @@ name: CLA
 #
 # Tools are deliberately NOT on the allowlist. A co-author that cannot sign
 # blocks its own pull request, and that is the intended outcome: CONTRIBUTING
-# asks for the credit line to name people only, so a blocked PR means the guide
-# went unread. Reopening it without that trailer costs a minute.
+# asks for commits without trailers, so a blocked PR means the guide went
+# unread. Reopening it without that trailer costs a minute.
 
 on: # zizmor: ignore[dangerous-triggers] the called workflow reads the pull request through the API and never checks it out
   issue_comment:
