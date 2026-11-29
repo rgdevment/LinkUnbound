@@ -82,7 +82,7 @@ If you discover a security vulnerability in LinkUnbound, please report it respon
 
 **Do not open a public GitHub issue for security vulnerabilities.**
 
-**Email:** [github@apirest.cl](mailto:github@apirest.cl)
+**Email:** [rgdevment@tisty.app](mailto:rgdevment@tisty.app)
 
 Subject: `[SECURITY] Brief description of the issue`
 
@@ -139,7 +139,7 @@ I believe in coordinated disclosure:
 
 ## Questions
 
-- **Security questions:** [github@apirest.cl](mailto:github@apirest.cl)
+- **Security questions:** [rgdevment@tisty.app](mailto:rgdevment@tisty.app)
 - **General questions:** [GitHub Discussions](https://github.com/rgdevment/LinkUnbound/discussions)
 - **Vulnerability reports:** Use the private channels above — never post security issues publicly.
 
