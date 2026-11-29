@@ -70,8 +70,8 @@ first, so nobody builds what would not be merged.
    and **open a Pull Request** to `main`. Say what changes for the person using the
    app, how you tested it and on which system, and what you could not test.
    LinkUnbound runs on Windows and macOS: if you have only one, say so and CI
-   covers the other. On your first pull request the checks wait for a
-   maintainer to start them.
+   covers the other. The checks wait for a maintainer to start them, on every
+   pull request and after every push to it.
 
 ### Translate
 
