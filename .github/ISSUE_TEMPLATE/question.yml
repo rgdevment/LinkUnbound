@@ -1,11 +1,29 @@
-name: A question
-description: Ask anything about LinkUnbound, or tell how you use it.
+name: "💬 Question"
+description: "Ask anything about LinkUnbound, or tell how you use it"
 labels: ["question"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Spanish, whichever you prefer. The
+        [manual](https://github.com/rgdevment/LinkUnbound#table-of-contents) may already have the
+        answer: rules, profiles, private windows, being the default browser and where your data
+        lives.
   - type: textarea
     id: question
     attributes:
-      label: What would you like to know?
-      description: Questions, doubts and how you use LinkUnbound are all welcome here. English or Spanish, whichever you prefer.
+      label: "What would you like to know?"
+      description: "Questions, doubts and how you use LinkUnbound are all welcome here."
     validations:
       required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: "What you already tried (optional)"
+      description: "A setting, a rule or a part of the manual, so the answer starts from there."
+  - type: input
+    id: version
+    attributes:
+      label: "LinkUnbound version (optional)"
+      description: "Shown under **Settings → About**, when the answer may depend on it."
+      placeholder: "2.12.0"

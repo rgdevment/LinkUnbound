@@ -1,70 +1,100 @@
-name: Something is wrong
-description: LinkUnbound did something it should not, or did not do what it should.
+name: "🐛 Bug report"
+description: "Something in LinkUnbound does not work the way it should"
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time. English or Spanish, whichever you prefer.
+        Thanks for taking the time. English or Spanish, whichever you prefer. A report that can
+        be reproduced gets fixed first, so the steps below matter more than anything else here.
 
-        A security problem goes to [a private advisory](https://github.com/rgdevment/LinkUnbound/security/advisories/new), never here.
-  - type: textarea
-    id: what
+        Before you start: check that you are on the latest version (**Settings → About**), and
+        search the [open issues](https://github.com/rgdevment/LinkUnbound/issues) in case it is
+        already known. A security problem goes to a
+        [private advisory](https://github.com/rgdevment/LinkUnbound/security/advisories/new),
+        never here.
+  - type: input
+    id: version
     attributes:
-      label: What happened
-      description: What you saw, and what you expected to see instead.
-      placeholder: A link clicked in Outlook opened in Edge, though a rule sends that site to Firefox.
+      label: "LinkUnbound version"
+      description: "Shown under **Settings → About**."
+      placeholder: "2.12.0"
     validations:
       required: true
-  - type: textarea
-    id: steps
+  - type: dropdown
+    id: os
     attributes:
-      label: How to make it happen again
-      description: The fewest steps that bring it back. «It happened once» helps too.
-      placeholder: |
-        1. Make a rule for github.com that opens Firefox
-        2. Click a github.com link in Outlook
-        3. Edge opens instead
+      label: "System"
+      options:
+        - "Windows 11"
+        - "Windows 10"
+        - "macOS 15 Sequoia or newer"
+        - "macOS 13 Ventura or macOS 14 Sonoma"
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: "Installed from"
+      options:
+        - "Microsoft Store"
+        - "winget"
+        - "Windows installer (.exe from GitHub Releases)"
+        - "Homebrew"
+        - "macOS disk image (.dmg from GitHub Releases)"
+        - "Built from source"
     validations:
       required: true
   - type: dropdown
     id: where
     attributes:
-      label: Where
+      label: "Where it happens"
       options:
-        - The picker
-        - Rules
-        - Settings
-        - Being the default browser
-        - Installing or updating
-        - Somewhere else
+        - "The picker (the list or tiles that open for a link)"
+        - "Rules: a link opens in the wrong browser or profile, or a rule is not kept"
+        - "The settings window"
+        - "Being the default browser, or a link that never reaches LinkUnbound"
+        - "Installing, updating or starting with the system"
+        - "Somewhere else"
     validations:
       required: true
-  - type: dropdown
-    id: system
+  - type: textarea
+    id: happened
     attributes:
-      label: System
-      options:
-        - Windows 11
-        - Windows 10
-        - macOS
+      label: "What happened, and what you expected instead"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce"
+      description: "The fewest steps that bring it back, naming the app the link was clicked in and the browsers involved: many link bugs belong to one pair of them. «It happened once» helps too."
+      placeholder: |
+        1. Make a rule that sends github.com to Firefox
+        2. Click a github.com link in Outlook
+        3. Edge opens instead
     validations:
       required: true
   - type: input
-    id: version
+    id: worked
     attributes:
-      label: LinkUnbound version
-      description: Settings → About shows it.
-      placeholder: "2.12.0"
-    validations:
-      required: true
+      label: "Last version where it worked (optional)"
+      description: "If it used to work, the last version that did it right points straight at the change that broke it."
+      placeholder: "2.11.0"
   - type: textarea
-    id: browsers
+    id: logs
     attributes:
-      label: The browsers involved
-      description: Which browsers and profiles, and the app the link was clicked in.
+      label: "Diagnostic report or log (optional)"
+      description: |
+        **Settings → About → Save report** writes one file with the version, your rules, the
+        system and the error log, without the addresses you visit. The log on its own is `errors.log`, in
+        `%LOCALAPPDATA%\LinkUnbound` on Windows and `~/Library/Application Support/LinkUnbound`
+        on a Mac. It keeps the latest 200 errors, never the links you open: an address is cut
+        to its scheme and host, and your user name is left out.
+      placeholder: "Paste the report, or the lines around the moment it happened."
+      render: text
   - type: textarea
-    id: more
+    id: extra
     attributes:
-      label: Anything else
-      description: A screenshot, a short video, or the lines of the log around the moment. Leave out anything private.
+      label: "Screenshots or anything else (optional)"
+      description: "Drag images here. Leave out any private address."
