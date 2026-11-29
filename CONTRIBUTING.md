@@ -27,7 +27,7 @@ We believe in:
 
 - **Use the app** — The most valuable feedback comes from real users.
 - **Report issues** — If something doesn't work, [let us know](https://github.com/rgdevment/LinkUnbound/issues).
-- **Suggest improvements** — Have an idea? [Open an issue](https://github.com/rgdevment/LinkUnbound/issues/new).
+- **Suggest improvements** — Have an idea? [Open an issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose).
 
 ### Report Bugs
 
@@ -40,22 +40,38 @@ We believe in:
 
 ### Contribute Code
 
-1. **Fork** the repository.
-2. **Choose the base branch:**
-   - `main` — active development. The 2.x line lands here.
-   - `v1-stable` — the frozen 1.4.x line. Security and crash fixes only, no new features.
-3. **Create a branch** from it, named `kind/what` (`git checkout -b feat/my-improvement`).
-4. **Make your changes** following the style guide below.
-5. **Run checks:**
+**Before you start.** You need the Rust toolchain (rustup reads
+`rust-toolchain.toml`), Node 22 or newer, and Bash (Git Bash on Windows) for
+the scripts. Building for each system has its own
+[requirements](#requirements).
+
+**Something large?** Open an [issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose)
+first, so nobody builds what would not be merged.
+
+1. **Fork** the repository, and add this one beside it as `upstream`
+   (`git remote add upstream https://github.com/rgdevment/LinkUnbound.git`).
+2. **Create a branch** from its `main`, named `kind/what`
+   (`git fetch upstream && git checkout --no-track -b feat/my-improvement upstream/main`).
+3. **Make your changes** following the [style guide](#style-guide).
+4. **Run what CI runs:**
 
    ```sh
-   cargo fmt --all
+   npm ci && npm run lint:md                 # the root: installs the hooks, lints the prose
+   bash scripts/rules.sh
+   bash scripts/commits.sh upstream/main..HEAD
+   bash scripts/sidecar.sh                   # the settings window carries the resident; build it first
+   cargo fmt --all --check
    cargo clippy --workspace --all-targets
    cargo test --workspace
-   npm run lint --prefix app && npm test --prefix app
+   cd app && npm ci && npm run lint && npm run build && npm test
    ```
 
-6. **Open a Pull Request** to the branch you started from.
+5. **Push** the branch to your fork (`git push -u origin feat/my-improvement`)
+   and **open a Pull Request** to `main`. Say what changes for the person using the
+   app, how you tested it and on which system, and what you could not test.
+   LinkUnbound runs on Windows and macOS: if you have only one, say so and CI
+   covers the other. On your first pull request the checks wait for a
+   maintainer to start them.
 
 ### Translate
 
@@ -125,8 +141,10 @@ LinkUnbound/
 
 ### Requirements
 
-- [Rust](https://rustup.rs) stable, with `rustfmt` and `clippy`
+- [Rust](https://rustup.rs), at the version `rust-toolchain.toml` pins, with
+  `rustfmt` and `clippy`
 - [Node.js](https://nodejs.org) 22 or newer
+- Bash for the scripts and the hooks: Git Bash on Windows
 - For Windows builds: Windows 10/11, Visual Studio 2022 (Desktop development
   with C++) and the WebView2 runtime, which ships with Windows 11
 - For macOS builds: macOS 13 (Ventura) or newer with Xcode 15+
@@ -193,7 +211,8 @@ Subjects follow [Conventional Commits](https://www.conventionalcommits.org/)
 (`feat:`, `fix:`, `docs:`, `ci:`…), on one line with nothing under it, under 112
 characters: a subject can become the squash title, and GitHub ends that with the
 pull request's number. A squash keeps only that title, number included, so it is
-held to the same shape, under 120.
+held to the same shape, under 120. The pull request's description is yours: the
+squash leaves it out of the history.
 
 A branch is named `kind/what`, in lowercase, where the kind is one of the commit
 types above, `hotfix` or `release`, as in `feat/picker-tiles`. Its name is public
@@ -228,6 +247,19 @@ to CI.
 `.github/oversized.txt` holds every file already past the 1500-line ceiling, and
 what is above it only shrinks. `.github/not-this-spanish.txt` holds the words the
 Spanish a person reads may not use.
+
+### What stays out of the repository
+
+A pull request carries the change and nothing about how it was made:
+
+- No configuration for your own tools: editor or IDE settings, instruction
+  files or folders that your tools read, local server settings.
+- No working notes: plans, audits, task lists, migration write-ups.
+
+Keep them out with your global gitignore or `.git/info/exclude`, not with this
+repository's `.gitignore`. What the project shares on purpose
+(`.editorconfig`, `rust-toolchain.toml`, `rustfmt.toml`, `.cargo/`, `hooks/`)
+is already here.
 
 ---
 
@@ -276,11 +308,10 @@ I have read the CLA Document and I hereby sign the CLA
 
 That is it — every later Pull Request from the same account is covered.
 
-**Please leave tool co-authorship out of your commits.** Assistants are welcome
-here — this project is built with them — but the credit line is for people. If
-your editor adds a trailer naming one, drop it before you push. It changes
-nothing about what you are allowed to submit; section 4 of the CLA already puts
-the responsibility for generated code on you, whichever tool helped write it.
+**Tools are welcome; the author answers for the result.** Write with whatever
+helps you: section 4 of the CLA puts the responsibility for what you submit on
+you. Commits still carry no trailers, so if a tool adds one, drop it before you
+push.
 
 **In return, the project commits that:**
 
@@ -301,8 +332,7 @@ Only merging code into this repository requires the agreement.
 
 ## Questions?
 
-- **GitHub Discussions** — For general questions and conversations.
-- **Issues** — For specific bugs and suggestions.
-- **Email** — [github@apirest.cl](mailto:github@apirest.cl) for sensitive matters.
+- **[Issues](https://github.com/rgdevment/LinkUnbound/issues/new/choose)** — For questions, ideas and bugs alike; the project keeps no Discussions.
+- **Email** — [rgdevment@tisty.app](mailto:rgdevment@tisty.app) for sensitive matters.
 
 There are no stupid questions. If you have doubts, ask.
