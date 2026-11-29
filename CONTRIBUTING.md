@@ -190,6 +190,7 @@ application and dies with the console it was started from.
 | `npm test --prefix app`                      | Run the front-end tests                        |
 | `npm run lint:md`                            | Lint the Markdown                              |
 | `npm run notices`                            | Rewrite THIRD-PARTY-BUNDLED.md from the lockfiles |
+| `npm run lockfiles`                          | Refuse a package that is not its own registry tarball, or that runs a script when installed |
 | `cargo mutants -p <crate>`                   | Hunt for mutants the tests miss                |
 | `npm run mutants --prefix app`               | The same, for the front end                    |
 

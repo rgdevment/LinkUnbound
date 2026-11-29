@@ -212,18 +212,128 @@ jobs:
       - name: The notices on main name what this build ships
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          (cd app && npm ci)
+          (cd app && npm ci --ignore-scripts)
           npm run notices
           if ! git diff --exit-code THIRD-PARTY-BUNDLED.md THIRD-PARTY-LICENSES.md; then
             echo "::error::THIRD-PARTY-BUNDLED.md or THIRD-PARTY-LICENSES.md is behind the lockfiles; run npm run notices and land them before tagging"
             exit 1
           fi
 
-  bundle-windows:
-    name: linkunbound-windows-installer
+  frontend:
+    name: The settings window, built where no key is
     needs: [version]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.sum.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Build
+        working-directory: app
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: What the build jobs must find unchanged
+        id: sum
+        run: |
+          sha=$(bash scripts/digest.sh app/dist)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend
+          path: app/dist
+          retention-days: 7
+          if-no-files-found: error
+
+  build-windows:
+    name: The Windows binaries, built where no key is
+    needs: [version, frontend]
     runs-on: windows-latest
     timeout-minutes: 60
+    outputs:
+      sha: ${{ steps.sum.outputs.sha }}
+    env:
+      TARGET: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/prepare
+        with:
+          version: ${{ needs.version.outputs.version }}
+          targets: ${{ env.TARGET }}
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: app/dist
+
+      - name: The window is the one the frontend job built
+        shell: bash
+        env:
+          WANT: ${{ needs.frontend.outputs.sha }}
+        run: |
+          got=$(bash scripts/digest.sh app/dist)
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::app/dist is $got, and the frontend job built $WANT"
+            exit 1
+          fi
+
+      - uses: ./.github/actions/sidecar
+        with:
+          profile: release
+
+      - id: bundler
+        uses: ./.github/actions/bundler
+
+      - name: Build
+        working-directory: app
+        shell: bash
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+          PREBUILT: ${{ steps.bundler.outputs.prebuilt }}
+        run: node "$TAURI" build --no-bundle --config "$PREBUILT"
+
+      - name: What the bundle job must find unchanged
+        id: sum
+        shell: bash
+        run: |
+          sha=$(bash scripts/digest.sh target/release/linkunbound-settings.exe \
+            target/release/linkunbound-shell.exe \
+            "app/src-tauri/binaries/linkunbound-shell-$TARGET.exe")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built-windows
+          path: |
+            target/release/linkunbound-settings.exe
+            target/release/linkunbound-shell.exe
+            app/src-tauri/binaries/linkunbound-shell-${{ env.TARGET }}.exe
+          retention-days: 7
+          if-no-files-found: error
+
+  bundle-windows:
+    name: linkunbound-windows-installer
+    needs: [version, build-windows]
+    runs-on: windows-latest
+    timeout-minutes: 45
     outputs:
       stage: ${{ steps.stage.outputs.sha }}
     env:
@@ -244,13 +354,32 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
-      - name: Frontend
-        working-directory: app
-        run: npm ci
-
-      - uses: ./.github/actions/sidecar
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          profile: release
+          name: built-windows
+          path: ${{ runner.temp }}/built
+
+      - name: The binaries are the ones build-windows built, and only they reach the tree
+        shell: bash
+        env:
+          WANT: ${{ needs.build-windows.outputs.sha }}
+        run: |
+          digest="$PWD/scripts/digest.sh"
+          built="$(cygpath -u "$RUNNER_TEMP")/built"
+          files=(target/release/linkunbound-settings.exe target/release/linkunbound-shell.exe
+            "app/src-tauri/binaries/linkunbound-shell-$TARGET.exe")
+          got=$(cd "$built" && bash "$digest" "${files[@]}")
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::the binaries are $got, and build-windows built $WANT"
+            exit 1
+          fi
+          for one in "${files[@]}"; do
+            mkdir -p "$(dirname "$one")"
+            cp "$built/$one" "$one"
+          done
+
+      - id: bundler
+        uses: ./.github/actions/bundler
 
       - name: Teach the bundler to sign what it packs
         if: env.HAS_PFX == 'true'
@@ -283,14 +412,15 @@ jobs:
           "CERT_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append
           Write-Host "the bundler signs with $($cert.Thumbprint)"
 
-      # No updater key here: build scripts run in this step, and sign-updater signs the result.
       - name: Bundle
         working-directory: app
         shell: bash
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
         run: |
           packs=""
           if [ -f sign.json ]; then packs="--config sign.json"; fi
-          npm run tauri build -- --bundles nsis $packs
+          node "$TAURI" bundle --bundles nsis $packs
 
       - name: The installer carries both binaries
         shell: bash
@@ -450,9 +580,95 @@ jobs:
           $gone | Remove-Item -Force -ErrorAction SilentlyContinue
           Write-Host "removed $($gone.Count) certificate(s) from the runner store"
 
+  build-macos:
+    name: The macOS binaries, built where no key is (${{ matrix.arch }})
+    needs: [version, frontend]
+    if: needs.version.outputs.macos == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            arch: aarch64
+          - target: x86_64-apple-darwin
+            arch: x86_64
+    outputs:
+      aarch64: ${{ steps.sum.outputs.aarch64 }}
+      x86_64: ${{ steps.sum.outputs.x86_64 }}
+    env:
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/prepare
+        with:
+          version: ${{ needs.version.outputs.version }}
+          targets: ${{ matrix.target }}
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: app/dist
+
+      - name: The window is the one the frontend job built
+        env:
+          WANT: ${{ needs.frontend.outputs.sha }}
+        run: |
+          got=$(bash scripts/digest.sh app/dist)
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::app/dist is $got, and the frontend job built $WANT"
+            exit 1
+          fi
+
+      - name: One deployment target for the resident and the app
+        run: |
+          floor=$(jq -r '.bundle.macOS.minimumSystemVersion' app/src-tauri/tauri.conf.json)
+          echo "MACOSX_DEPLOYMENT_TARGET=$floor" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/sidecar
+        with:
+          profile: release
+          target: ${{ matrix.target }}
+
+      - id: bundler
+        uses: ./.github/actions/bundler
+
+      - name: Build
+        working-directory: app
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+          PREBUILT: ${{ steps.bundler.outputs.prebuilt }}
+        run: node "$TAURI" build --target "$TARGET" --no-bundle --config "$PREBUILT"
+
+      - name: What the bundle job must find unchanged
+        id: sum
+        run: |
+          sha=$(bash scripts/digest.sh "target/$TARGET/release/linkunbound-settings" \
+            "app/src-tauri/binaries/linkunbound-shell-$TARGET")
+          echo "$ARCH=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built-macos-${{ matrix.arch }}
+          path: |
+            target/${{ matrix.target }}/release/linkunbound-settings
+            app/src-tauri/binaries/linkunbound-shell-${{ matrix.target }}
+          retention-days: 7
+          if-no-files-found: error
+
   bundle-macos:
     name: linkunbound-macos-installer (${{ matrix.arch }})
-    needs: [version]
+    needs: [version, build-macos]
     if: needs.version.outputs.macos == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
@@ -484,19 +700,30 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
-      - name: Frontend
-        working-directory: app
-        run: npm ci
-
-      - name: One deployment target for the resident and the app
-        run: |
-          floor=$(jq -r '.bundle.macOS.minimumSystemVersion' app/src-tauri/tauri.conf.json)
-          echo "MACOSX_DEPLOYMENT_TARGET=$floor" >> "$GITHUB_ENV"
-
-      - uses: ./.github/actions/sidecar
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          profile: release
-          target: ${{ matrix.target }}
+          name: built-macos-${{ matrix.arch }}
+          path: ${{ runner.temp }}/built
+
+      - name: The binaries are the ones build-macos built, and only they reach the tree
+        env:
+          WANT: ${{ needs.build-macos.outputs[matrix.arch] }}
+        run: |
+          digest="$PWD/scripts/digest.sh"
+          files=("target/$TARGET/release/linkunbound-settings"
+            "app/src-tauri/binaries/linkunbound-shell-$TARGET")
+          got=$(cd "$RUNNER_TEMP/built" && bash "$digest" "${files[@]}")
+          if [ -z "$WANT" ] || [ "$got" != "$WANT" ]; then
+            echo "::error::the binaries are $got, and build-macos built «$WANT»"
+            exit 1
+          fi
+          for one in "${files[@]}"; do
+            mkdir -p "$(dirname "$one")"
+            install -m 755 "$RUNNER_TEMP/built/$one" "$one"
+          done
+
+      - id: bundler
+        uses: ./.github/actions/bundler
 
       - name: Import signing certificate
         if: env.HAS_P12 == 'true'
@@ -518,10 +745,6 @@ jobs:
           rm -f "$CERT_PATH"
           echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
 
-      - name: Build
-        working-directory: app
-        run: npm run tauri build -- --target "$TARGET" --no-bundle
-
       - name: Sign the settings binary
         if: env.HAS_P12 == 'true'
         env:
@@ -535,7 +758,8 @@ jobs:
         working-directory: app
         env:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-        run: npm run tauri bundle -- --target "$TARGET" --bundles app,dmg
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+        run: node "$TAURI" bundle --target "$TARGET" --bundles app,dmg
 
       - name: It launches the resident, for a link, from the menu bar, on one chip
         run: |
@@ -780,7 +1004,7 @@ jobs:
       && needs.version.result == 'success'
       && needs.tested.result == 'success'
       && needs.bundle-windows.result == 'success'
-      && (needs.bundle-macos.result == 'success' || needs.bundle-macos.result == 'skipped')
+      && (needs.bundle-macos.result == 'success' || needs.version.outputs.macos != 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -789,7 +1013,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: app/package-lock.json
+          sparse-checkout: |
+            app/package-lock.json
+            .github/actions/bundler/
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -803,29 +1029,12 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: The signer the app was built with, and nothing else
-        run: |
-          lock=app/package-lock.json
-          v=$(jq -r '.packages["node_modules/@tauri-apps/cli"].version // ""' "$lock")
-          if [ -z "$v" ]; then
-            echo "::error::the lockfile names no @tauri-apps/cli"
-            exit 1
-          fi
-          mkdir -p "$RUNNER_TEMP/signer"
-          npm install --prefix "$RUNNER_TEMP/signer" --ignore-scripts --no-audit --no-fund \
-            "@tauri-apps/cli@$v"
-          for pkg in @tauri-apps/cli @tauri-apps/cli-linux-x64-gnu; do
-            want=$(jq -r --arg k "node_modules/$pkg" '.packages[$k].integrity // ""' "$lock")
-            got=$(jq -r --arg k "node_modules/$pkg" '.packages[$k].integrity // ""' \
-              "$RUNNER_TEMP/signer/package-lock.json")
-            if [ -z "$want" ] || [ "$want" != "$got" ]; then
-              echo "::error::$pkg is not the one the lockfile names"
-              exit 1
-            fi
-          done
+      - id: signer
+        uses: ./.github/actions/bundler
 
       - name: Sign what ships
         env:
+          TAURI: ${{ steps.signer.outputs.tauri }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
@@ -844,7 +1053,7 @@ jobs:
               echo "::error::$f was not built, so nothing out there could update to it"
               exit 1
             fi
-            "$RUNNER_TEMP/signer/node_modules/.bin/tauri" signer sign --app-version "$v" "$f"
+            node "$TAURI" signer sign --app-version "$v" "$f"
             test -s "$f.sig" || { echo "::error::no signature for $f"; exit 1; }
             mv "$f.sig" signatures/
           done
@@ -865,7 +1074,7 @@ jobs:
       && needs.tested.result == 'success'
       && needs.version.result == 'success'
       && needs.bundle-windows.result == 'success'
-      && (needs.bundle-macos.result == 'success' || needs.bundle-macos.result == 'skipped')
+      && (needs.bundle-macos.result == 'success' || needs.version.outputs.macos != 'true')
       && (needs.bundle-msix.result == 'success' || needs.bundle-msix.result == 'skipped')
       && needs.sign-updater.result == 'success'
     runs-on: ubuntu-24.04
