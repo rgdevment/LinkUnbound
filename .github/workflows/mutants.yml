@@ -18,7 +18,7 @@ env:
 jobs:
   # `paths` on the trigger leaves a required check unreported for good; a skipped job counts as met.
   changes:
-    name: what the branch touched
+    name: what the branch touched, for mutation
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
