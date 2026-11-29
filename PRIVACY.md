@@ -329,7 +329,7 @@ The best privacy policy is one you can verify. LinkUnbound is **100% open source
 
 - **Full source code:** [github.com/rgdevment/LinkUnbound](https://github.com/rgdevment/LinkUnbound)
 - **Audit the code yourself** — every network request, every file write, every registry read.
-- **Report concerns** — [open an issue](https://github.com/rgdevment/LinkUnbound/issues) or [email](mailto:github@apirest.cl).
+- **Report concerns** — [open an issue](https://github.com/rgdevment/LinkUnbound/issues) or [email](mailto:rgdevment@tisty.app).
 
 See our [Security Policy](SECURITY.md) for responsible disclosure guidelines.
 
@@ -349,6 +349,5 @@ Since LinkUnbound is open source, any change to privacy behavior would also be v
 
 ## Contact
 
-- **Email:** [github@apirest.cl](mailto:github@apirest.cl)
-- **GitHub Discussions:** [github.com/rgdevment/LinkUnbound/discussions](https://github.com/rgdevment/LinkUnbound/discussions)
+- **Email:** [rgdevment@tisty.app](mailto:rgdevment@tisty.app)
 - **Issues:** [github.com/rgdevment/LinkUnbound/issues](https://github.com/rgdevment/LinkUnbound/issues)
