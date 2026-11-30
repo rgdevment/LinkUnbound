@@ -48,10 +48,9 @@ LinkUnbound makes exactly **one type of network request** on its own: a read-onl
 | Version          | Supported                              |
 | :--------------- | :------------------------------------: |
 | 2.x              | Yes                                    |
-| 1.4.x            | Security and crash fixes only          |
-| Older than 1.4.x | No                                     |
+| 1.x              | No                                     |
 
-The 2.x line is `main`. The 1.4.x line lives on the `v1-stable` branch and receives security and crash fixes only — no new features. Always use the [latest version](https://github.com/rgdevment/LinkUnbound/releases/latest).
+Fixes, security ones included, land on `main` and ship in the next 2.x release; the 1.x line no longer receives any. Always use the [latest version](https://github.com/rgdevment/LinkUnbound/releases/latest).
 
 ---
 
