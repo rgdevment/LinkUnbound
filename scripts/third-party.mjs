@@ -342,6 +342,14 @@ const drawn = [
     what: "Outline icons of the settings and welcome windows, redrawn from its paths",
     notice: readFileSync(join(root, "scripts", "licences", "Lucide.txt"), "utf8").trim(),
   },
+  {
+    name: "Material Icons",
+    licence: "Apache-2.0",
+    what: "The heart beside GitHub Sponsors in the settings window, redrawn from its favorite icon",
+    notice: readFileSync(join(root, "scripts", "licences", "Material-Icons.txt"), "utf8")
+      .replace(/^\n+/, "")
+      .trimEnd(),
+  },
 ];
 
 const drawnRows = drawn.map((one) => `| ${one.name} | ${one.licence} | ${one.what} |`).join("\n");
