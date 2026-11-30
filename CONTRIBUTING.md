@@ -218,6 +218,13 @@ pull request's number. A squash keeps only that title, number included, so it is
 held to the same shape, under 120. The pull request's description is yours: the
 squash leaves it out of the history.
 
+Every commit is signed, with GPG, SSH or S/MIME, and shows as **Verified** on
+GitHub: `main` refuses a pull request with an unsigned commit, so it cannot be
+merged until each one is signed. [GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
+shows how to set it up; to sign commits you already made, run
+`git rebase --exec 'git commit --amend --no-edit -S' upstream/main` and push
+with `--force-with-lease`.
+
 A branch is named `kind/what`, in lowercase, where the kind is one of the commit
 types above, `hotfix` or `release`, as in `feat/picker-tiles`. Its name is public
 from its first push and stays in its pull request after that.
