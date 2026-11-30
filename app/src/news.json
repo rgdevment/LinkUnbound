@@ -1,5 +1,48 @@
 [
   {
+    "version": "2.13.0",
+    "headline": {
+      "es": "Una versión más cuidada por dentro",
+      "en": "A release tidied up on the inside"
+    },
+    "es": [
+      {
+        "title": "Se compila lejos de las llaves",
+        "said": "cada versión se compila en máquinas que nunca tienen las llaves de firma, y se firma recién después. Lo que instalas es exactamente lo que se compiló."
+      },
+      {
+        "title": "Licencias completas",
+        "said": "Ajustes › Acerca de › Textos de las licencias ahora nombra también los íconos dibujados a partir de Lucide y de Material Icons, con su licencia."
+      },
+      {
+        "title": "Español neutro",
+        "said": "los textos en español dicen «agregar» donde decían «añadir»."
+      },
+      {
+        "title": "Componentes al día",
+        "said": "las bibliotecas sobre las que está hecho LinkUnbound pasaron a sus últimas versiones compatibles."
+      }
+    ],
+    "en": [
+      {
+        "title": "Built away from the keys",
+        "said": "Each version is now built on machines that never hold the signing keys, and signed only afterwards. What you install is exactly what was built."
+      },
+      {
+        "title": "Complete licences",
+        "said": "Settings › About › Licence texts now also names the icons drawn from Lucide and from Material Icons, with their licence."
+      },
+      {
+        "title": "Neutral Spanish",
+        "said": "The Spanish text says «agregar» where it said «añadir»."
+      },
+      {
+        "title": "Up-to-date components",
+        "said": "The libraries LinkUnbound is built on moved to their latest compatible versions."
+      }
+    ]
+  },
+  {
     "version": "2.12.0",
     "headline": {
       "es": "LinkUnbound puede actualizarse solo, si tú quieres",
