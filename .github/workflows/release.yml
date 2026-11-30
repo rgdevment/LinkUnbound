@@ -778,12 +778,13 @@ jobs:
           echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
 
       - name: Sign the settings binary
-        if: env.HAS_P12 == 'true'
         env:
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_SIGNING_IDENTITY: ${{ env.HAS_P12 == 'true' && secrets.APPLE_SIGNING_IDENTITY || '-' }}
         run: |
           bin="target/$TARGET/release/linkunbound-settings"
-          codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$bin"
+          stamp=--timestamp
+          [ "$APPLE_SIGNING_IDENTITY" = "-" ] && stamp=--timestamp=none
+          codesign --force --options runtime "$stamp" --sign "$APPLE_SIGNING_IDENTITY" "$bin"
           codesign --verify --strict --verbose "$bin"
 
       - name: Bundle
