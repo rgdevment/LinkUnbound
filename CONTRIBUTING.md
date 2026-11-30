@@ -71,7 +71,10 @@ first, so nobody builds what would not be merged.
    app, how you tested it and on which system, and what you could not test.
    LinkUnbound runs on Windows and macOS: if you have only one, say so and CI
    covers the other. The checks wait for a maintainer to start them, on every
-   pull request and after every push to it.
+   pull request and after every push to it. A pull request that changes
+   `.github/`, `scripts/`, a `package.json` or a `package-lock.json` also waits
+   for a maintainer to read those files and label it `ci: read`, again after
+   every push.
 
 ### Translate
 
