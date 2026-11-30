@@ -789,7 +789,7 @@ jobs:
       - name: Bundle
         working-directory: app
         env:
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_SIGNING_IDENTITY: ${{ env.HAS_P12 == 'true' && secrets.APPLE_SIGNING_IDENTITY || '-' }}
           TAURI: ${{ steps.bundler.outputs.tauri }}
         run: node "$TAURI" bundle --target "$TARGET" --bundles app,dmg
 
