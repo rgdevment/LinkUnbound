@@ -13,7 +13,7 @@ import {
   say,
   spoken,
 } from "./i18n";
-import portuguese from "./tests/locales/pt-BR.json";
+import { SAMPLES } from "./tests/sampleLocales";
 
 type Section = Record<string, string>;
 
@@ -112,15 +112,23 @@ describe("catalogue", () => {
 });
 
 /// A sample language, kept out of `locales/` so it never ships.
-const WITH_PORTUGUESE: Catalogues = { ...CATALOGUES, "pt-BR": portuguese };
+const WITH_PORTUGUESE: Catalogues = { ...CATALOGUES, ...SAMPLES };
 
 describe("a language added as a file", () => {
   it("is found by its file name", () => {
     const found = cataloguesFrom({
-      "../../locales/en.json": CATALOGUES.en ?? portuguese,
-      "../../locales/pt-BR.json": portuguese,
+      "../../locales/en/meta.json": { name: "English" },
+      "../../locales/en/app/settings.json": { navLinks: "Links" },
+      "../../locales/en/app/macos.json": { navLinks: "Links (Mac)" },
+      "../../locales/pt-BR/meta.json": { name: "Português" },
+      "../../locales/pt-BR/app/settings.json": { navLinks: "Links" },
+      "../../locales/nometa/app/settings.json": { navLinks: "Links" },
+      "../../locales/pt-BR/app/meta.json": { navRules: "Regras" },
     });
     expect(Object.keys(found).sort()).toEqual(["en", "pt-BR"]);
+    expect(found.en?.macos).toEqual({ navLinks: "Links (Mac)" });
+    expect(found["pt-BR"]?.meta).toEqual({ name: "Português" });
+    expect(found["pt-BR"]?.settings.navRules).toBe("Regras");
     expect(Object.keys(CATALOGUES)).toEqual(expect.arrayContaining(["en", "es"]));
   });
 
@@ -131,10 +139,24 @@ describe("a language added as a file", () => {
     expect(said("pt-BR", "appLanguage", undefined, WITH_PORTUGUESE)).toBe("Language");
   });
 
+  it("reads es-CL, then es, then en, key by key", () => {
+    expect(said("es-CL", "navLinks", undefined, WITH_PORTUGUESE)).toBe("Enlaces");
+    expect(said("es-CL", "appLanguage", undefined, WITH_PORTUGUESE)).toBe("Idioma de la app");
+    expect(said("es-CL", "navRules", undefined, WITH_PORTUGUESE)).toBe(
+      said("es", "navRules", undefined, WITH_PORTUGUESE),
+    );
+    expect(said("es-CL", "navRules", undefined, WITH_PORTUGUESE)).not.toBe("navRules");
+  });
+
+  it("falls to English when the primary language has no folder", () => {
+    expect(said("fr-CA", "navLinks", undefined, WITH_PORTUGUESE)).toBe(en.navLinks);
+  });
+
   it("is listed by the name it gives itself", () => {
     expect(languagesIn(WITH_PORTUGUESE)).toEqual([
       { code: "en", name: "English" },
       { code: "es", name: "Español" },
+      { code: "es-CL", name: "Español (Chile)" },
       { code: "pt-BR", name: "Português (Brasil)" },
     ]);
   });

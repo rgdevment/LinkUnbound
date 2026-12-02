@@ -6,11 +6,16 @@ import Application from "./Application";
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
-/// As if `locales/pt-BR.json` had been dropped in: the selector learns of it from the files alone.
+/// As if `locales/pt-BR/` had been dropped in: the selector learns of it from the files alone.
 vi.mock("../i18n", async (original) => {
   const real = await original<typeof import("../i18n")>();
-  const portuguese = (await import("../tests/locales/pt-BR.json")).default;
-  return { ...real, CATALOGUES: { ...real.CATALOGUES, "pt-BR": portuguese } };
+  const samples = real.cataloguesFrom(
+    import.meta.glob(["../tests/locales/pt-BR/meta.json", "../tests/locales/pt-BR/app/*.json"], {
+      import: "default",
+      eager: true,
+    }),
+  );
+  return { ...real, CATALOGUES: { ...real.CATALOGUES, ...samples } };
 });
 
 const PREFS = {

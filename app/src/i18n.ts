@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import en from "../../locales/en.json";
+import en from "../../locales/en/app/settings.json";
 import { platform } from "./platform";
 
 /// The code of a file in `locales/`, as the file is named: `es`, `en`, `pt-BR`.
@@ -9,26 +9,40 @@ type Section = Partial<Record<string, string>>;
 
 export type Catalogue = {
   meta: { name: string };
+  /// Every `app/<group>.json` but `macos`, merged: a key lives in one file only.
   settings: Section;
+  /// `app/macos.json`: what replaces `settings` on a Mac.
   macos?: Section;
-  shell?: Section;
 };
 
 export type Catalogues = Record<string, Catalogue | undefined>;
 
-/// A language exists because its file does: dropping `locales/pt-BR.json` in adds Portuguese
-/// to the app and to the selector, with no code to touch.
-export function cataloguesFrom(files: Readonly<Record<string, Catalogue>>): Catalogues {
-  const found: Catalogues = {};
-  for (const [path, catalogue] of Object.entries(files)) {
-    const code = /([^/\\]+)\.json$/.exec(path)?.[1];
-    if (code) found[code] = catalogue;
+/// A language exists because its folder has a `meta.json`: dropping `locales/pt-BR/` in adds
+/// Portuguese to the app and to the selector, with no code to touch. `files` maps the path of each
+/// `locales/<code>/meta.json` and `locales/<code>/app/<group>.json` to its content.
+export function cataloguesFrom(files: Readonly<Record<string, unknown>>): Catalogues {
+  const found: Record<string, Catalogue> = {};
+  const entries = Object.entries(files).flatMap(([path, content]) => {
+    const hit = /([^/\\]+)[/\\](?:(meta)|app[/\\]([^/\\]+))\.json$/.exec(path);
+    return hit ? [{ code: hit[1], group: hit[2] ? null : hit[3], content }] : [];
+  });
+  for (const { code, group, content } of entries) {
+    if (group === null) found[code] = { meta: content as Catalogue["meta"], settings: {} };
+  }
+  for (const { code, group, content } of entries) {
+    const own = found[code];
+    if (!own || group === null) continue;
+    if (group === "macos") own.macos = content as Section;
+    else Object.assign(own.settings, content);
   }
   return found;
 }
 
 export const CATALOGUES: Catalogues = cataloguesFrom(
-  import.meta.glob<Catalogue>("../../locales/*.json", { import: "default", eager: true }),
+  import.meta.glob(["../../locales/*/meta.json", "../../locales/*/app/*.json"], {
+    import: "default",
+    eager: true,
+  }),
 );
 
 export const REFERENCE = "en";
@@ -92,7 +106,7 @@ export function languagesIn(catalogues: Catalogues = CATALOGUES): Named[] {
     .sort((a, b) => BY_NAME.compare(a.name, b.name) || ordinal(a.code, b.code));
 }
 
-type Written = keyof typeof en.settings;
+type Written = keyof typeof en;
 type PluralForm = "one" | "other";
 
 type BaseOf<Name> = Name extends `${infer Base}_${PluralForm}` ? Base : never;
@@ -108,13 +122,20 @@ export type Words = {
   (key: Key, values?: Values): string;
 };
 
+/// The catalogues a language reads from, nearest first: its own code, its primary one when
+/// there is such a folder (`es-CL` then `es`), then English. No branch per language.
+function chainOf(catalogues: Catalogues, language: string): Catalogue[] {
+  const primary = language.split(/[-_]/)[0];
+  return [language, primary, REFERENCE]
+    .filter((code, at, all) => all.indexOf(code) === at)
+    .flatMap((code) => (catalogues[code] ? [catalogues[code]] : []));
+}
+
 function sectionsInOrder(catalogues: Catalogues, language: string): (Section | undefined)[] {
-  const own = catalogues[language];
-  const reference = catalogues[REFERENCE];
-  // English Mac directions beat a translation's Windows ones.
-  return platform() === "macos"
-    ? [own?.macos, reference?.macos, own?.settings, reference?.settings]
-    : [own?.settings, reference?.settings];
+  const chain = chainOf(catalogues, language);
+  const settings = chain.map((own) => own.settings);
+  // Mac directions of the whole chain, English's too, beat a translation's Windows ones.
+  return platform() === "macos" ? [...chain.map((own) => own.macos), ...settings] : settings;
 }
 
 function find(catalogues: Catalogues, language: string, name: string): string | undefined {
@@ -151,7 +172,7 @@ export function said(
 }
 
 export function known(name: string): name is Key {
-  return Object.hasOwn(en.settings, name) && !/_(one|other)$/.test(name);
+  return Object.hasOwn(en, name) && !/_(one|other)$/.test(name);
 }
 
 export function fill(template: string, values: Values = {}): string {

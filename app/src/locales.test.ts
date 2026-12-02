@@ -1,22 +1,23 @@
 import { describe, expect, it } from "vitest";
+import { cataloguesFrom } from "./i18n";
 
 type Section = Record<string, string>;
-type Catalogue = { meta: { name: string } } & Partial<
-  Record<"settings" | "macos" | "shell", Section>
->;
+type Catalogue = { meta: { name: string }; settings: Section; macos?: Section };
 
-const files = import.meta.glob<Catalogue>("../../locales/*.json", {
+const files = import.meta.glob(["../../locales/*/meta.json", "../../locales/*/app/*.json"], {
   import: "default",
   eager: true,
 });
 
+const found = cataloguesFrom(files) as Record<string, Catalogue>;
+
 function load(language: string): Catalogue {
-  const file = files[`../../locales/${language}.json`];
-  if (!file) throw new Error(`no locales/${language}.json`);
+  const file = found[language];
+  if (!file) throw new Error(`no locales/${language}/meta.json`);
   return file;
 }
 
-const SECTIONS = ["settings", "macos", "shell"] as const;
+const SECTIONS = ["settings", "macos"] as const;
 const PLURAL_FORM = /_(zero|one|two|few|many|other)$/;
 
 function placeholders(text: string) {
@@ -32,9 +33,7 @@ function englishBeside(section: Section, key: string): string | undefined {
 
 describe("locale files", () => {
   const en = load("en");
-  const others = Object.keys(files)
-    .map((path) => /([^/]+)\.json$/.exec(path)?.[1] ?? "")
-    .filter((language) => language !== "en");
+  const others = Object.keys(found).filter((language) => language !== "en");
 
   it("include Spanish beside the English reference", () => {
     expect(others).toContain("es");
@@ -46,7 +45,7 @@ describe("locale files", () => {
   });
 
   it("override on a Mac only keys that the settings section has", () => {
-    const known = new Set(Object.keys(en.settings ?? {}));
+    const known = new Set(Object.keys(en.settings));
     expect(Object.keys(en.macos ?? {}).filter((key) => !known.has(key))).toEqual([]);
   });
 
