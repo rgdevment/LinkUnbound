@@ -327,12 +327,14 @@ What LinkUnbound does that most of these do not: **one build for Windows and mac
 
 LinkUnbound supports English and Spanish with automatic language detection. You can override the language in Settings.
 
+**Help translate.** Anyone can bring LinkUnbound to their language, or fix a wording, without writing code: a language is a single text file, `locales/<code>.json`, edited and sent from the GitHub website. The [translation guide](TRANSLATING.md) walks through it step by step. A translation with gaps is welcome, since what is missing shows in English. The **Locales** check on every pull request reports how much of each language is translated, and `npm run locales` shows the same on your computer.
+
 | Language | Tag   | Status   |
 | :------- | :---: | :------: |
 | English  | en    | Complete |
 | Spanish  | es    | Complete |
 
-Want to add your language, or fix a translation? You do not need to code: the [translation guide](TRANSLATING.md) shows how, from the GitHub website.
+Want to add your language, or fix a translation? Read the [translation guide](TRANSLATING.md), or open a [translation issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose).
 
 ---
 

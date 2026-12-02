@@ -303,8 +303,27 @@ is already here.
 
 ## Adding a Translation
 
-A person who does not code should start from the
-[translation guide](TRANSLATING.md). What follows is the developer's view.
+Anyone can translate LinkUnbound or fix a wording, with no code and nothing to
+install. A language is one JSON file in [`locales/`](locales), and the whole
+job happens on the GitHub website:
+
+1. Copy [`locales/en.json`](locales/en.json) as `locales/<code>.json`, with
+   your language code in the name (`de`, `fr`, `pt-BR`). A new file adds the
+   language to the picker in Settings.
+2. Set `meta.name` to the name of your language, written in that language.
+3. Translate the values, never the keys, and keep every `{{name}}` as it is.
+   Plurals come as `_one` and `_other`.
+4. Leave out what you do not know: anything missing shows in English.
+5. Commit to a new branch and open the pull request from the website. The
+   **Locales** check tells you, in plain words and with the line, what to fix.
+
+The [translation guide](TRANSLATING.md) has every step, with the messages the
+check can print. To fix a wording, edit the file of that language the same way,
+or open a [translation issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose).
+Run `npm run locales` to see the same check, and how much of each language is
+translated, on your computer.
+
+### In the code
 
 The interface ships in English and Spanish, with automatic detection and an
 override under **Application** in Settings. The words live in two catalogues,
