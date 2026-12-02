@@ -267,7 +267,7 @@ mod tests {
 
     /// Words that are the same in both languages, and would read as an
     /// oversight rather than as a translation.
-    const SHARED: [&str; 2] = ["picker_private", "tray_settings"];
+    const SHARED: [&str; 3] = ["picker_private", "tray_settings", "report_no"];
 
     /// A string left as the Spanish one ships green otherwise: it is not blank,
     /// it keeps its placeholders, and no test compares the two languages.

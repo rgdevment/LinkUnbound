@@ -159,6 +159,15 @@ pub fn look(window: isize, pressed: bool, was: Memory) -> Verdict {
     verdict(shelf, ahead, HERE, was)
 }
 
+/// The detail behind `updateFailed` when the Store never answers, in the person's language.
+#[must_use]
+pub fn never_came_back(
+    words: &linkunbound_core::Strings,
+    left_to_it: std::time::Duration,
+) -> String {
+    words.update_store_timeout(&(left_to_it.as_secs() / 60).to_string())
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Trouble {
     Gone,
@@ -357,9 +366,9 @@ mod there {
         told: impl FnMut(&'static str, u64) + Send + 'static,
     ) -> Result<(), Trouble> {
         apart(AT_LENGTH, move || taken(window, told)).unwrap_or_else(|| {
-            Err(Trouble::Failed(format!(
-                "the Store was left to it for {} minutes and never came back",
-                AT_LENGTH.as_secs() / 60
+            Err(Trouble::Failed(super::never_came_back(
+                &linkunbound_core::Language::chosen(&crate::store().prefs().locale).strings(),
+                AT_LENGTH,
             )))
         })
     }
@@ -486,6 +495,20 @@ mod tests {
 
     fn known(version: &str) -> Ahead {
         Ahead::Is(version.to_owned())
+    }
+
+    #[test]
+    fn a_store_that_never_answers_is_told_in_the_chosen_language() {
+        let half_an_hour = std::time::Duration::from_secs(30 * 60);
+        for (code, said) in [
+            ("es", "Microsoft Store no respondió en 30 minutos"),
+            ("en", "Microsoft Store did not answer in 30 minutes"),
+        ] {
+            let words = linkunbound_core::Language::of_code(code)
+                .expect("embedded")
+                .strings();
+            assert_eq!(never_came_back(&words, half_an_hour), said);
+        }
     }
 
     #[test]

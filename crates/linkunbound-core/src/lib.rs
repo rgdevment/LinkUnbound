@@ -41,7 +41,7 @@ pub use launch::{Destination, LaunchError, open as launch, spawn_and_forget, whe
 pub use news::{behind as news_behind, untold as untold_news};
 pub use prefs::{Density, Locale, PickerPosition, PickerStyle, Preferences, TextSize, Theme};
 pub use private::private_flag_for;
-pub use report::{diagnostics, redact};
+pub use report::{diagnostics, redact, yes_or_no};
 pub use rule::{
     Origin, Replaced, Rule, RuleSet, Scope, Target, Why, file_type_named, is_public_suffix,
     same_name, site_of, visible, why_first,

@@ -385,7 +385,7 @@ async fn update_ready(
         };
         let verdict = tauri::async_runtime::spawn_blocking(move || shop::look(window, asked, was))
             .await
-            .map_err(|why| why.to_string())?;
+            .map_err(|why| update_failed(&why))?;
         let told = verdict.settled_into(&mut looked, asked);
         looked.checked_at = Some(now);
         update::keep(&dir, &looked);
@@ -403,7 +403,7 @@ async fn update_ready(
 
     let manifest = tauri::async_runtime::spawn_blocking(update::fetch)
         .await
-        .map_err(|why| why.to_string())?;
+        .map_err(|why| update_failed(&why))?;
 
     // A look that never answered says nothing about whether an update is owed, so what was found
     // before stays where it is.
@@ -604,7 +604,7 @@ async fn install_from(
             },
         )
         .await
-        .map_err(|why| why.to_string())?;
+        .map_err(|why| update_failed(&why))?;
 
     // Only a platform whose installer leaves this process standing reaches here. Windows does
     // not: the plugin hands over to the installer and ends the process itself.
@@ -614,7 +614,7 @@ async fn install_from(
     if from_the_window {
         let handle = app.clone();
         app.run_on_main_thread(move || handle.restart())
-            .map_err(|why| why.to_string())?;
+            .map_err(|why| update_failed(&why))?;
     }
     #[cfg(windows)]
     let _ = from_the_window;
@@ -685,15 +685,15 @@ async fn offered(
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(|_| "updateFailed".to_owned())?,
         )
-        .map_err(|why| why.to_string())?
+        .map_err(|why| update_failed(&why))?
         // Pinned to the version the person was shown, so a feed that moves cannot swap it.
         .version_comparator(move |_, release| release.version.to_string() == asked)
         .timeout(std::time::Duration::from_secs(30))
         .build()
-        .map_err(|why| why.to_string())?
+        .map_err(|why| update_failed(&why))?
         .check()
         .await
-        .map_err(|why| why.to_string())
+        .map_err(|why| update_failed(&why))
 }
 
 async fn moved_on(dir: &std::path::Path, kept: update::Kept, wants: Option<bool>) -> String {
@@ -730,14 +730,20 @@ async fn take_from_the_shop(app: AppHandle) -> Result<(), String> {
         })
     })
     .await
-    .map_err(|why| why.to_string())?;
+    .map_err(|why| update_failed(&why))?;
 
     match taken {
         Ok(()) => Ok(()),
         Err(shop::Trouble::Gone) => Err("updateGone".to_owned()),
         Err(shop::Trouble::Stopped) => Err("updateStopped".to_owned()),
-        Err(shop::Trouble::Failed(why)) => Err(why),
+        Err(shop::Trouble::Failed(why)) => Err(update_failed(&why)),
     }
+}
+
+/// What Settings reads as `updateFailed`, in its own language; the technical detail rides behind
+/// the colon for a log and never reaches the sentence.
+fn update_failed(why: &dyn std::fmt::Display) -> String {
+    format!("updateFailed:{why}")
 }
 
 /// A second press while the first is still downloading would run two installs over each other.
