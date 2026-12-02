@@ -49,6 +49,10 @@ mod platform {
         linkunbound_win::app_key(exe)
     }
 
+    pub fn is_this_package(key: &str) -> bool {
+        linkunbound_win::is_this_package(key)
+    }
+
     pub fn icon(source: &str, id: &str, side: u32) -> Option<String> {
         let dir = linkunbound_core::data_dir().join("icons");
         linkunbound_win::icon_for(source, id, &dir, side).map(|p| p.to_string_lossy().into_owned())
@@ -71,9 +75,17 @@ mod platform {
         exe.to_owned()
     }
 
+    pub fn is_this_package(_key: &str) -> bool {
+        false
+    }
+
     pub fn icon(_source: &str, _id: &str, _side: u32) -> Option<String> {
         None
     }
+}
+
+fn is_this_app(key: &str) -> bool {
+    key.to_ascii_lowercase().ends_with("linkunbound-shell.exe") || platform::is_this_package(key)
 }
 
 /// The apps worth a row: not one of the browsers already listed, under its program or its name,
@@ -83,7 +95,7 @@ fn worth_a_row(offered: Vec<Offered>, browsers: &[Browser]) -> Vec<Offered> {
     offered
         .into_iter()
         .filter(|app| {
-            !app.key.ends_with("linkunbound-shell.exe")
+            !is_this_app(&app.key)
                 && !programs
                     .iter()
                     .any(|program| program.eq_ignore_ascii_case(&app.key))
@@ -202,9 +214,10 @@ pub fn launch(
     let Some(key) = id.strip_prefix(APP) else {
         return linkunbound_core::launch(browsers, id, profile, private, url);
     };
-    let opened = local_file_type(url)
-        .zip(linkunbound_core::local_document_path(url))
-        .is_some_and(|(kind, path)| platform::open(key, &kind, &path));
+    let opened = !is_this_app(key)
+        && local_file_type(url)
+            .zip(linkunbound_core::local_document_path(url))
+            .is_some_and(|(kind, path)| platform::open(key, &kind, &path));
     if opened {
         Ok(())
     } else {

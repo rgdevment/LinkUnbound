@@ -344,14 +344,21 @@ fn default_apps_page_for(family: Option<&str>) -> String {
 /// the name; the class it registers names the package through its AppUserModelID, which starts
 /// with the package family. Only a packaged copy can answer for one.
 fn names_this_package(prog_id: &str) -> bool {
-    let Some(family) = package_family() else {
-        return false;
-    };
-    let mine = format!("{}!", family.to_ascii_lowercase());
     RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey(format!(r"Software\Classes\{prog_id}\Application"))
         .and_then(|key| key.get_value::<String, _>("AppUserModelID"))
-        .is_ok_and(|aumid| aumid.to_ascii_lowercase().starts_with(&mine))
+        .is_ok_and(|aumid| is_this_package(&aumid))
+}
+
+#[must_use]
+pub fn is_this_package(aumid: &str) -> bool {
+    package_family().is_some_and(|family| of_family(aumid, &family))
+}
+
+fn of_family(aumid: &str, family: &str) -> bool {
+    aumid
+        .to_ascii_lowercase()
+        .starts_with(&format!("{}!", family.to_ascii_lowercase()))
 }
 
 /// 1.x, when asked, took the `microsoft-edge:` scheme so Teams and Outlook reached it, and its
