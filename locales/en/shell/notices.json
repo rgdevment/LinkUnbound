@@ -1,0 +1,13 @@
+{
+  "notice_opened": "Opened in {{browser}}",
+  "notice_by_rule": "A rule decided for {{target}}",
+  "notice_undo": "Undo",
+  "notice_rule_failed": "The rule could not open {{browser}}",
+  "notice_rules_unreadable": "Your rules could not be read",
+  "notice_pick_instead": "Pick a browser this time",
+  "fail_not_remembered": "The rule could not be saved",
+  "fail_unknown_browser": "That browser is no longer configured",
+  "fail_profile_gone": "The profile {{profile}} is no longer there",
+  "fail_private_impossible": "This browser cannot open a private window",
+  "fail_spawn": "The browser would not start"
+}

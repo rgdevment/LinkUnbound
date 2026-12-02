@@ -1,0 +1,20 @@
+{
+  "report_system": "Sistema",
+  "report_prefs": "Preferencias",
+  "report_rules": "Reglas",
+  "report_theme": "tema",
+  "report_locale": "idioma",
+  "report_shortcut": "atajo",
+  "report_notify": "avisa al aplicar una regla",
+  "report_nothing": "ninguno",
+  "report_any_link": "cualquier enlace",
+  "report_the_link": "el enlace {{url}}",
+  "report_the_host": "el host {{host}}",
+  "report_the_site": "el sitio {{site}}",
+  "report_the_file_type": "los archivos .{{extension}}",
+  "report_from": " desde {{app}}",
+  "report_private": " en privado",
+  "report_redacted": "[redactado]",
+  "report_errors": "Errores recientes",
+  "report_file": "linkunbound-diagnostico"
+}
