@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         English or Spanish, whichever you prefer. You do not need to know how to code: a
-        translation is one text file, and the
+        translation is a folder of text files, and the
         [translation guide](https://github.com/rgdevment/LinkUnbound/blob/main/TRANSLATING.md)
         shows how to write it and send it from the GitHub website, step by step.
 
@@ -25,7 +25,7 @@ body:
     id: code
     attributes:
       label: "Language code (optional)"
-      description: "The file will be `locales/<code>.json`. Leave it empty if you do not know it; we will help."
+      description: "The folder will be `locales/<code>/`. Leave it empty if you do not know it; we will help."
       placeholder: "de"
   - type: dropdown
     id: plan

@@ -89,8 +89,8 @@ first, so nobody builds what would not be merged.
 
 ### Translate
 
-You do not need to code to translate LinkUnbound: a language is one JSON file
-in `locales/`, edited and sent from the GitHub website. The
+You do not need to code to translate LinkUnbound: a language is a folder
+of JSON files in `locales/`, edited and sent from the GitHub website. The
 [translation guide](TRANSLATING.md) walks through it step by step, and the
 [localization section](#adding-a-translation) below says where the words live.
 Repository documentation stays in English only, without translated copies such
@@ -304,21 +304,25 @@ is already here.
 ## Adding a Translation
 
 Anyone can translate LinkUnbound or fix a wording, with no code and nothing to
-install. A language is one JSON file in [`locales/`](locales), and the whole
-job happens on the GitHub website:
+install. A language is a folder in [`locales/`](locales), and the whole job
+happens on the GitHub website:
 
-1. Copy [`locales/en.json`](locales/en.json) as `locales/<code>.json`, with
-   your language code in the name (`de`, `fr`, `pt-BR`). A new file adds the
-   language to the picker in Settings.
-2. Set `meta.name` to the name of your language, written in that language.
+1. Copy the [`locales/en`](locales/en) folder as `locales/<code>`, with your
+   language code as its name (`de`, `fr`, `pt-BR`). It holds `meta.json`, `app/`
+   (the Settings window) and `shell/` (the picker, tray, notices, updates and
+   report). A new folder adds the language to the picker in Settings.
+2. Set `name` in `meta.json` to the name of your language, written in that
+   language.
 3. Translate the values, never the keys, and keep every `{{name}}` as it is.
    Plurals come as `_one` and `_other`.
-4. Leave out what you do not know: anything missing shows in English.
+4. Every file must exist, but leave out the lines you do not know: they show in
+   the base language (`es-CL` falls back to `es`) or in English. A regional
+   variant can leave a file as `{}` to inherit all of it.
 5. Commit to a new branch and open the pull request from the website. The
    **Locales** check tells you, in plain words and with the line, what to fix.
 
 The [translation guide](TRANSLATING.md) has every step, with the messages the
-check can print. To fix a wording, edit the file of that language the same way,
+check can print. To fix a wording, edit the file in that language's folder the same way,
 or open a [translation issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose).
 Run `npm run locales` to see the same check, and how much of each language is
 translated, on your computer.
