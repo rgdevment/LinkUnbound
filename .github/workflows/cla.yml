@@ -1,15 +1,5 @@
 name: CLA
 
-# Dual licensing only works if every merged line can be relicensed, so a
-# contribution cannot land before its author has signed. Signatures are stored
-# in a separate repository rather than this one to keep the audit trail intact
-# even if this repo's history is ever rewritten.
-#
-# Tools are deliberately NOT on the allowlist. A co-author that cannot sign
-# blocks its own pull request, and that is the intended outcome: CONTRIBUTING
-# asks for the credit line to name people only, so a blocked PR means the guide
-# went unread. Reopening it without that trailer costs a minute.
-
 on: # zizmor: ignore[dangerous-triggers] the called workflow reads the pull request through the API and never checks it out
   issue_comment:
     types: [created]
@@ -24,11 +14,13 @@ jobs:
     name: Check CLA signature
     permissions:
       actions: write
+      contents: read
       pull-requests: write
-    uses: rgdevment/cla-signatures/.github/workflows/cla.yml@0b313d465bc0edf42dc592d5f782434e108564f3 # v1.0.0
+    uses: rgdevment/cla-signatures/.github/workflows/cla.yml@2ad85e0103728b4c3137824761e2df67b997e182 # v1.1.0
     with:
       project: linkunbound
       document-url: https://github.com/rgdevment/LinkUnbound/blob/main/CLA.md
+      document-path: CLA.md
       allowlist: rgdevment,dependabot[bot],github-actions[bot]
       not-signed-message: >-
         Thanks for the pull request. LinkUnbound is released under the GPL-3.0 and offered under
@@ -38,3 +30,36 @@ jobs:
         To sign, post a comment on this pull request with:
     secrets:
       signatures-token: ${{ secrets.CLA_SIGNATURES_TOKEN }}
+
+  label:
+    name: the pull request shows whether its CLA is signed
+    needs: cla
+    if: >-
+      !cancelled() && github.event_name == 'pull_request_target'
+      && github.event.pull_request.author_association != 'OWNER'
+      && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: cla signed, cla required or cla pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          STATUS: ${{ needs.cla.outputs.status }}
+          RESULT: ${{ needs.cla.result }}
+        run: |
+          set -euo pipefail
+          if [ -z "$STATUS" ]; then
+            if [ "$RESULT" = success ]; then STATUS=signed; else STATUS=pending; fi
+          fi
+          gh api -X POST "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=cla: $STATUS" > /dev/null
+          labels=$(gh api "repos/$GH_REPO/issues/$NUMBER/labels" --jq '.[].name')
+          for other in signed required pending; do
+            [ "$other" != "$STATUS" ] || continue
+            if grep -qxF "cla: $other" <<< "$labels"; then
+              gh api -X DELETE "repos/$GH_REPO/issues/$NUMBER/labels/$(jq -rn --arg name "cla: $other" '$name | @uri')" > /dev/null
+            fi
+          done

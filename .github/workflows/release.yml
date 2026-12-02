@@ -80,83 +80,25 @@ jobs:
       prerelease: ${{ steps.resolve.outputs.prerelease }}
       macos: ${{ steps.resolve.outputs.macos }}
     env:
-      HAS_P12: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
-      HAS_P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD != '' }}
-      HAS_APPLE_ID: ${{ secrets.APPLE_ID != '' }}
-      HAS_APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD != '' }}
-      HAS_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
-      HAS_APPLE_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY != '' }}
-      HAS_UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
-      HAS_UPDATER_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD != '' }}
-      HAS_PFX: ${{ secrets.PFX_BASE64 != '' }}
-      HAS_PFX_PASSWORD: ${{ secrets.PFX_PASSWORD != '' }}
-      HAS_GIST: ${{ secrets.GIST_TOKEN != '' }}
       STORE_PUBLISH: ${{ vars.STORE_PUBLISH }}
       HAS_STORE_APP_ID: ${{ vars.STORE_APP_ID != '' }}
-      HAS_STORE_TENANT: ${{ secrets.STORE_TENANT_ID != '' }}
-      HAS_STORE_SELLER: ${{ secrets.STORE_SELLER_ID != '' }}
-      HAS_STORE_CLIENT: ${{ secrets.STORE_CLIENT_ID != '' }}
-      HAS_STORE_SECRET: ${{ secrets.STORE_CLIENT_SECRET != '' }}
-      WINGET_PUBLISH: ${{ vars.WINGET_PUBLISH }}
-      HAS_WINGET: ${{ secrets.WINGET_TOKEN != '' }}
       HAS_MSIX_IDENTITY: ${{ vars.MSIX_IDENTITY != '' }}
       HAS_MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER != '' }}
     steps:
-      - name: Signing secrets come in pairs
+      - name: A switch turned on names where it publishes
         run: |
-          fail() { echo "::error::$1"; exit 1; }
-
-          if [ "$HAS_PFX" = "true" ] && [ "$HAS_PFX_PASSWORD" != "true" ]; then
-            fail "PFX_BASE64 is set but PFX_PASSWORD is empty"
-          fi
-          if [ "$HAS_P12" = "true" ] && [ "$HAS_P12_PASSWORD" != "true" ]; then
-            fail "MACOS_CERTIFICATE_P12 is set but MACOS_CERTIFICATE_PASSWORD is empty"
-          fi
-          if [ "$HAS_APPLE_ID" = "true" ] &&
-            { [ "$HAS_APPLE_APP_PASSWORD" != "true" ] || [ "$HAS_APPLE_TEAM_ID" != "true" ]; }; then
-            fail "APPLE_ID is set but APPLE_APP_PASSWORD or APPLE_TEAM_ID is empty"
-          fi
-          if [ "$HAS_P12" = "true" ] && [ "$HAS_APPLE_IDENTITY" != "true" ]; then
-            fail "MACOS_CERTIFICATE_P12 is set but APPLE_SIGNING_IDENTITY is empty: the app would be bundled unsigned"
-          fi
-          if [ "$HAS_UPDATER_KEY" = "true" ] && [ "$HAS_UPDATER_PASSWORD" != "true" ]; then
-            echo "::notice::the updater key carries no password; that is fine if it was made without one"
-          fi
-
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF" != *-* && "$STORE_PUBLISH" == "true" ]]; then
             missing=""
             want() { [ "$2" = "true" ] || missing="$missing $1"; }
-            want TAURI_SIGNING_PRIVATE_KEY "$HAS_UPDATER_KEY"
-            want PFX_BASE64 "$HAS_PFX"
-            want PFX_PASSWORD "$HAS_PFX_PASSWORD"
-            if [ "$BUILD_MACOS" = "true" ]; then
-              want MACOS_CERTIFICATE_P12 "$HAS_P12"
-              want MACOS_CERTIFICATE_PASSWORD "$HAS_P12_PASSWORD"
-              want APPLE_SIGNING_IDENTITY "$HAS_APPLE_IDENTITY"
-              want APPLE_ID "$HAS_APPLE_ID"
-              want APPLE_APP_PASSWORD "$HAS_APPLE_APP_PASSWORD"
-              want APPLE_TEAM_ID "$HAS_APPLE_TEAM_ID"
-              want GIST_TOKEN "$HAS_GIST"
+            want MSIX_IDENTITY "$HAS_MSIX_IDENTITY"
+            want MSIX_PUBLISHER "$HAS_MSIX_PUBLISHER"
+            want STORE_APP_ID "$HAS_STORE_APP_ID"
+            if [ -n "$missing" ]; then
+              echo "::error::this tag would be released without:$missing"
+              exit 1
             fi
-            # A switch turned on is a promise to publish there; only a stable version goes.
-            if [[ "$GITHUB_REF" != *-* ]]; then
-              if [ "$STORE_PUBLISH" = "true" ]; then
-                want MSIX_IDENTITY "$HAS_MSIX_IDENTITY"
-                want MSIX_PUBLISHER "$HAS_MSIX_PUBLISHER"
-                want STORE_APP_ID "$HAS_STORE_APP_ID"
-                want STORE_TENANT_ID "$HAS_STORE_TENANT"
-                want STORE_SELLER_ID "$HAS_STORE_SELLER"
-                want STORE_CLIENT_ID "$HAS_STORE_CLIENT"
-                want STORE_CLIENT_SECRET "$HAS_STORE_SECRET"
-              fi
-              if [ "$WINGET_PUBLISH" = "true" ]; then
-                want WINGET_TOKEN "$HAS_WINGET"
-              fi
-            fi
-            [ -z "$missing" ] || fail "this tag would be released without:$missing"
           fi
-
-          echo "signing secrets are coherent"
+          echo "the publishing switches are coherent"
 
       - id: resolve
         env:
@@ -212,20 +154,219 @@ jobs:
       - name: The notices on main name what this build ships
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          (cd app && npm ci)
+          (cd app && npm ci --ignore-scripts)
           npm run notices
           if ! git diff --exit-code THIRD-PARTY-BUNDLED.md THIRD-PARTY-LICENSES.md; then
             echo "::error::THIRD-PARTY-BUNDLED.md or THIRD-PARTY-LICENSES.md is behind the lockfiles; run npm run notices and land them before tagging"
             exit 1
           fi
 
-  bundle-windows:
-    name: linkunbound-windows-installer
+  signing:
+    name: The signing credentials come whole
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'signing' || '' }}
+    env:
+      HAS_PFX: ${{ secrets.PFX_BASE64 != '' }}
+      HAS_PFX_PASSWORD: ${{ secrets.PFX_PASSWORD != '' }}
+      HAS_P12: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
+      HAS_P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD != '' }}
+      HAS_APPLE_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY != '' }}
+      HAS_APPLE_ID: ${{ secrets.APPLE_ID != '' }}
+      HAS_APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD != '' }}
+      HAS_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+    steps:
+      - name: Every certificate comes with what it needs
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          if [ "$HAS_PFX" = "true" ] && [ "$HAS_PFX_PASSWORD" != "true" ]; then
+            fail "PFX_BASE64 is set but PFX_PASSWORD is empty"
+          fi
+          if [ "$HAS_P12" = "true" ] && [ "$HAS_P12_PASSWORD" != "true" ]; then
+            fail "MACOS_CERTIFICATE_P12 is set but MACOS_CERTIFICATE_PASSWORD is empty"
+          fi
+          if [ "$HAS_APPLE_ID" = "true" ] &&
+            { [ "$HAS_APPLE_APP_PASSWORD" != "true" ] || [ "$HAS_APPLE_TEAM_ID" != "true" ]; }; then
+            fail "APPLE_ID is set but APPLE_APP_PASSWORD or APPLE_TEAM_ID is empty"
+          fi
+          if [ "$HAS_P12" = "true" ] && [ "$HAS_APPLE_IDENTITY" != "true" ]; then
+            fail "MACOS_CERTIFICATE_P12 is set but APPLE_SIGNING_IDENTITY is empty: the app would be bundled unsigned"
+          fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            missing=""
+            want() { [ "$2" = "true" ] || missing="$missing $1"; }
+            want PFX_BASE64 "$HAS_PFX"
+            want PFX_PASSWORD "$HAS_PFX_PASSWORD"
+            if [ "$BUILD_MACOS" = "true" ]; then
+              want MACOS_CERTIFICATE_P12 "$HAS_P12"
+              want MACOS_CERTIFICATE_PASSWORD "$HAS_P12_PASSWORD"
+              want APPLE_SIGNING_IDENTITY "$HAS_APPLE_IDENTITY"
+              want APPLE_ID "$HAS_APPLE_ID"
+              want APPLE_APP_PASSWORD "$HAS_APPLE_APP_PASSWORD"
+              want APPLE_TEAM_ID "$HAS_APPLE_TEAM_ID"
+            fi
+            [ -z "$missing" ] || fail "this tag would be released without:$missing"
+          fi
+          echo "the signing credentials are coherent"
+
+  channels:
+    name: The channels have what they need
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: channels
+    env:
+      STORE_PUBLISH: ${{ vars.STORE_PUBLISH }}
+      WINGET_PUBLISH: ${{ vars.WINGET_PUBLISH }}
+      HAS_GIST: ${{ secrets.GIST_TOKEN != '' }}
+      HAS_STORE_TENANT: ${{ secrets.STORE_TENANT_ID != '' }}
+      HAS_STORE_SELLER: ${{ secrets.STORE_SELLER_ID != '' }}
+      HAS_STORE_CLIENT: ${{ secrets.STORE_CLIENT_ID != '' }}
+      HAS_STORE_SECRET: ${{ secrets.STORE_CLIENT_SECRET != '' }}
+      HAS_WINGET: ${{ secrets.WINGET_TOKEN != '' }}
+    steps:
+      - name: Every channel this tag reaches can be published to
+        run: |
+          missing=""
+          want() { [ "$2" = "true" ] || missing="$missing $1"; }
+          if [ "$BUILD_MACOS" = "true" ]; then
+            want GIST_TOKEN "$HAS_GIST"
+          fi
+          if [[ "$GITHUB_REF" != *-* ]]; then
+            if [ "$STORE_PUBLISH" = "true" ]; then
+              want STORE_TENANT_ID "$HAS_STORE_TENANT"
+              want STORE_SELLER_ID "$HAS_STORE_SELLER"
+              want STORE_CLIENT_ID "$HAS_STORE_CLIENT"
+              want STORE_CLIENT_SECRET "$HAS_STORE_SECRET"
+            fi
+            if [ "$WINGET_PUBLISH" = "true" ]; then
+              want WINGET_TOKEN "$HAS_WINGET"
+            fi
+          fi
+          if [ -n "$missing" ]; then
+            echo "::error::this tag would be released without:$missing"
+            exit 1
+          fi
+          echo "every channel this tag reaches is ready"
+
+  frontend:
+    name: The settings window, built where no key is
     needs: [version]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.sum.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Build
+        working-directory: app
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - name: What the build jobs must find unchanged
+        id: sum
+        run: |
+          sha=$(bash scripts/digest.sh app/dist)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend
+          path: app/dist
+          retention-days: 7
+          if-no-files-found: error
+
+  build-windows:
+    name: The Windows binaries, built where no key is
+    needs: [version, frontend, signing]
     runs-on: windows-latest
     timeout-minutes: 60
     outputs:
+      sha: ${{ steps.sum.outputs.sha }}
+    env:
+      TARGET: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/prepare
+        with:
+          version: ${{ needs.version.outputs.version }}
+          targets: ${{ env.TARGET }}
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: app/dist
+
+      - name: The window is the one the frontend job built
+        shell: bash
+        env:
+          WANT: ${{ needs.frontend.outputs.sha }}
+        run: |
+          got=$(bash scripts/digest.sh app/dist)
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::app/dist is $got, and the frontend job built $WANT"
+            exit 1
+          fi
+
+      - uses: ./.github/actions/sidecar
+        with:
+          profile: release
+
+      - id: bundler
+        uses: ./.github/actions/bundler
+
+      - name: Build
+        working-directory: app
+        shell: bash
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+          PREBUILT: ${{ steps.bundler.outputs.prebuilt }}
+        run: node "$TAURI" build --no-bundle --config "$PREBUILT"
+
+      - name: What the bundle job must find unchanged
+        id: sum
+        shell: bash
+        run: |
+          sha=$(bash scripts/digest.sh target/release/linkunbound-settings.exe \
+            target/release/linkunbound-shell.exe \
+            "app/src-tauri/binaries/linkunbound-shell-$TARGET.exe")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built-windows
+          path: |
+            target/release/linkunbound-settings.exe
+            target/release/linkunbound-shell.exe
+            app/src-tauri/binaries/linkunbound-shell-${{ env.TARGET }}.exe
+          retention-days: 7
+          if-no-files-found: error
+
+  bundle-windows:
+    name: linkunbound-windows-installer
+    needs: [version, build-windows]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
       stage: ${{ steps.stage.outputs.sha }}
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'signing' || '' }}
     env:
       TARGET: x86_64-pc-windows-msvc
       HAS_PFX: ${{ secrets.PFX_BASE64 != '' }}
@@ -244,13 +385,32 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
-      - name: Frontend
-        working-directory: app
-        run: npm ci
-
-      - uses: ./.github/actions/sidecar
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          profile: release
+          name: built-windows
+          path: ${{ runner.temp }}/built
+
+      - name: The binaries are the ones build-windows built, and only they reach the tree
+        shell: bash
+        env:
+          WANT: ${{ needs.build-windows.outputs.sha }}
+        run: |
+          digest="$PWD/scripts/digest.sh"
+          built="$(cygpath -u "$RUNNER_TEMP")/built"
+          files=(target/release/linkunbound-settings.exe target/release/linkunbound-shell.exe
+            "app/src-tauri/binaries/linkunbound-shell-$TARGET.exe")
+          got=$(cd "$built" && bash "$digest" "${files[@]}")
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::the binaries are $got, and build-windows built $WANT"
+            exit 1
+          fi
+          for one in "${files[@]}"; do
+            mkdir -p "$(dirname "$one")"
+            cp "$built/$one" "$one"
+          done
+
+      - id: bundler
+        uses: ./.github/actions/bundler
 
       - name: Teach the bundler to sign what it packs
         if: env.HAS_PFX == 'true'
@@ -283,14 +443,15 @@ jobs:
           "CERT_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append
           Write-Host "the bundler signs with $($cert.Thumbprint)"
 
-      # No updater key here: build scripts run in this step, and sign-updater signs the result.
       - name: Bundle
         working-directory: app
         shell: bash
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
         run: |
           packs=""
           if [ -f sign.json ]; then packs="--config sign.json"; fi
-          npm run tauri build -- --bundles nsis $packs
+          node "$TAURI" bundle --bundles nsis $packs
 
       - name: The installer carries both binaries
         shell: bash
@@ -450,12 +611,99 @@ jobs:
           $gone | Remove-Item -Force -ErrorAction SilentlyContinue
           Write-Host "removed $($gone.Count) certificate(s) from the runner store"
 
-  bundle-macos:
-    name: linkunbound-macos-installer (${{ matrix.arch }})
-    needs: [version]
+  build-macos:
+    name: The macOS binaries, built where no key is (${{ matrix.arch }})
+    needs: [version, frontend, signing]
     if: needs.version.outputs.macos == 'true'
     runs-on: macos-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            arch: aarch64
+          - target: x86_64-apple-darwin
+            arch: x86_64
+    outputs:
+      aarch64: ${{ steps.sum.outputs.aarch64 }}
+      x86_64: ${{ steps.sum.outputs.x86_64 }}
+    env:
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/prepare
+        with:
+          version: ${{ needs.version.outputs.version }}
+          targets: ${{ matrix.target }}
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: app/dist
+
+      - name: The window is the one the frontend job built
+        env:
+          WANT: ${{ needs.frontend.outputs.sha }}
+        run: |
+          got=$(bash scripts/digest.sh app/dist)
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::app/dist is $got, and the frontend job built $WANT"
+            exit 1
+          fi
+
+      - name: One deployment target for the resident and the app
+        run: |
+          floor=$(jq -r '.bundle.macOS.minimumSystemVersion' app/src-tauri/tauri.conf.json)
+          echo "MACOSX_DEPLOYMENT_TARGET=$floor" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/sidecar
+        with:
+          profile: release
+          target: ${{ matrix.target }}
+
+      - id: bundler
+        uses: ./.github/actions/bundler
+
+      - name: Build
+        working-directory: app
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+          PREBUILT: ${{ steps.bundler.outputs.prebuilt }}
+        run: node "$TAURI" build --target "$TARGET" --no-bundle --config "$PREBUILT"
+
+      - name: What the bundle job must find unchanged
+        id: sum
+        run: |
+          sha=$(bash scripts/digest.sh "target/$TARGET/release/linkunbound-settings" \
+            "app/src-tauri/binaries/linkunbound-shell-$TARGET")
+          echo "$ARCH=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built-macos-${{ matrix.arch }}
+          path: |
+            target/${{ matrix.target }}/release/linkunbound-settings
+            app/src-tauri/binaries/linkunbound-shell-${{ matrix.target }}
+          retention-days: 7
+          if-no-files-found: error
+
+  bundle-macos:
+    name: linkunbound-macos-installer (${{ matrix.arch }})
+    needs: [version, build-macos]
+    if: needs.version.outputs.macos == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'signing' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -484,19 +732,30 @@ jobs:
           node-version: 22
           package-manager-cache: false
 
-      - name: Frontend
-        working-directory: app
-        run: npm ci
-
-      - name: One deployment target for the resident and the app
-        run: |
-          floor=$(jq -r '.bundle.macOS.minimumSystemVersion' app/src-tauri/tauri.conf.json)
-          echo "MACOSX_DEPLOYMENT_TARGET=$floor" >> "$GITHUB_ENV"
-
-      - uses: ./.github/actions/sidecar
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          profile: release
-          target: ${{ matrix.target }}
+          name: built-macos-${{ matrix.arch }}
+          path: ${{ runner.temp }}/built
+
+      - name: The binaries are the ones build-macos built, and only they reach the tree
+        env:
+          WANT: ${{ needs.build-macos.outputs[matrix.arch] }}
+        run: |
+          digest="$PWD/scripts/digest.sh"
+          files=("target/$TARGET/release/linkunbound-settings"
+            "app/src-tauri/binaries/linkunbound-shell-$TARGET")
+          got=$(cd "$RUNNER_TEMP/built" && bash "$digest" "${files[@]}")
+          if [ -z "$WANT" ] || [ "$got" != "$WANT" ]; then
+            echo "::error::the binaries are $got, and build-macos built «$WANT»"
+            exit 1
+          fi
+          for one in "${files[@]}"; do
+            mkdir -p "$(dirname "$one")"
+            install -m 755 "$RUNNER_TEMP/built/$one" "$one"
+          done
+
+      - id: bundler
+        uses: ./.github/actions/bundler
 
       - name: Import signing certificate
         if: env.HAS_P12 == 'true'
@@ -518,24 +777,22 @@ jobs:
           rm -f "$CERT_PATH"
           echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
 
-      - name: Build
-        working-directory: app
-        run: npm run tauri build -- --target "$TARGET" --no-bundle
-
       - name: Sign the settings binary
-        if: env.HAS_P12 == 'true'
         env:
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_SIGNING_IDENTITY: ${{ env.HAS_P12 == 'true' && secrets.APPLE_SIGNING_IDENTITY || '-' }}
         run: |
           bin="target/$TARGET/release/linkunbound-settings"
-          codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$bin"
+          stamp=--timestamp
+          [ "$APPLE_SIGNING_IDENTITY" = "-" ] && stamp=--timestamp=none
+          codesign --force --options runtime "$stamp" --sign "$APPLE_SIGNING_IDENTITY" "$bin"
           codesign --verify --strict --verbose "$bin"
 
       - name: Bundle
         working-directory: app
         env:
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-        run: npm run tauri bundle -- --target "$TARGET" --bundles app,dmg
+          APPLE_SIGNING_IDENTITY: ${{ env.HAS_P12 == 'true' && secrets.APPLE_SIGNING_IDENTITY || '-' }}
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+        run: node "$TAURI" bundle --target "$TARGET" --bundles app,dmg
 
       - name: It launches the resident, for a link, from the menu bar, on one chip
         run: |
@@ -780,16 +1037,19 @@ jobs:
       && needs.version.result == 'success'
       && needs.tested.result == 'success'
       && needs.bundle-windows.result == 'success'
-      && (needs.bundle-macos.result == 'success' || needs.bundle-macos.result == 'skipped')
+      && (needs.bundle-macos.result == 'success' || needs.version.outputs.macos != 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    environment: updater
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: app/package-lock.json
+          sparse-checkout: |
+            app/package-lock.json
+            .github/actions/bundler/
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -803,35 +1063,21 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: The signer the app was built with, and nothing else
-        run: |
-          lock=app/package-lock.json
-          v=$(jq -r '.packages["node_modules/@tauri-apps/cli"].version // ""' "$lock")
-          if [ -z "$v" ]; then
-            echo "::error::the lockfile names no @tauri-apps/cli"
-            exit 1
-          fi
-          mkdir -p "$RUNNER_TEMP/signer"
-          npm install --prefix "$RUNNER_TEMP/signer" --ignore-scripts --no-audit --no-fund \
-            "@tauri-apps/cli@$v"
-          for pkg in @tauri-apps/cli @tauri-apps/cli-linux-x64-gnu; do
-            want=$(jq -r --arg k "node_modules/$pkg" '.packages[$k].integrity // ""' "$lock")
-            got=$(jq -r --arg k "node_modules/$pkg" '.packages[$k].integrity // ""' \
-              "$RUNNER_TEMP/signer/package-lock.json")
-            if [ -z "$want" ] || [ "$want" != "$got" ]; then
-              echo "::error::$pkg is not the one the lockfile names"
-              exit 1
-            fi
-          done
+      - id: signer
+        uses: ./.github/actions/bundler
 
       - name: Sign what ships
         env:
+          TAURI: ${{ steps.signer.outputs.tauri }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
             echo "::error::no updater key, so nothing out there could update to this release"
             exit 1
+          fi
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" ]; then
+            echo "::notice::the updater key carries no password; that is fine if it was made without one"
           fi
           v="${{ needs.version.outputs.version }}"
           ships="dist/linkunbound-installer-$v-windows-x86_64.exe"
@@ -844,7 +1090,7 @@ jobs:
               echo "::error::$f was not built, so nothing out there could update to it"
               exit 1
             fi
-            "$RUNNER_TEMP/signer/node_modules/.bin/tauri" signer sign --app-version "$v" "$f"
+            node "$TAURI" signer sign --app-version "$v" "$f"
             test -s "$f.sig" || { echo "::error::no signature for $f"; exit 1; }
             mv "$f.sig" signatures/
           done
@@ -859,13 +1105,14 @@ jobs:
 
   publish:
     name: GitHub Release
-    needs: [tested, version, bundle-windows, bundle-macos, bundle-msix, sign-updater]
+    needs: [tested, version, channels, bundle-windows, bundle-macos, bundle-msix, sign-updater]
     if: >-
       !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
       && needs.tested.result == 'success'
       && needs.version.result == 'success'
+      && needs.channels.result == 'success'
       && needs.bundle-windows.result == 'success'
-      && (needs.bundle-macos.result == 'success' || needs.bundle-macos.result == 'skipped')
+      && (needs.bundle-macos.result == 'success' || needs.version.outputs.macos != 'true')
       && (needs.bundle-msix.result == 'success' || needs.bundle-msix.result == 'skipped')
       && needs.sign-updater.result == 'success'
     runs-on: ubuntu-24.04
@@ -1267,6 +1514,7 @@ jobs:
     concurrency:
       group: release-msstore-${{ github.ref }}
       cancel-in-progress: false
+    environment: channels
     env:
       STORE_PUBLISH: ${{ vars.STORE_PUBLISH }}
       STORE_APP_ID: ${{ vars.STORE_APP_ID }}
@@ -1360,6 +1608,7 @@ jobs:
     concurrency:
       group: release-homebrew-${{ github.ref }}
       cancel-in-progress: false
+    environment: channels
     env:
       GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
     steps:
@@ -1498,6 +1747,7 @@ jobs:
     concurrency:
       group: release-winget-${{ github.ref }}
       cancel-in-progress: false
+    environment: channels
     env:
       KOMAC: "2.16.0"
       KOMAC_SHA256: 7d2707fa6210f2789a3702de49fbd150b736dbf426ee0b9bc8e098736f9fd82d

@@ -1,0 +1,37 @@
+name: "💡 Idea"
+description: "Something LinkUnbound could do, or do better"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Spanish, whichever you prefer. LinkUnbound means to stay small and fast, so
+        every idea is weighed against what it would add to everyone's day. An issue first,
+        before any code, saves both of us work.
+  - type: textarea
+    id: problem
+    attributes:
+      label: "What gets in your way today"
+      description: "The situation, in your own words, before any solution."
+      placeholder: "Links from my work chat should always open in my work profile, and I pick it by hand every time."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: "What would help"
+    validations:
+      required: true
+  - type: dropdown
+    id: systems
+    attributes:
+      label: "Systems it matters on"
+      multiple: true
+      options:
+        - "Windows"
+        - "macOS"
+  - type: textarea
+    id: instead
+    attributes:
+      label: "How you manage today (optional)"
+      description: "A workaround, another tool, or nothing at all."

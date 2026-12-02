@@ -103,7 +103,7 @@ const ES = {
   rulesEmptyTitle: "Todavía no hay ninguna regla",
   rulesEmptyBody:
     "Se crean desde el selector, eligiendo un alcance distinto de «Solo esta vez» antes de presionar un navegador — o aquí mismo.",
-  ruleAdd: "Añadir regla",
+  ruleAdd: "Agregar regla",
   ruleNewTitle: "Nueva regla",
   ruleNewKind: "Cuándo",
   ruleNewKindUrl: "Esta URL exacta",
@@ -183,14 +183,14 @@ const ES = {
   deleteGo: "Eliminar",
 
   browsersDetected: "Detectados en el equipo",
-  browsersMine: "Añadidos por ti",
+  browsersMine: "Agregados por ti",
   appsForFiles: "Apps para archivos",
   appsForFilesNote:
     "Elige, para cada tipo de archivo, qué apps aparecen en el selector debajo de los navegadores. Ninguna aparece hasta que la elijas.",
   appsForFilesOn: "Mostrar {} en el selector para los archivos {}",
   appsForFilesOff: "Dejar de mostrar {} en el selector para los archivos {}",
   browsersNone: "Windows no reporta ningún navegador instalado.",
-  browsersAdd: "Añadir un navegador",
+  browsersAdd: "Agregar un navegador",
   profilesNone: "Sin perfiles",
   profilesOne: "1 perfil",
   profilesMany: "{} perfiles",
@@ -312,13 +312,13 @@ const ES = {
   rescanCounts: "{} nuevos, {} que ya no están",
   rescanGo: "Buscar",
   rescanBody:
-    "Se vuelve a leer el registro y los navegadores detectados que hayas ocultado se mostrarán de nuevo. Se conservan los nombres, argumentos, iconos y el orden que les diste, y los navegadores que añadiste a mano.",
+    "Se vuelve a leer el registro y los navegadores detectados que hayas ocultado se mostrarán de nuevo. Se conservan los nombres, argumentos, iconos y el orden que les diste, y los navegadores que agregaste a mano.",
   careScratch: "Empezar de cero",
   resetTitle: "Restablecer la configuración",
   resetNote: "Borra todas las reglas y todos los navegadores",
   resetGo: "Restablecer",
   resetBody:
-    "Se borran todas las reglas y todos los navegadores, incluidos los que añadiste. No se puede deshacer.",
+    "Se borran todas las reglas y todos los navegadores, incluidos los que agregaste. No se puede deshacer.",
   unregisterTitle: "Quitar LinkUnbound de Windows",
   unregisterNote: "Deja de ofrecerse como navegador en la lista del sistema",
   unregisterGo: "Quitar",
@@ -344,7 +344,7 @@ const ES = {
   keyTaken: "Esa tecla ya la usa {}",
   keyTwice: "Dos perfiles no pueden compartir tecla",
   keyUnusable: "Usa un número del 1 al 9 o una letra",
-  browserNotYours: "Solo puedes quitar un navegador que hayas añadido tú",
+  browserNotYours: "Solo puedes quitar un navegador que hayas agregado tú",
   noStartupTask: "Esta versión no trae tarea de inicio",
   notOnThisPlatform: "Todavía no está disponible en este sistema",
   ownPathUnknown: "No se encuentra la ruta de esta copia",
@@ -366,7 +366,7 @@ const ES = {
   ruleValueNotFileType: "LinkUnbound no recibe ese tipo de archivo; prueba con pdf, html o svg",
   ruleAppOnlyFileType: "Una app solo puede abrir un tipo de archivo: elige «Tipo de archivo»",
   rulePrivateImpossible: "Ese navegador no abre ventanas privadas; quita «En ventana privada»",
-  ruleExists: "Ya hay una regla para eso; cámbiala en la lista en lugar de añadir otra",
+  ruleExists: "Ya hay una regla para eso; cámbiala en la lista en lugar de agregar otra",
   packagedRegistration:
     "Una copia de Microsoft Store la registra su paquete; se elige en Aplicaciones predeterminadas",
   updateBusy: "Ya hay una actualización en marcha",
@@ -921,7 +921,7 @@ const MAC_ES: Partial<Record<Key, string>> = {
   browsersNone: "macOS no reporta ningún navegador instalado.",
   startupWindows: "Desactivado desde Ajustes del Sistema > General > Ítems de inicio",
   rescanBody:
-    "Se vuelve a preguntar al sistema y los navegadores detectados que hayas ocultado se mostrarán de nuevo. Se conservan los nombres, argumentos, iconos y el orden que les diste, y los navegadores que añadiste a mano.",
+    "Se vuelve a preguntar al sistema y los navegadores detectados que hayas ocultado se mostrarán de nuevo. Se conservan los nombres, argumentos, iconos y el orden que les diste, y los navegadores que agregaste a mano.",
   unregisterTitle: "Dejar de ser el navegador predeterminado",
   unregisterNote: "Los enlaces vuelven al navegador que los abría antes",
   unregisterBody:

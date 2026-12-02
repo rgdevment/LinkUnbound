@@ -80,7 +80,7 @@ read_by_a_person() {
   while IFS= read -r doc; do
     where+=("$doc")
   # Not the worktrees and vendored crates a checkout may hold beside what it tracks.
-  done < <(find . \( -path ./.claude -o -path ./vendor -o -path ./target -o -name node_modules \) -prune \
+  done < <(find . \( \( -path './.*' ! -path ./.github ! -path './.github/*' \) -o -path ./vendor -o -path ./target -o -name node_modules \) -prune \
     -o -name '*.md' -print | sort)
   grep -niEf .github/not-this-spanish.txt "${where[@]}"
   looked_through \
