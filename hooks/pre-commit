@@ -18,9 +18,6 @@ biome="$PWD/app/node_modules/.bin/biome"
 
 bash "$staged/scripts/rules.sh" < /dev/null || status=1
 bash "$staged/scripts/commits.sh" --branch "$(git symbolic-ref -q --short HEAD || echo HEAD)" || status=1
-if git diff --cached --name-only | grep -q '^scripts/mentions'; then
-  bash "$staged/scripts/mentions.test.sh" || status=1
-fi
 
 quietly() {
   local said

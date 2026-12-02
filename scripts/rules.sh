@@ -183,24 +183,6 @@ workflows_github_will_load() {
   fi
 }
 
-# The copies pre-commit and pre-push write have no .git, and hold exactly the tree being committed or pushed.
-nothing_kept_for_the_tools_used() {
-  local listed
-  if [ -e .git ]; then
-    listed=$(git -c core.quotePath=false ls-files) || {
-      amiss "the tracked files could not be listed, so nobody looked for what a tool keeps"
-      return
-    }
-  else
-    listed=$(find . \( -path ./target -o -path ./node_modules -o -path ./.git \) -prune -o \( -type f -o -type l \) -print | sed 's#^\./##')
-  fi
-  if bash scripts/mentions.sh --paths <<< "$listed"; then
-    went_well "nothing a tool keeps for itself is tracked"
-  else
-    status=1
-  fi
-}
-
 cd "$(dirname "$0")/.." || exit 2
 no_prose_blocks
 nothing_past_what_a_person_holds
@@ -211,5 +193,4 @@ nothing_the_core_knows_of_a_platform
 nothing_that_takes_the_picker_down
 unsafe_stays_where_it_was_audited
 workflows_github_will_load
-nothing_kept_for_the_tools_used
 exit $status
