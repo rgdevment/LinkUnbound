@@ -15,13 +15,19 @@ export default function Welcome() {
   const [language, setLanguage] = useState<Language>("es");
   const [shortcut, setShortcut] = useState<string | null>(null);
 
+  // Settings is another window and tells this one nothing, so the language or shortcut picked
+  // there is read again whenever the person comes back here.
   useEffect(() => {
-    void invoke<Prefs>("prefs_get")
-      .then((said) => {
-        setLanguage(spoken(said.language));
-        setShortcut(said.prefs.shortcut);
-      })
-      .catch(noop);
+    const read = () =>
+      void invoke<Prefs>("prefs_get")
+        .then((said) => {
+          setLanguage(spoken(said.language));
+          setShortcut(said.prefs.shortcut);
+        })
+        .catch(noop);
+    read();
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
   }, []);
 
   useEffect(() => {
