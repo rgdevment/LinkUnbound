@@ -89,10 +89,12 @@ first, so nobody builds what would not be merged.
 
 ### Translate
 
-Translations live inside the application itself — check the
-[localization section](#adding-a-translation) below to bring LinkUnbound to
-another language. Repository documentation stays in English only, without
-translated copies such as `README.<lang>.md`.
+You do not need to code to translate LinkUnbound: a language is one JSON file
+in `locales/`, edited and sent from the GitHub website. The
+[translation guide](TRANSLATING.md) walks through it step by step, and the
+[localization section](#adding-a-translation) below says where the words live.
+Repository documentation stays in English only, without translated copies such
+as `README.<lang>.md`.
 
 ### Improve Documentation
 
@@ -300,6 +302,9 @@ is already here.
 ---
 
 ## Adding a Translation
+
+A person who does not code should start from the
+[translation guide](TRANSLATING.md). What follows is the developer's view.
 
 The interface ships in English and Spanish, with automatic detection and an
 override under **Application** in Settings. The words live in two catalogues,

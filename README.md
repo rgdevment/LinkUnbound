@@ -332,7 +332,7 @@ LinkUnbound supports English and Spanish with automatic language detection. You 
 | English  | en    | Complete |
 | Spanish  | es    | Complete |
 
-Want to add your language? See the [translation guide](CONTRIBUTING.md#adding-a-translation) in CONTRIBUTING.md.
+Want to add your language, or fix a translation? You do not need to code: the [translation guide](TRANSLATING.md) shows how, from the GitHub website.
 
 ---
 
@@ -380,7 +380,7 @@ Every contribution helps keep these tools alive and maintained. But if you can't
 Contributions are always appreciated:
 
 - **Write Code** — Fix bugs or add features. See [CONTRIBUTING.md](CONTRIBUTING.md).
-- **Translate** — Add your language. See [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-translation).
+- **Translate** — Add your language or fix a text, with no code. See the [translation guide](TRANSLATING.md).
 - **Report Bugs** — [Open an issue](https://github.com/rgdevment/LinkUnbound/issues/new).
 - **Share Ideas** — Tell me what you wish this browser picker could do.
 

@@ -1,0 +1,44 @@
+name: "🌍 New translation"
+description: "Bring LinkUnbound to a language it does not have yet"
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Spanish, whichever you prefer. You do not need to know how to code: a
+        translation is one text file, and the
+        [translation guide](https://github.com/rgdevment/LinkUnbound/blob/main/TRANSLATING.md)
+        shows how to write it and send it from the GitHub website, step by step.
+
+        An issue is optional. If you already have the translation, you can open the pull request
+        directly. Open the issue when you want to say you are working on it, so nobody does the same
+        language twice, or when you would like help getting started.
+  - type: input
+    id: language
+    attributes:
+      label: "Language"
+      description: "Its name in English and in the language itself."
+      placeholder: "German (Deutsch)"
+    validations:
+      required: true
+  - type: input
+    id: code
+    attributes:
+      label: "Language code (optional)"
+      description: "The file will be `locales/<code>.json`. Leave it empty if you do not know it; we will help."
+      placeholder: "de"
+  - type: dropdown
+    id: plan
+    attributes:
+      label: "What would you like to do"
+      options:
+        - "I will translate it myself and open the pull request"
+        - "I will translate it, but I need help with GitHub"
+        - "I cannot translate it, I am asking for someone to"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: "Anything else (optional)"
+      description: "For example, a regional variant you have in mind, or a part you will leave in English for now."
