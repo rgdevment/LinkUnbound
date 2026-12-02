@@ -380,7 +380,7 @@ Every contribution helps keep these tools alive and maintained. But if you can't
 Contributions are always appreciated:
 
 - **Write Code** — Fix bugs or add features. See [CONTRIBUTING.md](CONTRIBUTING.md).
-- **Translate** — Add your language.
+- **Translate** — Add your language. See [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-translation).
 - **Report Bugs** — [Open an issue](https://github.com/rgdevment/LinkUnbound/issues/new).
 - **Share Ideas** — Tell me what you wish this browser picker could do.
 

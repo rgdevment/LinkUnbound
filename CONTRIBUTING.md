@@ -85,6 +85,11 @@ first, so nobody builds what would not be merged.
    a `package.json` or a `package-lock.json` also waits for a maintainer to
    read those files and label it `ci: read`, again after every push.
 
+   The lines you change go through mutation testing, and a mutant that
+   survives on one of them is reported in the Mutants check rather than
+   refused. The SonarCloud check is skipped on a pull request from a fork,
+   because the analysis runs on `main` once the change is merged.
+
 ### Translate
 
 Translations live inside the application itself — check the
@@ -374,9 +379,23 @@ Only merging code into this repository requires the agreement.
 
 ---
 
+## Code of Conduct
+
+We want this to be a safe and welcoming space for everyone. Everyone
+participating follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+---
+
+## Security
+
+Do not open a public issue for a vulnerability. See [SECURITY.md](SECURITY.md).
+
+---
+
 ## Questions?
 
-- **[Issues](https://github.com/rgdevment/LinkUnbound/issues/new/choose)** — For questions, ideas and bugs alike; the project keeps no Discussions.
-- **Email** — [rgdevment@tisty.app](mailto:rgdevment@tisty.app) for sensitive matters.
+- **[Issues](https://github.com/rgdevment/LinkUnbound/issues/new/choose)** — For
+  questions, ideas and bugs alike; the project keeps no Discussions.
+- **Email** — <rgdevment@tisty.app> for sensitive matters.
 
-There are no stupid questions. If you have doubts, ask.
+There are no stupid questions. If you have doubts, ask. We're here to help.
