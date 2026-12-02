@@ -246,6 +246,7 @@ fn read_bundle(found: &NSURL) -> Option<Browser> {
         hidden: false,
         keys: Default::default(),
         hidden_profiles: Default::default(),
+        profile_order: Default::default(),
     })
 }
 
@@ -299,6 +300,7 @@ mod tests {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         }
     }
 

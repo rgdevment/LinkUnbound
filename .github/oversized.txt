@@ -1,1 +1,1 @@
-1696 crates/linkunbound-shell/src/main.rs
+1693 crates/linkunbound-shell/src/main.rs

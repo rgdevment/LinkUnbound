@@ -242,6 +242,7 @@ mod tests {
             custom: false,
             hidden: false,
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
             keys: Default::default(),
         }
     }

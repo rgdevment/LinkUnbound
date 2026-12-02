@@ -44,6 +44,9 @@ pub struct Browser {
     /// rebuilds.
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     pub hidden_profiles: std::collections::BTreeSet<String>,
+    /// The profiles by id in the person's order; detection sorts them by name on every scan.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub profile_order: Vec<String>,
 }
 
 /// A key a person may give a row of the picker: a digit from 1 or a letter, in either case.
@@ -123,9 +126,11 @@ pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
                 icon_path: kept.icon_path.clone(),
                 keys: kept.keys.clone(),
                 hidden_profiles: kept.hidden_profiles.clone(),
+                profile_order: kept.profile_order.clone(),
                 ..found.clone()
             });
             if let Some(last) = out.last_mut() {
+                last.put_profiles_in_order();
                 last.forget_gone_keys();
             }
         }
@@ -156,6 +161,7 @@ impl Browser {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
             profiles: Vec::new(),
             ..self.clone()
         }
@@ -180,6 +186,17 @@ impl Browser {
             .and_then(usable_key)
     }
 
+    /// A profile never placed, such as one created since, goes last in the order detection found it.
+    pub fn put_profiles_in_order(&mut self) {
+        let order = &self.profile_order;
+        self.profiles.sort_by_key(|p| {
+            order
+                .iter()
+                .position(|id| *id == p.id)
+                .unwrap_or(usize::MAX)
+        });
+    }
+
     /// A scan can take a profile away, or give profiles to a browser that had none: a key left on
     /// a row nobody sees would still count as taken, with no box in settings to clear it. A
     /// browser left with one profile shows no profile switches, so none of its rows stays hidden.
@@ -190,6 +207,7 @@ impl Browser {
             .map(|p| p.map(|p| p.id.clone()).unwrap_or_default())
             .collect();
         self.keys.retain(|row, _| live.contains(row));
+        self.profile_order.retain(|row| live.contains(row));
         if live.len() < 2 {
             self.hidden_profiles.clear();
         } else {
@@ -267,6 +285,7 @@ mod tests {
             hidden: true,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         };
 
         assert!(
@@ -293,6 +312,7 @@ mod tests {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         };
         assert!(browser.supports_private());
 
@@ -324,6 +344,7 @@ mod tests {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         }
     }
 
@@ -340,6 +361,7 @@ mod tests {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         }
     }
 
@@ -400,6 +422,7 @@ mod merging {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         }
     }
 
@@ -411,6 +434,7 @@ mod merging {
             hidden: true,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
             extra_args: vec!["--foo".to_owned()],
             ..browser("chrome", "C:/Old/chrome.exe")
         }];
@@ -662,5 +686,100 @@ mod merging {
         let detected = vec![browser("a", "C:/a.exe"), browser("b", "C:/b.exe")];
         let ids: Vec<String> = merge(detected, &saved).into_iter().map(|b| b.id).collect();
         assert_eq!(ids, ["b", "a"]);
+    }
+
+    fn three_profiles() -> Browser {
+        let profile = |id: &str| super::Profile {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            args: Vec::new(),
+        };
+        Browser {
+            profiles: vec![profile("Alpha"), profile("Beta"), profile("Gamma")],
+            ..browser("chrome", "chrome.exe")
+        }
+    }
+
+    fn profile_ids(browser: &Browser) -> Vec<&str> {
+        browser.profiles.iter().map(|p| p.id.as_str()).collect()
+    }
+
+    #[test]
+    fn the_saved_profile_order_wins_over_the_alphabetical_one_of_a_scan() {
+        let detected = three_profiles();
+        let saved = Browser {
+            profile_order: vec!["Gamma".to_owned(), "Alpha".to_owned(), "Beta".to_owned()],
+            ..three_profiles()
+        };
+
+        let merged = merge(vec![detected], &[saved]);
+
+        assert_eq!(profile_ids(&merged[0]), ["Gamma", "Alpha", "Beta"]);
+    }
+
+    #[test]
+    fn a_newly_detected_profile_goes_last() {
+        let mut detected = three_profiles();
+        detected.profiles.insert(
+            0,
+            super::Profile {
+                id: "Aaa".to_owned(),
+                name: "Aaa".to_owned(),
+                args: Vec::new(),
+            },
+        );
+        let saved = Browser {
+            profile_order: vec!["Gamma".to_owned(), "Beta".to_owned(), "Alpha".to_owned()],
+            ..three_profiles()
+        };
+
+        let merged = merge(vec![detected], &[saved]);
+
+        assert_eq!(profile_ids(&merged[0]), ["Gamma", "Beta", "Alpha", "Aaa"]);
+    }
+
+    #[test]
+    fn a_profile_no_longer_detected_leaves_the_profile_order() {
+        let mut detected = three_profiles();
+        detected.profiles.remove(1);
+        let saved = Browser {
+            profile_order: vec!["Gamma".to_owned(), "Beta".to_owned(), "Alpha".to_owned()],
+            ..three_profiles()
+        };
+
+        let merged = merge(vec![detected], &[saved]);
+
+        assert_eq!(merged[0].profile_order, ["Gamma", "Alpha"]);
+        assert_eq!(profile_ids(&merged[0]), ["Gamma", "Alpha"]);
+    }
+
+    #[test]
+    fn the_profile_moved_first_gets_the_first_key_of_the_picker() {
+        let saved = Browser {
+            profile_order: vec!["Gamma".to_owned(), "Alpha".to_owned(), "Beta".to_owned()],
+            ..three_profiles()
+        };
+
+        let merged = merge(vec![three_profiles()], &[saved]);
+        let keys = super::picker_keys(&merged);
+
+        assert_eq!(keys[0].get("Gamma"), Some(&'1'));
+        assert_eq!(keys[0].get("Alpha"), Some(&'2'));
+        assert_eq!(keys[0].get("Beta"), Some(&'3'));
+    }
+
+    #[test]
+    fn an_empty_profile_order_is_not_written_and_its_absence_reads_back() {
+        let json = serde_json::to_string(&three_profiles()).unwrap();
+        assert!(!json.contains("profile_order"));
+        let back: Browser = serde_json::from_str(&json).unwrap();
+        assert!(back.profile_order.is_empty());
+
+        let ordered = Browser {
+            profile_order: vec!["Beta".to_owned()],
+            ..three_profiles()
+        };
+        let json = serde_json::to_string(&ordered).unwrap();
+        assert!(json.contains("profile_order"));
     }
 }
