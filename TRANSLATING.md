@@ -130,20 +130,40 @@ translation stays yours (you keep the copyright).
 
 ## What the checks say
 
-When you open the pull request a check reads your file and, if something is off,
-says so in the pull request's **Checks** tab. Fix it by pressing
-the pencil on the file in your pull request: the check runs again on its own.
+When you open the pull request, the **Locales** check reads every file in
+`locales`. If something is wrong, it marks the file and the line in the **Files
+changed** tab of your pull request, and the **Checks** tab lists every message.
+Fix it by pressing the pencil on the file in your pull request: the check runs
+again on its own. Each message names the key and the line, and says what to do.
 
 | It says | What it means | What to do |
 | :-- | :-- | :-- |
-| The JSON is not valid | A quote, comma or brace is missing or extra, so the file cannot be read. The message names the line. | Look at that line and the one above it: every text is in quotes, every line but the last in its group ends with a comma. |
-| A key is not in `en.json` | You changed a key, or kept one that no longer exists. | Put the key back exactly as in `en.json`, or delete the line. |
-| A `{{…}}` is missing | A text lost, renamed or translated one of its blanks. | Copy the `{{…}}` from the English text into your translation. |
-| A `{{…}}` is extra | A text has a blank the English does not have. | Delete it, or copy it exactly from the English one. |
-| `meta.name` is missing | The language has no name for the picker. | Fill in `meta.name` with your language's own name. |
-| A plural form is missing | A text with `_one` and `_other` lost one of them. | Add the missing form. |
+| `The file is not valid JSON.` followed by a hint | A quote, comma, brace or backslash is missing or extra, so the file cannot be read. The hint says which: «a comma is missing at the end of this line», «a comma after the last item of a section», «a text starts here but its closing quote (") is missing», «a curly quote was found», «single quotes are not allowed», «a note (// or /* */) was found». | Go to the line it names and fix that one thing. Texts go between plain double quotes `"`, and every line but the last in its section ends with a comma. |
+| `“…” does not exist in en.json (probably a typo in the key).` | You changed a key, or kept one that no longer exists. It may add `Did you mean “…”?`. | Put the key back as in `en.json`, or delete the line. Keys cannot be added or renamed in a translation. |
+| `“…” is missing {{name}}. The English text has …` | A text lost, renamed or translated one of its blanks. | Copy the `{{name}}` from the English text into your translation, spelled exactly the same. |
+| `“…” has {{name}}, which English does not use` | A text has a blank the English does not have, often a spelling slip. | Delete it, or fix the spelling to match the English one. |
+| `has a lone { or }` or `a variable is one word like {{appName}}` | A brace was left over, or a blank was written with a space or an empty `{}`. | Write blanks with two braces and the name, as in the English text. |
+| `“meta” needs a “name” …` or `“meta.name” must be a text …` | The language has no name for the picker. | Fill in `meta.name` with your language's name, written in that language. |
+| `The file name “….json” is not a language code.` | The file is named wrongly. It may add `Did you mean “….json”?`. | Rename the file as `es.json`, `fr.json` or `pt-BR.json`: language in lowercase, region in capitals after a dash. |
+| `The key “…” appears twice in the same section.` | A line was pasted twice. | Keep only one of them. |
+| `is a section in en.json` / `is a text in en.json` | A text became a section or the other way round, usually after deleting a brace. | Make it look like `en.json`. |
+| `holds a number` (or a list, or true or false) | A value is not a text between quotes. | Put it between quotes. |
 
-Missing keys are **not** an error: a translation with gaps is accepted.
+Two things are **not** errors:
+
+- **Missing texts.** The check counts how much is translated (`40% translated`)
+  and lists what still shows in English as a warning. A translation with gaps is
+  accepted.
+- **Notes** such as `is a plural form (“few”) that “de” does not use, so it is
+  ignored`: you wrote a plural form your language has no need of. It does no
+  harm; leave it or delete it.
+
+You can run the same check on your computer before sending, if you have Node
+installed and the project downloaded:
+
+```sh
+npm run locales
+```
 
 If a message is unclear, leave a comment on your pull request and a maintainer
 will help.
