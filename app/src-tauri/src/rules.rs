@@ -560,7 +560,9 @@ pub fn apps_seen() -> Vec<SeenAppView> {
 mod tests {
     use super::{describe, edited_in, named_alike, offered, probed, rule_from};
     use crate::tests::detected;
-    use linkunbound_core::{Profile, Replaced, Rule, RuleSet, Scope, SeenApp, Target, Why};
+    use linkunbound_core::{
+        Profile, Replaced, Rule, RuleSet, Scope, SeenApp, Target, Why, local_web_file_extensions,
+    };
 
     fn with_profiles(id: &str, profiles: &[&str]) -> linkunbound_core::Browser {
         linkunbound_core::Browser {
@@ -1133,12 +1135,25 @@ mod tests {
     fn a_file_type_rule_is_kept_bare_and_only_for_a_type_that_arrives() {
         let all = vec![detected("firefox")];
         let firefox = || aimed("firefox", None);
+        let pdf_arrives = local_web_file_extensions().contains(&"pdf");
         for said in ["pdf", ".PDF", "*.pdf"] {
-            let rule = rule_from("file_type", said, firefox(), false, &all).expect(said);
+            let made = rule_from("file_type", said, firefox(), false, &all);
+            if !pdf_arrives {
+                assert_eq!(made, Err("ruleValueNotFileType"), "{said}");
+                continue;
+            }
+            let rule = made.expect(said);
             assert_eq!(rule.scope, Scope::FileType("pdf".to_owned()), "{said}");
             assert!(rule.source_app.is_none());
-            assert_eq!(describe(&rule, &all).kind, "file_type");
         }
+        let saved = rule_of(
+            "type:pdf",
+            Scope::FileType("pdf".to_owned()),
+            None,
+            "firefox",
+        );
+        assert_eq!(describe(&saved, &all).kind, "file_type");
+        assert_eq!(describe(&saved, &all).covers, "pdf");
         for said in ["docx", "p df", "../pdf"] {
             assert_eq!(
                 rule_from("file_type", said, firefox(), false, &all),
