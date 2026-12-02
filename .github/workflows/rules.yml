@@ -82,6 +82,10 @@ jobs:
       - name: The conventions the script keeps
         run: bash scripts/rules.sh
 
+      - name: The mentions check does what its tests say
+        if: ${{ !cancelled() }}
+        run: node --test scripts/mentions.test.mjs
+
       # Nothing else looks at a subject that reached main without a pull request, and one push
       # can carry several: every commit it brought is weighed, not only the last.
       - name: The subjects that landed
