@@ -41,6 +41,7 @@ const PREFS = {
     looks_for_updates: true,
   },
   shortcut_held: "Alt+Shift+L",
+  language: "es",
 };
 
 const LOOK = {

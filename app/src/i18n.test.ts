@@ -107,7 +107,7 @@ describe("catalogue", () => {
     expect(spoken("es")).toBe("es");
     expect(spoken("es-CL")).toBe("es");
     expect(spoken("fr")).toBe("en");
-    expect(spoken(undefined)).toBe("es");
+    expect(spoken(undefined)).toBe("en");
   });
 });
 

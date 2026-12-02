@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Key, type Language, Speaking, spoken, useSpoken, useWords } from "./i18n";
+import { type Key, type Language, REFERENCE, Speaking, spoken, useSpoken, useWords } from "./i18n";
 import { platform } from "./platform";
 import { saidPlainly } from "./refusal";
 import About from "./settings/About";
@@ -374,7 +374,7 @@ function Links({
 }
 
 export default function Settings() {
-  const [language, setLanguage] = useState<Language>("es");
+  const [language, setLanguage] = useState<Language>(REFERENCE);
 
   useEffect(() => {
     void invoke<Spoken>("prefs_get")

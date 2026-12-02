@@ -179,8 +179,7 @@ export function useSpoken(): Language {
   return useContext(Spoken);
 }
 
-/// The language the backend resolved, as one there is a file for. A window the backend said
-/// nothing to reads Spanish, as it always has.
+/// The language the backend resolved, as one there is a file for; English if it said nothing.
 export function spoken(language: string | undefined): Language {
-  return language === undefined ? "es" : chosen(language, Object.keys(CATALOGUES));
+  return chosen(language, Object.keys(CATALOGUES));
 }
