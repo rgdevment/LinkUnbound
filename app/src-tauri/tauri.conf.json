@@ -43,7 +43,11 @@
           "Spanish"
         ],
         "displayLanguageSelector": false,
-        "installerHooks": "nsis/hooks.nsh"
+        "installerHooks": "nsis/hooks.nsh",
+        "customLanguageFiles": {
+          "English": "nsis/English.nsh",
+          "Spanish": "nsis/Spanish.nsh"
+        }
       }
     },
     "externalBin": [
