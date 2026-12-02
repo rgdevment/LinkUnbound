@@ -992,15 +992,12 @@ fn taken(text: windows::core::PWSTR) -> Option<String> {
     said.filter(|said| !said.is_empty())
 }
 
-/// COM for the length of one errand on this thread, left alone when the thread had it already.
+/// COM for this errand, kept for the rest of the thread's life: torn down while another thread
+/// still walks the shell's handlers, it takes the whole process with it.
 fn with_com<T>(errand: impl FnOnce() -> T) -> T {
-    use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
-    let started = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok();
-    let out = errand();
-    if started {
-        unsafe { CoUninitialize() };
-    }
-    out
+    use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+    let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    errand()
 }
 
 /// What «Open with» lists first for `extension` (with its dot): the apps Windows recommends.
