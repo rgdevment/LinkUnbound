@@ -12,8 +12,8 @@ mod update;
 mod welcome;
 
 use editing::{
-    BrowserView, Edit, added, edited, free_id, hidden_in, profile_hidden_in, readable, views,
-    without,
+    BrowserView, Edit, added, edited, free_id, hidden_in, profile_hidden_in, profiles_ordered_in,
+    readable, views, without,
 };
 use linkunbound_core::{Browser, Language, Preferences, Store, Strings, merge};
 use serde::Serialize;
@@ -116,6 +116,14 @@ fn browsers_set_profile_hidden(
     hidden: bool,
 ) -> Result<Vec<BrowserView>, String> {
     keep(profile_hidden_in(catalogue(), &id, &profile, hidden)?)
+}
+
+#[tauri::command]
+fn browsers_reorder_profiles(
+    id: String,
+    profiles: Vec<String>,
+) -> Result<Vec<BrowserView>, String> {
+    keep(profiles_ordered_in(catalogue(), &id, &profiles)?)
 }
 
 #[tauri::command]
@@ -836,6 +844,7 @@ pub fn run() {
             browsers_list,
             browsers_set_hidden,
             browsers_set_profile_hidden,
+            browsers_reorder_profiles,
             browsers_remove,
             browsers_add,
             browsers_update,
@@ -1165,6 +1174,7 @@ mod tests {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         }
     }
 
@@ -1294,6 +1304,29 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_rescan_keeps_the_order_of_the_profiles_the_person_set() {
+        let profile = |id: &str| Profile {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            args: Vec::new(),
+        };
+        let mut chrome = detected("chrome");
+        chrome.profiles = vec![profile("Alpha"), profile("Beta")];
+        let mut saved = chrome.clone();
+        saved.profile_order = vec!["Beta".to_owned(), "Alpha".to_owned()];
+
+        let found = rescanned(vec![chrome], &[saved]);
+
+        assert_eq!(found.browsers[0].profile_order, ["Beta", "Alpha"]);
+        let ids: Vec<&str> = found.browsers[0]
+            .profiles
+            .iter()
+            .map(|p| p.id.as_str())
+            .collect();
+        assert_eq!(ids, ["Beta", "Alpha"]);
+    }
+
     fn edit_of(name: &str, exe: &str) -> Edit {
         Edit {
             name: name.to_owned(),
@@ -1415,6 +1448,7 @@ mod tests {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         }
     }
 

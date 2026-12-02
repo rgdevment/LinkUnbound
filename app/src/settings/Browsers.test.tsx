@@ -116,6 +116,29 @@ describe("browsers", () => {
     });
   });
 
+  it("moves a profile down with its arrow and sends the whole list swapped", async () => {
+    answers([CHROME, EDGE, ODD]);
+    render(<Browsers />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Bajar Google Chrome · Personal" }),
+    );
+    expect(invoke).toHaveBeenCalledWith("browsers_reorder_profiles", {
+      id: CHROME.id,
+      profiles: ["Profile 1", "Default"],
+    });
+  });
+
+  it("has no arrow up for the first profile nor down for the last", async () => {
+    answers([CHROME, EDGE, ODD]);
+    render(<Browsers />);
+    expect(
+      await screen.findByRole("button", { name: "Subir Google Chrome · Personal" }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Bajar Google Chrome · Trabajo" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Bajar Google Chrome · Personal" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Subir Google Chrome · Trabajo" })).toBeEnabled();
+  });
+
   /// The saved order is one list and the screen shows two: stepping through the
   /// whole list moved something in the other section, invisibly.
   it("moves a browser past the one above it on screen, not in the file", async () => {
