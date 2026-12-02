@@ -59,7 +59,7 @@ export default function FontPicker({
   const drop = useRef<HTMLDivElement>(null);
   const list = useId();
   const all: Pickable[] = [
-    { name: "", label: t("lookFontSystem", fonts?.system ?? "…") },
+    { name: "", label: t("lookFontSystem", { font: fonts?.system ?? "…" }) },
     ...(fonts?.families ?? []),
   ];
   const current = all.find((one) => one.name === (chosen ?? "")) ?? all[0];

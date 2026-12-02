@@ -39,7 +39,7 @@ export default function Maintenance() {
       )}
       {done && (
         <p className="rounded-md bg-good/10 px-3 py-2 text-sm text-good">
-          {t("doneWith", done.toLowerCase())}
+          {t("doneWith", { result: done.toLowerCase() })}
         </p>
       )}
 

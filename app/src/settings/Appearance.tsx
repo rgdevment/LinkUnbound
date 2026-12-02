@@ -50,8 +50,8 @@ const POSITIONS: { id: PickerPosition; label: Key }[] = [
 
 function densityNote(look: Look, t: ReturnType<typeof useWords>): string {
   if (look.picker_style === "compact") return t("lookDensityNone");
-  if (look.picker_style === "classic") return t("lookDensityRows", String(ROW[look.density]));
-  return t("lookDensityCards", String(CARD[look.density]));
+  if (look.picker_style === "classic") return t("lookDensityRows", { pixels: ROW[look.density] });
+  return t("lookDensityCards", { pixels: CARD[look.density] });
 }
 
 export default function Appearance() {

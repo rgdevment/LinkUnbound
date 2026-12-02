@@ -255,7 +255,7 @@ function Try({
         {progress === "done" && (
           <Done
             said={t("welcomeTryDone")}
-            note={shortcut ? t("welcomeTryDoneNote", shortcut) : undefined}
+            note={shortcut ? t("welcomeTryDoneNote", { shortcut }) : undefined}
           />
         )}
       </Page>

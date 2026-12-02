@@ -206,13 +206,13 @@ function Offer({
     <div className="newer there">
       <Pip />
       <div className="grow" aria-live="polite">
-        <b>{newer.version ? t("updateThere", newer.version) : t(headline(newer))}</b>
+        <b>{newer.version ? t("updateThere", { version: newer.version }) : t(headline(newer))}</b>
         {step ? (
           step.stage === "installing" ? (
             <span>{t(newer.route === "store" ? "updateInstallingStore" : "updateInstalling")}</span>
           ) : (
             <>
-              <span>{t("updateGetting", `${step.far} %`)}</span>
+              <span>{t("updateGetting", { progress: `${step.far} %` })}</span>
               <span
                 role="progressbar"
                 aria-label={t("updateInstall")}
@@ -537,7 +537,7 @@ export default function About({
           {t("aboutIssue")}
         </button>
       </div>
-      {saved && <p className="saved">{t("reportSaved", saved)}</p>}
+      {saved && <p className="saved">{t("reportSaved", { path: saved })}</p>}
 
       <div className="links">
         <External href={build?.repository ?? REPO}>{t("aboutRepo")}</External>

@@ -110,7 +110,7 @@ export default function RuleRow({
       <KindChip family={familyOf(rule)} />
       <span title={app ? `${what} · ${app}` : what} className="min-w-0 flex-1 truncate text-md">
         {marked(what, query)}
-        {app && <span className="text-muted"> · {marked(t("ruleFromApp", app), query)}</span>}
+        {app && <span className="text-muted"> · {marked(t("ruleFromApp", { app }), query)}</span>}
       </span>
       {verdict && (
         <span
@@ -127,7 +127,7 @@ export default function RuleRow({
       {listed && onRetarget && choices.length > 0 ? (
         <DestinationPicker
           inline
-          label={t("ruleBrowser", what)}
+          label={t("ruleBrowser", { target: what })}
           choices={choices}
           value={named(rule.browser_id, rule.profile_id)}
           needsPrivate={rule.private}
@@ -151,8 +151,8 @@ export default function RuleRow({
         <span className="flex shrink-0 gap-0.5">
           <button
             type="button"
-            aria-label={t("ruleEdit", what)}
-            title={t("ruleEdit", what)}
+            aria-label={t("ruleEdit", { target: what })}
+            title={t("ruleEdit", { target: what })}
             onClick={onEdit}
             className="grid h-[26px] w-[26px] place-items-center rounded-md text-muted hover:bg-(--tile) hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
           >
@@ -160,8 +160,8 @@ export default function RuleRow({
           </button>
           <button
             type="button"
-            aria-label={t("ruleRemove", what)}
-            title={t("ruleRemove", what)}
+            aria-label={t("ruleRemove", { target: what })}
+            title={t("ruleRemove", { target: what })}
             onClick={onRemove}
             className="grid h-[26px] w-[26px] place-items-center rounded-md text-muted hover:bg-(--danger-soft) hover:text-danger focus-visible:outline-2 focus-visible:outline-accent"
           >
@@ -172,7 +172,9 @@ export default function RuleRow({
       {listed && !rule.resolved && (
         <div className="flex basis-full flex-wrap items-center gap-x-2.5 gap-y-1 pb-0.5 pl-[96px] text-sm text-caution">
           <span className="min-w-0 flex-1">
-            {t(rule.profile_gone ? "ruleProfileGoneNote" : "ruleBrokenNote", rule.browser)}
+            {t(rule.profile_gone ? "ruleProfileGoneNote" : "ruleBrokenNote", {
+              browser: rule.browser,
+            })}
           </span>
           {onPicking && choices.length > 0 && (
             <button

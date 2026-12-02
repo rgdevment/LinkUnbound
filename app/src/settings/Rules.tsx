@@ -156,9 +156,9 @@ export default function Rules() {
   const searched = found(rules, query);
   const shown = searched.filter((r) => kept(r, showing));
   const count = (f: Filter) => searched.filter((r) => kept(r, f)).length;
-  let title = rules.length === 1 ? t("rulesOne") : t("rulesMany", String(rules.length));
+  let title = t("rules", { count: rules.length });
   if (shown.length !== rules.length) {
-    title = t("rulesSome", String(shown.length), String(rules.length));
+    title = t("rulesSome", { shown: shown.length, total: rules.length });
   }
   const apps = [...new Set(rules.flatMap((r) => (r.source_app ? [r.source_app] : [])))];
 
@@ -166,7 +166,7 @@ export default function Rules() {
     <section className="flex flex-col gap-3">
       {asking && (
         <Confirm
-          title={t("ruleDeleteTitle", covers(asking))}
+          title={t("ruleDeleteTitle", { target: covers(asking) })}
           body={t("ruleDeleteBody")}
           go={t("deleteGo")}
           onConfirm={() => {

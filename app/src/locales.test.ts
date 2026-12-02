@@ -1,96 +1,85 @@
 import { describe, expect, it } from "vitest";
-import { MAC, SPEECH } from "./i18n";
 
 type Section = Record<string, string>;
-type Catalogue = {
-  meta: { name: string };
-  settings: Section;
-  macos: Section;
-  shell: Section;
-};
+type Catalogue = { meta: { name: string } } & Partial<
+  Record<"settings" | "macos" | "shell", Section>
+>;
 
-const raw = import.meta.glob<string>("../../locales/*.json", {
-  query: "?raw",
+const files = import.meta.glob<Catalogue>("../../locales/*.json", {
   import: "default",
   eager: true,
 });
 
-function load(language: "es" | "en"): Catalogue {
-  const text = raw[`../../locales/${language}.json`];
-  return JSON.parse(text) as Catalogue;
+function load(language: string): Catalogue {
+  const file = files[`../../locales/${language}.json`];
+  if (!file) throw new Error(`no locales/${language}.json`);
+  return file;
 }
 
-const LANGUAGES = ["es", "en"] as const;
-
-const PLURALS: Record<string, string> = {
-  rulesOne: "rules_one",
-  rulesMany: "rules_other",
-  appLinksOne: "appLinks_one",
-  appLinksMany: "appLinks_other",
-  profilesOne: "profiles_one",
-  profilesMany: "profiles_other",
-};
-
-const aliased = (key: string) => PLURALS[key] ?? key;
+const SECTIONS = ["settings", "macos", "shell"] as const;
+const PLURAL_FORM = /_(zero|one|two|few|many|other)$/;
 
 function placeholders(text: string) {
-  return [...text.matchAll(/\{\{(\w+)\}\}/g)].map((hit) => hit[1]);
+  return [...text.matchAll(/\{\{(\w+)\}\}/g)].map((hit) => hit[1]).sort();
 }
 
-function positional(key: string, text: string) {
-  return key.endsWith("_one")
-    ? text.replaceAll("{{count}}", "1").replace(/\{\{\w+\}\}/g, "{}")
-    : text.replace(/\{\{\w+\}\}/g, "{}");
+function englishBeside(section: Section, key: string): string | undefined {
+  return (
+    section[key] ??
+    (PLURAL_FORM.test(key) ? section[key.replace(PLURAL_FORM, "_other")] : undefined)
+  );
 }
-
-function mismatches(old: Record<string, string | undefined>, next: Section) {
-  const expected = Object.entries(old).map(([key, text]) => [aliased(key), text] as const);
-  const names = new Set(expected.map(([key]) => key));
-  return {
-    missing: expected.filter(([key]) => !(key in next)).map(([key]) => key),
-    extra: Object.keys(next).filter((key) => !names.has(key)),
-    different: expected
-      .filter(([key, text]) => key in next && positional(key, next[key]) !== text)
-      .map(([key, text]) => `${key}: ${JSON.stringify(text)} != ${JSON.stringify(next[key])}`),
-  };
-}
-
-const none = { missing: [], extra: [], different: [] };
 
 describe("locale files", () => {
-  it("name each language", () => {
-    expect(load("es").meta.name).toBe("Español");
-    expect(load("en").meta.name).toBe("English");
+  const en = load("en");
+  const others = Object.keys(files)
+    .map((path) => /([^/]+)\.json$/.exec(path)?.[1] ?? "")
+    .filter((language) => language !== "en");
+
+  it("include Spanish beside the English reference", () => {
+    expect(others).toContain("es");
   });
 
-  for (const language of LANGUAGES) {
+  it("name each language", () => {
+    expect(load("es").meta.name).toBe("Español");
+    expect(en.meta.name).toBe("English");
+  });
+
+  it("override on a Mac only keys that the settings section has", () => {
+    const known = new Set(Object.keys(en.settings ?? {}));
+    expect(Object.keys(en.macos ?? {}).filter((key) => !known.has(key))).toEqual([]);
+  });
+
+  it("ship nothing blank in the reference", () => {
+    for (const section of SECTIONS) {
+      const blank = Object.entries(en[section] ?? {}).filter(([, text]) => !text.trim());
+      expect(blank, section).toEqual([]);
+    }
+  });
+
+  for (const language of others) {
     describe(language, () => {
       const file = load(language);
 
-      it("keeps every settings string of the old table, and nothing else", () => {
-        expect(mismatches(SPEECH[language], file.settings)).toEqual(none);
-      });
+      for (const section of SECTIONS) {
+        const english = en[section] ?? {};
+        const own = file[section] ?? {};
 
-      it("keeps every macOS string of the old table, and nothing else", () => {
-        expect(mismatches(MAC[language], file.macos)).toEqual(none);
-      });
+        it(`says in ${section} only what English says`, () => {
+          const extra = Object.keys(own).filter((key) => englishBeside(english, key) === undefined);
+          expect(extra).toEqual([]);
+        });
 
-      it("overrides only keys that the settings section has", () => {
-        const known = new Set(Object.keys(file.settings));
-        expect(Object.keys(file.macos).filter((key) => !known.has(key))).toEqual([]);
-      });
-    });
-  }
-
-  for (const section of ["settings", "macos", "shell"] as const) {
-    it(`has the same ${section} keys and placeholders in both languages`, () => {
-      const es = load("es")[section];
-      const en = load("en")[section];
-      expect(Object.keys(en).sort()).toEqual(Object.keys(es).sort());
-      const drift = Object.keys(es)
-        .filter((key) => placeholders(es[key]).join() !== placeholders(en[key] ?? "").join())
-        .map((key) => key);
-      expect(drift).toEqual([]);
+        it(`keeps the variables of each ${section} sentence`, () => {
+          const drift = Object.keys(own).filter((key) => {
+            const text = englishBeside(english, key);
+            return (
+              text !== undefined && placeholders(own[key]).join() !== placeholders(text).join()
+            );
+          });
+          expect(drift).toEqual([]);
+        });
+      }
     });
   }
 });

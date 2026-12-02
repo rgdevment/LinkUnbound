@@ -116,7 +116,7 @@ export default function RuleForm({
 
   return (
     <form
-      aria-label={editing ? t("ruleEdit", covers(editing)) : t("ruleNewTitle")}
+      aria-label={editing ? t("ruleEdit", { target: covers(editing) }) : t("ruleNewTitle")}
       className={
         editing
           ? "flex flex-col gap-2.5 rounded-[inherit] bg-panel p-3 shadow-[inset_0_0_0_1.5px_var(--accent)]"
