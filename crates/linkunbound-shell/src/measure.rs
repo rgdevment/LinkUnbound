@@ -57,7 +57,7 @@ mod tests {
         picker.set_look(look);
         dress(
             &picker,
-            &Language::SPANISH.strings(),
+            &Language::of_code("es").expect("es is embedded").strings(),
             "https://docs.google.com/a",
             None,
             &browsers(count),

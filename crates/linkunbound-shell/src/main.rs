@@ -1292,7 +1292,7 @@ mod tests {
             notice: Notice::new().expect("a notice"),
             mascot: super::mascot::Mascot::new().expect("a mascot"),
             shown: Rc::new(RefCell::new(Shown::default())),
-            words: Cell::new(Language::ENGLISH.strings()),
+            words: Cell::new(Language::of_code("en").expect("en is embedded").strings()),
             firing: RefCell::new(None),
             tray: None,
             watch: slint::Timer::default(),

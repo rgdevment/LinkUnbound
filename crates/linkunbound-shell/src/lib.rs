@@ -538,7 +538,12 @@ mod tests {
     use slint::ComponentHandle;
     use std::sync::LazyLock;
 
-    static SPOKEN: LazyLock<Strings> = LazyLock::new(|| Language::SPANISH.strings());
+    static SPOKEN: LazyLock<Strings> =
+        LazyLock::new(|| Language::of_code("es").expect("es is embedded").strings());
+
+    fn english() -> Strings {
+        Language::of_code("en").expect("en is embedded").strings()
+    }
 
     fn browser(id: &str, profiles: &[&str], private: bool) -> Browser {
         Browser {
@@ -629,7 +634,7 @@ mod tests {
     fn the_window_is_the_same_width_whatever_the_link_came_from() {
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
         let rows = dressed();
         window.set_look(crate::Look::List);
 
@@ -660,7 +665,7 @@ mod tests {
     fn tiles_draw_the_bear_sheet_and_count_their_halo() {
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
         let two = dressed();
         let mut eight = two.clone();
         for _ in 0..3 {
@@ -703,7 +708,7 @@ mod tests {
         headless();
         let window = crate::Picker::new().expect("a window");
         window.set_look(crate::Look::List);
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
         let two = dressed();
         let mut many: Vec<Listed> = Vec::new();
         for _ in 0..6 {
@@ -789,7 +794,7 @@ mod tests {
     fn the_pill_says_what_the_chosen_reach_will_do() {
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
 
         dress(
             &window,
@@ -823,7 +828,7 @@ mod tests {
     #[test]
     fn only_a_copy_that_can_install_here_is_offered_the_install() {
         use crate::{strip_for, takes_it_here};
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
 
         assert!(takes_it_here(&found("2.0.1", "download")));
         assert!(!takes_it_here(&found("2.0.1", "store")));
@@ -870,7 +875,7 @@ mod tests {
     #[test]
     fn the_strip_offers_what_is_newer_and_stays_put_away() {
         use crate::strip_for;
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
 
         assert!(strip_for(&words, &found("2.0.0", "download"), None, "2.0.0", None).is_none());
         assert!(strip_for(&words, &found("1.9.0", "download"), None, "2.0.0", None).is_none());
@@ -910,7 +915,7 @@ mod tests {
     #[test]
     fn a_store_copy_is_offered_the_door_to_settings() {
         use crate::strip_for;
-        let words = Language::ENGLISH.strings();
+        let words = english();
         let offer =
             strip_for(&words, &found("2.0.1", "store"), None, "2.0.0", None).expect("offered");
         assert_eq!(offer.button, words.update_open);
@@ -920,7 +925,7 @@ mod tests {
     #[test]
     fn a_store_copy_is_told_only_an_offer_installs_from_settings() {
         use crate::strip_for;
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
         let said = |shop: Option<ShopSaid>| {
             let looked = linkunbound_core::update::Looked {
                 found_in_the_shop: shop,
@@ -947,7 +952,7 @@ mod tests {
     #[test]
     fn the_strip_follows_the_install_under_way() {
         use crate::strip_for;
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
         let looked = found("2.0.1", "download");
 
         let starting = strip_for(
@@ -1015,7 +1020,7 @@ mod tests {
         let window = crate::Picker::new().expect("a window");
         dress(
             &window,
-            &Language::SPANISH.strings(),
+            &SPOKEN,
             "https://docs.google.com/a",
             None,
             &dressed(),
@@ -1054,7 +1059,7 @@ mod tests {
 
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
         let rows = dressed();
 
         dress(
@@ -1083,7 +1088,7 @@ mod tests {
 
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
         let rows = dressed();
 
         dress(
@@ -1131,7 +1136,7 @@ mod tests {
     fn the_opener_names_the_reach_when_it_is_one_the_row_hides() {
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
         let rows = dressed();
 
         dress(
@@ -1165,7 +1170,7 @@ mod tests {
 
         headless();
         let window = crate::Picker::new().expect("the software renderer must build a window");
-        let words = Language::SPANISH.strings();
+        let words = *SPOKEN;
         let rows = dressed();
 
         dress(
@@ -1297,13 +1302,7 @@ mod tests {
     #[test]
     fn the_reaches_are_worded_in_the_language_they_are_asked_for() {
         let spanish = reaches(&SPOKEN, PLAIN, "github.com", "github.com", None);
-        let english = reaches(
-            &Language::ENGLISH.strings(),
-            PLAIN,
-            "github.com",
-            "github.com",
-            None,
-        );
+        let english = reaches(&english(), PLAIN, "github.com", "github.com", None);
         assert_eq!(spanish[0].label, "Solo esta vez");
         assert_eq!(english[0].label, "Just this time");
         assert_eq!(english[3].label, "The whole site");
@@ -1364,7 +1363,7 @@ mod tests {
         assert!(looks_unresolved(wrapped));
         assert!(!looks_unresolved(PLAIN));
 
-        let spanish = Language::SPANISH.strings();
+        let spanish = *SPOKEN;
         assert!(spanish.wrapper_unresolved.contains("envuelto"));
         assert!(
             !spanish.wrapper_unresolved.is_empty(),

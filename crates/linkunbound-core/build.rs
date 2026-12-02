@@ -19,13 +19,12 @@ fn main() {
     let folder = Path::new(&manifest).join("../../locales");
     println!("cargo:rerun-if-changed={}", folder.display());
 
-    let mut codes = Vec::new();
+    let mut files: Vec<(String, Value)> = Vec::new();
     for entry in std::fs::read_dir(&folder).expect("the locales folder is readable") {
         let path = entry.expect("a locales entry is readable").path();
         if path.extension().and_then(|e| e.to_str()) != Some("json") {
             continue;
         }
-        println!("cargo:rerun-if-changed={}", path.display());
         let code = path
             .file_stem()
             .and_then(|s| s.to_str())
@@ -38,35 +37,43 @@ fn main() {
                     .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
             "locales/{code}.json: a locale is named by letters, digits, - and _ alone"
         );
-        let text = std::fs::read_to_string(&path).expect("a locale file is readable");
-        let file: Value = serde_json::from_str(&text)
-            .unwrap_or_else(|e| panic!("locales/{code}.json is not valid JSON: {e}"));
+        let file = read(&path, &code);
         shell_of(&file, &code);
-        codes.push(code);
+        files.push((code, file));
     }
     // Ordered the way a tag is compared, so "the first pt-*" is the same here and in Settings.
-    codes.sort_by_key(|c| normalised(c));
-    for pair in codes.windows(2) {
+    files.sort_by_key(|(c, _)| normalised(c));
+    for pair in files.windows(2) {
         assert!(
-            normalised(&pair[0]) != normalised(&pair[1]),
+            normalised(&pair[0].0) != normalised(&pair[1].0),
             "locales/{}.json and locales/{}.json name the same language",
-            pair[0],
-            pair[1]
+            pair[0].0,
+            pair[1].0
         );
     }
-    assert!(
-        codes.iter().any(|c| c == REFERENCE),
-        "locales/{REFERENCE}.json is the reference and must exist"
-    );
+    let english = files
+        .iter()
+        .find(|(c, _)| c == REFERENCE)
+        .map(|(_, f)| shell_of(f, REFERENCE))
+        .unwrap_or_else(|| panic!("locales/{REFERENCE}.json is the reference and must exist"));
 
-    let english = std::fs::read_to_string(folder.join(format!("{REFERENCE}.json")))
-        .expect("the reference locale is readable");
-    let english: Value = serde_json::from_str(&english).expect("checked above");
-    let shell = shell_of(&english, REFERENCE);
+    // A language only the tests read, so it is never built into the app.
+    let sample = Path::new(&manifest).join("tests/fixtures/sample-locale.json");
+    let sample = read(&sample, "sample");
 
     let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR");
-    std::fs::write(Path::new(&out).join("strings.rs"), generate(shell, &codes))
-        .expect("the generated strings are written");
+    std::fs::write(
+        Path::new(&out).join("strings.rs"),
+        generate(english, &files, &sample),
+    )
+    .expect("the generated strings are written");
+}
+
+fn read(path: &Path, code: &str) -> Value {
+    println!("cargo:rerun-if-changed={}", path.display());
+    let text = std::fs::read_to_string(path)
+        .unwrap_or_else(|e| panic!("{} is not readable: {e}", path.display()));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{code}: not valid JSON: {e}"))
 }
 
 fn normalised(code: &str) -> String {
@@ -87,8 +94,29 @@ fn shell_of<'a>(file: &'a Value, code: &str) -> &'a Map<String, Value> {
     shell
 }
 
-fn generate(shell: &Map<String, Value>, codes: &[String]) -> String {
-    let keys: Vec<(&str, &str)> = shell
+/// A Rust string literal holding `text`; `Debug` escapes it the way the compiler reads it.
+fn literal(text: &str) -> String {
+    format!("{text:?}")
+}
+
+/// Every key English has, each from this language when it says it and from English when not.
+fn resolved(english: &Map<String, Value>, file: &Value, code: &str) -> String {
+    let own = shell_of(file, code);
+    let mut out = String::from("Strings {\n");
+    for (key, fallback) in english {
+        let text = own
+            .get(key)
+            .and_then(Value::as_str)
+            .or_else(|| fallback.as_str())
+            .expect("checked in shell_of");
+        let _ = writeln!(out, "        {key}: {},", literal(text));
+    }
+    out.push_str("    }");
+    out
+}
+
+fn generate(english: &Map<String, Value>, files: &[(String, Value)], sample: &Value) -> String {
+    let keys: Vec<(&str, &str)> = english
         .iter()
         .map(|(key, value)| {
             assert!(
@@ -105,14 +133,6 @@ fn generate(shell: &Map<String, Value>, codes: &[String]) -> String {
         let _ = writeln!(code, "    pub {key}: &'static str,");
     }
     code.push_str("}\n\nimpl Strings {\n");
-
-    code.push_str(
-        "    fn looked_up(get: impl Fn(&'static str) -> &'static str) -> Self {\n        Self {\n",
-    );
-    for (key, _) in &keys {
-        let _ = writeln!(code, "            {key}: get(\"{key}\"),");
-    }
-    code.push_str("        }\n    }\n\n");
 
     code.push_str(
         "    #[must_use]\n    pub fn pairs(&self) -> Vec<(&'static str, &'static str)> {\n        vec![\n",
@@ -144,14 +164,33 @@ fn generate(shell: &Map<String, Value>, codes: &[String]) -> String {
     }
     code.push_str("}\n\n");
 
-    let _ = writeln!(code, "const BUNDLED: [(&str, &str); {}] = [", codes.len());
-    for c in codes {
+    let _ = writeln!(code, "static BUNDLED: [Bundled; {}] = [", files.len());
+    for (c, file) in files {
+        let name = file
+            .get("meta")
+            .and_then(|m| m.get("name"))
+            .and_then(Value::as_str)
+            .unwrap_or(c);
         let _ = writeln!(
             code,
-            "    (\"{c}\", include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/../../locales/{c}.json\"))),"
+            "    Bundled {{\n        code: {},\n        key: {},\n        name: {},\n        strings: {},\n    }},",
+            literal(c),
+            literal(&normalised(c)),
+            literal(name),
+            resolved(english, file, c)
         );
     }
-    code.push_str("];\n");
+    code.push_str("];\n\n");
+    let english_at = files
+        .iter()
+        .position(|(c, _)| c == REFERENCE)
+        .expect("checked in main");
+    let _ = writeln!(code, "const REFERENCE_AT: usize = {english_at};\n");
+    let _ = writeln!(
+        code,
+        "#[cfg(test)]\nconst SAMPLE: Strings = {};",
+        resolved(english, sample, "sample")
+    );
     code
 }
 

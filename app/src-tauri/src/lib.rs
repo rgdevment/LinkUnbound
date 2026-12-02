@@ -1010,7 +1010,7 @@ mod tests {
     #[test]
     fn a_copy_lands_next_to_what_it_was_copied_from() {
         let all = vec![detected("a"), detected("b"), detected("c")];
-        let english = Language::ENGLISH.strings();
+        let english = Language::of_code("en").expect("en is embedded").strings();
 
         let done = duplicated_in(all.clone(), "b", &english).expect("b is there");
         assert_eq!(

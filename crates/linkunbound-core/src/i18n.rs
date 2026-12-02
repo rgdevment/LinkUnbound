@@ -1,42 +1,20 @@
-use std::collections::BTreeMap;
-use std::sync::LazyLock;
-
-use serde::Deserialize;
-
 use crate::browser::LaunchRefused;
 use crate::launch::LaunchError;
 use crate::prefs::Locale;
 
+/// One file of `locales/`, read when this was built: its words already hold English's wherever
+/// it says nothing, so nothing is parsed or looked up while the app runs.
+struct Bundled {
+    code: &'static str,
+    /// The code as a tag is compared: lower case, `_` as `-`.
+    key: &'static str,
+    name: &'static str,
+    strings: Strings,
+}
+
 include!(concat!(env!("OUT_DIR"), "/strings.rs"));
 
 const REFERENCE: &str = "en";
-
-type Table = BTreeMap<String, String>;
-
-#[derive(Deserialize)]
-struct File {
-    shell: Table,
-}
-
-static TABLES: LazyLock<BTreeMap<&'static str, Table>> = LazyLock::new(|| {
-    BUNDLED
-        .iter()
-        .map(|(code, json)| (*code, shell_of(json)))
-        .collect()
-});
-
-/// A file that does not parse reads as empty, so every word comes from English.
-fn shell_of(json: &str) -> Table {
-    serde_json::from_str::<File>(json).map_or_else(|_| Table::new(), |f| f.shell)
-}
-
-static CATALOGUES: LazyLock<BTreeMap<&'static str, Strings>> = LazyLock::new(|| {
-    let english = TABLES.get(REFERENCE);
-    TABLES
-        .iter()
-        .map(|(code, table)| (*code, Strings::from_tables(table, english)))
-        .collect()
-});
 
 /// One pass, so a value that itself holds `{{name}}` is never filled again.
 fn fill(template: &str, values: &[(&str, &str)]) -> String {
@@ -62,43 +40,57 @@ fn fill(template: &str, values: &[(&str, &str)]) -> String {
 pub struct Language(&'static str);
 
 impl Language {
-    /// The reference: the build refuses to go on without its file.
-    pub const ENGLISH: Self = Self(REFERENCE);
-    /// The language the app is written in first; without its file it reads as English.
-    pub const SPANISH: Self = Self("es");
+    /// The reference: the build refuses to go on without its file. Not public, so no code
+    /// branches on a language; what differs between them lives in their files.
+    const ENGLISH: Self = Self(REFERENCE);
 
     #[must_use]
     pub const fn code(self) -> &'static str {
         self.0
     }
 
+    /// What the language calls itself, from its file's `meta.name`.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        self.bundled().name
+    }
+
     /// Every embedded language, ordered by its code the way a tag is compared.
     pub fn all() -> impl Iterator<Item = Self> {
-        BUNDLED.iter().map(|(code, _)| Self(code))
+        BUNDLED.iter().map(|b| Self(b.code))
     }
 
     /// The embedded language a code names, ignoring case and taking `_` for `-`.
     #[must_use]
     pub fn of_code(code: &str) -> Option<Self> {
         let wanted = normalised(code);
-        Self::all().find(|l| normalised(l.0) == wanted)
+        BUNDLED
+            .iter()
+            .find(|b| b.key == wanted)
+            .map(|b| Self(b.code))
     }
 
     #[must_use]
     pub fn strings(self) -> Strings {
-        CATALOGUES
-            .get(self.code())
-            .or_else(|| CATALOGUES.get(REFERENCE))
-            .copied()
-            .unwrap_or_else(|| Strings::looked_up(|key| key))
+        self.bundled().strings
+    }
+
+    /// A `Language` is only made from the table, so its entry is always there; English, which
+    /// the build cannot do without, stands in otherwise.
+    fn bundled(self) -> &'static Bundled {
+        BUNDLED
+            .iter()
+            .find(|b| b.code == self.0)
+            .unwrap_or(&BUNDLED[REFERENCE_AT])
     }
 
     /// The system's tag exactly, else its primary subtag, else English.
     #[must_use]
     pub fn of_tag(tag: Option<&str>) -> Self {
-        let codes: Vec<&'static str> = Self::all().map(Self::code).collect();
-        tag.and_then(|tag| matching(&codes, tag))
-            .map_or(Self::ENGLISH, Self)
+        let keys: Vec<&'static str> = BUNDLED.iter().map(|b| b.key).collect();
+        tag.and_then(|tag| matching(&keys, tag))
+            .and_then(|key| BUNDLED.iter().find(|b| b.key == key))
+            .map_or(Self::ENGLISH, |b| Self(b.code))
     }
 
     /// A code whose file is gone is read as the system's choice.
@@ -142,16 +134,6 @@ fn matching<'a>(codes: &[&'a str], tag: &str) -> Option<&'a str> {
 }
 
 impl Strings {
-    /// English holds every key, so a missing one only shows its name if English lost it too.
-    fn from_tables(table: &'static Table, english: Option<&'static Table>) -> Self {
-        Self::looked_up(|key| {
-            table
-                .get(key)
-                .or_else(|| english?.get(key))
-                .map_or(key, String::as_str)
-        })
-    }
-
     /// The `Display` of these stays English for the log; the picker cannot.
     #[must_use]
     pub fn on_failure(&self, failure: &LaunchError) -> String {
@@ -170,25 +152,34 @@ impl Strings {
 
 #[cfg(test)]
 mod tests {
-    use super::{Language, Strings, Table, fill};
+    use super::{Language, Strings, fill};
     use crate::browser::LaunchRefused;
     use crate::launch::LaunchError;
     use crate::prefs::Locale;
 
     fn spanish() -> Strings {
-        Language::SPANISH.strings()
+        Language::of_code("es").expect("es is embedded").strings()
     }
 
     fn english() -> Strings {
-        Language::ENGLISH.strings()
+        Language::of_code("en").expect("en is embedded").strings()
     }
 
     #[test]
     fn an_explicit_choice_is_obeyed() {
         let code = |c: &str| Locale::Code(c.to_owned());
-        assert_eq!(Language::chosen(&code("es")), Language::SPANISH);
-        assert_eq!(Language::chosen(&code("en")), Language::ENGLISH);
-        assert_eq!(Language::chosen(&code("ES")), Language::SPANISH);
+        assert_eq!(
+            Language::chosen(&code("es")),
+            Language::of_code("es").expect("es is embedded")
+        );
+        assert_eq!(
+            Language::chosen(&code("en")),
+            Language::of_code("en").expect("en is embedded")
+        );
+        assert_eq!(
+            Language::chosen(&code("ES")),
+            Language::of_code("es").expect("es is embedded")
+        );
     }
 
     #[test]
@@ -240,30 +231,37 @@ mod tests {
 
     #[test]
     fn a_system_nobody_translated_for_gets_english() {
-        assert_eq!(Language::of_tag(Some("es-CL")), Language::SPANISH);
-        assert_eq!(Language::of_tag(Some("en-US")), Language::ENGLISH);
-        assert_eq!(Language::of_tag(Some("tlh-KX")), Language::ENGLISH);
-        assert_eq!(Language::of_tag(Some("")), Language::ENGLISH);
-        assert_eq!(Language::of_tag(None), Language::ENGLISH);
+        assert_eq!(
+            Language::of_tag(Some("es-CL")),
+            Language::of_code("es").expect("es is embedded")
+        );
+        assert_eq!(
+            Language::of_tag(Some("en-US")),
+            Language::of_code("en").expect("en is embedded")
+        );
+        assert_eq!(
+            Language::of_tag(Some("tlh-KX")),
+            Language::of_code("en").expect("en is embedded")
+        );
+        assert_eq!(
+            Language::of_tag(Some("")),
+            Language::of_code("en").expect("en is embedded")
+        );
+        assert_eq!(
+            Language::of_tag(None),
+            Language::of_code("en").expect("en is embedded")
+        );
     }
 
-    /// A translation started with a handful of keys ships: the rest reads in English.
+    /// A translation started with a handful of keys ships: the rest reads in English. The
+    /// sample lives with the tests, so the app never carries it.
     #[test]
     fn a_language_with_a_few_keys_reads_the_rest_in_english() {
-        let english: &'static Table = Box::leak(Box::new(super::shell_of(
-            super::BUNDLED
-                .iter()
-                .find(|(c, _)| *c == "en")
-                .expect("English is embedded")
-                .1,
-        )));
-        let sample: &'static Table = Box::leak(Box::new(super::shell_of(
-            r#"{"meta": {"name": "Português"}, "settings": {}, "shell": {"tray_quit": "Sair"}}"#,
-        )));
-        let words = Strings::from_tables(sample, Some(english));
+        let words = super::SAMPLE;
         assert_eq!(words.tray_quit, "Sair");
-        assert_eq!(words.tray_settings, "Settings");
+        assert_eq!(words.tray_settings, english().tray_settings);
         assert_eq!(words.notice_opened("Chrome"), "Opened in Chrome");
+        assert!(Language::all().all(|l| l.code() != "sample"));
     }
 
     #[test]
@@ -273,21 +271,9 @@ mod tests {
     }
 
     #[test]
-    fn a_key_missing_in_a_language_falls_back_to_english_alone() {
-        let english: &'static Table = Box::leak(Box::new(
-            english()
-                .pairs()
-                .into_iter()
-                .map(|(k, v)| (k.to_owned(), v.to_owned()))
-                .collect(),
-        ));
-        let partial: &'static Table = Box::leak(Box::new(Table::from([(
-            "tray_quit".to_owned(),
-            "Sair".to_owned(),
-        )])));
-        let words = Strings::from_tables(partial, Some(english));
-        assert_eq!(words.tray_quit, "Sair");
-        assert_eq!(words.tray_settings, "Settings");
+    fn each_language_is_named_as_its_file_says() {
+        assert_eq!(Language::of_code("es").map(Language::name), Some("Español"));
+        assert_eq!(Language::of_code("en").map(Language::name), Some("English"));
     }
 
     /// Words that are the same in both languages, and would read as an

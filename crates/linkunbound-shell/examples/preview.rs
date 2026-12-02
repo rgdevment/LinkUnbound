@@ -117,9 +117,9 @@ fn main() -> Result<(), slint::PlatformError> {
         .collect();
 
     let words = if english {
-        Language::ENGLISH
+        Language::of_code("en").expect("en is embedded")
     } else {
-        Language::SPANISH
+        Language::of_code("es").expect("es is embedded")
     }
     .strings();
     let window = Picker::new()?;

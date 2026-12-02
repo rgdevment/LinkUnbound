@@ -164,7 +164,7 @@ mod tests {
             &[],
             &rules,
             &Preferences::default(),
-            &Language::SPANISH.strings(),
+            &Language::of_code("es").expect("es is embedded").strings(),
             &[],
         );
         assert!(out.contains("mail.corp"));
@@ -194,7 +194,7 @@ mod tests {
                 rule(Scope::Url("file:///C:/Users/Ana/secreto.pdf".to_owned())),
             ],
         };
-        let words = Language::ENGLISH.strings();
+        let words = Language::of_code("en").expect("en is embedded").strings();
         let out = diagnostics("2.0.0", &[], &rules, &Preferences::default(), &words, &[]);
         assert!(out.contains("the .pdf files"), "{out}");
         assert!(!out.contains("secreto") && !out.contains("Ana"), "{out}");
@@ -220,7 +220,7 @@ mod tests {
             &[],
             &rules,
             &Preferences::default(),
-            &Language::ENGLISH.strings(),
+            &Language::of_code("en").expect("en is embedded").strings(),
             &[],
         );
         assert!(out.contains("## System"), "{out}");
@@ -240,7 +240,7 @@ mod tests {
             &facts,
             &RuleSet::default(),
             &Preferences::default(),
-            &Language::SPANISH.strings(),
+            &Language::of_code("es").expect("es is embedded").strings(),
             &[],
         );
         assert!(out.contains("LinkUnbound 2.0.0"));
@@ -258,7 +258,7 @@ mod tests {
             &[],
             &RuleSet::default(),
             &Preferences::default(),
-            &Language::ENGLISH.strings(),
+            &Language::of_code("en").expect("en is embedded").strings(),
             &errors,
         );
         assert!(
