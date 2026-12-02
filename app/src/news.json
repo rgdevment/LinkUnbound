@@ -1,5 +1,48 @@
 [
   {
+    "version": "2.14.0",
+    "headline": {
+      "es": "Reglas para documentos y perfiles a tu manera",
+      "en": "Rules for documents, and profiles your way"
+    },
+    "es": [
+      {
+        "title": "Reglas para documentos",
+        "said": "una regla ahora puede mandar todos los documentos de un tipo a un navegador, por ejemplo todos los PDF a Firefox. Los .avif, PDF y WebP también se abren como documentos."
+      },
+      {
+        "title": "Apps para archivos",
+        "said": "en Windows, el selector puede ofrecer, debajo de los navegadores, las apps que Windows recomienda para cada tipo de archivo. Las eliges en Ajustes › Navegadores, y una regla puede recordar una."
+      },
+      {
+        "title": "Cada perfil en su lugar",
+        "said": "cada perfil de un navegador se puede ocultar del selector por separado, y con sus flechas lo subes o lo bajas. El primero toma la tecla 1."
+      },
+      {
+        "title": "Arreglos",
+        "said": "la bienvenida reconoce que LinkUnbound es el navegador predeterminado en Windows 11 24H2 y posteriores, los enlaces para calificar y actualizar de la versión de Microsoft Store se abren, el instalador avisa que la app está abierta como lo hacen otros instaladores de Windows, y algunos íconos de Ajustes se dibujan completos y centrados."
+      }
+    ],
+    "en": [
+      {
+        "title": "Rules for documents",
+        "said": "A rule can now send every document of one type to one browser, say every PDF to Firefox. .avif, PDF and WebP files also open as documents."
+      },
+      {
+        "title": "Apps for files",
+        "said": "On Windows, the picker can offer, under the browsers, the apps Windows recommends for each file type. You choose them in Settings › Browsers, and a rule can remember one."
+      },
+      {
+        "title": "Each profile in its place",
+        "said": "Each profile of a browser can be kept out of the picker on its own, and its arrows move it up or down. The first one takes key 1."
+      },
+      {
+        "title": "Fixes",
+        "said": "The welcome sees that LinkUnbound is the default browser on Windows 11 24H2 and later, the Microsoft Store copy's rate and update links open, the installer says the app is running the way other Windows installers do, and a few Settings icons are drawn whole and centred."
+      }
+    ]
+  },
+  {
     "version": "2.13.0",
     "headline": {
       "es": "Una versión más cuidada por dentro",
