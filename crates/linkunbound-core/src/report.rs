@@ -1,3 +1,4 @@
+use crate::prefs::{Locale, Theme};
 use crate::{Preferences, RuleSet, Scope, Strings};
 
 /// A report is meant to be pasted into a public issue, so nothing that names a
@@ -35,6 +36,31 @@ fn describe(scope: &Scope, words: &Strings) -> String {
     }
 }
 
+fn theme_name(theme: Theme, words: &Strings) -> &'static str {
+    match theme {
+        Theme::System => words.report_theme_system,
+        Theme::Light => words.report_theme_light,
+        Theme::Dark => words.report_theme_dark,
+    }
+}
+
+fn locale_name(locale: &Locale, words: &Strings) -> String {
+    match locale {
+        Locale::System => words.report_locale_system.to_owned(),
+        Locale::Code(code) => code.clone(),
+    }
+}
+
+/// A fact that is true or false reads as a word in the report's language, never as `true`.
+#[must_use]
+pub fn yes_or_no(on: bool, words: &Strings) -> &'static str {
+    if on {
+        words.report_yes
+    } else {
+        words.report_no
+    }
+}
+
 /// Everything a maintainer needs to answer "why does it not open my links",
 /// and nothing that would embarrass the person who sends it.
 #[must_use]
@@ -52,16 +78,16 @@ pub fn diagnostics(
     }
 
     out.push_str(&format!(
-        "\n## {}\n- {}: {:?}\n- {}: {:?}\n- {}: {}\n- {}: {}\n",
+        "\n## {}\n- {}: {}\n- {}: {}\n- {}: {}\n- {}: {}\n",
         words.report_prefs,
         words.report_theme,
-        prefs.theme,
+        theme_name(prefs.theme, words),
         words.report_locale,
-        prefs.locale,
+        locale_name(&prefs.locale, words),
         words.report_shortcut,
         prefs.shortcut.as_deref().unwrap_or(words.report_nothing),
         words.report_notify,
-        prefs.notify_on_rule,
+        yes_or_no(prefs.notify_on_rule, words),
     ));
 
     out.push_str(&format!(
@@ -269,5 +295,45 @@ mod tests {
             ),
             "{out}"
         );
+    }
+
+    #[test]
+    fn the_preferences_read_as_words_and_never_as_a_debug_of_their_type() {
+        for (code, theme, language, yes) in [
+            ("en", "dark", "the system's", "yes"),
+            ("es", "oscuro", "el del sistema", "sí"),
+        ] {
+            let words = Language::of_code(code).expect("embedded").strings();
+            let prefs = Preferences {
+                theme: crate::Theme::Dark,
+                ..Preferences::default()
+            };
+            let out = diagnostics("2.0.0", &[], &RuleSet::default(), &prefs, &words, &[]);
+            assert!(
+                out.contains(&format!(
+                    "{}: {theme}
+",
+                    words.report_theme
+                )),
+                "{out}"
+            );
+            assert!(
+                out.contains(&format!(
+                    "{}: {language}
+",
+                    words.report_locale
+                )),
+                "{out}"
+            );
+            assert!(
+                out.contains(&format!(
+                    "{}: {yes}
+",
+                    words.report_notify
+                )),
+                "{out}"
+            );
+            assert!(!out.contains("Dark") && !out.contains("true"));
+        }
     }
 }

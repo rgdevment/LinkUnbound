@@ -17,5 +17,6 @@
   "update_auto_ask": "¿Instalar actualizaciones solas?",
   "update_auto_yes": "Sí",
   "update_auto_never": "No volver a preguntar",
-  "update_download": "Descargar desde la web"
+  "update_download": "Descargar desde la web",
+  "update_store_timeout": "Microsoft Store no respondió en {{minutes}} minutos"
 }

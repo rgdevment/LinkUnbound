@@ -17,5 +17,6 @@
   "update_auto_ask": "Install updates on their own?",
   "update_auto_yes": "Yes",
   "update_auto_never": "Don't ask again",
-  "update_download": "Download from the web"
+  "update_download": "Download from the web",
+  "update_store_timeout": "Microsoft Store did not answer in {{minutes}} minutes"
 }
