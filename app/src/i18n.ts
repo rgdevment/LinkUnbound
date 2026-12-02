@@ -1,1003 +1,209 @@
 import { createContext, useContext } from "react";
+import en from "../../locales/en/app/settings.json";
 import { platform } from "./platform";
 
-export type Language = "es" | "en";
+/// The code of a file in `locales/`, as the file is named: `es`, `en`, `pt-BR`.
+export type Language = string;
 
-const ES = {
-  navLinks: "Enlaces",
-  navRules: "Reglas",
-  navBrowsers: "Navegadores",
-  navApp: "Aplicación",
-  navAppearance: "Apariencia",
-  navCare: "Mantenimiento",
-  navAbout: "Acerca de",
-  navLabel: "Secciones",
+type Section = Partial<Record<string, string>>;
 
-  healthTitle: "LinkUnbound no está recibiendo los enlaces",
-  healthStale:
-    "El registro apunta a otra copia de LinkUnbound. Los enlaces irán allí, no aquí, hasta que lo repares.",
-  healthBuildTree:
-    "Estás ejecutando una copia recién compilada. Windows no puede confiar los enlaces a una ruta que desaparece al limpiar el proyecto, así que esta copia no se registra.",
-  healthWrongBinary:
-    "El registro apunta a la ventana de ajustes, que no sabe abrir un enlace. Repáralo para que apunte al proceso que sí.",
-  healthNoResident:
-    "Falta el programa que abre los enlaces. La instalación quedó incompleta: vuelve a instalar LinkUnbound.",
-  healthMounted:
-    "Estás ejecutando LinkUnbound desde la imagen de disco o desde una copia en cuarentena. Arrástralo a Aplicaciones y ábrelo desde ahí antes de establecerlo como predeterminado: el registro apuntaría a una ruta que desaparece.",
-  healthPointsAt: "Windows ejecutaría: ",
-  healthRepair: "Reparar",
-  healthRegisterAnyway: "Registrar esta copia igualmente",
-  healthRegisterAnywayNote: "Los enlaces dejarán de abrirse si mueves o limpias la carpeta.",
-  healthReinstall: "Descargar de nuevo",
-  sectionDefault: "Navegador predeterminado",
-  defaultYes: "LinkUnbound recibe los enlaces de este equipo",
-  defaultNo: "Windows todavía no envía los enlaces aquí",
-  associations: "{} de {} asociaciones",
-  offerTitle: "Ofrecerse como navegador",
-  offerNote: "Aparece en la lista de Windows para que puedas elegirlo",
-  chooseTitle: "Elegir LinkUnbound en Windows",
-  chooseNote: "Windows solo deja que lo fijes tú, desde su propia Configuración",
-  chooseGo: "Abrir Configuración",
-  makeDefaultTitle: "Establecer como navegador predeterminado",
-  makeDefaultNote: "macOS te pedirá confirmación",
-  makeDefaultGo: "Establecer",
-  edgeTitle: "Por qué Teams y Outlook abren Edge",
-  edgeBody:
-    "Algunas aplicaciones de Microsoft no abren los enlaces como lo haría cualquier otra: se los pasan directamente a Edge por un canal propio, saltándose el navegador predeterminado del sistema. Windows 11 ya no permite que otra aplicación se ponga en medio de ese canal, así que no hay nada que LinkUnbound pueda hacer para interceptarlo.",
-  edgeRelief:
-    "Lo que sí hace: cuando uno de esos enlaces llega envuelto en un enlace protegido, LinkUnbound lo desenvuelve y te ofrece el destino real en lugar del intermediario.",
-  edgeUnderstood: "Entendido, no volver a mostrarlo",
-  legacyTitle: "Tienes LinkUnbound {} instalado",
-  legacyBody:
-    "Arranca al iniciar sesión y se ofrece para los enlaces igual que esta versión, porque macOS las ve como dos aplicaciones distintas. Tus reglas y tus navegadores se conservan.",
-  legacyGo: "Quitar la versión anterior",
-  legacyLater: "Ahora no",
-  legacyReveal: "Mostrarla en el Finder",
-  legacyGone: "La versión anterior está en la papelera.",
-  pendingTitle: "LinkUnbound todavía no recibe tus enlaces",
-  pendingBody:
-    "Mientras no lo elijas en Windows, los enlaces se siguen abriendo en tu navegador de siempre y LinkBear no puede preguntarte nada.",
-  pendingGuide: "Ver la guía paso a paso",
-  aboutWelcome: "Ver la bienvenida de nuevo",
-
-  welcomeSkip: "Omitir",
-  welcomeStart: "Comenzar",
-  welcomeLater: "Ahora no",
-  welcomeNext: "Siguiente",
-  welcomeFinish: "Terminar",
-  welcomeHelloTitle: "Tú eliges dónde se abre cada enlace",
-  welcomeHelloBody:
-    "Cuando hagas clic en un enlace en cualquier aplicación, LinkBear te preguntará en qué navegador o perfil abrirlo. Te lo dejamos listo en dos pasos.",
-  welcomePillLocal: "Todo queda en tu equipo",
-  welcomePillAccount: "Sin cuenta",
-  welcomePillBrowsers: "Tus navegadores siguen igual",
-  welcomeLinkOver: "El paso importante",
-  welcomeLinkTitle: "Que los enlaces lleguen a LinkUnbound",
-  welcomeLinkBody:
-    "Para preguntarte en qué navegador abrir cada enlace, Windows tiene que enviárselos a LinkUnbound. Se hace una sola vez.",
-  welcomeLinkStep1: "Abrimos la Configuración de Windows en la página de LinkUnbound",
-  welcomeLinkStep2: "Presiona el botón «Establecer como predeterminado», arriba",
-  welcomeLinkStep3: "Vuelve aquí: seguimos solos",
-  welcomeLinkGo: "Elegir LinkUnbound",
-  welcomeLinkAgain: "Abrir Configuración otra vez",
-  welcomeLinkWaiting: "Esperando a Windows…",
-  welcomeLinkHint: "¿No ves el botón? Elige LinkUnbound para HTTP y para HTTPS.",
-  welcomeLinkDone: "¡Listo! LinkUnbound ya recibe tus enlaces",
-  welcomeLinkDoneNote: "Seguimos en un momento…",
-  welcomeTryOver: "Pruébalo",
-  welcomeTryTitle: "Así se ve cada vez que abras un enlace",
-  welcomeTryBody:
-    "Presiona el enlace de abajo. LinkBear aparecerá y te preguntará en qué navegador abrirlo: elige uno con un clic o con su tecla.",
-  welcomeTryNotYet:
-    "Como LinkUnbound todavía no recibe los enlaces, este se abrirá en tu navegador de siempre.",
-  welcomeTryWaiting: "Esperando a que elijas un navegador…",
-  welcomeTryDone: "¡Eso es! Se abrió en el navegador que elegiste",
-  welcomeTryDoneNote: "También puedes abrir LinkBear cuando quieras con {}.",
-
-  kindAny: "Cualquiera",
-  kindUrl: "Esta URL",
-  kindHost: "Subdominio",
-  kindSite: "Sitio",
-  kindFileType: "Archivo",
-  kindFrom: "Desde",
-  rulesEmptyTitle: "Todavía no hay ninguna regla",
-  rulesEmptyBody:
-    "Se crean desde el selector, eligiendo un alcance distinto de «Solo esta vez» antes de presionar un navegador — o aquí mismo.",
-  ruleAdd: "Agregar regla",
-  ruleNewTitle: "Nueva regla",
-  ruleNewKind: "Cuándo",
-  ruleNewKindUrl: "Esta URL exacta",
-  ruleNewKindHost: "Este dominio",
-  ruleNewKindSite: "Todo el sitio",
-  ruleNewKindApp: "Los enlaces de una aplicación",
-  ruleNewKindFileType: "Un tipo de archivo",
-  ruleNewValueUrl: "https://docs.google.com/document/…",
-  ruleNewValueHost: "docs.google.com",
-  ruleNewValueSite: "google.com",
-  ruleNewValueApp: "Busca una aplicación o escribe su nombre",
-  ruleNewValueFileType: "pdf, html, svg…",
-  ruleNewBrowser: "Abrir en",
-  ruleNewPrivate: "En ventana privada",
-  rulesOne: "1 regla",
-  rulesMany: "{} reglas",
-  rulesFooter:
-    "Gana siempre la regla más precisa: una URL concreta antes que un subdominio, y este antes que el sitio entero. Las marcadas «Desde» ganan sobre todas y responden a los enlaces de una aplicación, sea cual sea la dirección.",
-  rulePrivate: "privada",
-  ruleRemove: "Eliminar la regla de {}",
-  ruleBrowser: "Navegador para la regla de {}",
-  ruleDeleteTitle: "Eliminar la regla de {}",
-  ruleDeleteBody: "Los enlaces que cubría volverán a preguntarte en qué navegador abrirlos.",
-  rulesSome: "{} de {} reglas",
-  rulesSearch: "Buscar por dirección, aplicación o navegador",
-  rulesSearchClear: "Borrar la búsqueda",
-  rulesFilter: "Filtrar por tipo",
-  rulesAll: "Todas",
-  rulesBroken: "Sin navegador",
-  rulesNoneFound: "Ninguna regla coincide con la búsqueda",
-  rulesRank: "Gana la más específica:",
-  rulesRankTie: "· El orden de la lista solo desempata.",
-  ruleEdit: "Editar la regla de {}",
-  ruleEditKeeps: "La regla conserva su lugar en la lista.",
-  ruleFromApp: "desde {}",
-  ruleBrokenNote:
-    "{} ya no está instalado; esta regla no se aplica y el selector vuelve a preguntar.",
-  ruleProfileGoneNote:
-    "El perfil de {} que usaba esta regla ya no está; la regla no se aplica y el selector vuelve a preguntar.",
-  ruleBrokenPick: "Elegir otro navegador",
-  ruleNoPrivate: "sin ventana privada",
-  appsSeenTitle: "Vistas por el selector",
-  appLinksOne: "1 enlace",
-  appLinksMany: "{} enlaces",
-  appSeenToday: "hoy",
-  appSeenYesterday: "ayer",
-  appSeenDays: "hace {} días",
-  appSeenWeeks: "hace {} semanas",
-  appHasRule: "ya tiene regla",
-  appNamedInRule: "nombrada en una regla",
-  appsNoMatch: "Ninguna aplicación vista coincide",
-  appUse: "Usar «{}»",
-  appUseNote: "Solo se aplica si el selector muestra «Desde {}»",
-  appsNoneTitle: "El selector todavía no ha visto enlaces de ninguna aplicación",
-  appsNoneBody:
-    "Abre un enlace desde la aplicación que quieras y vuelve, o escribe su nombre como lo mostrará el selector: «Desde …».",
-  probeOpen: "Probar un enlace",
-  probeClose: "Cerrar la prueba",
-  probeUrl: "Enlace que quieres probar",
-  probePlaceholder: "https://… o la ruta de un archivo",
-  probeFromAny: "cualquier aplicación",
-  probeOpensIn: "Se abriría en",
-  probeWins: "Gana",
-  probeAlso: "También coincide",
-  probeMatches: "Reglas que coinciden",
-  probeWhyAlone: "Gana «{}»: es la única regla que coincide.",
-  probeWhyOrigin: "Gana «{}»: una regla «Desde» gana sobre las que miran la dirección.",
-  probeWhyNarrower: "Gana «{}»: es más específica que «{}».",
-  probeWhyEarlier: "Gana «{}»: es tan específica como «{}» y está antes en la lista.",
-  probeNone: "Ninguna regla coincide",
-  probeNoneBody: "El selector te preguntará dónde abrirlo.",
-  probeCreate: "Crear una regla para {}",
-  probeGone: "La regla que gana ya no puede abrir el enlace en {}: el selector te preguntará.",
-  browserDeleteTitle: "Eliminar {}",
-  browserDeleteBody:
-    "Se quita del selector y se pierden sus argumentos y su icono. Las reglas que apuntaban a él quedarán sin destino.",
-  deleteGo: "Eliminar",
-
-  browsersDetected: "Detectados en el equipo",
-  browsersMine: "Agregados por ti",
-  appsForFiles: "Apps para archivos",
-  appsForFilesNote:
-    "Elige, para cada tipo de archivo, qué apps aparecen en el selector debajo de los navegadores. Ninguna aparece hasta que la elijas.",
-  appsForFilesOn: "Mostrar {} en el selector para los archivos {}",
-  appsForFilesOff: "Dejar de mostrar {} en el selector para los archivos {}",
-  browsersNone: "Windows no reporta ningún navegador instalado.",
-  browsersAdd: "Agregar un navegador",
-  profilesNone: "Sin perfiles",
-  profilesOne: "1 perfil",
-  profilesMany: "{} perfiles",
-  privateYes: "admite ventana privada",
-  privateNo: "sin ventana privada",
-  hiddenFromPicker: "oculto del selector",
-  fieldName: "Nombre",
-  fieldExe: "Ruta del ejecutable",
-  fieldArgs: "Argumentos adicionales (entre comillas si llevan espacios)",
-  fieldArgsLabel: "Argumentos adicionales",
-  fieldPrivate: "Argumento de ventana privada (--incognito, -private-window…)",
-  fieldPrivateLabel: "Argumento de ventana privada",
-  fieldPrivateHint:
-    "Déjalo vacío si es Chrome, Edge, Brave, Vivaldi, Opera o Firefox: se pone solo. Sin él, otro navegador no podrá abrir en privado.",
-  fieldAdvanced: "Opciones avanzadas",
-  helpTitle: "¿Cómo creo un perfil o un navegador personalizado?",
-  helpProfile:
-    "Un perfil de Chrome, Edge o Brave (su carpeta aparece en chrome://version, «Ruta del perfil»):",
-  helpProfileCode: '--profile-directory="Profile 1"',
-  helpSeparate: "Un navegador aparte, con su propio historial y sesiones:",
-  helpSeparateCode: '--user-data-dir="C:/Navegadores/Trabajo"',
-  helpFirefox: "Un perfil de Firefox (créalo antes en about:profiles):",
-  helpFirefoxCode: '-P "Trabajo"',
-  helpWindow: "Abrir siempre en una ventana nueva (en Firefox: -new-window):",
-  helpWindowCode: "--new-window",
-  fieldIcon: "Ruta de icono personalizado (opcional)",
-  fieldIconLabel: "Ruta de icono personalizado",
-  fieldExeDetected: "La detección decide esta ruta; un nuevo escaneo la restauraría.",
-  fieldKey: "Tecla en el selector",
-  fieldKeyOf: "Tecla de {}",
-  fieldKeyHint:
-    "Si la dejas vacía usa la que le toca, en gris: 1–9, luego QWERTY, ASDFGH y ZXCVBN.",
-  browserUp: "Subir {}",
-  browserDown: "Bajar {}",
-  browserDuplicate: "Duplicar {}",
-  browserEdit: "Editar {}",
-  browserRemove: "Eliminar {}",
-  browserShow: "Mostrar {} en el selector",
-
-  appTheme: "Tema",
-  appLanguage: "Idioma",
-  appLanguageLine: "Idioma de la aplicación",
-  appPicker: "Selector",
-  pickerLook: "Estilo",
-  pickerClassic: "Clásico",
-  pickerSheet: "Mosaico",
-  pickerCompact: "Compacto",
-  pickerBear: "LinkBear",
-  pickerPreview: "Vista previa",
-  appPickerPosition: "Dónde aparece",
-  appPickerPositionNote: "En la pantalla donde está el puntero",
-  pickerByPointer: "Junto al puntero",
-  pickerCentered: "Al centro",
-  themeAuto: "Automático",
-  themeLight: "Claro",
-  themeDark: "Oscuro",
-
-  lookContrast: "Contraste alto",
-  lookContrastNote: "Texto más marcado, bordes visibles y el selector siempre opaco",
-  lookText: "Texto",
-  lookSize: "Tamaño del texto",
-  lookSizeNote: "En el selector y en estos ajustes",
-  lookFont: "Fuente",
-  lookFontNote: "Cualquiera instalada en el equipo",
-  lookFontSystem: "Sistema ({}) · predeterminada",
-  lookFontSearch: "Buscar una fuente instalada",
-  lookFontNone: "Ninguna fuente instalada se llama así",
-  sizeSmall: "Pequeño",
-  sizeNormal: "Normal",
-  sizeLarge: "Grande",
-  lookDensity: "Densidad",
-  densityCompact: "Compacta",
-  densityNormal: "Normal",
-  densityComfortable: "Amplia",
-  lookDensityRows: "Cada fila mide {} px",
-  lookDensityCards: "Cada tarjeta mide {} px",
-  lookDensityNone: "El estilo Compacto muestra solo iconos y no la usa",
-  lookReset: "Restablecer la apariencia",
-  lookPreviewSays: "Así se verá el selector con lo que elijas.",
-  lookAsk: "¿Dónde abro este enlace?",
-  lookRemember: "Recordar esta elección",
-  lookOnce: "Solo esta vez",
-  lookSite: "Todo el sitio",
-  lookUrl: "Esta URL",
-  lookWork: "Trabajo",
-  localeAuto: "Automático",
-  localeSpanish: "Español",
-  localeEnglish: "Inglés",
-  appStartup: "Inicio",
-  startupTitle: "Iniciar con el sistema",
-  startupOurs: "El primer enlace de cada sesión se abre al instante",
-  startupWindows: "Gestionado desde Configuración de Windows > Aplicaciones de inicio",
-  appQuick: "Acceso rápido",
-  shortcutTitle: "Atajo para abrir los ajustes",
-  shortcutTaken: "Otra aplicación ya usa esa combinación",
-  shortcutHow: "Presiona el botón y luego la combinación que quieras",
-  shortcutOff: "Desactivado",
-  shortcutPress: "Presiona una combinación…",
-  shortcutNone: "Sin atajo",
-  appUpdates: "Actualizaciones",
-  looksTitle: "Buscar versiones nuevas en segundo plano",
-  looksNote: "Cada seis horas, sin abrir esta ventana; el selector avisa cuando hay una",
-  automaticTitle: "Instalar las actualizaciones solas",
-  automaticNote: "Cuando el selector no está a la vista; LinkUnbound se reinicia solo",
-  automaticNeedsLooking: "Necesita la búsqueda en segundo plano",
-  appRule: "Cuando una regla decide",
-  notifyTitle: "Avisar cuando una regla abre sin preguntar",
-  notifyNote: "Un aviso breve, con la opción de deshacer",
-
-  troubleSection: "Si algo va mal",
-  reportWhat:
-    "El informe reúne en un archivo la versión de LinkUnbound, tus reglas y qué sistema usas, sin las direcciones que visitas.",
-  reportStays: "No se envía a ninguna parte.",
-  reportPick: "Queda en tu equipo y solo lo adjuntas si quieres.",
-  reportGo: "Guardar informe…",
-  reportSaved: "Guardado en {}",
-  rescanTitle: "Volver a buscar navegadores",
-  rescanNote: "Útil si instalaste uno y no aparece en el selector",
-  rescanCounts: "{} nuevos, {} que ya no están",
-  rescanGo: "Buscar",
-  rescanBody:
-    "Se vuelve a leer el registro y los navegadores detectados que hayas ocultado se mostrarán de nuevo. Se conservan los nombres, argumentos, iconos y el orden que les diste, y los navegadores que agregaste a mano.",
-  careScratch: "Empezar de cero",
-  resetTitle: "Restablecer la configuración",
-  resetNote: "Borra todas las reglas y todos los navegadores",
-  resetGo: "Restablecer",
-  resetBody:
-    "Se borran todas las reglas y todos los navegadores, incluidos los que agregaste. No se puede deshacer.",
-  unregisterTitle: "Quitar LinkUnbound de Windows",
-  unregisterNote: "Deja de ofrecerse como navegador en la lista del sistema",
-  unregisterGo: "Quitar",
-  unregisterBody:
-    "Deja de ofrecerse como navegador. Es posible que después tengas que elegir otro predeterminado en la configuración de Windows.",
-  doneWith: "Hecho: {}.",
-
-  aboutTagline: "Elige tú en qué navegador se abre cada enlace.",
-  updateThere: "Versión {} disponible",
-  updateAsk: "Se descarga, se instala y LinkUnbound se reinicia solo",
-  updateInstall: "Actualizar",
-  updateDownload: "Descargar desde la web",
-  updateGetting: "Descargando… {}",
-  updateStarting: "Preparando la actualización…",
-  updateInstalling: "Instalando…",
-  updateInstallingStore: "Microsoft Store está instalando la actualización…",
-  updateStopped: "La actualización se detuvo",
-  internal: "Algo salió mal — {}",
-  aboutFailed: "No se pudo leer la información de esta copia",
-  tryAgain: "Reintentar",
-  browserGone: "Ese navegador ya no está",
-  browserNoProgram: "No hay ningún programa en esa ruta",
-  keyTaken: "Esa tecla ya la usa {}",
-  keyTwice: "Dos perfiles no pueden compartir tecla",
-  keyUnusable: "Usa un número del 1 al 9 o una letra",
-  browserNotYours: "Solo puedes quitar un navegador que hayas agregado tú",
-  noStartupTask: "Esta versión no trae tarea de inicio",
-  notOnThisPlatform: "Todavía no está disponible en este sistema",
-  ownPathUnknown: "No se encuentra la ruta de esta copia",
-  noResident: "Falta el programa que abre los enlaces junto a esta copia",
-  notBundled: "Esta copia no está empaquetada como aplicación, así que macOS no puede registrarla",
-  defaultNoAnswer: "macOS no respondió a tiempo; vuelve a intentarlo",
-  defaultDeclined: "Rechazaste el cambio en el aviso de macOS",
-  noPreviousBrowser: "No se encuentra ningún navegador al que devolver los enlaces",
-  mounted: "Mueve LinkUnbound a Aplicaciones y ábrelo desde ahí antes de esto",
-  ruleGone: "Esa regla ya no está",
-  ruleValueEmpty: "Escribe a qué se aplica la regla",
-  ruleValueNotUrl: "Eso no es una dirección completa; empieza por https://",
-  ruleValueNotHost: "Eso no es un dominio; prueba con algo como docs.google.com",
-  ruleValueNotSite:
-    "Un nombre suelto no es un sitio; elige «Subdominio» o escribe un dominio como docs.google.com",
-  ruleValueIsSuffix:
-    "Esa terminación la comparten muchos sitios; escribe uno concreto, como bbc.co.uk",
-  ruleKindUnknown: "Ese tipo de regla no existe",
-  ruleValueNotFileType: "LinkUnbound no recibe ese tipo de archivo; prueba con pdf, html o svg",
-  ruleAppOnlyFileType: "Una app solo puede abrir un tipo de archivo: elige «Tipo de archivo»",
-  rulePrivateImpossible: "Ese navegador no abre ventanas privadas; quita «En ventana privada»",
-  ruleExists: "Ya hay una regla para eso; cámbiala en la lista en lugar de agregar otra",
-  packagedRegistration:
-    "Una copia de Microsoft Store la registra su paquete; se elige en Aplicaciones predeterminadas",
-  updateBusy: "Ya hay una actualización en marcha",
-  updateGone: "Ya no hay ninguna versión nueva que instalar",
-  updateMoved: "Esa versión ya no se ofrece; ahora se ofrece la {}",
-  updateNotHere: "Esta copia no puede reemplazarse a sí misma",
-  updateElsewhere: "La dirección de descarga no es la de nuestras versiones",
-  candidatesTitle: "Recibir versiones candidatas",
-  candidatesNote:
-    "Llegan antes y están menos probadas. Puedes volver a las estables cuando quieras.",
-  updateStore: "La instala Microsoft Store, sin salir de aquí",
-  updateFromMount:
-    "Mueve LinkUnbound a Aplicaciones y ábrelo desde ahí; desde la imagen de disco no puede actualizarse",
-  updateWaiting: "hay una versión nueva",
-  updateGoTo: "Ver la {} disponible",
-  updateFailed: "No se pudo actualizar",
-  lookNow: "Buscar ahora",
-  lookingNow: "Buscando…",
-  lookNowNone: "Estás en la última versión",
-  lookNowNoneStore: "Microsoft Store no tiene nada más nuevo para esta copia ahora mismo",
-  lookStoreKeeps:
-    "Microsoft Store mantiene esta copia al día. Se le pregunta al abrir esta ventana, como mucho cada media hora",
-  lookNotSold:
-    "Esta copia no vino de Microsoft Store, así que la Store no la actualiza y ella no puede hacerlo sola",
-  updateOffered: "Microsoft Store tiene una versión nueva",
-  updateComing: "Microsoft Store está trayendo una versión nueva",
-  updateComingWhy:
-    "Microsoft Store la trae por su cuenta. Se instala sola cuando llegue y LinkUnbound no esté abierto: ni esta ventana ni el icono de la bandeja.",
-  updatePausedWhy: "Microsoft Store la tiene en pausa. Ábrela para reanudarla.",
-  updateNotYetWhy:
-    "Microsoft Store todavía no se la ofrece a este equipo. Suele tardar unas horas; puedes revisarlo en la Store.",
-  updateLanded:
-    "Ya está en este equipo y entra cuando LinkUnbound no esté abierto: ni esta ventana ni el icono de la bandeja",
-  updateOpenShop: "Abrir Microsoft Store",
-  updateUnanswered: "Microsoft Store no respondió; vuelve a intentarlo en un rato",
-  aboutWhat:
-    "Cuando abres un enlace, LinkUnbound te pregunta en qué navegador quieres que se abra. Y si siempre respondes lo mismo, deja de preguntar.",
-  aboutPrivacy:
-    "Sin cuenta, sin publicidad, sin telemetría, sin servidor. Los enlaces que abres no salen de este equipo.",
-  aboutSupportWhy:
-    "LinkUnbound es gratuito y lo seguirá siendo. Si te ahorra un fastidio al día, una estrella ayuda a que lo encuentren y un café mantiene el trabajo en marcha.",
-  aboutStar: "Dar una estrella en GitHub",
-  aboutRate: "Valorar en la Store",
-  badgeLocal: "Tus datos, tuyos",
-  badgeOpen: "Código abierto",
-  badgeFree: "Gratis",
-  badgeQuiet: "Sin telemetría",
-  starThanks: "Gracias por usar LinkUnbound.",
-  starWhy: "Sin telemetría ni anuncios: la gente solo lo encuentra si alguien lo recomienda.",
-  starGo: "Dar una estrella",
-  starNo: "No mostrar más",
-  starLater: "Ahora no",
-  aboutGitHubSponsor: "Patrocinar en GitHub",
-  aboutSponsorSection: "Apoyar a LinkUnbound",
-  aboutRepo: "Abrir el repositorio",
-  aboutTisty: "Tisty",
-  aboutTistyNote: "Notas, documentos y tareas, en archivos que puedes leer sin él.",
-  aboutProject: "Proyecto",
-  aboutSource: "Código fuente",
-  aboutSourceNote: "GPL-3.0 · las aportaciones son bienvenidas",
-  aboutIssue: "Informar de un problema",
-  aboutPrivacyLink: "Privacidad",
-  aboutNotices: "Avisos de terceros",
-  noticesRefused: "No se pudieron leer los avisos de terceros",
-  aboutLicences: "Textos de las licencias",
-  licencesRefused: "No se pudieron leer los textos de las licencias",
-  aboutIssueNote: "Errores, ideas y navegadores que no detecta",
-  aboutSponsor: "Invítame un café",
-  aboutSponsorNote:
-    "LinkUnbound es gratis y siempre lo será. Si te ahorra tiempo, considera apoyar el desarrollo.",
-  aboutLicense: "Licencia GPL-3.0",
-  aboutLicenseNote: "Software libre: puedes leerlo, cambiarlo y compartirlo",
-  aboutOtherTools: "Otras herramientas",
-  aboutMotto: "Cada enlace, donde tú decides.",
-  newsOver: "Novedades",
-  newsTitle: "Lo nuevo de LinkUnbound",
-  newsAll: "Ver todas las versiones",
-  newsOk: "Entendido",
-  aboutCoPanda: "CoPanda",
-  aboutCoPandaNote: "Recupera lo que copiaste hace diez minutos, o ayer.",
-  open: "Abrir",
-
-  save: "Guardar",
-  cancel: "Cancelar",
-  remove: "Quitar",
-} as const;
-
-export type Key = keyof typeof ES;
-
-const EN: Record<Key, string> = {
-  navLinks: "Links",
-  navRules: "Rules",
-  navBrowsers: "Browsers",
-  navApp: "Application",
-  navAppearance: "Appearance",
-  navCare: "Maintenance",
-  navAbout: "About",
-  navLabel: "Sections",
-
-  healthTitle: "LinkUnbound is not receiving links",
-  healthStale:
-    "The registration points at another copy of LinkUnbound. Links will go there, not here, until you repair it.",
-  healthBuildTree:
-    "You are running a freshly built copy. Windows cannot trust links to a path that disappears when the project is cleaned, so this copy does not register.",
-  healthWrongBinary:
-    "The registration points at the settings window, which cannot open a link. Repair it so it points at the process that can.",
-  healthNoResident:
-    "The program that opens links is missing. The install is incomplete: install LinkUnbound again.",
-  healthMounted:
-    "You are running LinkUnbound from the disk image or from a quarantined copy. Drag it to Applications and open it from there before setting it as the default: the registration would point at a path that goes away.",
-  healthPointsAt: "Windows would run: ",
-  healthRepair: "Repair",
-  healthRegisterAnyway: "Register this copy anyway",
-  healthRegisterAnywayNote: "Links stop opening if the folder is moved or cleaned.",
-  healthReinstall: "Download again",
-  sectionDefault: "Default browser",
-  defaultYes: "LinkUnbound receives the links of this computer",
-  defaultNo: "Windows is not sending links here yet",
-  associations: "{} of {} associations",
-  offerTitle: "Offer itself as a browser",
-  offerNote: "Appears in the Windows list so that you can pick it",
-  chooseTitle: "Choose LinkUnbound in Windows",
-  chooseNote: "Windows only lets you set it yourself, from its own Settings",
-  chooseGo: "Open Settings",
-  makeDefaultTitle: "Set as the default browser",
-  makeDefaultNote: "macOS will ask you to confirm",
-  makeDefaultGo: "Set",
-  edgeTitle: "Why Teams and Outlook open Edge",
-  edgeBody:
-    "Some Microsoft applications do not open links the way any other one would: they hand them straight to Edge down a channel of their own, skipping the system default browser. Windows 11 no longer lets another application stand in the middle of that channel, so there is nothing LinkUnbound can do to intercept it.",
-  edgeRelief:
-    "What it does do: when one of those links arrives wrapped in a protected link, LinkUnbound unwraps it and offers you the real destination instead of the middleman.",
-  edgeUnderstood: "Got it, do not show this again",
-  legacyTitle: "LinkUnbound {} is still installed",
-  legacyBody:
-    "It starts at sign-in and offers itself for links just as this version does, because macOS sees the two as different applications. Your rules and your browsers are kept.",
-  legacyGo: "Remove the older version",
-  legacyLater: "Not now",
-  legacyReveal: "Show it in Finder",
-  legacyGone: "The older version is in the Trash.",
-  pendingTitle: "LinkUnbound is not getting your links yet",
-  pendingBody:
-    "Until you choose it in Windows, links keep opening in your usual browser and LinkBear cannot ask you anything.",
-  pendingGuide: "See the step-by-step guide",
-  aboutWelcome: "Show the welcome again",
-
-  welcomeSkip: "Skip",
-  welcomeStart: "Get started",
-  welcomeLater: "Not now",
-  welcomeNext: "Next",
-  welcomeFinish: "Finish",
-  welcomeHelloTitle: "You choose where every link opens",
-  welcomeHelloBody:
-    "When you click a link in any application, LinkBear will ask which browser or profile should open it. We will set it up in two steps.",
-  welcomePillLocal: "Everything stays on your computer",
-  welcomePillAccount: "No account",
-  welcomePillBrowsers: "Your browsers stay as they are",
-  welcomeLinkOver: "The important step",
-  welcomeLinkTitle: "Let links reach LinkUnbound",
-  welcomeLinkBody:
-    "To ask which browser should open each link, Windows has to send the links to LinkUnbound. You only do this once.",
-  welcomeLinkStep1: "We open Windows Settings on LinkUnbound's page",
-  welcomeLinkStep2: "Press the «Set default» button at the top",
-  welcomeLinkStep3: "Come back here: we carry on by ourselves",
-  welcomeLinkGo: "Choose LinkUnbound",
-  welcomeLinkAgain: "Open Settings again",
-  welcomeLinkWaiting: "Waiting for Windows…",
-  welcomeLinkHint: "Cannot see the button? Choose LinkUnbound for HTTP and for HTTPS.",
-  welcomeLinkDone: "All set! LinkUnbound now gets your links",
-  welcomeLinkDoneNote: "Carrying on in a moment…",
-  welcomeTryOver: "Try it",
-  welcomeTryTitle: "This is what you will see every time you open a link",
-  welcomeTryBody:
-    "Press the link below. LinkBear will show up and ask which browser should open it: pick one with a click or with its key.",
-  welcomeTryNotYet:
-    "As LinkUnbound is not getting links yet, this one will open in your usual browser.",
-  welcomeTryWaiting: "Waiting for you to pick a browser…",
-  welcomeTryDone: "That's it! It opened in the browser you picked",
-  welcomeTryDoneNote: "You can also bring up LinkBear any time with {}.",
-
-  kindAny: "Anything",
-  kindUrl: "This URL",
-  kindHost: "Subdomain",
-  kindSite: "Site",
-  kindFileType: "File type",
-  kindFrom: "From",
-  rulesEmptyTitle: "No rules yet",
-  rulesEmptyBody:
-    "They are made from the picker, by choosing a reach other than «Just this time» before pressing a browser — or right here.",
-  ruleAdd: "Add a rule",
-  ruleNewTitle: "New rule",
-  ruleNewKind: "When",
-  ruleNewKindUrl: "This exact URL",
-  ruleNewKindHost: "This domain",
-  ruleNewKindSite: "The whole site",
-  ruleNewKindApp: "Links from an application",
-  ruleNewKindFileType: "A type of file",
-  ruleNewValueUrl: "https://docs.google.com/document/…",
-  ruleNewValueHost: "docs.google.com",
-  ruleNewValueSite: "google.com",
-  ruleNewValueApp: "Search for an application or type its name",
-  ruleNewValueFileType: "pdf, html, svg…",
-  ruleNewBrowser: "Open in",
-  ruleNewPrivate: "In a private window",
-  rulesOne: "1 rule",
-  rulesMany: "{} rules",
-  rulesFooter:
-    "The most precise rule always wins: one URL before a subdomain, and that before the whole site. The ones marked «From» win over all of them, and answer the links of one application whatever the address.",
-  rulePrivate: "private",
-  ruleRemove: "Delete the rule for {}",
-  ruleBrowser: "Browser for the rule for {}",
-  ruleDeleteTitle: "Delete the rule for {}",
-  ruleDeleteBody: "The links it covered will ask you again which browser to open them in.",
-  rulesSome: "{} of {} rules",
-  rulesSearch: "Search by address, application or browser",
-  rulesSearchClear: "Clear the search",
-  rulesFilter: "Filter by kind",
-  rulesAll: "All",
-  rulesBroken: "No browser",
-  rulesNoneFound: "No rule matches the search",
-  rulesRank: "The most specific wins:",
-  rulesRankTie: "· The order of the list only breaks ties.",
-  ruleEdit: "Edit the rule for {}",
-  ruleEditKeeps: "The rule keeps its place in the list.",
-  ruleFromApp: "from {}",
-  ruleBrokenNote: "{} is no longer installed; this rule does not apply and the picker asks again.",
-  ruleProfileGoneNote:
-    "The {} profile this rule used is gone; the rule does not apply and the picker asks again.",
-  ruleBrokenPick: "Choose another browser",
-  ruleNoPrivate: "no private window",
-  appsSeenTitle: "Seen by the picker",
-  appLinksOne: "1 link",
-  appLinksMany: "{} links",
-  appSeenToday: "today",
-  appSeenYesterday: "yesterday",
-  appSeenDays: "{} days ago",
-  appSeenWeeks: "{} weeks ago",
-  appHasRule: "has a rule",
-  appNamedInRule: "named in a rule",
-  appsNoMatch: "No application seen matches",
-  appUse: "Use «{}»",
-  appUseNote: "Only applies if the picker shows «From {}»",
-  appsNoneTitle: "The picker hasn't seen links from any application yet",
-  appsNoneBody:
-    "Open a link from the application you want and come back, or type its name as the picker will show it: «From …».",
-  probeOpen: "Test a link",
-  probeClose: "Close the test",
-  probeUrl: "Link to test",
-  probePlaceholder: "https://… or the path of a file",
-  probeFromAny: "any application",
-  probeOpensIn: "It would open in",
-  probeWins: "Wins",
-  probeAlso: "Also matches",
-  probeMatches: "Rules that match",
-  probeWhyAlone: "«{}» wins: it is the only rule that matches.",
-  probeWhyOrigin: "«{}» wins: a «From» rule wins over the ones that look at the address.",
-  probeWhyNarrower: "«{}» wins: it is more specific than «{}».",
-  probeWhyEarlier: "«{}» wins: it is as specific as «{}» and comes first in the list.",
-  probeNone: "No rule matches",
-  probeNoneBody: "The picker will ask you where to open it.",
-  probeCreate: "Create a rule for {}",
-  probeGone: "The winning rule can no longer open the link in {}: the picker will ask you.",
-  browserDeleteTitle: "Remove {}",
-  browserDeleteBody:
-    "It leaves the picker and its arguments and icon are lost. Rules pointing at it will be left without a destination.",
-  deleteGo: "Delete",
-
-  browsersDetected: "Detected on this computer",
-  browsersMine: "Added by you",
-  appsForFiles: "Apps for files",
-  appsForFilesNote:
-    "Choose, for each type of file, which apps appear in the picker below the browsers. None appear until you choose them.",
-  appsForFilesOn: "Show {} in the picker for {} files",
-  appsForFilesOff: "Stop showing {} in the picker for {} files",
-  browsersNone: "Windows reports no installed browser.",
-  browsersAdd: "Add a browser",
-  profilesNone: "No profiles",
-  profilesOne: "1 profile",
-  profilesMany: "{} profiles",
-  privateYes: "can open a private window",
-  privateNo: "no private window",
-  hiddenFromPicker: "hidden from the picker",
-  fieldName: "Name",
-  fieldExe: "Executable path",
-  fieldArgs: "Extra arguments (quote any that contain spaces)",
-  fieldArgsLabel: "Extra arguments",
-  fieldPrivate: "Private window argument (--incognito, -private-window…)",
-  fieldPrivateLabel: "Private window argument",
-  fieldPrivateHint:
-    "Leave it empty for Chrome, Edge, Brave, Vivaldi, Opera or Firefox: it fills itself in. Without it, any other browser cannot open privately.",
-  fieldAdvanced: "Advanced options",
-  helpTitle: "How do I make a profile or a custom browser?",
-  helpProfile:
-    "A Chrome, Edge or Brave profile (its folder shows in chrome://version, “Profile Path”):",
-  helpProfileCode: '--profile-directory="Profile 1"',
-  helpSeparate: "A separate browser, with its own history and sign-ins:",
-  helpSeparateCode: '--user-data-dir="C:/Browsers/Work"',
-  helpFirefox: "A Firefox profile (create it first in about:profiles):",
-  helpFirefoxCode: '-P "Work"',
-  helpWindow: "Always open in a new window (in Firefox: -new-window):",
-  helpWindowCode: "--new-window",
-  fieldIcon: "Custom icon path (optional)",
-  fieldIconLabel: "Custom icon path",
-  fieldExeDetected: "Detection owns this path; a rescan would put it back.",
-  fieldKey: "Key in the picker",
-  fieldKeyOf: "Key for {}",
-  fieldKeyHint:
-    "Left empty it uses the one in grey, next in line: 1–9, then QWERTY, ASDFGH and ZXCVBN.",
-  browserUp: "Move {} up",
-  browserDown: "Move {} down",
-  browserDuplicate: "Duplicate {}",
-  browserEdit: "Edit {}",
-  browserRemove: "Remove {}",
-  browserShow: "Show {} in the picker",
-
-  appTheme: "Theme",
-  appLanguage: "Language",
-  appLanguageLine: "App language",
-  appPicker: "Picker",
-  pickerLook: "Look",
-  pickerClassic: "Classic",
-  pickerSheet: "Tiles",
-  pickerCompact: "Compact",
-  pickerBear: "LinkBear",
-  pickerPreview: "Preview",
-  appPickerPosition: "Where it opens",
-  appPickerPositionNote: "On the screen the pointer is on",
-  pickerByPointer: "By the pointer",
-  pickerCentered: "Centered",
-  themeAuto: "Automatic",
-  themeLight: "Light",
-  themeDark: "Dark",
-
-  lookContrast: "High contrast",
-  lookContrastNote: "Bolder text, visible edges and an always opaque picker",
-  lookText: "Text",
-  lookSize: "Text size",
-  lookSizeNote: "In the picker and in these settings",
-  lookFont: "Font",
-  lookFontNote: "Any installed on this computer",
-  lookFontSystem: "System ({}) · default",
-  lookFontSearch: "Search installed fonts",
-  lookFontNone: "No installed font goes by that name",
-  sizeSmall: "Small",
-  sizeNormal: "Normal",
-  sizeLarge: "Large",
-  lookDensity: "Density",
-  densityCompact: "Compact",
-  densityNormal: "Normal",
-  densityComfortable: "Comfortable",
-  lookDensityRows: "Each row is {} px tall",
-  lookDensityCards: "Each card is {} px tall",
-  lookDensityNone: "The Compact look shows only icons and does not use it",
-  lookReset: "Reset the appearance",
-  lookPreviewSays: "This is how the picker will look with what you choose.",
-  lookAsk: "Where should this link open?",
-  lookRemember: "Remember this choice",
-  lookOnce: "Just this time",
-  lookSite: "The whole site",
-  lookUrl: "This URL",
-  lookWork: "Work",
-  localeAuto: "Automatic",
-  localeSpanish: "Spanish",
-  localeEnglish: "English",
-  appStartup: "Startup",
-  startupTitle: "Launch at system startup",
-  startupOurs: "The first link of each session opens instantly",
-  startupWindows: "Managed from Windows Settings > Startup apps",
-  appQuick: "Quick access",
-  shortcutTitle: "Shortcut to open settings",
-  shortcutTaken: "Another application already uses that combination",
-  shortcutHow: "Press the button and then whatever combination you want",
-  shortcutOff: "Disabled",
-  shortcutPress: "Press a combination…",
-  shortcutNone: "No shortcut",
-  appUpdates: "Updates",
-  looksTitle: "Look for new versions in the background",
-  looksNote: "Every six hours, without opening this window; the picker says when there is one",
-  automaticTitle: "Install updates on their own",
-  automaticNote: "While the picker is out of sight; LinkUnbound restarts on its own",
-  automaticNeedsLooking: "Needs the background check",
-  appRule: "When a rule decides",
-  notifyTitle: "Warn when a rule opens without asking",
-  notifyNote: "A brief notice, with the option to undo",
-
-  troubleSection: "If something goes wrong",
-  reportWhat:
-    "The report gathers into one file LinkUnbound's version, your rules and which system you are on, without the addresses you visit.",
-  reportStays: "It is never sent anywhere.",
-  reportPick: "It stays on your machine, and you attach it only if you want to.",
-  reportGo: "Save report…",
-  reportSaved: "Saved to {}",
-  rescanTitle: "Look for browsers again",
-  rescanNote: "Useful if you installed one and it does not show up in the picker",
-  rescanCounts: "{} new, {} no longer there",
-  rescanGo: "Look",
-  rescanBody:
-    "The registry is read again and the detected browsers you hid will show up again. The names, arguments, icons and order you gave them are kept, and so are the browsers you added by hand.",
-  careScratch: "Start from scratch",
-  resetTitle: "Reset the configuration",
-  resetNote: "Deletes every rule and every browser",
-  resetGo: "Reset",
-  resetBody:
-    "Every rule and every browser is deleted, including the ones you added. This cannot be undone.",
-  unregisterTitle: "Remove LinkUnbound from Windows",
-  unregisterNote: "Stops offering itself as a browser in the system list",
-  unregisterGo: "Remove",
-  unregisterBody:
-    "It stops offering itself as a browser. You may have to pick another default afterwards in the Windows settings.",
-  doneWith: "Done: {}.",
-
-  aboutTagline: "You choose which browser each link opens in.",
-  updateThere: "Version {} is available",
-  updateAsk: "It downloads, installs and LinkUnbound restarts on its own",
-  updateInstall: "Update",
-  updateDownload: "Download from the web",
-  updateGetting: "Downloading… {}",
-  updateStarting: "Getting the update ready…",
-  updateInstalling: "Installing…",
-  updateInstallingStore: "Microsoft Store is installing the update…",
-  updateStopped: "The update was stopped",
-  internal: "Something went wrong — {}",
-  aboutFailed: "This copy could not be read",
-  tryAgain: "Try again",
-  browserGone: "That browser is no longer there",
-  browserNoProgram: "There is no program at that path",
-  keyTaken: "That key is already used by {}",
-  keyTwice: "Two profiles cannot share a key",
-  keyUnusable: "Use a number from 1 to 9 or a letter",
-  browserNotYours: "Only a browser you added can be removed",
-  noStartupTask: "This build has no startup task",
-  notOnThisPlatform: "Not supported on this platform yet",
-  ownPathUnknown: "This copy's own path cannot be found",
-  noResident: "The program that opens links is missing beside this copy",
-  notBundled: "This copy is not packaged as an application, so macOS cannot register it",
-  defaultNoAnswer: "macOS did not answer in time; try again",
-  defaultDeclined: "You declined the change in the macOS prompt",
-  noPreviousBrowser: "No browser can be found to hand the links back to",
-  mounted: "Move LinkUnbound to Applications and open it from there before this",
-  ruleGone: "That rule is no longer there",
-  ruleValueEmpty: "Say what the rule applies to",
-  ruleValueNotUrl: "That is not a full address; start with https://",
-  ruleValueNotHost: "That is not a domain; try something like docs.google.com",
-  ruleValueNotSite:
-    "A lone name is not a site; pick «Subdomain» or type a domain like docs.google.com",
-  ruleValueIsSuffix: "Many sites share that ending; name one of them, like bbc.co.uk",
-  ruleKindUnknown: "That kind of rule does not exist",
-  ruleValueNotFileType: "LinkUnbound is not sent that type of file; try pdf, html or svg",
-  ruleAppOnlyFileType: "An app can only open a type of file: choose «File type»",
-  rulePrivateImpossible: "That browser has no private window; untick «In a private window»",
-  ruleExists: "There is a rule for that already; change it in the list rather than adding another",
-  packagedRegistration:
-    "A Microsoft Store copy is registered by its package; it is chosen under Default apps",
-  updateBusy: "An update is already underway",
-  updateGone: "There is no newer version left to install",
-  updateMoved: "That version is no longer offered; {} is",
-  updateNotHere: "This copy cannot replace itself",
-  updateElsewhere: "The download address is not where our releases live",
-  candidatesTitle: "Get release candidates",
-  candidatesNote:
-    "They arrive sooner and are less tested. You can go back to the stable ones whenever you like.",
-  updateStore: "Microsoft Store installs it, without leaving this window",
-  updateFromMount:
-    "Move LinkUnbound to Applications and open it from there; it cannot update from the disk image",
-  updateWaiting: "a new version is waiting",
-  updateGoTo: "See {}, available now",
-  updateFailed: "The update did not go through",
-  lookNow: "Check now",
-  lookingNow: "Checking…",
-  lookNowNone: "You are on the latest version",
-  lookNowNoneStore: "Microsoft Store has nothing newer for this copy right now",
-  lookStoreKeeps:
-    "Microsoft Store keeps this copy up to date. It is asked when this window opens, at most every half hour",
-  lookNotSold:
-    "This copy did not come from Microsoft Store, so the Store does not update it and it cannot update itself",
-  updateOffered: "Microsoft Store has a new version",
-  updateComing: "Microsoft Store is bringing a new version",
-  updateComingWhy:
-    "Microsoft Store brings it on its own. It installs itself once it lands and LinkUnbound is not running: neither this window nor the icon in the tray.",
-  updatePausedWhy: "Microsoft Store has it paused. Open it to resume.",
-  updateNotYetWhy:
-    "Microsoft Store has not offered it to this computer yet. That usually takes a few hours; you can check in the Store.",
-  updateLanded:
-    "It is already on this computer and takes over once LinkUnbound is not running: neither this window nor the icon in the tray",
-  updateOpenShop: "Open Microsoft Store",
-  updateUnanswered: "Microsoft Store did not answer; try again in a while",
-  aboutWhat:
-    "When you open a link, LinkUnbound asks which browser you want it in. And once you keep giving the same answer, it stops asking.",
-  aboutPrivacy:
-    "No account, no ads, no telemetry, no server. The links you open never leave this machine.",
-  aboutSupportWhy:
-    "LinkUnbound is free and will stay free. If it saves you an annoyance a day, a star helps it get found — and a coffee keeps the work going.",
-  aboutStar: "Star on GitHub",
-  aboutRate: "Rate it in the Store",
-  badgeLocal: "Your data, yours",
-  badgeOpen: "Open source",
-  badgeFree: "Free",
-  badgeQuiet: "No telemetry",
-  starThanks: "Thank you for using LinkUnbound.",
-  starWhy: "No telemetry, no ads: people only find it when somebody recommends it.",
-  starGo: "Give it a star",
-  starNo: "Don't show again",
-  starLater: "Not now",
-  aboutGitHubSponsor: "Sponsor on GitHub",
-  aboutSponsorSection: "Support LinkUnbound",
-  aboutRepo: "Open the repository",
-  aboutTisty: "Tisty",
-  aboutTistyNote: "Notes, documents and tasks, in files you can read without it.",
-  aboutProject: "Project",
-  aboutSource: "Source code",
-  aboutSourceNote: "GPL-3.0 · contributions are welcome",
-  aboutIssue: "Report a problem",
-  aboutPrivacyLink: "Privacy",
-  aboutNotices: "Third-party notices",
-  noticesRefused: "The third-party notices could not be read",
-  aboutLicences: "Licence texts",
-  licencesRefused: "The licence texts could not be read",
-  aboutIssueNote: "Bugs, ideas and browsers it fails to detect",
-  aboutSponsor: "Buy me a coffee",
-  aboutSponsorNote:
-    "LinkUnbound is free and always will be. If it saves you time, consider supporting the work.",
-  aboutLicense: "GPL-3.0 licence",
-  aboutLicenseNote: "Free software: you can read it, change it and share it",
-  aboutOtherTools: "Other tools",
-  aboutMotto: "Every link, where you decide.",
-  newsOver: "What's new",
-  newsTitle: "What's new in LinkUnbound",
-  newsAll: "See every release",
-  newsOk: "Got it",
-  aboutCoPanda: "CoPanda",
-  aboutCoPandaNote: "Brings back what you copied ten minutes ago, or yesterday.",
-  open: "Open",
-
-  save: "Save",
-  cancel: "Cancel",
-  remove: "Remove",
+export type Catalogue = {
+  meta: { name: string };
+  /// Every `app/<group>.json` without a platform, merged: a key lives in one file only.
+  settings: Section;
+  /// `app/<group>.<platform>.json`, merged per platform: what replaces `settings` there.
+  platforms?: Partial<Record<string, Section>>;
 };
 
-export const SPEECH: Record<Language, Record<Key, string>> = { es: ES, en: EN };
+export type Catalogues = Record<string, Catalogue | undefined>;
 
-const MAC_ES: Partial<Record<Key, string>> = {
-  helpSeparateCode: '--user-data-dir="/Users/Shared/Navegadores/Trabajo"',
-  fieldExe: "Ruta de la aplicación (.app)",
-  browserNoProgram: "No hay ninguna aplicación en esa ruta",
-  healthBuildTree:
-    "Estás ejecutando una copia fuera de un paquete de aplicación. macOS solo confía los enlaces a una aplicación empaquetada, así que esta copia no se registra.",
-  healthPointsAt: "Registrada como: ",
-  defaultNo: "macOS todavía no envía los enlaces aquí",
-  chooseTitle: "Elegirlo en Ajustes del Sistema",
-  chooseNote: "En Escritorio y Dock > Navegador web por omisión",
-  chooseGo: "Abrir Ajustes del Sistema",
-  browsersNone: "macOS no reporta ningún navegador instalado.",
-  startupWindows: "Desactivado desde Ajustes del Sistema > General > Ítems de inicio",
-  rescanBody:
-    "Se vuelve a preguntar al sistema y los navegadores detectados que hayas ocultado se mostrarán de nuevo. Se conservan los nombres, argumentos, iconos y el orden que les diste, y los navegadores que agregaste a mano.",
-  unregisterTitle: "Dejar de ser el navegador predeterminado",
-  unregisterNote: "Los enlaces vuelven al navegador que los abría antes",
-  unregisterBody:
-    "macOS te pedirá confirmación. Podrás volver a elegir LinkUnbound desde la pestaña Enlaces.",
-  pendingBody:
-    "Mientras no lo elijas en macOS, los enlaces se siguen abriendo en tu navegador de siempre y LinkBear no puede preguntarte nada.",
-  welcomeLinkBody:
-    "Para preguntarte en qué navegador abrir cada enlace, macOS tiene que enviárselos a LinkUnbound. Se hace una sola vez.",
-  welcomeLinkStep1: "Presiona «Elegir LinkUnbound»",
-  welcomeLinkStep2: "macOS te preguntará si quieres cambiar el navegador: elige «Usar LinkUnbound»",
-  welcomeLinkStep3: "Listo: seguimos solos",
-  welcomeLinkAgain: "Volver a intentarlo",
-  welcomeLinkWaiting: "Esperando a macOS…",
-  welcomeLinkHint:
-    "¿No apareció el aviso? Elígelo en Ajustes del Sistema › Escritorio y Dock › Navegador web por omisión.",
-};
-
-const MAC_EN: Partial<Record<Key, string>> = {
-  helpSeparateCode: '--user-data-dir="/Users/Shared/Browsers/Work"',
-  fieldExe: "Application path (.app)",
-  browserNoProgram: "There is no application at that path",
-  healthBuildTree:
-    "You are running a copy outside an application bundle. macOS only trusts links to a bundled application, so this copy does not register.",
-  healthPointsAt: "Registered as: ",
-  defaultNo: "macOS is not sending links here yet",
-  chooseTitle: "Pick it in System Settings",
-  chooseNote: "Under Desktop & Dock > Default web browser",
-  chooseGo: "Open System Settings",
-  browsersNone: "macOS reports no installed browser.",
-  startupWindows: "Turned off in System Settings > General > Login Items",
-  rescanBody:
-    "The system is asked again and the detected browsers you hid will show up again. The names, arguments, icons and order you gave them are kept, and so are the browsers you added by hand.",
-  unregisterTitle: "Stop being the default browser",
-  unregisterNote: "Links go back to the browser that opened them before",
-  unregisterBody:
-    "macOS will ask you to confirm. You can pick LinkUnbound again from the Links tab.",
-  pendingBody:
-    "Until you choose it in macOS, links keep opening in your usual browser and LinkBear cannot ask you anything.",
-  welcomeLinkBody:
-    "To ask which browser should open each link, macOS has to send the links to LinkUnbound. You only do this once.",
-  welcomeLinkStep1: "Press «Choose LinkUnbound»",
-  welcomeLinkStep2: "macOS will ask whether to change the browser: choose «Use LinkUnbound»",
-  welcomeLinkStep3: "That's it: we carry on by ourselves",
-  welcomeLinkAgain: "Try again",
-  welcomeLinkWaiting: "Waiting for macOS…",
-  welcomeLinkHint: "No prompt? Pick it in System Settings › Desktop & Dock › Default web browser.",
-};
-
-export const MAC: Record<Language, Partial<Record<Key, string>>> = { es: MAC_ES, en: MAC_EN };
-
-export function said(language: Language, key: Key): string {
-  if (platform() === "macos") {
-    return MAC[language][key] ?? SPEECH[language][key];
+/// A language exists because its folder has a `meta.json`: dropping `locales/pt-BR/` in adds
+/// Portuguese to the app and to the selector, with no code to touch. `files` maps the path of each
+/// `locales/<code>/meta.json` and `locales/<code>/app/<group>.json` to its content.
+export function cataloguesFrom(files: Readonly<Record<string, unknown>>): Catalogues {
+  const found: Record<string, Catalogue> = {};
+  const entries = Object.entries(files).flatMap(([path, content]) => {
+    const hit = /([^/\\]+)[/\\](?:(meta)|app[/\\]([^/\\.]+)(?:\.([a-z]+))?)\.json$/.exec(path);
+    return hit ? [{ code: hit[1], group: hit[2] ? null : hit[3], variant: hit[4], content }] : [];
+  });
+  for (const { code, group, content } of entries) {
+    if (group === null) found[code] = { meta: content as Catalogue["meta"], settings: {} };
   }
-  return SPEECH[language][key];
+  for (const { code, group, variant, content } of entries) {
+    const own = found[code];
+    if (!own || group === null) continue;
+    if (variant) {
+      own.platforms ??= {};
+      const platforms = own.platforms;
+      platforms[variant] = { ...platforms[variant], ...(content as Section) };
+    } else Object.assign(own.settings, content);
+  }
+  return found;
 }
 
-export function fill(template: string, ...values: string[]): string {
-  let at = 0;
-  return template.replace(/\{\}/g, () => values[at++] ?? "");
+export const CATALOGUES: Catalogues = cataloguesFrom(
+  import.meta.glob(["../../locales/*/meta.json", "../../locales/*/app/*.json"], {
+    import: "default",
+    eager: true,
+  }),
+);
+
+export const REFERENCE = "en";
+
+/// `pt_BR`, `PT-br`, `pt-BR` and the POSIX `pt_BR.UTF-8` or `pt_BR@euro` are one tag.
+function comparable(tag: string): string {
+  return tag.trim().toLowerCase().replaceAll("_", "-").split(/[.@]/)[0];
 }
 
-/// Spanish: the catalogue is authored in it, so no provider reads as written.
+/// Byte order, so Rust's `str` ordering agrees.
+function ordinal(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/// The language a tag asks for among the codes there are files for: the code that is the tag,
+/// else one sharing its primary subtag (the bare one first, then the rest in alphabetical order),
+/// else English. Rust resolves `system` the same way; the cases are in `i18n.test.ts`.
+export function chosen(tag: string | undefined, codes: readonly string[]): Language {
+  const wanted = comparable(tag ?? "");
+  if (!wanted) return REFERENCE;
+  const exact = codes.find((code) => comparable(code) === wanted);
+  if (exact) return exact;
+  const primary = wanted.split("-")[0];
+  const family = codes
+    .filter((code) => {
+      const own = comparable(code);
+      return own === primary || own.startsWith(`${primary}-`);
+    })
+    .sort((a, b) => ordinal(comparable(a), comparable(b)));
+  return family[0] ?? REFERENCE;
+}
+
+export const SYSTEM = "system";
+
+/// What versions before the language files saved, still written by Rust for them to read.
+export type Locale = "system" | "spanish" | "english";
+
+/// The language part of `preferences.json`: `language` holds the choice (a file's code or
+/// `system`) and wins; without it, the `locale` older versions wrote.
+export type Stored = { readonly locale?: string; readonly language?: string | null };
+
+const LEGACY: Readonly<Record<string, Language>> = { spanish: "es", english: "en" };
+
+/// The selector's choice: `system` or the code of a file. A code whose file is gone is `system`.
+export function choiceOf(stored: Stored, codes: readonly string[]): string {
+  const wanted =
+    stored.language != null ? comparable(stored.language) : LEGACY[comparable(stored.locale ?? "")];
+  return codes.find((own) => comparable(own) === wanted) ?? SYSTEM;
+}
+
+export type Named = { code: Language; name: string };
+
+const BY_NAME = new Intl.Collator("en");
+
+/// Every language there is a file for, by the name it gives itself.
+export function languagesIn(catalogues: Catalogues = CATALOGUES): Named[] {
+  return Object.entries(catalogues)
+    .flatMap(([code, catalogue]) =>
+      catalogue ? [{ code, name: catalogue.meta?.name || code }] : [],
+    )
+    .sort((a, b) => BY_NAME.compare(a.name, b.name) || ordinal(a.code, b.code));
+}
+
+type Written = keyof typeof en;
+type PluralForm = "one" | "other";
+
+type BaseOf<Name> = Name extends `${infer Base}_${PluralForm}` ? Base : never;
+
+export type PluralKey = BaseOf<Written>;
+
+export type Key = Exclude<Written, `${string}_${PluralForm}`>;
+
+export type Values = Readonly<Record<string, string | number>>;
+
+export type Words = {
+  (key: PluralKey, values: Values & { readonly count: number }): string;
+  (key: Key, values?: Values): string;
+};
+
+/// The catalogues a language reads from, nearest first: its own code, its primary one when
+/// there is such a folder (`es-CL` then `es`), then English. No branch per language.
+function chainOf(catalogues: Catalogues, language: string): Catalogue[] {
+  const primary = language.split(/[-_]/)[0];
+  return [language, primary, REFERENCE]
+    .filter((code, at, all) => all.indexOf(code) === at)
+    .flatMap((code) => (catalogues[code] ? [catalogues[code]] : []));
+}
+
+function sectionsInOrder(catalogues: Catalogues, language: string): (Section | undefined)[] {
+  const chain = chainOf(catalogues, language);
+  const settings = chain.map((own) => own.settings);
+  // The platform's texts of the whole chain, English's too, beat a translation's generic ones.
+  return [...chain.map((own) => own.platforms?.[platform()]), ...settings];
+}
+
+function find(catalogues: Catalogues, language: string, name: string): string | undefined {
+  for (const section of sectionsInOrder(catalogues, language)) {
+    const text = section?.[name];
+    if (text) return text;
+  }
+  return undefined;
+}
+
+function pluralFormOf(language: string, count: number): string {
+  try {
+    return new Intl.PluralRules(language).select(count);
+  } catch {
+    return "other";
+  }
+}
+
+export function said(
+  language: string,
+  key: Key | PluralKey,
+  count?: number,
+  catalogues: Catalogues = CATALOGUES,
+): string {
+  const plural = count !== undefined && find(catalogues, language, `${key}_other`) !== undefined;
+  if (plural) {
+    return (
+      find(catalogues, language, `${key}_${pluralFormOf(language, count)}`) ??
+      find(catalogues, language, `${key}_other`) ??
+      key
+    );
+  }
+  return find(catalogues, language, key) ?? key;
+}
+
+export function known(name: string): name is Key {
+  return Object.hasOwn(en, name) && !/_(one|other)$/.test(name);
+}
+
+export function fill(template: string, values: Values = {}): string {
+  return template.replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
+    Object.hasOwn(values, name) ? String(values[name]) : "",
+  );
+}
+
+export function say(language: string, key: Key | PluralKey, values?: Values): string {
+  const count = typeof values?.count === "number" ? values.count : undefined;
+  return fill(said(language, key, count), values);
+}
+
+/// Spanish: a window with no provider reads as it always has.
 const Spoken = createContext<Language>("es");
 
 export const Speaking = Spoken.Provider;
 
-export function useWords(): (key: Key, ...values: string[]) => string {
+export function useWords(): Words {
   const language = useContext(Spoken);
-  return (key, ...values) => fill(said(language, key), ...values);
+  return ((key: Key | PluralKey, values?: Values) => say(language, key, values)) as Words;
 }
 
 export function useSpoken(): Language {
   return useContext(Spoken);
 }
 
+/// The language the backend resolved, as one there is a file for; English if it said nothing.
 export function spoken(language: string | undefined): Language {
-  return language === "en" ? "en" : "es";
+  return chosen(language, Object.keys(CATALOGUES));
 }

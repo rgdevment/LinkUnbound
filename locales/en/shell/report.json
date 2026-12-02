@@ -1,0 +1,20 @@
+{
+  "report_system": "System",
+  "report_prefs": "Preferences",
+  "report_rules": "Rules",
+  "report_theme": "theme",
+  "report_locale": "language",
+  "report_shortcut": "shortcut",
+  "report_notify": "says so when a rule decides",
+  "report_nothing": "none",
+  "report_any_link": "any link",
+  "report_the_link": "the link {{url}}",
+  "report_the_host": "the host {{host}}",
+  "report_the_site": "the site {{site}}",
+  "report_the_file_type": "the .{{extension}} files",
+  "report_from": " from {{app}}",
+  "report_private": " privately",
+  "report_redacted": "[redacted]",
+  "report_errors": "Recent errors",
+  "report_file": "linkunbound-diagnostics"
+}

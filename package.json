@@ -11,7 +11,9 @@
     "lint:md": "markdownlint-cli2",
     "format:md": "markdownlint-cli2 --fix",
     "notices": "node scripts/third-party.mjs",
-    "lockfiles": "node scripts/lockfiles.mjs"
+    "lockfiles": "node scripts/lockfiles.mjs",
+    "locales": "node scripts/locales.mjs",
+    "test:locales": "node --test scripts/locales.test.mjs"
   },
   "overrides": {
     "smol-toml": "^1.9.1",

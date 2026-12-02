@@ -1,0 +1,21 @@
+{
+  "update_ready": "Version {{version}} ready",
+  "update_how": "It downloads, installs and LinkUnbound restarts on its own",
+  "update_store": "Microsoft Store installs it, from Settings",
+  "update_store_coming": "Microsoft Store is bringing it; Settings says how it goes",
+  "update_store_landed": "Already on this computer; it takes over once LinkUnbound exits",
+  "update_open_settings": "From Settings, which says how",
+  "update_take": "Update",
+  "update_open": "Open",
+  "update_starting": "Getting the update ready…",
+  "update_getting": "Downloading {{version}}…",
+  "update_installing": "Installing {{version}}…",
+  "update_restart": "LinkUnbound restarts in a moment",
+  "update_failed": "The update did not go through",
+  "update_again": "Try again",
+  "update_later": "Not now",
+  "update_auto_ask": "Install updates on their own?",
+  "update_auto_yes": "Yes",
+  "update_auto_never": "Don't ask again",
+  "update_download": "Download from the web"
+}

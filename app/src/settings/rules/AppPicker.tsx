@@ -35,14 +35,14 @@ export function seenSince(t: Words, seconds: number, now: Date): string {
   const days = Math.round((midnight(now) - midnight(new Date(seconds * 1000))) / DAY);
   if (days <= 0) return t("appSeenToday");
   if (days === 1) return t("appSeenYesterday");
-  if (days < 14) return t("appSeenDays", String(days));
-  return t("appSeenWeeks", String(Math.floor(days / 7)));
+  if (days < 14) return t("appSeenDays", { count: days });
+  return t("appSeenWeeks", { count: Math.floor(days / 7) });
 }
 
 function about(t: Words, app: SeenApp, held: boolean, now: Date): string {
   if (held) return t("appHasRule");
   if (app.last_seen === null) return t("appNamedInRule");
-  const links = app.links === 1 ? t("appLinksOne") : t("appLinksMany", String(app.links));
+  const links = t("appLinks", { count: app.links });
   return `${links} · ${seenSince(t, app.last_seen, now)}`;
 }
 
@@ -270,8 +270,8 @@ export default function AppPicker({
                   <Glyph name="pencil" size={13} />
                 </span>
                 <span className="flex min-w-0 flex-col gap-px">
-                  <span>{t("appUse", query)}</span>
-                  <span className="text-xs text-muted">{t("appUseNote", query)}</span>
+                  <span>{t("appUse", { app: query })}</span>
+                  <span className="text-xs text-muted">{t("appUseNote", { app: query })}</span>
                 </span>
               </div>
             </>

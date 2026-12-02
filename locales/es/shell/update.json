@@ -1,0 +1,21 @@
+{
+  "update_ready": "Versión {{version}} lista",
+  "update_how": "Se descarga, se instala y LinkUnbound se reinicia solo",
+  "update_store": "La instala Microsoft Store desde Ajustes",
+  "update_store_coming": "Microsoft Store la está trayendo; Ajustes dice cómo va",
+  "update_store_landed": "Ya está en este equipo; entra al salir de LinkUnbound",
+  "update_open_settings": "Desde Ajustes, que explica cómo",
+  "update_take": "Actualizar",
+  "update_open": "Abrir",
+  "update_starting": "Preparando la actualización…",
+  "update_getting": "Descargando la {{version}}…",
+  "update_installing": "Instalando la {{version}}…",
+  "update_restart": "LinkUnbound se reinicia en un momento",
+  "update_failed": "No se pudo actualizar",
+  "update_again": "Reintentar",
+  "update_later": "Ahora no",
+  "update_auto_ask": "¿Instalar actualizaciones solas?",
+  "update_auto_yes": "Sí",
+  "update_auto_never": "No volver a preguntar",
+  "update_download": "Descargar desde la web"
+}

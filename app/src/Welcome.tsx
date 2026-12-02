@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import bear from "./assets/linkunbound.svg";
-import { type Key, type Language, Speaking, spoken, useWords } from "./i18n";
+import { type Key, type Language, REFERENCE, Speaking, spoken, useWords } from "./i18n";
 import { type SystemState, useChooseUs } from "./system";
 
 type Step = "hello" | "links" | "try";
@@ -12,16 +12,22 @@ const EVERY_SECOND = 1000;
 const LONG_ENOUGH_TO_READ = 1200;
 
 export default function Welcome() {
-  const [language, setLanguage] = useState<Language>("es");
+  const [language, setLanguage] = useState<Language>(REFERENCE);
   const [shortcut, setShortcut] = useState<string | null>(null);
 
+  // Settings is another window and tells this one nothing, so the language or shortcut picked
+  // there is read again whenever the person comes back here.
   useEffect(() => {
-    void invoke<Prefs>("prefs_get")
-      .then((said) => {
-        setLanguage(spoken(said.language));
-        setShortcut(said.prefs.shortcut);
-      })
-      .catch(noop);
+    const read = () =>
+      void invoke<Prefs>("prefs_get")
+        .then((said) => {
+          setLanguage(spoken(said.language));
+          setShortcut(said.prefs.shortcut);
+        })
+        .catch(noop);
+    read();
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
   }, []);
 
   useEffect(() => {
@@ -255,7 +261,7 @@ function Try({
         {progress === "done" && (
           <Done
             said={t("welcomeTryDone")}
-            note={shortcut ? t("welcomeTryDoneNote", shortcut) : undefined}
+            note={shortcut ? t("welcomeTryDoneNote", { shortcut }) : undefined}
           />
         )}
       </Page>

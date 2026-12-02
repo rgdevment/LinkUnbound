@@ -9,13 +9,92 @@ pub enum Theme {
     Dark,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+/// `System`, or the code of a file in `locales/` (`es`, `pt-BR`). A code is kept even when this
+/// build has no file for it, so a later build that has one still finds the person's choice.
+///
+/// On disk it is two fields. `language` holds the code and is left out for `System`. `locale`
+/// is the only one builds up to 2.9 read, and they refuse the whole file over a word they do not
+/// know, so it says `spanish`, `english` or `system` and nothing else. Reading, `language` wins
+/// whenever it is there.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Locale {
     #[default]
     System,
-    Spanish,
-    English,
+    Code(String),
+}
+
+impl Locale {
+    /// What a word in either field means; the names 2.9 wrote stand for their codes.
+    fn of_word(word: &str) -> Self {
+        let word = word.trim();
+        match word.to_ascii_lowercase().as_str() {
+            "" | "system" => Self::System,
+            "spanish" => Self::Code("es".to_owned()),
+            "english" => Self::Code("en".to_owned()),
+            _ => Self::Code(word.to_owned()),
+        }
+    }
+
+    /// The one word a build up to 2.9 understands.
+    fn as_old_word(&self) -> &'static str {
+        match self {
+            Self::Code(code) if code.eq_ignore_ascii_case("es") => "spanish",
+            Self::Code(code) if code.eq_ignore_ascii_case("en") => "english",
+            _ => "system",
+        }
+    }
+}
+
+/// `system` or the code, as the report shows it.
+impl std::fmt::Display for Locale {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::System => f.write_str("system"),
+            Self::Code(code) => f.write_str(code),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct LocaleOut<'a> {
+    locale: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    language: Option<&'a str>,
+}
+
+/// Anything at all is accepted: a field that fails to read costs the person every other one.
+#[derive(Deserialize)]
+struct LocaleIn {
+    #[serde(default)]
+    locale: Option<serde_json::Value>,
+    #[serde(default)]
+    language: Option<serde_json::Value>,
+}
+
+impl Serialize for Locale {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        LocaleOut {
+            locale: self.as_old_word(),
+            language: match self {
+                Self::System => None,
+                Self::Code(code) => Some(code),
+            },
+        }
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Locale {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let read = LocaleIn::deserialize(deserializer)?;
+        let word = |value: Option<serde_json::Value>| match value {
+            Some(serde_json::Value::String(word)) => Some(word),
+            _ => None,
+        };
+        Ok(word(read.language)
+            .or_else(|| word(read.locale))
+            .map_or(Self::System, |w| Self::of_word(&w)))
+    }
 }
 
 /// The picker's look: rows under the link, the way 1.x users know it, the bear's cards without
@@ -75,7 +154,8 @@ pub struct Preferences {
     pub schema_version: u32,
     #[serde(default)]
     pub theme: Theme,
-    #[serde(default)]
+    /// Written as the two fields `locale` and `language`; see [`Locale`].
+    #[serde(flatten)]
     pub locale: Locale,
     /// `None` means the user turned it off, which is not the same as never
     /// having chosen: an absent field falls back to the default combination.
@@ -198,8 +278,8 @@ impl Preferences {
             "theme" => return self.with_legacy_theme(said),
             "locale" => {
                 self.locale = match said.to_ascii_lowercase().as_str() {
-                    "es" => Locale::Spanish,
-                    "en" => Locale::English,
+                    "es" => Locale::Code("es".to_owned()),
+                    "en" => Locale::Code("en".to_owned()),
                     _ => Locale::System,
                 };
             }
@@ -283,10 +363,10 @@ mod tests {
             .with_legacy("edge_warning_dismissed", "1")
             .with_legacy("global_hotkey", "ctrl+shift+l");
 
-        assert_eq!(said.locale, Locale::Spanish);
+        assert_eq!(said.locale, Locale::Code("es".to_owned()));
         assert_eq!(
             Preferences::default().with_legacy("locale", "en").locale,
-            Locale::English
+            Locale::Code("en".to_owned())
         );
         assert_eq!(
             Preferences::default().with_legacy("locale", "fr").locale,
@@ -495,5 +575,159 @@ mod tests {
         assert_eq!(TextSize::Small.zoom(), 0.87);
         assert_eq!(TextSize::Normal.zoom(), 1.0);
         assert_eq!(TextSize::Large.zoom(), 1.13);
+    }
+
+    fn code(c: &str) -> Locale {
+        Locale::Code(c.to_owned())
+    }
+
+    fn written(locale: Locale) -> serde_json::Value {
+        serde_json::to_value(Preferences {
+            locale,
+            ..Preferences::default()
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn a_language_is_written_as_its_code_beside_the_word_older_builds_read() {
+        let system = written(Locale::System);
+        assert_eq!(system["locale"], "system");
+        assert!(system.get("language").is_none(), "{system}");
+
+        let spanish = written(code("es"));
+        assert_eq!(
+            (&spanish["locale"], &spanish["language"]),
+            (&"spanish".into(), &"es".into())
+        );
+
+        let english = written(code("en"));
+        assert_eq!(
+            (&english["locale"], &english["language"]),
+            (&"english".into(), &"en".into())
+        );
+
+        let brazilian = written(code("pt-BR"));
+        assert_eq!(
+            (&brazilian["locale"], &brazilian["language"]),
+            (&"system".into(), &"pt-BR".into())
+        );
+    }
+
+    #[test]
+    fn each_choice_survives_a_round_trip() {
+        for locale in [
+            Locale::System,
+            code("es"),
+            code("en"),
+            code("pt-BR"),
+            code("xx-gone"),
+        ] {
+            let given = Preferences {
+                locale: locale.clone(),
+                ..Preferences::default()
+            };
+            let back: Preferences =
+                serde_json::from_str(&serde_json::to_string(&given).unwrap()).unwrap();
+            assert_eq!(back, given, "{locale}");
+        }
+    }
+
+    /// 2.9 and before wrote the language's name in `locale` and nothing in `language`.
+    #[test]
+    fn the_names_older_builds_wrote_read_as_their_codes() {
+        for (file, wanted) in [
+            (r#"{"locale": "spanish"}"#, code("es")),
+            (r#"{"locale": "english"}"#, code("en")),
+            (r#"{"locale": "system"}"#, Locale::System),
+            (r#"{}"#, Locale::System),
+            (r#"{"language": "spanish"}"#, code("es")),
+        ] {
+            let read: Preferences = serde_json::from_str(file).unwrap();
+            assert_eq!(read.locale, wanted, "{file}");
+        }
+    }
+
+    /// The window sends both fields; what it chose is `language`, even back to the system.
+    #[test]
+    fn the_code_wins_over_the_old_word() {
+        for (file, wanted) in [
+            (
+                r#"{"locale": "spanish", "language": "pt-BR"}"#,
+                code("pt-BR"),
+            ),
+            (
+                r#"{"locale": "spanish", "language": "system"}"#,
+                Locale::System,
+            ),
+            (r#"{"locale": "system", "language": "en"}"#, code("en")),
+        ] {
+            let read: Preferences = serde_json::from_str(file).unwrap();
+            assert_eq!(read.locale, wanted, "{file}");
+        }
+    }
+
+    /// A field nobody can make sense of costs the language, never the rest of the file.
+    #[test]
+    fn a_strange_language_never_loses_the_other_preferences() {
+        for file in [
+            r#"{"theme": "dark", "locale": "klingon"}"#,
+            r#"{"theme": "dark", "locale": 3, "language": null}"#,
+            r#"{"theme": "dark", "language": ["es"]}"#,
+        ] {
+            let read: Preferences = serde_json::from_str(file).unwrap();
+            assert_eq!(read.theme, Theme::Dark, "{file}");
+        }
+        let unknown: Preferences = serde_json::from_str(r#"{"locale": "klingon"}"#).unwrap();
+        assert_eq!(
+            unknown.locale,
+            code("klingon"),
+            "kept, and read as the system's"
+        );
+    }
+
+    /// What 2.9 declared, enough of it to tell: it refuses a `locale` it does not know and
+    /// ignores the fields it never had.
+    #[derive(serde::Deserialize)]
+    #[allow(dead_code)]
+    #[serde(rename_all = "snake_case")]
+    enum OldLocale {
+        System,
+        Spanish,
+        English,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct OldPreferences {
+        theme: Theme,
+        locale: OldLocale,
+        picker_style: PickerStyle,
+    }
+
+    #[test]
+    fn going_back_to_an_older_build_keeps_everything_but_a_new_language() {
+        for (locale, old) in [
+            (Locale::System, "system"),
+            (code("es"), "spanish"),
+            (code("en"), "english"),
+            (code("pt-BR"), "system"),
+        ] {
+            let now = Preferences {
+                theme: Theme::Dark,
+                picker_style: PickerStyle::Sheet,
+                locale,
+                ..Preferences::default()
+            };
+            let file = serde_json::to_string(&now).unwrap();
+            let read: OldPreferences = serde_json::from_str(&file).expect(&file);
+            assert_eq!(read.theme, Theme::Dark);
+            assert_eq!(read.picker_style, PickerStyle::Sheet);
+            let read_as = match read.locale {
+                OldLocale::System => "system",
+                OldLocale::Spanish => "spanish",
+                OldLocale::English => "english",
+            };
+            assert_eq!(read_as, old, "{file}");
+        }
     }
 }

@@ -117,9 +117,9 @@ fn main() -> Result<(), slint::PlatformError> {
         .collect();
 
     let words = if english {
-        Language::English
+        Language::of_code("en").expect("en is embedded")
     } else {
-        Language::Spanish
+        Language::of_code("es").expect("es is embedded")
     }
     .strings();
     let window = Picker::new()?;
@@ -220,9 +220,8 @@ fn main() -> Result<(), slint::PlatformError> {
     }
 
     if flag("--notice") {
-        use linkunbound_core::Strings;
-        notice.set_headline(Strings::fill(words.notice_opened, "Mozilla Firefox").into());
-        notice.set_reason(Strings::fill(words.notice_by_rule, "docs.google.com").into());
+        notice.set_headline(words.notice_opened("Mozilla Firefox").into());
+        notice.set_reason(words.notice_by_rule("docs.google.com").into());
         notice.set_undo_label(words.notice_undo.into());
         notice.set_left(6);
         notice.show()?;

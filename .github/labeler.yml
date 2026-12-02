@@ -18,6 +18,11 @@ documentation:
       - any-glob-to-any-file:
           - "**/*.md"
 
+translation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - locales/**
+
 github_actions:
   - changed-files:
       - any-glob-to-any-file:

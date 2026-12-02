@@ -1,10 +1,39 @@
 /// <reference types="vitest/config" />
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { existsSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { defineConfig, type Plugin } from "vite";
+import { fileProblems } from "./src/localeFiles.ts";
+
+/// Fails the build when a language folder lacks a file English has, or has one it does not.
+function localeFiles(): Plugin {
+  const root = resolve(import.meta.dirname, "../locales");
+  return {
+    name: "locale-files",
+    apply: "build",
+    buildStart() {
+      const files: Record<string, string[]> = {};
+      for (const code of readdirSync(root, { withFileTypes: true })) {
+        if (!code.isDirectory()) continue;
+        const own: string[] = [];
+        if (existsSync(join(root, code.name, "meta.json"))) own.push("meta.json");
+        const app = join(root, code.name, "app");
+        if (existsSync(app)) {
+          for (const file of readdirSync(app).filter((name) => name.endsWith(".json"))) {
+            own.push(`app/${file}`);
+          }
+        }
+        files[code.name] = own;
+      }
+      const problems = fileProblems(files);
+      if (problems.length) this.error(problems.join(String.fromCharCode(10)));
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), localeFiles()],
 
   test: {
     environment: "jsdom",

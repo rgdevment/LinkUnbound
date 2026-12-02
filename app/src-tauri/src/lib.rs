@@ -154,17 +154,17 @@ fn far_along(carried: u64, whole: Option<u64>) -> u64 {
 
 #[tauri::command]
 fn browsers_duplicate(id: String) -> Result<Vec<BrowserView>, String> {
-    let words = Language::chosen(store().prefs().locale).strings();
-    keep(duplicated_in(catalogue(), &id, words.browser_copy_suffix)?)
+    let words = Language::chosen(&store().prefs().locale).strings();
+    keep(duplicated_in(catalogue(), &id, &words)?)
 }
 
 /// The copy goes next to what it was copied from: at the end of a long list it reads as a new
 /// browser somebody else added rather than as the copy just asked for.
-fn duplicated_in(mut all: Vec<Browser>, id: &str, suffix: &str) -> Result<Vec<Browser>, String> {
+fn duplicated_in(mut all: Vec<Browser>, id: &str, words: &Strings) -> Result<Vec<Browser>, String> {
     let Some(source) = all.iter().find(|b| b.id == id) else {
         return Err("browserGone".to_owned());
     };
-    let copy = source.duplicated(free_id(&all), &Strings::fill(suffix, &source.name));
+    let copy = source.duplicated(free_id(&all), &words.browser_copy_suffix(&source.name));
     let at = all
         .iter()
         .position(|b| b.id == id)
@@ -292,10 +292,7 @@ fn prefs_get() -> Settings {
 }
 
 fn spoken(prefs: &Preferences) -> &'static str {
-    match Language::chosen(prefs.locale) {
-        Language::Spanish => "es",
-        Language::English => "en",
-    }
+    Language::chosen(&prefs.locale).code()
 }
 
 #[tauri::command]
@@ -984,7 +981,7 @@ mod tests {
         hidden_in, keep_in, ordered, readable, rescanned, spoken, without,
     };
     use crate::editing::seen;
-    use linkunbound_core::{Locale, Preferences, Profile};
+    use linkunbound_core::{Language, Locale, Preferences, Profile};
 
     /// The resident's errands are told apart from a launch that wants the window, and from each
     /// other; a stray word in the arguments is not one.
@@ -1013,19 +1010,21 @@ mod tests {
     #[test]
     fn a_copy_lands_next_to_what_it_was_copied_from() {
         let all = vec![detected("a"), detected("b"), detected("c")];
+        let english = Language::of_code("en").expect("en is embedded").strings();
 
-        let done = duplicated_in(all.clone(), "b", "{} (copy)").expect("b is there");
+        let done = duplicated_in(all.clone(), "b", &english).expect("b is there");
         assert_eq!(
             done.iter().map(|b| b.id.as_str()).collect::<Vec<_>>(),
             vec!["a", "b", "custom-1", "c"]
         );
+        assert_eq!(done[2].name, "Google Chrome (copy)");
 
-        let done = duplicated_in(all.clone(), "c", "{} (copy)").expect("c is there");
+        let done = duplicated_in(all.clone(), "c", &english).expect("c is there");
         assert_eq!(done.last().expect("a copy").id, "custom-1");
         assert_eq!(done.len(), 4);
 
         assert_eq!(
-            duplicated_in(all, "nothing-like-it", "{} (copy)").unwrap_err(),
+            duplicated_in(all, "nothing-like-it", &english).unwrap_err(),
             "browserGone"
         );
     }
@@ -1204,11 +1203,11 @@ mod tests {
     #[test]
     fn the_language_handed_to_the_screen_obeys_the_explicit_choice() {
         let spanish = Preferences {
-            locale: Locale::Spanish,
+            locale: Locale::Code("es".to_owned()),
             ..Preferences::default()
         };
         let english = Preferences {
-            locale: Locale::English,
+            locale: Locale::Code("en".to_owned()),
             ..Preferences::default()
         };
         assert_eq!(spoken(&spanish), "es");

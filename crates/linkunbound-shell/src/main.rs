@@ -326,10 +326,7 @@ fn answered_by_rule(url: &str, source: Option<&Origin>) -> Option<Fired> {
     )
     .map_err(|why| {
         notice::troubled("launch", &format!("{browser}: {why}"), |words| {
-            (
-                Strings::fill(words.notice_rule_failed, &browser),
-                words.on_failure(&why),
-            )
+            (words.notice_rule_failed(&browser), words.on_failure(&why))
         });
     })
     .ok()?;
@@ -653,7 +650,7 @@ impl Ui {
     }
 
     fn obey(&self, prefs: &linkunbound_core::Preferences) {
-        self.words.set(Language::chosen(prefs.locale).strings());
+        self.words.set(Language::chosen(&prefs.locale).strings());
         let light = wants_light(prefs.theme);
         self.light_seen.set(light);
         paint(&self.picker, &self.notice, light);
@@ -773,8 +770,8 @@ fn announce(ui: &Rc<Ui>, fired: &Fired) {
     let words = ui.words.get();
     notice::flash(
         &ui.notice,
-        Strings::fill(words.notice_opened, &fired.browser),
-        Strings::fill(words.notice_by_rule, &fired.host),
+        words.notice_opened(&fired.browser),
+        words.notice_by_rule(&fired.host),
         Some(words.notice_undo),
     );
     ui.count_down();
@@ -1107,7 +1104,7 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
-    let spoken = Language::chosen(store().prefs().locale).strings();
+    let spoken = Language::chosen(&store().prefs().locale).strings();
     let light_taskbar = host::light_taskbar();
     let tray = Tray::install(light_taskbar, &spoken);
     let (asks, tray_inbox) = channel::<Asked>();
@@ -1295,7 +1292,7 @@ mod tests {
             notice: Notice::new().expect("a notice"),
             mascot: super::mascot::Mascot::new().expect("a mascot"),
             shown: Rc::new(RefCell::new(Shown::default())),
-            words: Cell::new(Language::English.strings()),
+            words: Cell::new(Language::of_code("en").expect("en is embedded").strings()),
             firing: RefCell::new(None),
             tray: None,
             watch: slint::Timer::default(),

@@ -57,7 +57,10 @@ export default function Apps() {
                   key={app.key}
                   type="button"
                   aria-pressed={app.chosen}
-                  title={t(app.chosen ? "appsForFilesOff" : "appsForFilesOn", app.name, `.${kind}`)}
+                  title={t(app.chosen ? "appsForFilesOff" : "appsForFilesOn", {
+                    app: app.name,
+                    extension: `.${kind}`,
+                  })}
                   onClick={() =>
                     run("apps_set_chosen", { kind, key: app.key, chosen: !app.chosen })
                   }

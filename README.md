@@ -327,12 +327,14 @@ What LinkUnbound does that most of these do not: **one build for Windows and mac
 
 LinkUnbound supports English and Spanish with automatic language detection. You can override the language in Settings.
 
+**Help translate.** Anyone can bring LinkUnbound to their language, or fix a wording, without writing code: a language is a folder, `locales/<code>/`, that copies `locales/en/`, edited and sent from the GitHub website. The [translation guide](TRANSLATING.md) walks through it step by step. A translation with gaps is welcome, since what is missing shows in the base language or in English. The **Locales** check on every pull request reports how much of each language is translated, and `npm run locales` shows the same on your computer.
+
 | Language | Tag   | Status   |
 | :------- | :---: | :------: |
 | English  | en    | Complete |
 | Spanish  | es    | Complete |
 
-Want to add your language? See the [translation guide](CONTRIBUTING.md#adding-a-translation) in CONTRIBUTING.md.
+Want to add your language, or fix a translation? Read the [translation guide](TRANSLATING.md), or open a [translation issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose).
 
 ---
 
@@ -380,7 +382,7 @@ Every contribution helps keep these tools alive and maintained. But if you can't
 Contributions are always appreciated:
 
 - **Write Code** — Fix bugs or add features. See [CONTRIBUTING.md](CONTRIBUTING.md).
-- **Translate** — Add your language. See [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-translation).
+- **Translate** — Add your language or fix a text, with no code. See the [translation guide](TRANSLATING.md).
 - **Report Bugs** — [Open an issue](https://github.com/rgdevment/LinkUnbound/issues/new).
 - **Share Ideas** — Tell me what you wish this browser picker could do.
 

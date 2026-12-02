@@ -65,10 +65,12 @@ export default function RuleProbe({
 
   const named = (rule: RuleView) => `${t(FAMILY_LABEL[familyOf(rule)])} · ${covers(rule)}`;
   const reason = (winner: RuleView, why: Probe["why"], next: RuleView | undefined) => {
-    if (why === "origin") return t("probeWhyOrigin", named(winner));
-    if (why === "narrower" && next) return t("probeWhyNarrower", named(winner), named(next));
-    if (why === "earlier" && next) return t("probeWhyEarlier", named(winner), named(next));
-    return t("probeWhyAlone", named(winner));
+    if (why === "origin") return t("probeWhyOrigin", { rule: named(winner) });
+    if (why === "narrower" && next)
+      return t("probeWhyNarrower", { rule: named(winner), other: named(next) });
+    if (why === "earlier" && next)
+      return t("probeWhyEarlier", { rule: named(winner), other: named(next) });
+    return t("probeWhyAlone", { rule: named(winner) });
   };
 
   const field =
@@ -138,7 +140,7 @@ export default function RuleProbe({
                     <span className="text-caution">
                       <Glyph name="warn" size={16} />
                     </span>
-                    {t("probeGone", probe.winner.browser)}
+                    {t("probeGone", { browser: probe.winner.browser })}
                   </>
                 )}
               </span>
@@ -165,7 +167,9 @@ export default function RuleProbe({
                   }
                   className="text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
                 >
-                  {t("probeCreate", probe.file_type ? `.${probe.file_type}` : probe.site)}
+                  {t("probeCreate", {
+                    target: probe.file_type ? `.${probe.file_type}` : probe.site,
+                  })}
                 </button>
               </span>
             </>

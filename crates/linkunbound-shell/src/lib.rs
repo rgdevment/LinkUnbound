@@ -154,8 +154,8 @@ pub fn reaches(
         ),
         match local_file_type(url) {
             Some(kind) => Said {
-                label: Strings::fill(words.reach_file_type, &kind),
-                full: Strings::fill(words.remember_file_type, &kind),
+                label: words.reach_file_type(&kind),
+                full: words.remember_file_type(&kind),
                 keeps: true,
                 dead: false,
             },
@@ -171,8 +171,8 @@ pub fn reaches(
     // ones their space.
     if let Some(source) = source {
         offered.push(Said {
-            label: Strings::fill(words.reach_from_app, source),
-            full: Strings::fill(words.remember_from_app, source),
+            label: words.reach_from_app(source),
+            full: words.remember_from_app(source),
             keeps: true,
             dead: false,
         });
@@ -282,14 +282,14 @@ pub fn strip_for(
             }),
             "getting" => Some(Strip {
                 stage: "getting",
-                line: format!("{} {far} %", Strings::fill(words.update_getting, found)),
+                line: format!("{} {far} %", words.update_getting(found)),
                 detail: String::new(),
                 button: String::new(),
                 far,
             }),
             "installing" => Some(Strip {
                 stage: "installing",
-                line: Strings::fill(words.update_installing, found),
+                line: words.update_installing(found),
                 detail: words.update_restart.to_owned(),
                 button: String::new(),
                 far: 0,
@@ -310,7 +310,7 @@ pub fn strip_for(
     }
     Some(Strip {
         stage: "offer",
-        line: Strings::fill(words.update_ready, found),
+        line: words.update_ready(found),
         detail: how.to_owned(),
         button: if here {
             words.update_take.to_owned()
@@ -409,7 +409,7 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
     window.set_trail(trail.into());
     window.set_source_line(
         source
-            .map(|from| Strings::fill(words.picker_from, from))
+            .map(|from| words.picker_from(from))
             .unwrap_or_default()
             .into(),
     );
@@ -536,8 +536,14 @@ mod tests {
     use super::{Listed, Palette, Reaches, destinations, image_for, paint, reaches, split};
     use linkunbound_core::{Browser, Language, Profile, Scope, Strings, looks_unresolved};
     use slint::ComponentHandle;
+    use std::sync::LazyLock;
 
-    const SPOKEN: Strings = Language::Spanish.strings();
+    static SPOKEN: LazyLock<Strings> =
+        LazyLock::new(|| Language::of_code("es").expect("es is embedded").strings());
+
+    fn english() -> Strings {
+        Language::of_code("en").expect("en is embedded").strings()
+    }
 
     fn browser(id: &str, profiles: &[&str], private: bool) -> Browser {
         Browser {
@@ -628,7 +634,7 @@ mod tests {
     fn the_window_is_the_same_width_whatever_the_link_came_from() {
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
         let rows = dressed();
         window.set_look(crate::Look::List);
 
@@ -659,7 +665,7 @@ mod tests {
     fn tiles_draw_the_bear_sheet_and_count_their_halo() {
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
         let two = dressed();
         let mut eight = two.clone();
         for _ in 0..3 {
@@ -702,7 +708,7 @@ mod tests {
         headless();
         let window = crate::Picker::new().expect("a window");
         window.set_look(crate::Look::List);
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
         let two = dressed();
         let mut many: Vec<Listed> = Vec::new();
         for _ in 0..6 {
@@ -788,7 +794,7 @@ mod tests {
     fn the_pill_says_what_the_chosen_reach_will_do() {
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
 
         dress(
             &window,
@@ -822,7 +828,7 @@ mod tests {
     #[test]
     fn only_a_copy_that_can_install_here_is_offered_the_install() {
         use crate::{strip_for, takes_it_here};
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
 
         assert!(takes_it_here(&found("2.0.1", "download")));
         assert!(!takes_it_here(&found("2.0.1", "store")));
@@ -869,7 +875,7 @@ mod tests {
     #[test]
     fn the_strip_offers_what_is_newer_and_stays_put_away() {
         use crate::strip_for;
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
 
         assert!(strip_for(&words, &found("2.0.0", "download"), None, "2.0.0", None).is_none());
         assert!(strip_for(&words, &found("1.9.0", "download"), None, "2.0.0", None).is_none());
@@ -909,7 +915,7 @@ mod tests {
     #[test]
     fn a_store_copy_is_offered_the_door_to_settings() {
         use crate::strip_for;
-        let words = Language::English.strings();
+        let words = english();
         let offer =
             strip_for(&words, &found("2.0.1", "store"), None, "2.0.0", None).expect("offered");
         assert_eq!(offer.button, words.update_open);
@@ -919,7 +925,7 @@ mod tests {
     #[test]
     fn a_store_copy_is_told_only_an_offer_installs_from_settings() {
         use crate::strip_for;
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
         let said = |shop: Option<ShopSaid>| {
             let looked = linkunbound_core::update::Looked {
                 found_in_the_shop: shop,
@@ -946,7 +952,7 @@ mod tests {
     #[test]
     fn the_strip_follows_the_install_under_way() {
         use crate::strip_for;
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
         let looked = found("2.0.1", "download");
 
         let starting = strip_for(
@@ -1014,7 +1020,7 @@ mod tests {
         let window = crate::Picker::new().expect("a window");
         dress(
             &window,
-            &Language::Spanish.strings(),
+            &SPOKEN,
             "https://docs.google.com/a",
             None,
             &dressed(),
@@ -1053,7 +1059,7 @@ mod tests {
 
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
         let rows = dressed();
 
         dress(
@@ -1082,7 +1088,7 @@ mod tests {
 
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
         let rows = dressed();
 
         dress(
@@ -1118,7 +1124,7 @@ mod tests {
                 (1, words.reach_url.to_owned()),
                 (2, words.reach_subdomain.to_owned()),
                 (3, words.reach_site.to_owned()),
-                (4, Strings::fill(words.reach_from_app, "ms-teams")),
+                (4, "Desde ms-teams".to_owned()),
             ],
             "every reach kept the number Reaches::at reads"
         );
@@ -1130,7 +1136,7 @@ mod tests {
     fn the_opener_names_the_reach_when_it_is_one_the_row_hides() {
         headless();
         let window = crate::Picker::new().expect("a window");
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
         let rows = dressed();
 
         dress(
@@ -1164,7 +1170,7 @@ mod tests {
 
         headless();
         let window = crate::Picker::new().expect("the software renderer must build a window");
-        let words = Language::Spanish.strings();
+        let words = *SPOKEN;
         let rows = dressed();
 
         dress(
@@ -1296,13 +1302,7 @@ mod tests {
     #[test]
     fn the_reaches_are_worded_in_the_language_they_are_asked_for() {
         let spanish = reaches(&SPOKEN, PLAIN, "github.com", "github.com", None);
-        let english = reaches(
-            &Language::English.strings(),
-            PLAIN,
-            "github.com",
-            "github.com",
-            None,
-        );
+        let english = reaches(&english(), PLAIN, "github.com", "github.com", None);
         assert_eq!(spanish[0].label, "Solo esta vez");
         assert_eq!(english[0].label, "Just this time");
         assert_eq!(english[3].label, "The whole site");
@@ -1363,7 +1363,7 @@ mod tests {
         assert!(looks_unresolved(wrapped));
         assert!(!looks_unresolved(PLAIN));
 
-        let spanish = Language::Spanish.strings();
+        let spanish = *SPOKEN;
         assert!(spanish.wrapper_unresolved.contains("envuelto"));
         assert!(
             !spanish.wrapper_unresolved.is_empty(),

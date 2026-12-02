@@ -42,6 +42,20 @@ describe("welcome", () => {
     vi.useRealTimers();
   });
 
+  /// The language is picked in the Settings window, which tells this one nothing.
+  it("speaks the language picked elsewhere once it is looked at again", async () => {
+    render(<Welcome />);
+    expect(await screen.findByRole("button", { name: "Comenzar" })).toBeInTheDocument();
+
+    answers({ prefs_get: () => Promise.resolve({ ...PREFS, language: "en" }) });
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+
+    expect(await screen.findByRole("button", { name: "Get started" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("en");
+  });
+
   it("greets, then asks for the links, then lets the picker be tried", async () => {
     render(<Welcome />);
     expect(

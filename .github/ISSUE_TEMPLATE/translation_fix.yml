@@ -1,0 +1,49 @@
+name: "✏️ Translation fix"
+description: "A text in LinkUnbound reads wrong in your language"
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Spanish, whichever you prefer. If you can edit the text yourself, the
+        [translation guide](https://github.com/rgdevment/LinkUnbound/blob/main/TRANSLATING.md)
+        shows how to fix it and send it from the GitHub website without writing code. If you
+        would rather just point it out, this form is enough.
+  - type: dropdown
+    id: where
+    attributes:
+      label: "Where you saw it"
+      options:
+        - "The picker (the list or tiles that open for a link)"
+        - "The settings window"
+        - "The tray menu or a notice"
+        - "Somewhere else"
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: "Language"
+      placeholder: "Spanish (es)"
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: "What it says now"
+      description: "The text as it appears, or a screenshot."
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: "What it should say"
+      description: "And why, if it is not obvious: a mistake, an unnatural wording, something that does not fit."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "LinkUnbound version (optional)"
+      description: "Shown under **Settings → About**."
+      placeholder: "2.14.0"

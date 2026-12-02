@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Key, type Language, Speaking, spoken, useSpoken, useWords } from "./i18n";
+import { type Key, type Language, REFERENCE, Speaking, spoken, useSpoken, useWords } from "./i18n";
 import { platform } from "./platform";
 import { saidPlainly } from "./refusal";
 import About from "./settings/About";
@@ -170,7 +170,7 @@ function Legacy1x({ onRetired }: { onRetired: () => void }) {
       {found && (
         <div className="rounded-lg border border-caution/30 bg-caution/[0.07] p-3.5">
           <p className="text-md font-semibold text-caution">
-            {t("legacyTitle", found.version ?? "1.x")}
+            {t("legacyTitle", { version: found.version ?? "1.x" })}
           </p>
           <p className="mt-1 text-sm text-ink-2">{t("legacyBody")}</p>
           <p className="mt-1 font-mono text-xs break-words text-muted">
@@ -286,7 +286,7 @@ function Links({
           <p className="mt-1 text-sm text-ink-2">{t(ailment.what)}</p>
           {state?.registered_path && (
             <p className="mt-1 font-mono text-xs break-words text-muted">
-              {t("healthPointsAt", "")}
+              {t("healthPointsAt")}
               <Wrappable path={state.registered_path} />
             </p>
           )}
@@ -311,7 +311,7 @@ function Links({
             className={`h-[7px] w-[7px] shrink-0 rounded-full ${ok ? "bg-good" : "bg-caution"}`}
           />
           <span className="flex-1">{ok ? t("defaultYes") : t("defaultNo")}</span>
-          <span className="text-muted">{t("associations", String(held), String(total))}</span>
+          <span className="text-muted">{t("associations", { held, total })}</span>
         </div>
         {platform() === "macos" ? (
           !ok &&
@@ -374,7 +374,7 @@ function Links({
 }
 
 export default function Settings() {
-  const [language, setLanguage] = useState<Language>("es");
+  const [language, setLanguage] = useState<Language>(REFERENCE);
 
   useEffect(() => {
     void invoke<Spoken>("prefs_get")
@@ -493,7 +493,7 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
               className="flex items-center gap-1.5 rounded-md bg-accent/[0.11] px-2.5 py-1.5 text-xs font-medium text-accent dark:bg-accent/[0.16]"
             >
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
-              {t("updateGoTo", ready.version)}
+              {t("updateGoTo", { version: ready.version })}
             </button>
           )}
           <Tab tab={ABOUT} on={page} onPick={pick} />

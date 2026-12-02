@@ -1,0 +1,5 @@
+{
+  "title": "Einstellungen",
+  "greeting": "Hallo {{userName}}",
+  "files_other": "{{count}} Dateien",
+}

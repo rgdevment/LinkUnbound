@@ -1,0 +1,13 @@
+{
+  "notice_opened": "Abierto en {{browser}}",
+  "notice_by_rule": "Una regla decidió por {{target}}",
+  "notice_undo": "Deshacer",
+  "notice_rule_failed": "La regla no pudo abrir {{browser}}",
+  "notice_rules_unreadable": "No se pudieron leer tus reglas",
+  "notice_pick_instead": "Elige un navegador esta vez",
+  "fail_not_remembered": "No se pudo guardar la regla",
+  "fail_unknown_browser": "Ese navegador ya no está configurado",
+  "fail_profile_gone": "El perfil {{profile}} ya no existe",
+  "fail_private_impossible": "Este navegador no puede abrir una ventana privada",
+  "fail_spawn": "El navegador no arrancó"
+}

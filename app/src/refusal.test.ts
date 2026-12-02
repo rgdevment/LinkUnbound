@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SPEECH } from "./i18n";
+import { CATALOGUES } from "./i18n";
 import { offerMoved, saidPlainly } from "./refusal";
 
 describe("refusals", () => {
@@ -67,12 +67,9 @@ describe("refusals", () => {
     expect(said.size, "no refusals were found; the pattern stopped matching").toBeGreaterThan(3);
     for (const key of said) {
       expect(
-        SPEECH.es,
+        CATALOGUES.en?.settings,
         `the core can send «${key}» and the window has no sentence for it`,
       ).toHaveProperty(key);
-      expect(SPEECH.en, `«${key}» has a sentence in Spanish and none in English`).toHaveProperty(
-        key,
-      );
     }
   });
 });
@@ -89,7 +86,7 @@ describe("what the Mac backend can refuse with", () => {
     { query: "?raw", import: "default", eager: true },
   ) as Record<string, string>;
 
-  it("is spoken in both languages", () => {
+  it("is spoken in the reference language", () => {
     const keys = new Set<string>();
     for (const text of Object.values(sources)) {
       for (const found of text.matchAll(
@@ -101,8 +98,7 @@ describe("what the Mac backend can refuse with", () => {
     expect(Object.keys(sources).length).toBeGreaterThanOrEqual(1);
     expect(keys.size).toBeGreaterThanOrEqual(5);
     for (const key of keys) {
-      expect(SPEECH.es, key).toHaveProperty(key);
-      expect(SPEECH.en, key).toHaveProperty(key);
+      expect(CATALOGUES.en?.settings, key).toHaveProperty(key);
     }
   });
 });

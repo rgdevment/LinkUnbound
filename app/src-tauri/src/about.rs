@@ -77,7 +77,7 @@ pub fn maintenance_report() -> Result<String, String> {
     ];
     let store = store();
     let prefs = store.prefs();
-    let words = Language::chosen(prefs.locale).strings();
+    let words = Language::chosen(&prefs.locale).strings();
     let mut rules = store.rules().unwrap_or_default();
     for rule in &mut rules.rules {
         // The name a person reads, with the key the rule matches by when they differ.
