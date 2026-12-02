@@ -235,7 +235,7 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ## Text 3
 
-`adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.18, `pin-project` 1.2.0, `portable-atomic` 1.15.0, `rustix` 1.1.6, `semver` 1.0.28, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde-untagged` 0.1.9, `serde` 1.0.229, `smol_str` 0.2.2, `thiserror` 2.0.21, `typeid` 1.0.3, `zmij` 1.0.23
+`adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.19, `pin-project` 1.2.0, `portable-atomic` 1.15.0, `rustix` 1.1.6, `semver` 1.0.28, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde-untagged` 0.1.9, `serde` 1.0.229, `smol_str` 0.2.2, `thiserror` 2.0.21, `typeid` 1.0.3, `zmij` 1.0.23
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -540,7 +540,7 @@ END OF TERMS AND CONDITIONS
 
 ## Text 9
 
-`arboard` 3.7.0, `fdeflate` 0.3.7, `field-offset` 0.3.6, `image-webp` 0.2.4, `image` 0.25.10, `linebender_resource_handle` 0.1.1, `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1, `num-conv` 0.2.2, `pin-project-lite` 0.2.18, `pin-project` 1.2.0, `portable-atomic` 1.15.0, `raw-window-handle` 0.6.2, `resvg` 0.48.1, `simdutf8` 0.1.5, `sync_wrapper` 1.0.2, `tauri-plugin-opener` 2.5.5, `tauri-plugin-single-instance` 2.4.5, `tauri-plugin-updater` 2.12.0, `tauri-runtime-wry` 2.11.4, `tauri-runtime` 2.11.3, `tauri-utils` 2.10.3, `tauri` 2.11.6, `time-core` 0.1.9, `time` 0.3.55, `usvg` 0.48.1, `widestring` 1.2.1
+`arboard` 3.7.0, `fdeflate` 0.3.7, `field-offset` 0.3.6, `image-webp` 0.2.4, `image` 0.25.10, `linebender_resource_handle` 0.1.1, `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1, `num-conv` 0.2.2, `pin-project-lite` 0.2.19, `pin-project` 1.2.0, `portable-atomic` 1.15.0, `raw-window-handle` 0.6.2, `resvg` 0.48.1, `simdutf8` 0.1.5, `sync_wrapper` 1.0.2, `tauri-plugin-opener` 2.5.5, `tauri-plugin-single-instance` 2.4.5, `tauri-plugin-updater` 2.12.0, `tauri-runtime-wry` 2.11.4, `tauri-runtime` 2.11.3, `tauri-utils` 2.10.3, `tauri` 2.11.6, `time-core` 0.1.9, `time` 0.3.55, `usvg` 0.48.1, `widestring` 1.2.1
 
 ```text
 Apache License

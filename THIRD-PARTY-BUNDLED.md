@@ -218,7 +218,7 @@ also under About → Licence texts.
 | `phf_shared` | 0.13.1 | MIT |
 | `phf` | 0.13.1 | MIT |
 | `pico-args` | 0.5.0 | MIT |
-| `pin-project-lite` | 0.2.18 | Apache-2.0 OR MIT |
+| `pin-project-lite` | 0.2.19 | Apache-2.0 OR MIT |
 | `pin-project` | 1.2.0 | Apache-2.0 OR MIT |
 | `pin-weak` | 1.1.0 | MIT |
 | `plist` | 1.10.5 | MIT |
