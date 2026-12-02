@@ -464,7 +464,7 @@ mod tests {
             .expect("marked");
 
         let arriving = crate::Preferences {
-            locale: crate::Locale::English,
+            locale: crate::Locale::Code("en".to_owned()),
             ..Default::default()
         };
         let mut settled = arriving;
@@ -482,7 +482,11 @@ mod tests {
             .expect("saved");
 
         let read = Store::at(&dir).prefs();
-        assert_eq!(read.locale, crate::Locale::English, "the window's change");
+        assert_eq!(
+            read.locale,
+            crate::Locale::Code("en".to_owned()),
+            "the window's change"
+        );
         assert_eq!(
             read.here_since,
             Some(1_700_000_000),
@@ -573,7 +577,7 @@ mod tests {
         let store = Store::at(&dir);
 
         let prefs = crate::Preferences {
-            locale: crate::Locale::English,
+            locale: crate::Locale::Code("en".to_owned()),
             notify_on_rule: false,
             ..Default::default()
         };
@@ -585,7 +589,7 @@ mod tests {
             .expect("saved");
         let read = Store::at(&dir).prefs();
         assert!(!read.notify_on_rule, "the file has to carry it");
-        assert_eq!(read.locale, crate::Locale::English);
+        assert_eq!(read.locale, crate::Locale::Code("en".to_owned()));
 
         let mut browsers = crate::BrowserConfig::default();
         browsers.browsers.push(crate::Browser {
@@ -725,7 +729,7 @@ mod tests {
 
         let said = Store::at(&dir).prefs();
         assert_eq!(said.theme, crate::Theme::Dark);
-        assert_eq!(said.locale, crate::Locale::Spanish);
+        assert_eq!(said.locale, crate::Locale::Code("es".to_owned()));
         assert!(said.edge_warning_dismissed);
         assert_eq!(said.shortcut.as_deref(), Some("Ctrl+Shift+L"));
 
@@ -751,14 +755,14 @@ mod tests {
         let marked = format!(
             "\u{feff}{}",
             serde_json::to_string(&crate::Preferences {
-                locale: crate::Locale::English,
+                locale: crate::Locale::Code("en".to_owned()),
                 ..crate::Preferences::default()
             })
             .expect("should serialise")
         );
         fs::write(dir.join("preferences.json"), marked).expect("should write");
 
-        assert_eq!(store.prefs().locale, crate::Locale::English);
+        assert_eq!(store.prefs().locale, crate::Locale::Code("en".to_owned()));
     }
 
     #[test]

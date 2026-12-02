@@ -74,7 +74,8 @@ fn every_language_speaks_with_the_keys_and_variables_english_has() {
 #[test]
 fn the_picker_reads_what_each_file_says() {
     let english = read("en");
-    for (language, code) in [(Language::Spanish, "es"), (Language::English, "en")] {
+    for language in Language::all() {
+        let code = language.code();
         let file = read(code);
         let written = shell(&file);
         for (key, text) in language.strings().pairs() {

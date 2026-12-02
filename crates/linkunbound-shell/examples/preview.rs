@@ -117,9 +117,9 @@ fn main() -> Result<(), slint::PlatformError> {
         .collect();
 
     let words = if english {
-        Language::English
+        Language::ENGLISH
     } else {
-        Language::Spanish
+        Language::SPANISH
     }
     .strings();
     let window = Picker::new()?;

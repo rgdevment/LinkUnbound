@@ -154,7 +154,7 @@ fn far_along(carried: u64, whole: Option<u64>) -> u64 {
 
 #[tauri::command]
 fn browsers_duplicate(id: String) -> Result<Vec<BrowserView>, String> {
-    let words = Language::chosen(store().prefs().locale).strings();
+    let words = Language::chosen(&store().prefs().locale).strings();
     keep(duplicated_in(catalogue(), &id, &words)?)
 }
 
@@ -292,10 +292,7 @@ fn prefs_get() -> Settings {
 }
 
 fn spoken(prefs: &Preferences) -> &'static str {
-    match Language::chosen(prefs.locale) {
-        Language::Spanish => "es",
-        Language::English => "en",
-    }
+    Language::chosen(&prefs.locale).code()
 }
 
 #[tauri::command]
@@ -1013,7 +1010,7 @@ mod tests {
     #[test]
     fn a_copy_lands_next_to_what_it_was_copied_from() {
         let all = vec![detected("a"), detected("b"), detected("c")];
-        let english = Language::English.strings();
+        let english = Language::ENGLISH.strings();
 
         let done = duplicated_in(all.clone(), "b", &english).expect("b is there");
         assert_eq!(
@@ -1206,11 +1203,11 @@ mod tests {
     #[test]
     fn the_language_handed_to_the_screen_obeys_the_explicit_choice() {
         let spanish = Preferences {
-            locale: Locale::Spanish,
+            locale: Locale::Code("es".to_owned()),
             ..Preferences::default()
         };
         let english = Preferences {
-            locale: Locale::English,
+            locale: Locale::Code("en".to_owned()),
             ..Preferences::default()
         };
         assert_eq!(spoken(&spanish), "es");

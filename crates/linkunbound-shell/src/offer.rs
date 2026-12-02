@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn the_question_is_a_strip_in_the_ask_stage_with_the_words_of_each_language() {
-        for language in [Language::Spanish, Language::English] {
+        for language in [Language::SPANISH, Language::ENGLISH] {
             let words = language.strings();
             let strip = question(&words);
             assert_eq!(strip.stage, ASKING);
@@ -277,14 +277,14 @@ mod tests {
             assert_eq!(strip.far, 0);
         }
         assert_ne!(
-            question(&Language::Spanish.strings()).line,
-            question(&Language::English.strings()).line
+            question(&Language::SPANISH.strings()).line,
+            question(&Language::ENGLISH.strings()).line
         );
     }
 
     #[test]
     fn the_strip_link_says_never_for_the_question_and_download_for_a_failure_in_each_language() {
-        for language in [Language::Spanish, Language::English] {
+        for language in [Language::SPANISH, Language::ENGLISH] {
             let words = language.strings();
             assert_eq!(link_for(&words, ASKING), words.update_auto_never);
             assert_eq!(link_for(&words, FAILED), words.update_download);
@@ -293,11 +293,11 @@ mod tests {
             }
         }
         assert_eq!(
-            link_for(&Language::Spanish.strings(), FAILED),
+            link_for(&Language::SPANISH.strings(), FAILED),
             "Descargar desde la web"
         );
         assert_eq!(
-            link_for(&Language::English.strings(), FAILED),
+            link_for(&Language::ENGLISH.strings(), FAILED),
             "Download from the web"
         );
     }

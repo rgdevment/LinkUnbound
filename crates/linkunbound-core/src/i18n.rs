@@ -21,13 +21,14 @@ struct File {
 static TABLES: LazyLock<BTreeMap<&'static str, Table>> = LazyLock::new(|| {
     BUNDLED
         .iter()
-        .map(|(code, json)| {
-            let shell =
-                serde_json::from_str::<File>(json).map_or_else(|_| Table::new(), |f| f.shell);
-            (*code, shell)
-        })
+        .map(|(code, json)| (*code, shell_of(json)))
         .collect()
 });
+
+/// A file that does not parse reads as empty, so every word comes from English.
+fn shell_of(json: &str) -> Table {
+    serde_json::from_str::<File>(json).map_or_else(|_| Table::new(), |f| f.shell)
+}
 
 static CATALOGUES: LazyLock<BTreeMap<&'static str, Strings>> = LazyLock::new(|| {
     let english = TABLES.get(REFERENCE);
@@ -56,19 +57,31 @@ fn fill(template: &str, values: &[(&str, &str)]) -> String {
     out
 }
 
+/// A language is a file in `locales/`, embedded when this was built; adding one needs no code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Language {
-    Spanish,
-    English,
-}
+pub struct Language(&'static str);
 
 impl Language {
+    /// The reference: the build refuses to go on without its file.
+    pub const ENGLISH: Self = Self(REFERENCE);
+    /// The language the app is written in first; without its file it reads as English.
+    pub const SPANISH: Self = Self("es");
+
     #[must_use]
     pub const fn code(self) -> &'static str {
-        match self {
-            Self::Spanish => "es",
-            Self::English => "en",
-        }
+        self.0
+    }
+
+    /// Every embedded language, ordered by its code the way a tag is compared.
+    pub fn all() -> impl Iterator<Item = Self> {
+        BUNDLED.iter().map(|(code, _)| Self(code))
+    }
+
+    /// The embedded language a code names, ignoring case and taking `_` for `-`.
+    #[must_use]
+    pub fn of_code(code: &str) -> Option<Self> {
+        let wanted = normalised(code);
+        Self::all().find(|l| normalised(l.0) == wanted)
     }
 
     #[must_use]
@@ -80,22 +93,52 @@ impl Language {
             .unwrap_or_else(|| Strings::looked_up(|key| key))
     }
 
+    /// The system's tag exactly, else its primary subtag, else English.
     #[must_use]
     pub fn of_tag(tag: Option<&str>) -> Self {
-        match tag {
-            Some(tag) if tag.to_ascii_lowercase().starts_with("es") => Self::Spanish,
-            _ => Self::English,
+        let codes: Vec<&'static str> = Self::all().map(Self::code).collect();
+        tag.and_then(|tag| matching(&codes, tag))
+            .map_or(Self::ENGLISH, Self)
+    }
+
+    /// A code whose file is gone is read as the system's choice.
+    #[must_use]
+    pub fn chosen(locale: &Locale) -> Self {
+        match locale {
+            Locale::Code(code) => Self::of_code(code).unwrap_or_else(Self::of_system),
+            Locale::System => Self::of_system(),
         }
     }
 
-    #[must_use]
-    pub fn chosen(locale: Locale) -> Self {
-        match locale {
-            Locale::Spanish => Self::Spanish,
-            Locale::English => Self::English,
-            Locale::System => Self::of_tag(sys_locale::get_locale().as_deref()),
-        }
+    fn of_system() -> Self {
+        Self::of_tag(sys_locale::get_locale().as_deref())
     }
+}
+
+fn normalised(code: &str) -> String {
+    code.trim().to_ascii_lowercase().replace('_', "-")
+}
+
+/// `pt-PT` finds `pt-PT`, else `pt`, else the first `pt-*` by code. A POSIX tail such as
+/// `.UTF-8` or `@euro` is not part of the language.
+fn matching<'a>(codes: &[&'a str], tag: &str) -> Option<&'a str> {
+    let tag = normalised(tag.split(['.', '@']).next().unwrap_or_default());
+    if tag.is_empty() {
+        return None;
+    }
+    if let Some(exact) = codes.iter().find(|c| normalised(c) == tag) {
+        return Some(exact);
+    }
+    let primary = tag.split('-').next().unwrap_or_default();
+    if let Some(bare) = codes.iter().find(|c| normalised(c) == primary) {
+        return Some(bare);
+    }
+    let prefix = format!("{primary}-");
+    codes
+        .iter()
+        .filter(|c| normalised(c).starts_with(&prefix))
+        .min_by_key(|c| normalised(c))
+        .copied()
 }
 
 impl Strings {
@@ -133,26 +176,94 @@ mod tests {
     use crate::prefs::Locale;
 
     fn spanish() -> Strings {
-        Language::Spanish.strings()
+        Language::SPANISH.strings()
     }
 
     fn english() -> Strings {
-        Language::English.strings()
+        Language::ENGLISH.strings()
     }
 
     #[test]
-    fn an_explicit_choice_is_obeyed_and_the_rest_is_asked_of_the_system() {
-        assert_eq!(Language::chosen(Locale::Spanish), Language::Spanish);
-        assert_eq!(Language::chosen(Locale::English), Language::English);
+    fn an_explicit_choice_is_obeyed() {
+        let code = |c: &str| Locale::Code(c.to_owned());
+        assert_eq!(Language::chosen(&code("es")), Language::SPANISH);
+        assert_eq!(Language::chosen(&code("en")), Language::ENGLISH);
+        assert_eq!(Language::chosen(&code("ES")), Language::SPANISH);
     }
 
     #[test]
-    fn only_a_spanish_system_gets_spanish() {
-        assert_eq!(Language::of_tag(Some("es-CL")), Language::Spanish);
-        assert_eq!(Language::of_tag(Some("es")), Language::Spanish);
-        assert_eq!(Language::of_tag(Some("en-US")), Language::English);
-        assert_eq!(Language::of_tag(Some("pt-BR")), Language::English);
-        assert_eq!(Language::of_tag(None), Language::English);
+    fn a_code_whose_file_is_gone_follows_the_system() {
+        assert_eq!(
+            Language::chosen(&Locale::Code("xx-gone".to_owned())),
+            Language::chosen(&Locale::System)
+        );
+    }
+
+    #[test]
+    fn every_file_in_the_folder_is_a_language() {
+        let codes: Vec<&str> = Language::all().map(Language::code).collect();
+        assert!(codes.contains(&"en") && codes.contains(&"es"), "{codes:?}");
+        for code in codes {
+            assert_eq!(Language::of_code(code).map(Language::code), Some(code));
+        }
+        assert_eq!(Language::of_code("xx-gone"), None);
+    }
+
+    #[test]
+    fn a_system_tag_finds_its_language_exactly_then_by_its_primary_subtag() {
+        let codes = [
+            "en", "es", "pt", "pt-BR", "pt-PT", "zh-Hant", "zh-Hans", "sr-Latn",
+        ];
+        for (tag, wanted) in [
+            ("pt-BR", Some("pt-BR")),
+            ("pt-AO", Some("pt")),
+            ("es-CL", Some("es")),
+            ("es", Some("es")),
+            ("PT-br", Some("pt-BR")),
+            ("pt_BR", Some("pt-BR")),
+            ("pt_BR.UTF-8", Some("pt-BR")),
+            ("en_US@euro", Some("en")),
+            ("zh-HK", Some("zh-Hans")),
+            ("ZH_hant", Some("zh-Hant")),
+            ("sr", Some("sr-Latn")),
+            ("fr-FR", None),
+            ("", None),
+        ] {
+            assert_eq!(super::matching(&codes, tag), wanted, "{tag}");
+        }
+        assert_eq!(
+            super::matching(&["en", "pt-PT", "pt-BR"], "pt-AO"),
+            Some("pt-BR"),
+            "the first pt-* by code, whatever order they come in"
+        );
+    }
+
+    #[test]
+    fn a_system_nobody_translated_for_gets_english() {
+        assert_eq!(Language::of_tag(Some("es-CL")), Language::SPANISH);
+        assert_eq!(Language::of_tag(Some("en-US")), Language::ENGLISH);
+        assert_eq!(Language::of_tag(Some("tlh-KX")), Language::ENGLISH);
+        assert_eq!(Language::of_tag(Some("")), Language::ENGLISH);
+        assert_eq!(Language::of_tag(None), Language::ENGLISH);
+    }
+
+    /// A translation started with a handful of keys ships: the rest reads in English.
+    #[test]
+    fn a_language_with_a_few_keys_reads_the_rest_in_english() {
+        let english: &'static Table = Box::leak(Box::new(super::shell_of(
+            super::BUNDLED
+                .iter()
+                .find(|(c, _)| *c == "en")
+                .expect("English is embedded")
+                .1,
+        )));
+        let sample: &'static Table = Box::leak(Box::new(super::shell_of(
+            r#"{"meta": {"name": "Português"}, "settings": {}, "shell": {"tray_quit": "Sair"}}"#,
+        )));
+        let words = Strings::from_tables(sample, Some(english));
+        assert_eq!(words.tray_quit, "Sair");
+        assert_eq!(words.tray_settings, "Settings");
+        assert_eq!(words.notice_opened("Chrome"), "Opened in Chrome");
     }
 
     #[test]

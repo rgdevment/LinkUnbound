@@ -57,7 +57,7 @@ mod tests {
         picker.set_look(look);
         dress(
             &picker,
-            &Language::Spanish.strings(),
+            &Language::SPANISH.strings(),
             "https://docs.google.com/a",
             None,
             &browsers(count),

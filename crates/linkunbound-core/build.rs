@@ -44,7 +44,16 @@ fn main() {
         shell_of(&file, &code);
         codes.push(code);
     }
-    codes.sort();
+    // Ordered the way a tag is compared, so "the first pt-*" is the same here and in Settings.
+    codes.sort_by_key(|c| normalised(c));
+    for pair in codes.windows(2) {
+        assert!(
+            normalised(&pair[0]) != normalised(&pair[1]),
+            "locales/{}.json and locales/{}.json name the same language",
+            pair[0],
+            pair[1]
+        );
+    }
     assert!(
         codes.iter().any(|c| c == REFERENCE),
         "locales/{REFERENCE}.json is the reference and must exist"
@@ -58,6 +67,10 @@ fn main() {
     let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     std::fs::write(Path::new(&out).join("strings.rs"), generate(shell, &codes))
         .expect("the generated strings are written");
+}
+
+fn normalised(code: &str) -> String {
+    code.to_ascii_lowercase().replace('_', "-")
 }
 
 fn shell_of<'a>(file: &'a Value, code: &str) -> &'a Map<String, Value> {
