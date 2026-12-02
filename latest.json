@@ -1,18 +1,18 @@
 {
-  "version": "2.13.0",
-  "notes": "https://github.com/rgdevment/LinkUnbound/releases/tag/v2.13.0",
+  "version": "2.14.0",
+  "notes": "https://github.com/rgdevment/LinkUnbound/releases/tag/v2.14.0",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.13.0/linkunbound-installer-2.13.0-windows-x86_64.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVWE5SFduUDFTM2xDZ0RYK3FrYXNROHdQTmRUei8zM09MSmxJVlZOK3lpdG9EUnZZc0lZMWF4Wm8zbjFNVlFvMFRBVFpETGUxU1BlYkFHU3k3ZWxYQXdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDM1NTUzCWZpbGU6bGlua3VuYm91bmQtaW5zdGFsbGVyLTIuMTMuMC13aW5kb3dzLXg4Nl82NC5leGUJdmVyc2lvbjoyLjEzLjAKWVJCTlh4RUlhMnB3TXovdzhSamxhTmx1eTBtRE5ZMXljakpzaHVpRVpydVFEdytRZHA0U2cvRFlPaFpucVBseG0zam5veFk0T3gzMEdIUXpIRGV6QVE9PQo="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.14.0/linkunbound-installer-2.14.0-windows-x86_64.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVdBT3dnMVV2Z2VkSXZrTmYrUi9kaDBKdGlnMjNwM2FqWTU4cDRhOVhMcFQ1WllIckYwUUdHRU5qK0VwdGZUYkVjWlk1RGF5dTJGYmlTZWgycVR6OFFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjI3OTc3CWZpbGU6bGlua3VuYm91bmQtaW5zdGFsbGVyLTIuMTQuMC13aW5kb3dzLXg4Nl82NC5leGUJdmVyc2lvbjoyLjE0LjAKbkM0Ky9QeFdIa1ZwL0RjTS9iRGhPQUdyRmllQVBvOFR1T1h3Rmc4WUovbnlzcTdkWlhXcVVnZnNMREZzalFFNUQrV2FLM1hlQkVLMnNkdExNLzVWQUE9PQo="
     },
     "darwin-aarch64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.13.0/linkunbound-2.13.0-macos-aarch64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVFSV2pqNHgvb3V6V292d2xLTWZUOFpJdXkvZmN6OHB3UlNhR01qSThpMEJ1OHdDVHVNT0FmRTJ4OHlXdCtPL2w4UEI1M0RDb2k3WGh4OXRYWk9hVGdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDM1NTUzCWZpbGU6bGlua3VuYm91bmQtMi4xMy4wLW1hY29zLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMTMuMApWaGxNSzU1YTRNUE1xR29aWnlSemxiMXAxb1NWSVlLUjNIMUUydEpZRFZEUHF6YUdXUjJEa1E2OFNkeVJMdWFhVlZuKzR6dktHQUYxU3J1K05YNkRBZz09Cg=="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.14.0/linkunbound-2.14.0-macos-aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVVoNVZPMXhLYm9SUU5kMWVNSTh1WVk4L0IxSURTQUYyUThQaDdYbDR0RzZ5bktESU1WVTE5TFd5eFVjQnV0OFRKTnhDSHlLeVJ6MVRFeWZTbFhYZ1E0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjI3OTc3CWZpbGU6bGlua3VuYm91bmQtMi4xNC4wLW1hY29zLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMTQuMApzNDVUTGZoMWlHaHB3dFF6RHk1WUFFUXBsU1U1bGtVamRmODJPYVJ1anlFY216ZXZyNiszNXdRVkthZmtJOXljM2d4b2VOdVN0Ym5FRFZvMGtRb3ZDQT09Cg=="
     },
     "darwin-x86_64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.13.0/linkunbound-2.13.0-macos-x86_64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVWRwZGtoMG5NaVZLK2JtQTJPeXhrc3hDZnhUbjYvNXlpZzB5UGlUdWViZHZER2J3RWpoNms2dEx1MDZEcVdNK3dFVy9laDZUTExjOHlhWHNIOHR3c0FNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MDM1NTU0CWZpbGU6bGlua3VuYm91bmQtMi4xMy4wLW1hY29zLXg4Nl82NC5hcHAudGFyLmd6CXZlcnNpb246Mi4xMy4wCk9HTHdQTUJ3a3k1VGwwZVhlcEFkMUg0eHlVRlpKOGNjd1F4TXRvNFQ2dm55VC9uWnFEMFZ0RGdFWkZJZEN4YzAzckg3SDBYb1gvbzJTVzQ0djN0OEJRPT0K"
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.14.0/linkunbound-2.14.0-macos-x86_64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVJndVJkTVRzajNodXA3aFIwVWVnNlNhcllIRXlyemhMY3MxSkIvN3VZRFFaMCtYRFB0TDBYMFg3K01BZlkwK2M5Nm05b05HaDVQN3VUeWJKSWQ1UlFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjI3OTc3CWZpbGU6bGlua3VuYm91bmQtMi4xNC4wLW1hY29zLXg4Nl82NC5hcHAudGFyLmd6CXZlcnNpb246Mi4xNC4wCklzQ2tqaG5Kc29aTGZVUVVDV1JTcXpWeHhKUzkxZzFUNmhKVkt1VW0wdTdKc0YyVlczU2c1WHNRT2xXZlhlTjlvVDVyVVRYZi9mL1Erd2Y2aHN2eUNnPT0K"
     }
   }
 }
