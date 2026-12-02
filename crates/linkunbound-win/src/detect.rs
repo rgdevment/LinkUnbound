@@ -70,6 +70,7 @@ fn read_entry(root: &RegKey, key_name: &str) -> Option<Browser> {
         custom: false,
         hidden: false,
         keys: Default::default(),
+        hidden_profiles: Default::default(),
     })
 }
 
@@ -223,6 +224,7 @@ mod tests {
             custom: false,
             hidden: false,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
         }
     }
 

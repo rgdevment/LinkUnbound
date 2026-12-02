@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { type DragEvent, useCallback, useEffect, useState } from "react";
+import { type DragEvent, Fragment, useCallback, useEffect, useState } from "react";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
 import Confirm from "./Confirm";
@@ -20,6 +20,7 @@ type BrowserView = {
   profile_names: [string, string][];
   keys: Record<string, string>;
   shown_keys: Record<string, string>;
+  hidden_profiles: string[];
 };
 
 type Edit = {
@@ -318,6 +319,46 @@ const LANDS_AFTER = "shadow-[inset_0_-2px_0_var(--accent)]";
 
 type Landing = { id: string; after: boolean };
 
+/// A browser's profiles each under it, each with its own switch: one person's work profile can
+/// stay out of the picker while the browser and its other profiles remain.
+function Profiles({
+  browser,
+  run,
+}: Readonly<{
+  browser: BrowserView;
+  run: (command: string, params: Record<string, unknown>) => void;
+}>) {
+  const t = useWords();
+  if (browser.profile_names.length < 2) return null;
+  return (
+    <ul aria-label={browser.name} className="m-0 list-none p-0">
+      {browser.profile_names.map(([id, name]) => {
+        const hidden = browser.hidden_profiles.includes(id);
+        return (
+          <li
+            key={id}
+            className="flex items-center gap-3 border-black/[0.08] py-1.5 pr-3.5 pl-14 not-first:border-t dark:border-white/[0.08]"
+          >
+            <p
+              className={`min-w-0 flex-1 truncate text-sm ${hidden || browser.hidden ? "text-muted opacity-55" : "text-ink-2"}`}
+            >
+              {name}
+            </p>
+            <Switch
+              on={!hidden}
+              disabled={browser.hidden}
+              label={t("browserShow", `${browser.name} · ${name}`)}
+              onChange={(next) =>
+                run("browsers_set_profile_hidden", { id: browser.id, profile: id, hidden: !next })
+              }
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default function Browsers() {
   const t = useWords();
   const language = useSpoken();
@@ -466,54 +507,57 @@ export default function Browsers() {
                 onSave={(edit) => run("browsers_update", { id: b.id, edit })}
               />
             ) : (
-              <div key={b.id} {...carry(b, detected)}>
-                <Icon browser={b} />
-                <div className="min-w-0 flex-1">
-                  <p className={`text-md ${b.hidden ? "opacity-55" : ""}`}>{b.name}</p>
-                  <p className="mt-px text-sm text-muted">{describe(b, t)}</p>
+              <Fragment key={b.id}>
+                <div {...carry(b, detected)}>
+                  <Icon browser={b} />
+                  <div className="min-w-0 flex-1">
+                    <p className={`text-md ${b.hidden ? "opacity-55" : ""}`}>{b.name}</p>
+                    <p className="mt-px text-sm text-muted">{describe(b, t)}</p>
+                  </div>
+                  <span className="flex shrink-0 gap-px opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                    <button
+                      type="button"
+                      aria-label={t("browserUp", b.name)}
+                      disabled={detected[0]?.id === b.id}
+                      onClick={() => move(b.id, -1, detected)}
+                      className={GHOST}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("browserDown", b.name)}
+                      disabled={detected.at(-1)?.id === b.id}
+                      onClick={() => move(b.id, 1, detected)}
+                      className={GHOST}
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("browserEdit", b.name)}
+                      onClick={() => setEditing(b.id)}
+                      className={GHOST}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("browserDuplicate", b.name)}
+                      onClick={() => run("browsers_duplicate", { id: b.id })}
+                      className={GHOST}
+                    >
+                      ⧉
+                    </button>
+                  </span>
+                  <Switch
+                    on={!b.hidden}
+                    label={t("browserShow", b.name)}
+                    onChange={(next) => run("browsers_set_hidden", { id: b.id, hidden: !next })}
+                  />
                 </div>
-                <span className="flex shrink-0 gap-px opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-                  <button
-                    type="button"
-                    aria-label={t("browserUp", b.name)}
-                    disabled={detected[0]?.id === b.id}
-                    onClick={() => move(b.id, -1, detected)}
-                    className={GHOST}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t("browserDown", b.name)}
-                    disabled={detected.at(-1)?.id === b.id}
-                    onClick={() => move(b.id, 1, detected)}
-                    className={GHOST}
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t("browserEdit", b.name)}
-                    onClick={() => setEditing(b.id)}
-                    className={GHOST}
-                  >
-                    ✎
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t("browserDuplicate", b.name)}
-                    onClick={() => run("browsers_duplicate", { id: b.id })}
-                    className={GHOST}
-                  >
-                    ⧉
-                  </button>
-                </span>
-                <Switch
-                  on={!b.hidden}
-                  label={t("browserShow", b.name)}
-                  onChange={(next) => run("browsers_set_hidden", { id: b.id, hidden: !next })}
-                />
-              </div>
+                <Profiles browser={b} run={run} />
+              </Fragment>
             ),
           )}
           {detected.length === 0 && (
@@ -545,62 +589,65 @@ export default function Browsers() {
                 onSave={(edit) => run("browsers_update", { id: b.id, edit })}
               />
             ) : (
-              <div key={b.id} {...carry(b, mine)}>
-                <Icon browser={b} />
-                <div className="min-w-0 flex-1">
-                  <p className={`truncate text-md ${b.hidden ? "opacity-55" : ""}`}>{b.name}</p>
-                  <p className="mt-px truncate text-sm text-muted">{b.exe}</p>
+              <Fragment key={b.id}>
+                <div {...carry(b, mine)}>
+                  <Icon browser={b} />
+                  <div className="min-w-0 flex-1">
+                    <p className={`truncate text-md ${b.hidden ? "opacity-55" : ""}`}>{b.name}</p>
+                    <p className="mt-px truncate text-sm text-muted">{b.exe}</p>
+                  </div>
+                  <span className="flex shrink-0 gap-px opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                    <button
+                      type="button"
+                      aria-label={t("browserUp", b.name)}
+                      disabled={mine[0]?.id === b.id}
+                      onClick={() => move(b.id, -1, mine)}
+                      className={GHOST}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("browserDown", b.name)}
+                      disabled={mine.at(-1)?.id === b.id}
+                      onClick={() => move(b.id, 1, mine)}
+                      className={GHOST}
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("browserEdit", b.name)}
+                      onClick={() => setEditing(b.id)}
+                      className={GHOST}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("browserDuplicate", b.name)}
+                      onClick={() => run("browsers_duplicate", { id: b.id })}
+                      className={GHOST}
+                    >
+                      ⧉
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t("browserRemove", b.name)}
+                      onClick={() => setAsking(b)}
+                      className="grid h-6 w-6 shrink-0 place-items-center rounded text-muted hover:bg-danger/10 hover:text-danger"
+                    >
+                      ✕
+                    </button>
+                  </span>
+                  <Switch
+                    on={!b.hidden}
+                    label={t("browserShow", b.name)}
+                    onChange={(next) => run("browsers_set_hidden", { id: b.id, hidden: !next })}
+                  />
                 </div>
-                <span className="flex shrink-0 gap-px opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-                  <button
-                    type="button"
-                    aria-label={t("browserUp", b.name)}
-                    disabled={mine[0]?.id === b.id}
-                    onClick={() => move(b.id, -1, mine)}
-                    className={GHOST}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t("browserDown", b.name)}
-                    disabled={mine.at(-1)?.id === b.id}
-                    onClick={() => move(b.id, 1, mine)}
-                    className={GHOST}
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t("browserEdit", b.name)}
-                    onClick={() => setEditing(b.id)}
-                    className={GHOST}
-                  >
-                    ✎
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t("browserDuplicate", b.name)}
-                    onClick={() => run("browsers_duplicate", { id: b.id })}
-                    className={GHOST}
-                  >
-                    ⧉
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t("browserRemove", b.name)}
-                    onClick={() => setAsking(b)}
-                    className="grid h-6 w-6 shrink-0 place-items-center rounded text-muted hover:bg-danger/10 hover:text-danger"
-                  >
-                    ✕
-                  </button>
-                </span>
-                <Switch
-                  on={!b.hidden}
-                  label={t("browserShow", b.name)}
-                  onChange={(next) => run("browsers_set_hidden", { id: b.id, hidden: !next })}
-                />
-              </div>
+                <Profiles browser={b} run={run} />
+              </Fragment>
             ),
           )}
 

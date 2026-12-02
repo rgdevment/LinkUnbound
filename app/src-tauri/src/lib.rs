@@ -11,7 +11,10 @@ mod system;
 mod update;
 mod welcome;
 
-use editing::{BrowserView, Edit, added, edited, free_id, hidden_in, readable, views, without};
+use editing::{
+    BrowserView, Edit, added, edited, free_id, hidden_in, profile_hidden_in, readable, views,
+    without,
+};
 use linkunbound_core::{Browser, Language, Preferences, Store, Strings, merge};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -104,6 +107,15 @@ fn keep_in(store: &Store, browsers: Vec<Browser>) -> Result<(), String> {
 #[tauri::command]
 fn browsers_set_hidden(id: String, hidden: bool) -> Result<Vec<BrowserView>, String> {
     keep(hidden_in(catalogue(), &id, hidden)?)
+}
+
+#[tauri::command]
+fn browsers_set_profile_hidden(
+    id: String,
+    profile: String,
+    hidden: bool,
+) -> Result<Vec<BrowserView>, String> {
+    keep(profile_hidden_in(catalogue(), &id, &profile, hidden)?)
 }
 
 #[tauri::command]
@@ -216,6 +228,7 @@ fn rescanned(detected: Vec<Browser>, saved: &[Browser]) -> Found {
     let mut browsers = merge(detected.clone(), saved);
     for browser in browsers.iter_mut().filter(|b| !b.custom) {
         browser.hidden = false;
+        browser.hidden_profiles.clear();
         // Detection owns whether a known browser opens privately, and the form hides the field
         // once it has a value: a wrong one could otherwise only be cleared by resetting everything.
         if let Some(known) = detected
@@ -822,6 +835,7 @@ pub fn run() {
             rules::apps_seen,
             browsers_list,
             browsers_set_hidden,
+            browsers_set_profile_hidden,
             browsers_remove,
             browsers_add,
             browsers_update,
@@ -1150,6 +1164,7 @@ mod tests {
             custom: false,
             hidden: false,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
         }
     }
 
@@ -1399,6 +1414,7 @@ mod tests {
             custom: true,
             hidden: false,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
         }
     }
 
