@@ -1230,7 +1230,15 @@ mod tests {
             refused("file_type", "docx", false),
             Err("ruleValueNotFileType")
         );
-        assert_eq!(refused("file_type", "pdf", false), Err("browserGone"));
+        let pdf_arrives = local_web_file_extensions().contains(&"pdf");
+        assert_eq!(
+            refused("file_type", "pdf", false),
+            Err(if pdf_arrives {
+                "browserGone"
+            } else {
+                "ruleValueNotFileType"
+            })
+        );
         use linkunbound_shell::opener;
         let Some(app) = opener::apps_of_type("svg", &browsers).into_iter().next() else {
             return;
