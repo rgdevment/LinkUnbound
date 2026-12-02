@@ -158,13 +158,16 @@ describe("settings", () => {
       prefs_set: () =>
         Promise.resolve({
           ...PREFS,
-          prefs: { ...PREFS.prefs, locale: "english" },
+          prefs: { ...PREFS.prefs, locale: "english", language: "en" },
           language: "en",
         }),
     });
     await opened();
     await go("Aplicación");
-    await userEvent.click(await screen.findByRole("radio", { name: "Inglés" }));
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Idioma de la aplicación" }),
+      "en",
+    );
     expect(await screen.findByRole("button", { name: "Application" })).toBeInTheDocument();
   });
 

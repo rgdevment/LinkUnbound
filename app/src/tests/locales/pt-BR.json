@@ -1,0 +1,12 @@
+{
+  "meta": {
+    "name": "Português (Brasil)"
+  },
+  "settings": {
+    "navLinks": "Links",
+    "navRules": "Regras",
+    "rules_one": "{{count}} regra",
+    "rules_other": "{{count}} regras",
+    "localeAuto": "Automático"
+  }
+}

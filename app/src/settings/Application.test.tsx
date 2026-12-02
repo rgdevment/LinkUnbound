@@ -6,9 +6,17 @@ import Application from "./Application";
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
+/// As if `locales/pt-BR.json` had been dropped in: the selector learns of it from the files alone.
+vi.mock("../i18n", async (original) => {
+  const real = await original<typeof import("../i18n")>();
+  const portuguese = (await import("../tests/locales/pt-BR.json")).default;
+  return { ...real, CATALOGUES: { ...real.CATALOGUES, "pt-BR": portuguese } };
+});
+
 const PREFS = {
   schema_version: 1,
   locale: "system" as "system" | "spanish" | "english",
+  language: undefined as string | undefined,
   shortcut: "Alt+Shift+L" as string | null,
   notify_on_rule: true,
   looks_for_updates: true,
@@ -44,7 +52,7 @@ describe("on a Mac", () => {
   /// so a Mac never offers to hide it.
   it("never offers to hide the menu bar icon", async () => {
     mount();
-    await screen.findByRole("group", { name: "Idioma de la aplicación" });
+    await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
     expect(screen.queryByRole("switch", { name: "Ocultar el icono de la bandeja" })).toBeNull();
   });
 });
@@ -57,12 +65,70 @@ describe("application settings", () => {
 
   /// The other tests assert the payload, not what the control ends up showing.
   it("marks the option that is actually in force", async () => {
+    answers({ ...PREFS, language: "pt-BR" });
+    mount();
+    const language = await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
+    expect(language).toHaveValue("pt-BR");
+  });
+
+  it("lists every language file by its own name, after the system's", async () => {
+    mount();
+    const language = await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
+    const options = within(language).getAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual([
+      "Automático",
+      "English",
+      "Español",
+      "Português (Brasil)",
+    ]);
+    expect(options.map((o) => o.getAttribute("value"))).toEqual(["system", "en", "es", "pt-BR"]);
+    expect(options[3]).toHaveAttribute("lang", "pt-BR");
+  });
+
+  it.each([
+    [{ locale: "english" as const }, "en"],
+    [{ locale: "spanish" as const }, "es"],
+    [{ locale: "spanish" as const, language: "fr" }, "system"],
+    [{ locale: "english" as const, language: "system" }, "system"],
+  ])("reads %j as %s", async (stored, expected) => {
+    answers({ ...PREFS, ...stored });
+    mount();
+    expect(await screen.findByRole("combobox", { name: "Idioma de la aplicación" })).toHaveValue(
+      expected,
+    );
+  });
+
+  it("saves the code of the language picked, and leaves locale to the backend", async () => {
+    mount();
+    const language = await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
+    await userEvent.selectOptions(language, "pt-BR");
+    expect(invoke).toHaveBeenLastCalledWith("prefs_set", {
+      prefs: { ...PREFS, language: "pt-BR" },
+    });
+  });
+
+  /// Said out loud, or an old `locale` would still decide.
+  it("saves the system's language as system", async () => {
     answers({ ...PREFS, locale: "english" });
     mount();
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Idioma de la aplicación" }),
+      "system",
+    );
+    expect(invoke).toHaveBeenLastCalledWith("prefs_set", {
+      prefs: { ...PREFS, locale: "english", language: "system" },
+    });
+  });
 
-    const language = within(await screen.findByRole("group", { name: "Idioma de la aplicación" }));
-    expect(language.getByRole("radio", { name: "Inglés" })).toBeChecked();
-    expect(language.getByRole("radio", { name: "Español" })).not.toBeChecked();
+  it("keeps what was saved when something else changes", async () => {
+    answers({ ...PREFS, locale: "english", language: "en" });
+    mount();
+    await userEvent.click(
+      await screen.findByRole("switch", { name: "Buscar versiones nuevas en segundo plano" }),
+    );
+    expect(invoke).toHaveBeenCalledWith("prefs_set", {
+      prefs: { ...PREFS, locale: "english", language: "en", looks_for_updates: false },
+    });
   });
 
   /// The resident asks the feed on its own; the switch is the one way to say not to, and it has
@@ -140,7 +206,10 @@ describe("application settings", () => {
   it("surfaces the backend refusal rather than looking like it worked", async () => {
     answers(PREFS, "Alt+Shift+L", "the file could not be written");
     mount();
-    await userEvent.click(await screen.findByRole("radio", { name: "Inglés" }));
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Idioma de la aplicación" }),
+      "en",
+    );
     expect(await screen.findByText(/could not be written/)).toBeInTheDocument();
   });
 
@@ -184,7 +253,7 @@ describe("what moved to the appearance page", () => {
 
   it("no longer offers the theme or the picker, but keeps the language", async () => {
     mount();
-    await screen.findByRole("group", { name: "Idioma de la aplicación" });
+    await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
     for (const gone of ["Tema", "Estilo", "Dónde aparece"]) {
       expect(screen.queryByRole("group", { name: gone })).toBeNull();
     }

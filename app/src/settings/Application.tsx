@@ -1,14 +1,25 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
-import { type Key, type Language, spoken, useSpoken, useWords } from "../i18n";
+import {
+  CATALOGUES,
+  choiceOf,
+  type Language,
+  type Locale,
+  languagesIn,
+  SYSTEM,
+  spoken,
+  useSpoken,
+  useWords,
+} from "../i18n";
 import { saidPlainly } from "../refusal";
-import { Card, Choice, Line, Section, Switch } from "./parts";
-
-type Locale = "system" | "spanish" | "english";
+import { Card, Line, Section, Switch } from "./parts";
 
 type Preferences = {
   schema_version: number;
+  /// Read only: Rust writes it from `language` for versions up to 2.9.
   locale: Locale;
+  /// The choice: the code of a file in `locales/`, or `system`. Left out, `locale` decides.
+  language?: string | null;
   shortcut: string | null;
   notify_on_rule: boolean;
   looks_for_updates: boolean;
@@ -22,11 +33,8 @@ type Settings = {
   installs_here: boolean;
 };
 
-const LOCALES: { id: Locale; label: Key }[] = [
-  { id: "system", label: "localeAuto" },
-  { id: "spanish", label: "localeSpanish" },
-  { id: "english", label: "localeEnglish" },
-];
+const LANGUAGES = languagesIn(CATALOGUES);
+const CODES = LANGUAGES.map(({ code }) => code);
 
 const MODIFIERS = new Set(["Control", "Alt", "Shift", "Meta"]);
 
@@ -112,12 +120,19 @@ export default function Application({
       <Section title={t("appLanguage")}>
         <Card>
           <Line title={t("appLanguageLine")}>
-            <Choice
-              options={LOCALES}
-              value={prefs.locale}
-              label={t("appLanguageLine")}
-              onPick={(locale) => apply({ locale })}
-            />
+            <select
+              aria-label={t("appLanguageLine")}
+              value={choiceOf(prefs, CODES)}
+              onChange={(e) => apply({ language: e.target.value })}
+              className="shrink-0 rounded-md border border-edge bg-card px-2.5 py-1.5 text-sm text-ink"
+            >
+              <option value={SYSTEM}>{t("localeAuto")}</option>
+              {LANGUAGES.map(({ code, name }) => (
+                <option key={code} value={code} lang={code}>
+                  {name}
+                </option>
+              ))}
+            </select>
           </Line>
         </Card>
       </Section>

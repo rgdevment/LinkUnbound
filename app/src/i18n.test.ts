@@ -1,5 +1,19 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { CATALOGUES, type Catalogues, fill, known, said, say, spoken } from "./i18n";
+import {
+  CATALOGUES,
+  type Catalogues,
+  cataloguesFrom,
+  choiceOf,
+  chosen,
+  fill,
+  known,
+  languagesIn,
+  type Stored,
+  said,
+  say,
+  spoken,
+} from "./i18n";
+import portuguese from "./tests/locales/pt-BR.json";
 
 type Section = Record<string, string>;
 
@@ -88,11 +102,96 @@ describe("catalogue", () => {
     expect(known("toString")).toBe(false);
   });
 
-  it("only takes english when the backend actually said so", () => {
+  it("speaks the language the backend resolved, if there is a file for it", () => {
     expect(spoken("en")).toBe("en");
     expect(spoken("es")).toBe("es");
+    expect(spoken("es-CL")).toBe("es");
+    expect(spoken("fr")).toBe("en");
     expect(spoken(undefined)).toBe("es");
   });
+});
+
+/// A sample language, kept out of `locales/` so it never ships.
+const WITH_PORTUGUESE: Catalogues = { ...CATALOGUES, "pt-BR": portuguese };
+
+describe("a language added as a file", () => {
+  it("is found by its file name", () => {
+    const found = cataloguesFrom({
+      "../../locales/en.json": CATALOGUES.en ?? portuguese,
+      "../../locales/pt-BR.json": portuguese,
+    });
+    expect(Object.keys(found).sort()).toEqual(["en", "pt-BR"]);
+    expect(Object.keys(CATALOGUES)).toEqual(expect.arrayContaining(["en", "es"]));
+  });
+
+  it("falls back to English for what it does not say yet", () => {
+    expect(said("pt-BR", "navRules", undefined, WITH_PORTUGUESE)).toBe("Regras");
+    expect(said("pt-BR", "rules", 1, WITH_PORTUGUESE)).toBe("{{count}} regra");
+    expect(said("pt-BR", "rules", 3, WITH_PORTUGUESE)).toBe("{{count}} regras");
+    expect(said("pt-BR", "appLanguage", undefined, WITH_PORTUGUESE)).toBe("Language");
+  });
+
+  it("is listed by the name it gives itself", () => {
+    expect(languagesIn(WITH_PORTUGUESE)).toEqual([
+      { code: "en", name: "English" },
+      { code: "es", name: "Español" },
+      { code: "pt-BR", name: "Português (Brasil)" },
+    ]);
+  });
+});
+
+/// The same table is in Rust; a case changed here changes there.
+describe("the language a system tag asks for", () => {
+  const cases: [string | undefined, string[], string][] = [
+    ["es", ["en", "es"], "es"],
+    ["es-CL", ["en", "es"], "es"],
+    ["EN_us", ["en", "es"], "en"],
+    ["pt_br", ["en", "pt-BR"], "pt-BR"],
+    ["PT-BR", ["en", "pt-BR"], "pt-BR"],
+    ["pt-PT", ["en", "pt-BR", "pt-AO"], "pt-AO"],
+    ["pt-PT", ["en", "pt-BR", "pt"], "pt"],
+    ["pt-PT", ["en", "pt-BR", "pt-PT"], "pt-PT"],
+    ["pt", ["en", "pt-BR"], "pt-BR"],
+    ["zh-Hant-TW", ["en", "zh-Hans", "zh-Hant"], "zh-Hans"],
+    ["zh-Hant-TW", ["en", "zh-Hant-TW", "zh-Hant"], "zh-Hant-TW"],
+    ["es_CL.UTF-8", ["en", "es"], "es"],
+    ["pt_BR.UTF-8", ["en", "pt-BR"], "pt-BR"],
+    ["ca_ES@valencia", ["en", "ca", "es"], "ca"],
+    ["  de-AT  ", ["en", "de-DE", "de-CH"], "de-CH"],
+    ["C", ["en", "es"], "en"],
+    ["fr-FR", ["en", "es"], "en"],
+    ["", ["en", "es"], "en"],
+    [undefined, ["en", "es"], "en"],
+  ];
+
+  for (const [tag, codes, expected] of cases) {
+    it(`${String(tag)} among ${codes.join(", ")} is ${expected}`, () => {
+      expect(chosen(tag, codes)).toBe(expected);
+    });
+  }
+});
+
+describe("the language preferences.json holds", () => {
+  const codes = ["en", "es", "pt-BR"];
+  const cases: [Stored, string][] = [
+    [{ locale: "system" }, "system"],
+    [{ locale: "spanish" }, "es"],
+    [{ locale: "english" }, "en"],
+    [{}, "system"],
+    [{ locale: "system", language: "pt-BR" }, "pt-BR"],
+    [{ locale: "system", language: "pt_br" }, "pt-BR"],
+    [{ locale: "english", language: "es" }, "es"],
+    [{ locale: "spanish", language: "fr" }, "system"],
+    [{ locale: "spanish", language: "system" }, "system"],
+    [{ locale: "spanish", language: null }, "es"],
+    [{ locale: "spanish", language: "" }, "system"],
+  ];
+
+  for (const [stored, expected] of cases) {
+    it(`${JSON.stringify(stored)} reads as ${expected}`, () => {
+      expect(choiceOf(stored, codes)).toBe(expected);
+    });
+  }
 });
 
 describe("every call", () => {
