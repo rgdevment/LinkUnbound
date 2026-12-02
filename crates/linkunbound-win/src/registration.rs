@@ -852,4 +852,17 @@ mod tests {
         assert_eq!(command_target(r#"  "" %1"#), None);
         assert_eq!(command_target(""), None);
     }
+
+    #[test]
+    fn an_aumid_is_of_a_family_only_when_it_starts_with_the_family_and_a_bang() {
+        assert!(of_family("Foo_abc!App", "foo_ABC"));
+        assert!(of_family("foo_abc!App", "Foo_abc"));
+        assert!(!of_family("Foo_abcd!App", "Foo_abc"));
+        assert!(!of_family("Foo_abc", "Foo_abc"));
+    }
+
+    #[test]
+    fn outside_a_package_nothing_is_this_package() {
+        assert!(!is_this_package("Foo_abc!App"));
+    }
 }

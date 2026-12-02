@@ -227,7 +227,7 @@ pub fn launch(
 
 #[cfg(test)]
 mod tests {
-    use super::{Offered, is_app, launch, worth_a_row};
+    use super::{Offered, is_app, is_this_app, launch, worth_a_row};
     use linkunbound_core::Browser;
 
     fn browser(name: &str, exe: &str) -> Browser {
@@ -310,5 +310,25 @@ mod tests {
             "https://a.test/x.webp",
         );
         assert!(refused.is_err());
+    }
+
+    #[test]
+    fn this_app_is_known_by_its_program_whatever_the_case() {
+        assert!(is_this_app("programs/LinkUnbound-Shell.EXE"));
+        assert!(!is_this_app("irfanview/i_view64.exe"));
+    }
+
+    #[test]
+    fn this_app_is_never_launched_as_an_app_for_a_document() {
+        assert!(
+            launch(
+                &[],
+                "app:programs/linkunbound-shell.exe",
+                None,
+                false,
+                "file:///C:/Users/ana/Report.pdf"
+            )
+            .is_err()
+        );
     }
 }
