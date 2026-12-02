@@ -559,6 +559,7 @@ mod tests {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         }
     }
 
@@ -583,6 +584,7 @@ mod tests {
             hidden: true,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
             ..browser("edge", &[], true)
         };
         assert!(destinations(&[hidden]).is_empty());

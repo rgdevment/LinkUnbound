@@ -1424,11 +1424,7 @@ mod tests {
     /// shows somebody else's icon and the picker becomes a guess.
     #[test]
     fn every_row_carries_the_icon_of_its_own_browser() {
-        let browsers = vec![
-            browser_named("chrome"),
-            browser_named("firefox"),
-            browser_named("edge"),
-        ];
+        let browsers = ["chrome", "firefox", "edge"].map(browser_named).to_vec();
         let listed: Vec<Listed> = browsers.iter().rev().map(|b| row_for(&b.id)).collect();
 
         let dressed = with_icons(listed, &browsers, |b| Some(format!("{}.png", b.id)));
@@ -1478,6 +1474,7 @@ mod tests {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         }
     }
     fn args(rest: &[&str]) -> Vec<String> {

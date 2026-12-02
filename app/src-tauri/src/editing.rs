@@ -142,6 +142,26 @@ pub fn profile_hidden_in(
     Ok(all)
 }
 
+/// An unnamed profile goes last: one detected since the screen was drawn must not fall off.
+pub fn profiles_ordered_in(
+    mut all: Vec<Browser>,
+    id: &str,
+    profiles: &[String],
+) -> Result<Vec<Browser>, String> {
+    let Some(found) = all.iter_mut().find(|b| b.id == id) else {
+        return Err("browserGone".to_owned());
+    };
+    let mut order: Vec<String> = Vec::with_capacity(found.profiles.len());
+    for named in profiles.iter().chain(found.profiles.iter().map(|p| &p.id)) {
+        if found.profile(named).is_some() && !order.contains(named) {
+            order.push(named.clone());
+        }
+    }
+    found.profile_order = order;
+    found.put_profiles_in_order();
+    Ok(all)
+}
+
 /// A detected browser is hidden, never removed: the next scan would bring it
 /// back and the deletion would look like it failed.
 pub fn without(mut all: Vec<Browser>, id: &str) -> Result<Vec<Browser>, String> {
@@ -184,6 +204,7 @@ pub fn added(
         hidden: false,
         keys,
         hidden_profiles: Default::default(),
+        profile_order: Default::default(),
     });
     Ok(all)
 }
@@ -280,7 +301,7 @@ fn holder_of(all: &[Browser], id: &str, key: char) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Edit, added, hidden_in, keyed, profile_hidden_in};
+    use super::{Edit, added, hidden_in, keyed, profile_hidden_in, profiles_ordered_in};
     use linkunbound_core::{Browser, Profile};
     use std::collections::BTreeMap;
 
@@ -304,6 +325,7 @@ mod tests {
             hidden: false,
             keys: BTreeMap::new(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         }
     }
 
@@ -328,6 +350,88 @@ mod tests {
         assert!(profile_hidden_in(hidden.clone(), "brave", "Default", true).is_err());
         let shown = profile_hidden_in(hidden, "chrome", "Profile 1", false).expect("and back");
         assert_eq!(shown[0].shown_rows().len(), 2);
+    }
+
+    fn profile_ids(browser: &Browser) -> Vec<&str> {
+        browser.profiles.iter().map(|p| p.id.as_str()).collect()
+    }
+
+    /// The order is kept in `profile_order` and shown in `profiles`, with unnamed profiles last.
+    #[test]
+    fn profiles_are_reordered_and_the_unnamed_ones_stay_at_the_end() {
+        let all = vec![browser(
+            "chrome",
+            &[
+                ("Default", "Work"),
+                ("Profile 1", "Home"),
+                ("Profile 2", "Kids"),
+            ],
+        )];
+        let names = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>();
+
+        let moved = profiles_ordered_in(
+            all,
+            "chrome",
+            &names(&["Profile 2", "Default", "Profile 1"]),
+        )
+        .expect("there to move");
+        assert_eq!(
+            profile_ids(&moved[0]),
+            ["Profile 2", "Default", "Profile 1"]
+        );
+        assert_eq!(
+            moved[0].profile_order,
+            ["Profile 2", "Default", "Profile 1"]
+        );
+
+        let partial =
+            profiles_ordered_in(moved, "chrome", &names(&["Profile 1"])).expect("partial");
+        assert_eq!(
+            profile_ids(&partial[0]),
+            ["Profile 1", "Profile 2", "Default"]
+        );
+        assert_eq!(
+            partial[0].profile_order,
+            ["Profile 1", "Profile 2", "Default"]
+        );
+    }
+
+    #[test]
+    fn an_unknown_or_repeated_profile_is_ignored_when_ordering() {
+        let all = vec![browser(
+            "chrome",
+            &[("Default", "Work"), ("Profile 1", "Home")],
+        )];
+        let asked = ["Profile 9", "Profile 1", "Profile 1", "Default"]
+            .map(str::to_owned)
+            .to_vec();
+
+        let moved = profiles_ordered_in(all, "chrome", &asked).expect("there to move");
+
+        assert_eq!(profile_ids(&moved[0]), ["Profile 1", "Default"]);
+        assert_eq!(moved[0].profile_order, ["Profile 1", "Default"]);
+    }
+
+    #[test]
+    fn ordering_the_profiles_of_a_browser_that_is_gone_fails() {
+        let all = vec![browser(
+            "chrome",
+            &[("Default", "Work"), ("Profile 1", "Home")],
+        )];
+        let error = profiles_ordered_in(all, "brave", &["Default".to_owned()]).unwrap_err();
+        assert_eq!(error, "browserGone");
+    }
+
+    #[test]
+    fn the_profiles_of_a_custom_browser_can_be_ordered_too() {
+        let mut mine = browser("custom-1", &[("a", "A"), ("b", "B")]);
+        mine.custom = true;
+
+        let moved = profiles_ordered_in(vec![mine], "custom-1", &["b".to_owned(), "a".to_owned()])
+            .expect("there to move");
+
+        assert_eq!(profile_ids(&moved[0]), ["b", "a"]);
+        assert!(moved[0].custom);
     }
 
     fn typed(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {

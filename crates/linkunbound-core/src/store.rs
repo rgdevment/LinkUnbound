@@ -600,6 +600,7 @@ mod tests {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         });
         store.save_browsers(&browsers).expect("saved");
         let read = Store::at(&dir).browsers().expect("read back");

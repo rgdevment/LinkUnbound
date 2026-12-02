@@ -161,6 +161,7 @@ pub fn read_browsers(raw: &str) -> Result<BrowserConfig, ConfigError> {
                 hidden: false,
                 keys: Default::default(),
                 hidden_profiles: Default::default(),
+                profile_order: Default::default(),
                 extra_args: b.extra_args,
             })
             .collect(),
@@ -211,6 +212,7 @@ mod tests {
             hidden: true,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         });
 
         let body = write_browsers(&config).expect("written");

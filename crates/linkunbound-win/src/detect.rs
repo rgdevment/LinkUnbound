@@ -71,6 +71,7 @@ fn read_entry(root: &RegKey, key_name: &str) -> Option<Browser> {
         hidden: false,
         keys: Default::default(),
         hidden_profiles: Default::default(),
+        profile_order: Default::default(),
     })
 }
 
@@ -225,6 +226,7 @@ mod tests {
             hidden: false,
             keys: Default::default(),
             hidden_profiles: Default::default(),
+            profile_order: Default::default(),
         }
     }
 
