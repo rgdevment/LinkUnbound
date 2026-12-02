@@ -1,12 +1,12 @@
 # Privacy Policy
 
-**Last updated:** November 26, 2026
+**Last updated:** December 2, 2026
 
 ---
 
 ## The Short Version
 
-**Everything stays on your computer.** LinkUnbound does not collect, transmit, or share any of your data. There is no cloud, no accounts, no telemetry, no analytics, no tracking. Nothing leaves your machine.
+**Everything stays on your computer.** TaBear does not collect, transmit, or share any of your data. There is no cloud, no accounts, no telemetry, no analytics, no tracking. Nothing leaves your machine.
 
 This is a technical fact you can verify yourself: the entire source code is [open and public](https://github.com/rgdevment/LinkUnbound). Read the code, run a network monitor, check for yourself.
 
@@ -14,7 +14,7 @@ This is a technical fact you can verify yourself: the entire source code is [ope
 
 ## Privacy Philosophy
 
-LinkUnbound was built with privacy as the foundation, not an afterthought. Every design decision starts from the same principle: **your data stays on your machine.**
+TaBear was built with privacy as the foundation, not an afterthought. Every design decision starts from the same principle: **your data stays on your machine.**
 
 - **Local-only by design** — Your data never leaves your computer.
 - **No telemetry** — No measurement, no tracking, no analysis of your usage.
@@ -26,9 +26,9 @@ LinkUnbound was built with privacy as the foundation, not an afterthought. Every
 
 ---
 
-## What Data Does LinkUnbound Store?
+## What Data Does TaBear Store?
 
-LinkUnbound stores only what it needs to function:
+TaBear stores only what it needs to function:
 
 ### Browser List
 
@@ -51,11 +51,11 @@ LinkUnbound stores only what it needs to function:
 
 A rule for one exact address keeps that address whole, query string included, because that is
 what it has to match. If a link carries a session or a reset token, choose the site or the host
-instead of "this address" when you ask LinkUnbound to remember it.
+instead of "this address" when you ask TaBear to remember it.
 
 ### Originating Application
 
-To offer "always open links from this app here", LinkUnbound has to know which
+To offer "always open links from this app here", TaBear has to know which
 application asked the system to open the link. It is read like this:
 
 | Platform | How the origin is determined                     | Reliability |
@@ -63,7 +63,7 @@ application asked the system to open the link. It is read like this:
 | Windows  | The application in the foreground at that moment | Approximate |
 | macOS    | The application in the foreground at that moment | Approximate |
 
-Neither system reports which application opened a link, so the foreground app stands in for it. LinkUnbound itself is never taken for the origin. On Windows the application is named by its executable (`slack`); on macOS a rule keeps its bundle identifier (`com.tinyspeck.slackmacgap`), which does not change with the system language, and the picker and Settings show its name. An app-scoped rule is only written when you tick "always open" on a link whose origin is known.
+Neither system reports which application opened a link, so the foreground app stands in for it. TaBear itself is never taken for the origin. On Windows the application is named by its executable (`slack`); on macOS a rule keeps its bundle identifier (`com.tinyspeck.slackmacgap`), which does not change with the system language, and the picker and Settings show its name. An app-scoped rule is only written when you tick "always open" on a link whose origin is known.
 
 What this means in practice:
 
@@ -99,8 +99,8 @@ computer. **Reset configuration** deletes it, and so can you, whenever you like.
 
 ### Links From Other Applications
 
-An application can hand LinkUnbound a link through its own address,
-`linkunbound://open?url=<link>`, even when LinkUnbound is not your default
+An application can hand TaBear a link through its own address,
+`linkunbound://open?url=<link>`, even when TaBear is not your default
 browser. Such a link is treated exactly like one you clicked:
 
 - **Nothing about it is kept** beyond what a click keeps — the address is held
@@ -112,7 +112,7 @@ browser. Such a link is treated exactly like one you clicked:
 
 ### No History, an Error Log
 
-LinkUnbound keeps no history of the links it handles. An address you open is held in memory while
+TaBear keeps no history of the links it handles. An address you open is held in memory while
 it is routed and is written to disk only as part of a rule you asked it to remember.
 
 When something goes wrong — the rules file cannot be read, a browser will not start, a rule cannot
@@ -173,7 +173,7 @@ All data is stored locally under your user profile.
 | Icons    | `~/Library/Application Support/LinkUnbound/icons/`               |
 | Previous default browser | `~/Library/Preferences/dev.rgdevment.linkunbound.plist` |
 
-On macOS, setting LinkUnbound as the default browser records which application held that role before (its bundle identifier, nothing else), so that "stop being the default" can hand the links back to it.
+On macOS, setting TaBear as the default browser records which application held that role before (its bundle identifier, nothing else), so that "stop being the default" can hand the links back to it.
 
 `preferences.json` holds your settings — theme, language, shortcut — and two marks that exist only so the app can ask you for a GitHub star once, at a sensible moment rather than on day one: the date you first opened the settings window, and whether you have already answered. They are read on that screen and nowhere else, they never leave your machine, and deleting the file resets them.
 
@@ -181,7 +181,7 @@ These folders are protected by your operating system's user account permissions.
 
 ---
 
-## What LinkUnbound Does NOT Do
+## What TaBear Does NOT Do
 
 - Does not send data to any server.
 - Does not use cookies or tracking technologies.
@@ -195,13 +195,13 @@ These folders are protected by your operating system's user account permissions.
 
 ## Network Requests
 
-LinkUnbound makes **one type of network request**:
+TaBear makes **one type of network request**:
 
 ### Update Checker
 
 | Detail        | Value                                                                    |
 | :------------ | :----------------------------------------------------------------------- |
-| **Purpose**   | Check if a newer version of LinkUnbound is available                     |
+| **Purpose**   | Check if a newer version of TaBear is available                          |
 | **URL**       | `https://raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/release-manifest.json` |
 | **Method**    | GET (read-only)                                                          |
 | **Data sent** | Standard HTTP headers only — no user data                                |
@@ -225,7 +225,7 @@ settings window is open.
 ### Taking an update
 
 Pressing Update downloads the installer from the releases page and runs it.
-LinkUnbound makes that request itself; nothing is downloaded or installed
+TaBear makes that request itself; nothing is downloaded or installed
 without the press. The installer is verified against a signature key built into
 the copy you are running before a single byte of it is executed, and the address
 it comes from has to be the release of the version you were offered. On a Mac
@@ -235,7 +235,7 @@ made by hand from the releases page would.
 
 A copy installed from the Microsoft Store takes its update from the Store
 instead. To name the version on its way, it reads the Store's public listing of
-LinkUnbound at `displaycatalog.mp.microsoft.com`, asked with a fixed market and
+TaBear at `displaycatalog.mp.microsoft.com`, asked with a fixed market and
 language so the request says nothing about you. Only when that listing cannot
 be read does it read the feed above. Nothing is installed from either: only the
 Store installs it. A copy installed with Homebrew updates
@@ -247,12 +247,12 @@ same way too.
 
 ## Microsoft Store Distribution
 
-LinkUnbound is available through the Microsoft Store. The Store version:
+TaBear is available through the Microsoft Store. The Store version:
 
 - **Follows the same privacy principles** as the standalone version.
-- **Asks the Store about updates**, and reads the Store's public listing of LinkUnbound to name the version on its way: a release reaches the Store when its certification lets it through, which is not when it reaches everyone else. The feed above only stands in when that listing cannot be read.
+- **Asks the Store about updates**, and reads the Store's public listing of TaBear to name the version on its way: a release reaches the Store when its certification lets it through, which is not when it reaches everyone else. The feed above only stands in when that listing cannot be read.
 - **Uses MSIX packaging** — installs and uninstalls cleanly with standard Windows mechanisms.
-- **Microsoft Store policies** apply to distribution, but LinkUnbound itself does not share any data with Microsoft beyond what the Store platform requires for installation and updates.
+- **Microsoft Store policies** apply to distribution, but TaBear itself does not share any data with Microsoft beyond what the Store platform requires for installation and updates.
 
 For Microsoft's own privacy practices, refer to [Microsoft's Privacy Statement](https://privacy.microsoft.com/privacystatement).
 
@@ -265,37 +265,37 @@ For Microsoft's own privacy practices, refer to [Microsoft's Privacy Statement](
 Settings → **Maintenance** tab provides:
 
 - **Reset configuration** — clears all browsers, rules, icons and the applications seen, then re-scans installed browsers.
-- **Unregister** — removes LinkUnbound's browser registration from the system: the registry entries on Windows, `linkunbound://` included; on macOS, hands `http`, `https` and the web document types back to the application that held them before (Safari when none is remembered).
+- **Unregister** — removes TaBear's browser registration from the system: the registry entries on Windows, `linkunbound://` included; on macOS, hands `http`, `https` and the web document types back to the application that held them before (Safari when none is remembered).
 
 ### Complete Removal
 
 **Windows:**
 
-1. Uninstall LinkUnbound (via Settings → Apps, the standalone uninstaller, or `winget uninstall rgdevment.LinkUnbound`).
+1. Uninstall TaBear (via Settings → Apps, the standalone uninstaller, or `winget uninstall rgdevment.TaBear` — or `winget uninstall rgdevment.LinkUnbound` for older installs).
 2. Delete the data folder: `%LOCALAPPDATA%\LinkUnbound\` (and the legacy `%APPDATA%\LinkUnbound\` if present from older versions)
 
 **macOS:**
 
-1. Drag `LinkUnbound.app` from `/Applications` to the Trash (or `brew uninstall --cask linkunbound`). The `linkunbound://` address goes with the app: macOS reads it from the app itself.
+1. Drag `TaBear.app` from `/Applications` to the Trash (or `brew uninstall --cask tabear`, or `brew uninstall --cask linkunbound` if installed under the previous name). The `linkunbound://` address goes with the app: macOS reads it from the app itself.
 2. Delete the data folder: `~/Library/Application Support/LinkUnbound/`
 3. Optional: remove preferences (`~/Library/Preferences/dev.rgdevment.linkunbound.plist`, and `com.rgdevment.linkunbound.plist` left by 1.x), saved app state under `~/Library/Saved Application State/`, and the login item under System Settings → General → Login Items if one was enabled.
 
-After these steps, no LinkUnbound data remains on your system.
+After these steps, no TaBear data remains on your system.
 
 ---
 
 ## Diagnostics Export
 
-LinkUnbound can write a diagnostic report for troubleshooting: Settings → **About** → *Save report*. The file is written locally and **never sent anywhere** — you decide whether to share it and with whom.
+TaBear can write a diagnostic report for troubleshooting: Settings → **About** → *Save report*. The file is written locally and **never sent anywhere** — you decide whether to share it and with whom.
 
-It is a single Markdown file named `linkunbound-diagnostico.md`. On Windows it is written to your Desktop; where that folder does not exist, it goes to the system's temporary directory. The message on screen names the exact path it landed in.
+It is a single Markdown file named `tabear-diagnostico.md`. On Windows it is written to your Desktop; where that folder does not exist, it goes to the system's temporary directory. The message on screen names the exact path it landed in.
 
 ### What the report contains
 
 | Section | Content |
 | :-- | :-- |
-| Heading | The version of LinkUnbound you are running |
-| `Sistema` | Operating system, whether LinkUnbound is registered and default, the health check, how many associations it holds, whether it starts with the system, whether Edge is installed, and the names of the browsers it detected |
+| Heading | The version of TaBear you are running |
+| `Sistema` | Operating system, whether TaBear is registered and default, the health check, how many associations it holds, whether it starts with the system, whether Edge is installed, and the names of the browsers it detected |
 | `Preferencias` | Theme, language, the global shortcut, and whether a rule announces itself when it decides |
 | `Reglas` | Every rule you have: what it matches, the application it is tied to when it has one, the browser it opens in, and whether it opens privately |
 | `Errores recientes` | The lines of `errors.log`: when, what failed and why, with addresses cut to their host and your user folder written as `~` |
@@ -319,13 +319,13 @@ to a public issue.
 
 ## Children's Privacy
 
-LinkUnbound does not collect personal information from anyone, including children under 13. The application has no accounts, no registration, and no data transmission.
+TaBear does not collect personal information from anyone, including children under 13. The application has no accounts, no registration, and no data transmission.
 
 ---
 
 ## Open Source Transparency
 
-The best privacy policy is one you can verify. LinkUnbound is **100% open source** under the [GNU General Public License v3.0](LICENSE):
+The best privacy policy is one you can verify. TaBear is **100% open source** under the [GNU General Public License v3.0](LICENSE):
 
 - **Full source code:** [github.com/rgdevment/LinkUnbound](https://github.com/rgdevment/LinkUnbound)
 - **Audit the code yourself** — every network request, every file write, every registry read.
@@ -343,7 +343,7 @@ If this privacy policy changes, the changes will be:
 - Reflected in the "Last updated" date above.
 - Documented in the release notes.
 
-Since LinkUnbound is open source, any change to privacy behavior would also be visible as a code change before it reaches you.
+Since TaBear is open source, any change to privacy behavior would also be visible as a code change before it reaches you.
 
 ---
 

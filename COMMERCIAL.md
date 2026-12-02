@@ -1,6 +1,6 @@
 # Commercial licensing
 
-LinkUnbound is dual licensed.
+TaBear (formerly LinkUnbound) is dual licensed.
 
 - **GPL-3.0** — free for everyone, forever. See [LICENSE](LICENSE).
 - **Commercial licence** — for organisations that cannot accept the GPL's
@@ -17,7 +17,7 @@ matter how many people use it or for how long.
 
 **You do not need a commercial licence to:**
 
-- Install and use LinkUnbound at home or at work, on any number of machines.
+- Install and use TaBear at home or at work, on any number of machines.
 - Deploy it across an entire organisation, including internal IT rollouts.
 - Read, audit, or fork the source.
 - Modify it for your own internal use, without publishing those changes.
@@ -29,7 +29,7 @@ licence: it does not. Internal use is not distribution.
 
 **You likely do need one to:**
 
-- Ship LinkUnbound, or code derived from it, inside a **product you distribute
+- Ship TaBear, or code derived from it, inside a **product you distribute
   to others**, without licensing that product under the GPL.
 - Redistribute it under **your own brand** without the GPL's source disclosure
   requirements.
@@ -43,12 +43,12 @@ fine, carry on".
 
 ## What a commercial licence gives you
 
-- The right to use, modify, and redistribute LinkUnbound **without the GPL's
+- The right to use, modify, and redistribute TaBear **without the GPL's
   copyleft obligations** — no requirement to publish your modifications or to
   license your own product under the GPL.
 - Written permission you can hand to your legal or procurement team.
 
-It covers LinkUnbound's own code, which the project owns or holds under licence
+It covers TaBear's own code, which the project owns or holds under licence
 from its contributors, and nothing else. The components it is built
 on keep their own licences, and the notices those licences ask for still go
 with every copy: see [Third-party components](#third-party-components).
@@ -59,7 +59,7 @@ Contact <rgdevment@tisty.app> with what you want to do and the scale of it.
 
 ## Third-party components
 
-LinkUnbound is built on work it does not own, and no licence from this project
+TaBear is built on work it does not own, and no licence from this project
 can relicense it. Everything that ships inside the binaries is listed, with its
 version and licence, in [THIRD-PARTY-BUNDLED.md](THIRD-PARTY-BUNDLED.md). Most
 of it is MIT, Apache-2.0, BSD or ISC: free to redistribute inside a closed
@@ -67,7 +67,7 @@ product, as long as its notices travel with it. Two need a closer look.
 
 **Slint** draws the picker. SixtyFPS GmbH offers it under the GPL-3.0, under
 the Slint Royalty-free Desktop, Mobile, and Web Applications License 2.0, or
-under a paid commercial licence. A product that takes LinkUnbound under a
+under a paid commercial licence. A product that takes TaBear under a
 commercial licence uses Slint under the Royalty-free licence: no charge, on
 condition that the product shows Slint's `AboutSlint` widget in its About
 screen, or the
@@ -80,14 +80,14 @@ project.
 **MPL-2.0** covers one crate in the binaries, `option-ext`, which Tauri
 reaches through `dirs`. The MPL is copyleft per file: the source of that crate,
 and of any change made to it, stays available under the MPL, and the rest of
-the product is untouched. LinkUnbound ships it unmodified.
+the product is untouched. TaBear ships it unmodified.
 
 ## Store distribution
 
 The GPL's section 10 forbids imposing further restrictions on recipients,
 which conflicts with the terms of some application stores — Apple's App Store
 being the well-known case. That conflict binds **licensees**, not the
-project: a third party cannot publish LinkUnbound there, and the project itself
+project: a third party cannot publish TaBear there, and the project itself
 can, under separate terms it grants to itself. It holds that right only over
 the code it owns or holds under licence from its contributors. For Slint the project is a licensee like anyone
 else, so a build for such a store has to take Slint under its Royalty-free
@@ -99,7 +99,7 @@ terms defer to the software's own licence.
 
 ## Why the project is set up this way
 
-The dual model exists so LinkUnbound can stay genuinely free for the people
+The dual model exists so TaBear can stay genuinely free for the people
 who use it, while commercial redistribution that would otherwise contribute
 nothing back has a way to support it. Whichever side you are on, the GPL
 edition is not a crippled version — it is the same application, and it stays

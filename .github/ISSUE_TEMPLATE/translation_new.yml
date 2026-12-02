@@ -1,5 +1,5 @@
 name: "🌍 New translation"
-description: "Bring LinkUnbound to a language it does not have yet"
+description: "Bring TaBear to a language it does not have yet"
 labels: ["translation"]
 body:
   - type: markdown

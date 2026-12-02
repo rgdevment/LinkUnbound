@@ -1,5 +1,5 @@
 [graph]
-# Only what release.yml builds; left open, the graph walks platforms LinkUnbound never ships to.
+# Only what release.yml builds; left open, the graph walks platforms TaBear never ships to.
 targets = [
   "aarch64-apple-darwin",
   "x86_64-apple-darwin",

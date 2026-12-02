@@ -1,6 +1,6 @@
 # Assets
 
-The images drawn for LinkUnbound that the build does not use: the Microsoft
+The images drawn for TaBear that the build does not use: the Microsoft
 Store listing, promotional art, the GitHub social preview and screenshots for
 the README and the wiki. The images the application ships with live next to the
 code that reads them, in `app/src-tauri/icons/` and `app/src/assets/`.
@@ -23,6 +23,6 @@ updating the wiki in the same change.
 
 ## Mascot
 
-LinkBear's sources are in `resources/mascot/`: `linkunbound-head.svg` in
+TaBear's sources are in `resources/mascot/`: `linkunbound-head.svg` in
 colour and `linkunbound-head-mono.svg` in one ink. `app/src/assets/linkunbound.svg`
 is the copy the window shows in About.
