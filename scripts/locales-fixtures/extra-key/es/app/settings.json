@@ -1,0 +1,7 @@
+{
+  "titel": "Ajustes",
+  "extra": "Sobra",
+  "greeting": "Hola {{userName}}",
+  "files_one": "{{count}} archivo",
+  "files_other": "{{count}} archivos"
+}

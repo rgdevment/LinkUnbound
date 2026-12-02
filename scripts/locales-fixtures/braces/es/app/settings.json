@@ -1,0 +1,6 @@
+{
+  "title": "Ajustes {{ }}",
+  "greeting": "Hola {}",
+  "files_one": "{{count}} archivo",
+  "files_other": "{{count}} archivos"
+}

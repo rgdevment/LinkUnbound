@@ -1,0 +1,8 @@
+{
+  "title": "Настройки",
+  "greeting": "Привет, {{userName}}",
+  "files_one": "{{count}} файл",
+  "files_few": "{{count}} файла",
+  "files_many": "{{count}} файлов",
+  "files_other": "{{count}} файла"
+}

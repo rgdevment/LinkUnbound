@@ -1,9 +1,0 @@
-{
-  "meta": { "name": "Español" },
-  "settings": {
-    "greeting": "Hola",
-    "files_one": "{{count}} archivo",
-    "files_other": "{{cuenta}} archivos"
-  },
-  "macos": { "about": "Acerca de {{appName}} {{version}}" }
-}

@@ -1,8 +1,8 @@
-import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
-// A missing key is never an error: the app falls back to English, so it only lowers the progress.
+// A missing key is never an error: the app falls back (es-CL → es → en), so it only lowers the progress. A missing or extra file is.
 
 const CODE = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$/;
 const VARIABLE = /\{\{\s*(-?)\s*([^{}]*?)\s*\}\}/g;
@@ -172,25 +172,6 @@ export const parseJson = (source) => {
   return { root, duplicates };
 };
 
-export const flatten = (root) => {
-  const map = new Map();
-  const walk = (node, path, line) => {
-    if (node.t === "object") {
-      if (path) map.set(path, { kind: "object", line });
-      for (const { key, keyLine, node: child } of node.entries) walk(child, path ? `${path}.${key}` : key, keyLine);
-    } else if (node.t === "string") {
-      map.set(path, { kind: "string", value: node.v, line });
-    } else {
-      map.set(path, { kind: "other", what: node.t === "array" ? "a list" : node.kind, line });
-    }
-  };
-  walk(root, "", 1);
-  return map;
-};
-
-const parentOf = (path) => path.slice(0, Math.max(0, path.lastIndexOf(".")));
-const lastOf = (path) => path.slice(path.lastIndexOf(".") + 1);
-
 export const variablesOf = (text) => {
   const names = [];
   const bad = [];
@@ -231,163 +212,240 @@ const suggestCode = (code) =>
     return `${language.toLowerCase()}-${fixed}`;
   });
 
-const readTree = (code, text, errors) => {
-  if (!CODE.test(code)) {
-    const fixed = suggestCode(code);
-    const hint = CODE.test(fixed) && fixed !== code ? ` Did you mean “${fixed}.json”?` : "";
-    errors.push({
-      line: 1,
-      message: `The file name “${code}.json” is not a language code. Name it like “es.json”, “fr.json” or “pt-BR.json” (language in lowercase, region in capitals after a dash).${hint}`,
-    });
-  }
+
+const SIDES = ["app", "shell"];
+const REFERENCE = "en";
+const ENGLISH = "locales/en";
+
+const entriesOf = (path) => readdirSync(path, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1));
+const isDirectory = (path) => existsSync(path) && statSync(path).isDirectory();
+const listJson = (dir) => (isDirectory(dir) ? entriesOf(dir).filter((e) => e.isFile() && e.name.endsWith(".json")).map((e) => e.name) : []);
+
+// Reads one file of texts. Returns its keys as a Map, or null when the file cannot be read.
+const readTexts = (file, errors) => {
+  const fail = (line, message) => errors.push({ file, line, message });
+  let parsed;
   try {
-    const { root, duplicates } = parseJson(text);
-    for (const { line, key } of duplicates) {
-      errors.push({ line, message: `The key “${key}” appears twice in the same section. Only one of them can stay.` });
-    }
-    if (root.t !== "object") {
-      errors.push({ line: 1, message: "The file must start with { and hold sections, like the other language files." });
-      return null;
-    }
-    return flatten(root);
+    parsed = parseJson(readFileSync(file, "utf8"));
   } catch (error) {
     if (!(error instanceof Broken)) throw error;
-    errors.push({ line: error.line, message: `The file is not valid JSON. ${error.message}` });
+    fail(error.line, `This file is not valid JSON. ${error.message}`);
     return null;
   }
+  for (const { line, key } of parsed.duplicates) fail(line, `The key “${key}” appears twice in this file. Only one of them can stay.`);
+  if (parsed.root.t !== "object") {
+    fail(1, "The file must start with { and hold the texts, like the other language files. An empty file is written {}.");
+    return null;
+  }
+  const entries = new Map();
+  for (const { key, keyLine, node } of parsed.root.entries) {
+    if (node.t === "string") entries.set(key, { value: node.v, line: keyLine });
+    else if (node.t === "object") fail(keyLine, `“${key}” holds a group of keys, but these files are one flat list: every key goes directly with its text between quotes.`);
+    else fail(keyLine, `“${key}” holds ${node.t === "array" ? "a list" : node.kind}, but every value must be a text between quotes.`);
+  }
+  return entries;
 };
 
-const variablesChecked = (path, entry, errors) => {
-  const { names, bad, loose } = variablesOf(entry.value);
-  for (const one of bad) {
-    errors.push({ line: entry.line, message: `“${path}” has ${one}: a variable is one word like {{appName}} (letters and numbers, first letter lowercase).` });
+const checkMeta = (dir, errors, code) => {
+  const file = join(dir, "meta.json");
+  if (!existsSync(file)) {
+    errors.push({ file: dir, line: 1, message: `${code} is missing meta.json — copy it from ${ENGLISH}/meta.json and write the name of the language in that language (for example “Español”).` });
+    return null;
   }
-  if (loose) {
-    errors.push({ line: entry.line, message: `“${path}” has a lone { or }. Variables are written with two braces and a name, like {{appName}}; an empty {} is not supported.` });
+  const meta = readTexts(file, errors);
+  if (!meta) return null;
+  const name = meta.get("name");
+  if (!name || !name.value.trim()) {
+    errors.push({ file, line: name?.line ?? 1, message: "meta.json needs a “name” with the name of the language, written in that language (for example “Español”)." });
+    return null;
   }
-  return names;
+  return name.value;
 };
 
-export const checkFile = ({ code, text, reference }) => {
+const pluralOf = (entries, key) => {
+  const m = PLURAL.exec(key);
+  return m && entries.get(`${m[1]}_other`) ? m : null;
+};
+
+// A plural form English has but the language does not use is not asked of it.
+const countable = (entries, key, cats) => {
+  const m = pluralOf(entries, key);
+  return !m || cats.has(m[2]);
+};
+
+const claim = (owner, key, file, name, side, line, errors) => {
+  const known = owner.get(key);
+  if (known) errors.push({ file, line, message: `The key “${key}” is also in ${side}/${known}. A key can live in only one file of the ${side} side.` });
+  else owner.set(key, name);
+};
+
+const readReference = (root, errors) => {
+  const dir = join(root, REFERENCE);
+  const name = checkMeta(dir, errors, REFERENCE);
+  const sides = {};
+  for (const side of SIDES) {
+    sides[side] = { files: new Map(), owner: new Map() };
+    for (const n of listJson(join(dir, side))) {
+      const file = join(dir, side, n);
+      const entries = readTexts(file, errors);
+      if (!entries) continue;
+      sides[side].files.set(n, entries);
+      for (const [key, e] of entries) claim(sides[side].owner, key, file, n, side, e.line, errors);
+    }
+  }
+  return { sides, name };
+};
+
+const checkLanguage = ({ root, code, reference, found }) => {
+  const dir = join(root, code);
   const errors = [];
-  const result = { code, errors, missing: [], notes: [], total: 0, done: 0, percent: null, name: null };
-  const flat = readTree(code, text, errors);
-  if (!flat) return result;
+  const notes = [];
+  const fail = (file, line, message) => errors.push({ file, line, message });
+  const result = { code, dir, errors, notes, name: null, sides: {}, missing: [], keys: new Set(), parent: null };
 
-  const name = flat.get("meta.name");
-  if (!name) {
-    errors.push({ line: 1, message: "“meta” needs a “name” with the name of the language, written in that language (for example “Español”)." });
-  } else if (name.kind !== "string" || !name.value.trim()) {
-    errors.push({ line: name.line, message: "“meta.name” must be a text with the name of the language; it cannot be empty." });
-  } else {
-    result.name = name.value;
+  if (!CODE.test(code)) {
+    const fixed = suggestCode(code);
+    const hint = CODE.test(fixed) && fixed !== code ? ` Did you mean “${fixed}”?` : "";
+    fail(dir, 1, `The folder name “${code}” is not a language code. Name it like “es”, “fr” or “pt-BR” (language in lowercase, region in capitals after a dash).${hint}`);
+  }
+  result.name = checkMeta(dir, errors, code);
+
+  for (const e of entriesOf(dir)) {
+    if (e.name === "meta.json" || (e.isDirectory() && SIDES.includes(e.name))) continue;
+    fail(join(dir, e.name), 1, `${code} has “${e.name}”, which is not part of a language. A language folder holds only meta.json, app/ and shell/ — delete it.`);
   }
 
-  const own = new Map();
-  for (const [path, entry] of flat) {
-    if (entry.kind === "other") errors.push({ line: entry.line, message: `“${path}” holds ${entry.what}, but every value must be a text between quotes (or a section).` });
-    else if (entry.kind === "string") own.set(path, variablesChecked(path, entry, errors));
-  }
-  if (!reference) return result;
-
+  const parent = code.includes("-") ? code.slice(0, code.lastIndexOf("-")) : null;
+  const ancestor = parent ? found.get(parent) : null;
+  result.parent = ancestor ? parent : null;
   const cats = categoriesOf(code);
-  const pluralOf = (path) => {
-    const m = PLURAL.exec(path);
-    return m && reference.get(`${m[1]}_other`)?.kind === "string" ? m : null;
-  };
 
-  const compareVariables = (path, entry, ref, ignoreCount) => {
-    const wanted = new Set(variablesOf(ref.value).names);
-    const has = new Set(own.get(path));
-    if (ignoreCount) {
-      wanted.delete("count");
-      has.delete("count");
-    }
-    const lost = [...wanted].filter((n) => !has.has(n));
-    const extra = [...has].filter((n) => !wanted.has(n));
-    if (lost.length) {
-      errors.push({ line: entry.line, message: `“${path}” is missing ${listed(lost)}. The English text has ${listed([...wanted])}; the translation must keep every variable, spelled exactly the same.` });
-    }
-    if (extra.length) {
-      const english = wanted.size ? ` (English has ${listed([...wanted])}); check the spelling` : "";
-      errors.push({ line: entry.line, message: `“${path}” has ${listed(extra)}, which English does not use${english}.` });
-    }
-  };
+  for (const side of SIDES) {
+    const ref = reference.sides[side];
+    const stats = { total: 0, done: 0, percent: 100 };
+    result.sides[side] = stats;
+    const present = new Set(listJson(join(dir, side)));
+    const owner = new Map();
 
-  const mismatched = [];
-  for (const [path, entry] of flat) {
-    if (entry.kind === "other" || mismatched.some((one) => path.startsWith(`${one}.`))) continue;
-    const ref = reference.get(path);
-    if (ref) {
-      if (ref.kind !== entry.kind) {
-        mismatched.push(path);
-        errors.push({
-          line: entry.line,
-          message: ref.kind === "object"
-            ? `“${path}” is a section in en.json (it holds other keys), but here it is a text.`
-            : `“${path}” is a text in en.json, but here it is a section.`,
-        });
-      } else if (entry.kind === "string" && entry.value.trim() !== "") {
-        compareVariables(path, entry, ref, Boolean(pluralOf(path)));
+    for (const e of isDirectory(join(dir, side)) ? entriesOf(join(dir, side)) : []) {
+      if (!ref.files.has(e.name) || !e.isFile()) {
+        fail(join(dir, side, e.name), 1, `${code} has ${side}/${e.name}, which English does not have. Delete it: only the files in ${ENGLISH}/${side}/ are translated.`);
       }
-      continue;
     }
-    const m = PLURAL.exec(path);
-    const base = m && reference.get(`${m[1]}_other`);
-    if (base?.kind === "string" && entry.kind === "string") {
-      if (entry.value.trim() === "") continue;
-      if (cats.has(m[2])) compareVariables(path, entry, base, true);
-      else result.notes.push({ line: entry.line, message: `“${path}” is a plural form (“${m[2]}”) that “${code}” does not use, so it is ignored.` });
-      continue;
-    }
-    const mine = lastOf(path);
-    const guess = [...reference.keys()]
-      .filter((k) => parentOf(k) === parentOf(path))
-      .map((k) => [lastOf(k), distance(mine, lastOf(k))])
-      .filter(([, d]) => d <= Math.max(1, Math.min(3, Math.ceil(mine.length / 3))))
-      .sort((a, b) => a[1] - b[1])[0]?.[0];
-    const prefix = parentOf(path) ? `${parentOf(path)}.` : "";
-    const hint = guess ? ` Did you mean “${prefix}${guess}”?` : " Keys cannot be added or renamed in a translation: only the texts change.";
-    errors.push({ line: entry.line, message: `“${path}” does not exist in en.json (probably a typo in the key).${hint}` });
-  }
 
-  for (const [path, ref] of reference) {
-    if (ref.kind !== "string" || path.startsWith("meta.")) continue;
-    const m = pluralOf(path);
-    if (m && !cats.has(m[2])) continue;
-    result.total++;
-    const mine = flat.get(path);
-    if (mine?.kind === "string" && mine.value.trim() !== "") result.done++;
-    else result.missing.push(path);
+    for (const [n, refEntries] of ref.files) {
+      const file = join(dir, side, n);
+      let own = new Map();
+      if (!present.has(n)) {
+        fail(join(dir, side), 1, `${code} is missing ${side}/${n} — copy it from ${ENGLISH}/${side}/${n}. It can be {} while you have not translated anything.`);
+      } else {
+        own = readTexts(file, errors) ?? new Map();
+      }
+
+      const names = new Map();
+      for (const [key, e] of own) {
+        claim(owner, key, file, n, side, e.line, errors);
+        const { names: found_, bad, loose } = variablesOf(e.value);
+        names.set(key, found_);
+        for (const one of bad) fail(file, e.line, `“${key}” has ${one}: a variable is one word like {{appName}} (letters and numbers, first letter lowercase).`);
+        if (loose) fail(file, e.line, `“${key}” has a lone { or }. Variables are written with two braces and a name, like {{appName}}; an empty {} is not supported.`);
+      }
+
+      const compare = (key, e, base, ignoreCount) => {
+        const wanted = new Set(variablesOf(base.value).names);
+        const has = new Set(names.get(key));
+        if (ignoreCount) {
+          wanted.delete("count");
+          has.delete("count");
+        }
+        const lost = [...wanted].filter((v) => !has.has(v));
+        const extra = [...has].filter((v) => !wanted.has(v));
+        if (lost.length) fail(file, e.line, `“${key}” is missing ${listed(lost)}. The English text has ${listed([...wanted])}; the translation must keep every variable, spelled exactly the same.`);
+        if (extra.length) {
+          const english = wanted.size ? ` (English has ${listed([...wanted])}); check the spelling` : "";
+          fail(file, e.line, `“${key}” has ${listed(extra)}, which English does not use${english}.`);
+        }
+      };
+
+      for (const [key, e] of own) {
+        const r = refEntries.get(key);
+        if (r) {
+          if (e.value.trim() !== "") compare(key, e, r, Boolean(pluralOf(refEntries, key)));
+          continue;
+        }
+        const m = PLURAL.exec(key);
+        const base = m && refEntries.get(`${m[1]}_other`);
+        if (base) {
+          if (e.value.trim() === "") continue;
+          if (cats.has(m[2])) compare(key, e, base, true);
+          else notes.push({ file, line: e.line, message: `“${key}” is a plural form (“${m[2]}”) that “${code}” does not use, so it is ignored.` });
+          continue;
+        }
+        const elsewhere = SIDES.map((o) => [o, reference.sides[o].owner.get(key)]).find(([, f]) => f);
+        let hint;
+        if (elsewhere) hint = ` In English it is in ${elsewhere[0]}/${elsewhere[1]}: move it there.`;
+        else {
+          const limit = Math.max(1, Math.min(3, Math.ceil(key.length / 3)));
+          const guess = [...refEntries.keys()]
+            .filter((k) => !own.has(k))
+            .map((k) => [k, distance(key, k)])
+            .filter(([, d]) => d <= limit)
+            .sort((a, b) => a[1] - b[1])[0]?.[0];
+          hint = guess ? ` Did you mean “${guess}”?` : " Keys cannot be added or renamed in a translation: only the texts change.";
+        }
+        fail(file, e.line, `“${key}” does not exist in ${ENGLISH}/${side}/${n} (probably a typo in the key).${hint}`);
+      }
+
+      for (const key of refEntries.keys()) {
+        if (!countable(refEntries, key, cats)) continue;
+        stats.total++;
+        const mine = own.get(key);
+        const id = `${side}/${n}\u0000${key}`;
+        if ((mine && mine.value.trim() !== "") || ancestor?.keys.has(id)) {
+          stats.done++;
+          result.keys.add(id);
+        } else result.missing.push({ file: `${side}/${n}`, key });
+      }
+    }
+    stats.percent = stats.total ? Math.floor((100 * stats.done) / stats.total) : 100;
   }
-  result.percent = result.total ? Math.floor((100 * result.done) / result.total) : 100;
   return result;
 };
 
-export const checkDir = (dir) => {
-  if (!existsSync(dir)) return { exists: false, files: [], errors: 0 };
-  const names = readdirSync(dir).filter((n) => n.endsWith(".json")).sort();
-  const read = (n) => readFileSync(join(dir, n), "utf8");
-  const files = [];
-  let reference = null;
-
-  if (names.includes("en.json")) {
-    const en = checkFile({ code: "en", text: read("en.json"), reference: null });
-    Object.assign(en, { file: join(dir, "en.json"), reference: true });
-    files.push(en);
-    if (en.errors.length) en.notes.push({ line: 1, message: "The other languages are not compared with it until it is fixed." });
-    else reference = flatten(parseJson(read("en.json")).root);
-  } else if (names.length) {
-    const message = "en.json, the English reference every other language is compared with, is missing.";
-    files.push({ file: join(dir, "en.json"), code: "en", errors: [{ line: 1, message }], missing: [], notes: [] });
+export const checkDir = (root) => {
+  if (!existsSync(root)) return { exists: false, root, languages: [], errors: 0, general: [] };
+  const general = [];
+  const dirs = [];
+  for (const e of entriesOf(root)) {
+    if (e.isDirectory()) dirs.push(e.name);
+    else if (e.name.endsWith(".json")) {
+      const code = basename(e.name, ".json");
+      general.push({ file: join(root, e.name), line: 1, message: `“${e.name}” sits loose in the locales folder. Each language is a folder now: put it in locales/${code}/ and split it like ${ENGLISH}/ is split.` });
+    }
+  }
+  if (!dirs.length && !general.length) return { exists: true, root, languages: [], errors: 0, general };
+  if (!dirs.includes(REFERENCE)) {
+    general.push({ file: root, line: 1, message: `The folder ${ENGLISH}/, the English reference every other language is compared with, is missing.` });
+    return { exists: true, root, languages: [], errors: general.length, general };
   }
 
-  for (const n of names.filter((one) => one !== "en.json")) {
-    const one = checkFile({ code: basename(n, ".json"), text: read(n), reference });
-    one.file = join(dir, n);
-    files.push(one);
+  const refErrors = [];
+  const reference = readReference(root, refErrors);
+  const english = { code: REFERENCE, dir: join(root, REFERENCE), errors: refErrors, notes: [], name: reference.name, reference: true, sides: {}, missing: [], keys: new Set() };
+  if (refErrors.length) english.notes.push({ file: english.dir, line: 1, message: "The other languages are not compared with English until it is fixed." });
+  const languages = [english];
+
+  if (!refErrors.length) {
+    const found = new Map();
+    const order = dirs.filter((d) => d !== REFERENCE).sort((a, b) => a.split("-").length - b.split("-").length || (a < b ? -1 : 1));
+    for (const code of order) {
+      const one = checkLanguage({ root, code, reference, found });
+      found.set(code, one);
+      languages.push(one);
+    }
   }
-  return { exists: true, files, errors: files.reduce((sum, f) => sum + f.errors.length, 0) };
+  const errors = general.length + languages.reduce((sum, l) => sum + l.errors.length, 0);
+  return { exists: true, root, languages, errors, general };
 };
 
 const escapeData = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
@@ -396,44 +454,47 @@ const slash = (p) => p.replace(/\\/g, "/");
 
 export const report = (result, { annotate = false, cwd = process.cwd() } = {}) => {
   if (!result.exists) return { text: "There is no locales folder yet, so there is nothing to check.", markdown: "", annotations: [] };
-  if (!result.files.length) return { text: "The locales folder has no language files yet, so there is nothing to check.", markdown: "", annotations: [] };
+  if (!result.languages.length && !result.general.length) return { text: "The locales folder has no languages yet, so there is nothing to check.", markdown: "", annotations: [] };
 
-  const shown = (f) => slash(relative(cwd, f.file));
+  const shown = (f) => slash(relative(cwd, f));
   const lines = [];
   const annotations = [];
-  for (const f of result.files) {
-    const file = shown(f);
-    lines.push(f.reference ? `${file} (the reference)` : file);
-    for (const e of f.errors) {
-      lines.push(`  ERROR line ${e.line}: ${e.message}`);
-      annotations.push(`::error file=${escapeProperty(file)},line=${e.line},title=Language file::${escapeData(e.message)}`);
+  const problem = (e) => {
+    lines.push(`  ERROR ${shown(e.file)} line ${e.line}: ${e.message}`);
+    annotations.push(`::error file=${escapeProperty(shown(e.file))},line=${e.line},title=Language file::${escapeData(e.message)}`);
+  };
+  for (const e of result.general) problem(e);
+
+  for (const l of result.languages) {
+    lines.push(l.reference ? `${l.code} (the reference)` : `${l.code}${l.name ? ` — ${l.name}` : ""}`);
+    for (const e of l.errors) problem(e);
+    for (const e of l.notes) lines.push(`  note ${shown(e.file)} line ${e.line}: ${e.message}`);
+    if (l.reference) continue;
+    for (const side of SIDES) {
+      const s = l.sides[side];
+      if (s) lines.push(`  ${side}: ${s.percent}% translated (${s.done} of ${s.total})`);
     }
-    for (const e of f.notes) lines.push(`  note line ${e.line}: ${e.message}`);
-    if (f.percent === null || f.reference) continue;
-    lines.push(`  ${f.percent}% translated (${f.done} of ${f.total}).`);
-    if (!f.missing.length) continue;
-    lines.push(`  warning: ${f.missing.length} text(s) still in English (not an error):`);
-    for (const key of f.missing.slice(0, 10)) lines.push(`    - ${key}`);
-    if (f.missing.length > 10) lines.push(`    … and ${f.missing.length - 10} more`);
-    annotations.push(`::warning file=${escapeProperty(file)},title=Not translated yet::${escapeData(`${f.missing.length} text(s) are not translated yet and show in English. This is not an error.`)}`);
+    if (!l.missing.length) continue;
+    const via = l.parent ? ` (${l.parent} is used first)` : "";
+    lines.push(`  warning: ${l.missing.length} text(s) still in English${via}, not an error:`);
+    for (const m of l.missing.slice(0, 10)) lines.push(`    - ${m.file}: ${m.key}`);
+    if (l.missing.length > 10) lines.push(`    … and ${l.missing.length - 10} more`);
+    annotations.push(`::warning file=${escapeProperty(shown(l.dir))},title=Not translated yet::${escapeData(`${l.code}: ${l.missing.length} text(s) are not translated yet and show in ${l.parent ? `${l.parent} or ` : ""}English. This is not an error.`)}`);
   }
   lines.push("", result.errors ? `${result.errors} error(s) to fix.` : "No errors.");
 
-  const md = ["## Language files", "", "| Language | File | Translated | Errors |", "| :-- | :-- | --: | --: |"];
-  for (const f of result.files) {
-    const progress = f.reference ? "reference" : f.percent === null ? "—" : `${f.percent}% (${f.done}/${f.total})`;
-    md.push(`| ${f.name ?? "—"} | \`${shown(f)}\` | ${progress} | ${f.errors.length} |`);
+  const md = ["## Languages", "", "| Language | Code | App | Shell | Errors |", "| :-- | :-- | --: | --: | --: |"];
+  const cell = (l, side) => (l.reference ? "reference" : l.sides[side] ? `${l.sides[side].percent}% (${l.sides[side].done}/${l.sides[side].total})` : "—");
+  for (const l of result.languages) md.push(`| ${l.name ?? "—"} | \`${l.code}\` | ${cell(l, "app")} | ${cell(l, "shell")} | ${l.errors.length} |`);
+  for (const l of [{ code: "locales", errors: result.general }, ...result.languages].filter((one) => one.errors.length)) {
+    md.push("", `### Errors in \`${l.code}\``, "");
+    for (const e of l.errors) md.push(`- \`${shown(e.file)}\` line ${e.line}: ${e.message}`);
   }
-  for (const f of result.files) {
-    if (f.errors.length) {
-      md.push("", `### Errors in \`${shown(f)}\``, "");
-      for (const e of f.errors) md.push(`- line ${e.line}: ${e.message}`);
-    }
-    if (f.missing.length) {
-      md.push("", `<details><summary>${f.missing.length} text(s) not translated in <code>${shown(f)}</code></summary>`, "");
-      for (const key of f.missing) md.push(`- \`${key}\``);
-      md.push("", "</details>");
-    }
+  for (const l of result.languages) {
+    if (!l.missing.length) continue;
+    md.push("", `<details><summary>${l.missing.length} text(s) not translated in <code>${l.code}</code></summary>`, "");
+    for (const m of l.missing) md.push(`- \`${m.file}\`: \`${m.key}\``);
+    md.push("", "</details>");
   }
   return { text: lines.join("\n"), markdown: `${md.join("\n")}\n`, annotations: annotate ? annotations : [] };
 };
