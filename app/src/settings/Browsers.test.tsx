@@ -10,7 +10,11 @@ function dragOver(row: Element, clientY: number) {
   Object.defineProperty(over, "clientY", { value: clientY });
   fireEvent(row, over);
 }
-vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
+// The apps section below the browsers asks for its own list; these tests are about the browsers.
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (command: string, ...a: unknown[]) =>
+    command === "apps_list" ? Promise.resolve([]) : invoke(command, ...a),
+}));
 
 const CHROME = {
   id: "google-chrome",

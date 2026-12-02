@@ -66,6 +66,11 @@ export function covers(rule: RuleView): string {
   return rule.covers;
 }
 
+/// A rule's destination is an app, not a browser, when its id says so.
+export function isApp(browserId: string): boolean {
+  return browserId.startsWith("app:");
+}
+
 /// NUL separates the pair because no browser id or profile id can contain one.
 const SPLIT = "\0";
 

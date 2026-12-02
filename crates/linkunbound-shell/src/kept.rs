@@ -1,4 +1,5 @@
-use linkunbound_core::{Origin, Rule, Target, host_for_rules};
+use linkunbound_core::{Origin, Rule, Scope, Target, host_for_rules, local_file_type};
+use linkunbound_shell::opener::is_app;
 use linkunbound_shell::{Listed, Reaches};
 
 use crate::{notice, store};
@@ -47,6 +48,12 @@ pub fn rule_for(
     if reach.binds_to_the_source() && source_app.is_none() {
         return None;
     }
+    let to_an_app = is_app(&chosen.browser_id);
+    let scope = if to_an_app {
+        Scope::FileType(local_file_type(url)?)
+    } else {
+        scope
+    };
     Some(Rule {
         id: String::new(),
         scope,
@@ -55,7 +62,7 @@ pub fn rule_for(
             browser_id: chosen.browser_id.clone(),
             profile_id: chosen.profile_id.clone(),
         },
-        private,
+        private: private && !to_an_app,
     })
 }
 
@@ -73,6 +80,18 @@ mod tests {
             profile: "Personal".to_owned(),
             icon: None,
             can_private: true,
+            key: None,
+        }
+    }
+
+    fn app_row() -> Listed {
+        Listed {
+            browser_id: "app:irfanview/i_view64.exe".to_owned(),
+            profile_id: None,
+            name: "IrfanView".to_owned(),
+            profile: String::new(),
+            icon: None,
+            can_private: false,
             key: None,
         }
     }
@@ -164,5 +183,71 @@ mod tests {
         assert_eq!(rule.target.browser_id, "chrome");
         assert_eq!(rule.target.profile_id.as_deref(), Some("Default"));
         assert!(rule.private);
+    }
+
+    #[test]
+    fn an_app_row_is_always_remembered_by_the_type_of_the_document() {
+        let report = "file:///C:/Users/ana/Downloads/Report.PDF";
+        for reach in [Reaches::Url, Reaches::Host, Reaches::Site] {
+            let rule = rule_for(report, &app_row(), false, reach, None)
+                .expect("an app row makes a rule whichever the reach");
+            assert_eq!(rule.scope, Scope::FileType("pdf".to_owned()));
+            assert_eq!(rule.target.browser_id, "app:irfanview/i_view64.exe");
+        }
+        let by_type = rule_for(report, &app_row(), false, Reaches::Site, None)
+            .expect("an app row makes a rule by the type");
+        assert_eq!(by_type.scope, Scope::FileType("pdf".to_owned()));
+        assert_eq!(by_type.source_app, None);
+    }
+
+    #[test]
+    fn an_app_row_keeps_the_source_bound_but_the_scope_stays_the_type() {
+        let rule = rule_for(
+            "file:///C:/Users/ana/Downloads/Report.PDF",
+            &app_row(),
+            false,
+            Reaches::FromApp,
+            Some("explorer".to_owned()),
+        )
+        .expect("an origin reach with a known origin makes a rule");
+        assert_eq!(rule.scope, Scope::FileType("pdf".to_owned()));
+        assert_eq!(rule.source_app.as_deref(), Some("explorer"));
+    }
+
+    #[test]
+    fn an_app_row_is_never_private() {
+        let rule = rule_for(
+            "file:///C:/Users/ana/Downloads/Report.PDF",
+            &app_row(),
+            true,
+            Reaches::Site,
+            None,
+        )
+        .expect("an app row makes a rule");
+        assert!(!rule.private);
+    }
+
+    #[test]
+    fn an_app_row_makes_no_rule_for_a_web_address() {
+        assert!(
+            rule_for(
+                "https://github.com/a",
+                &app_row(),
+                false,
+                Reaches::Site,
+                None
+            )
+            .is_none()
+        );
+        assert!(
+            rule_for(
+                "https://github.com/a",
+                &app_row(),
+                false,
+                Reaches::FromApp,
+                Some("teams".to_owned())
+            )
+            .is_none()
+        );
     }
 }

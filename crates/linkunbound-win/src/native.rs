@@ -961,3 +961,155 @@ mod tests {
         notify_associations_changed();
     }
 }
+
+/// An app Windows offers for a type of file: the key a rule keeps for it, the name «Open with»
+/// shows, and where its icon is read from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileApp {
+    pub key: String,
+    pub name: String,
+    pub icon: String,
+}
+
+/// A program is kept by its folder and file name, never the whole path: further up it carries the
+/// user's name, and a rule ends up in the diagnostic report. The folder tells apart two that ship
+/// the same file, as Chromium's children all ship `chrome.exe`. A packaged app keeps its name.
+#[must_use]
+pub fn app_key(named: &str) -> String {
+    let mut parts = named.rsplit('\\');
+    match (parts.next(), parts.next()) {
+        (Some(file), Some(folder)) => format!("{folder}/{file}").to_lowercase(),
+        _ => named.to_owned(),
+    }
+}
+
+fn taken(text: windows::core::PWSTR) -> Option<String> {
+    if text.is_null() {
+        return None;
+    }
+    let said = unsafe { text.to_string() }.ok();
+    unsafe { windows::Win32::System::Com::CoTaskMemFree(Some(text.0.cast())) };
+    said.filter(|said| !said.is_empty())
+}
+
+/// COM for this errand, kept for the rest of the thread's life: torn down while another thread
+/// still walks the shell's handlers, it takes the whole process with it.
+fn with_com<T>(errand: impl FnOnce() -> T) -> T {
+    use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+    let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    errand()
+}
+
+/// What «Open with» lists first for `extension` (with its dot): the apps Windows recommends.
+fn handlers(extension: &str) -> Vec<(FileApp, windows::Win32::UI::Shell::IAssocHandler)> {
+    use windows::Win32::UI::Shell::{ASSOC_FILTER_RECOMMENDED, SHAssocEnumHandlers};
+    let wanted = windows::core::HSTRING::from(extension);
+    let Ok(all) = (unsafe { SHAssocEnumHandlers(&wanted, ASSOC_FILTER_RECOMMENDED) }) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    // Browsers take many of these; the caller trims what is left to what a picker has room for.
+    while found.len() < 40 {
+        let mut one = [None];
+        let mut fetched = 0u32;
+        let _ = unsafe { all.Next(&mut one, Some(&raw mut fetched)) };
+        let Some(handler) = one[0].take().filter(|_| fetched == 1) else {
+            break;
+        };
+        let Some(named) = unsafe { handler.GetName() }.ok().and_then(taken) else {
+            continue;
+        };
+        let name = unsafe { handler.GetUIName() }
+            .ok()
+            .and_then(taken)
+            .unwrap_or_else(|| app_key(&named));
+        // A packaged app names its logo in its package, `@{Package?ms-resource://…/Files/…}`;
+        // a desktop one names the program its icon is in.
+        let mut location = windows::core::PWSTR::null();
+        let mut index = 0i32;
+        let icon = unsafe { handler.GetIconLocation(&raw mut location, &raw mut index) }
+            .ok()
+            .and_then(|()| taken(location))
+            .unwrap_or_else(|| named.clone());
+        found.push((
+            FileApp {
+                key: app_key(&named),
+                name,
+                icon,
+            },
+            handler,
+        ));
+    }
+    found
+}
+
+#[must_use]
+pub fn apps_for(extension: &str) -> Vec<FileApp> {
+    with_com(|| {
+        handlers(extension)
+            .into_iter()
+            .map(|(app, _)| app)
+            .collect()
+    })
+}
+
+/// Through the shell, the way «Open with» does it: a packaged app has no program to start, and a
+/// desktop one gets the verb and the arguments its own registration asks for.
+#[must_use]
+pub fn open_with(key: &str, extension: &str, path: &Path) -> bool {
+    use windows::Win32::System::Com::IDataObject;
+    use windows::Win32::UI::Shell::{BHID_DataObject, IShellItem, SHCreateItemFromParsingName};
+    with_com(|| {
+        let Some((_, handler)) = handlers(extension)
+            .into_iter()
+            .find(|(app, _)| app.key == key)
+        else {
+            return false;
+        };
+        let mut wide: Vec<u16> = path.as_os_str().encode_wide().collect();
+        wide.push(0);
+        let item: windows::core::Result<IShellItem> =
+            unsafe { SHCreateItemFromParsingName(windows::core::PCWSTR(wide.as_ptr()), None) };
+        let Ok(item) = item else {
+            return false;
+        };
+        let data: windows::core::Result<IDataObject> =
+            unsafe { item.BindToHandler(None, &BHID_DataObject) };
+        data.is_ok_and(|data| unsafe { handler.Invoke(&data) }.is_ok())
+    })
+}
+
+#[cfg(test)]
+mod file_apps {
+    use super::{app_key, apps_for};
+
+    #[test]
+    fn a_program_is_kept_by_its_folder_and_file_and_a_packaged_app_by_its_id() {
+        assert_eq!(
+            app_key(r"C:\Program Files\IrfanView\i_view64.exe"),
+            "irfanview/i_view64.exe"
+        );
+        assert_ne!(
+            app_key(r"C:\Apps\Helium\chrome.exe"),
+            app_key(r"C:\Apps\Chrome\Application\chrome.exe"),
+            "two Chromium children both ship chrome.exe"
+        );
+        assert_eq!(
+            app_key("Microsoft.Windows.Photos_8wekyb3d8bbwe!App"),
+            "Microsoft.Windows.Photos_8wekyb3d8bbwe!App"
+        );
+    }
+
+    /// Whatever this machine has installed, the list is well formed and never names a whole path.
+    #[test]
+    fn the_apps_for_a_type_come_back_named_and_keyed() {
+        for app in apps_for(".png") {
+            assert!(!app.name.is_empty(), "{app:?}");
+            assert!(
+                !app.key.contains('\\') && app.key.matches('/').count() <= 1,
+                "{app:?}"
+            );
+        }
+        assert!(apps_for(".no-such-type-here").is_empty());
+    }
+}

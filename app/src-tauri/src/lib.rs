@@ -1,5 +1,6 @@
 mod about;
 mod appearance;
+mod apps;
 mod editing;
 mod fonts;
 mod news;
@@ -836,12 +837,15 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             rules::rules_list,
             rules::rules_add,
+            rules::rules_apps,
             rules::rules_edit,
             rules::rules_remove,
             rules::rules_retarget,
             rules::rules_probe,
             rules::apps_seen,
             browsers_list,
+            apps::apps_list,
+            apps::apps_set_chosen,
             browsers_set_hidden,
             browsers_set_profile_hidden,
             browsers_reorder_profiles,

@@ -184,6 +184,11 @@ const ES = {
 
   browsersDetected: "Detectados en el equipo",
   browsersMine: "Agregados por ti",
+  appsForFiles: "Apps para archivos",
+  appsForFilesNote:
+    "Elige, para cada tipo de archivo, qué apps aparecen en el selector debajo de los navegadores. Ninguna aparece hasta que la elijas.",
+  appsForFilesOn: "Mostrar {} en el selector para los archivos {}",
+  appsForFilesOff: "Dejar de mostrar {} en el selector para los archivos {}",
   browsersNone: "Windows no reporta ningún navegador instalado.",
   browsersAdd: "Agregar un navegador",
   profilesNone: "Sin perfiles",
@@ -359,6 +364,7 @@ const ES = {
     "Esa terminación la comparten muchos sitios; escribe uno concreto, como bbc.co.uk",
   ruleKindUnknown: "Ese tipo de regla no existe",
   ruleValueNotFileType: "LinkUnbound no recibe ese tipo de archivo; prueba con pdf, html o svg",
+  ruleAppOnlyFileType: "Una app solo puede abrir un tipo de archivo: elige «Tipo de archivo»",
   rulePrivateImpossible: "Ese navegador no abre ventanas privadas; quita «En ventana privada»",
   ruleExists: "Ya hay una regla para eso; cámbiala en la lista en lugar de agregar otra",
   packagedRegistration:
@@ -630,6 +636,11 @@ const EN: Record<Key, string> = {
 
   browsersDetected: "Detected on this computer",
   browsersMine: "Added by you",
+  appsForFiles: "Apps for files",
+  appsForFilesNote:
+    "Choose, for each type of file, which apps appear in the picker below the browsers. None appear until you choose them.",
+  appsForFilesOn: "Show {} in the picker for {} files",
+  appsForFilesOff: "Stop showing {} in the picker for {} files",
   browsersNone: "Windows reports no installed browser.",
   browsersAdd: "Add a browser",
   profilesNone: "No profiles",
@@ -804,6 +815,7 @@ const EN: Record<Key, string> = {
   ruleValueIsSuffix: "Many sites share that ending; name one of them, like bbc.co.uk",
   ruleKindUnknown: "That kind of rule does not exist",
   ruleValueNotFileType: "LinkUnbound is not sent that type of file; try pdf, html or svg",
+  ruleAppOnlyFileType: "An app can only open a type of file: choose «File type»",
   rulePrivateImpossible: "That browser has no private window; untick «In a private window»",
   ruleExists: "There is a rule for that already; change it in the list rather than adding another",
   packagedRegistration:

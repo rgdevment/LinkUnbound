@@ -265,6 +265,13 @@ pub fn local_file_type(raw: &str) -> Option<String> {
     (!extension.is_empty()).then(|| extension.to_ascii_lowercase())
 }
 
+/// The path of a document on this machine, for an app that takes a file rather than a link.
+#[must_use]
+pub fn local_document_path(raw: &str) -> Option<std::path::PathBuf> {
+    local_file_parts(raw)?;
+    Url::parse(raw).ok()?.to_file_path().ok()
+}
+
 /// What rules read a link by: its host, or an empty one for a document on this machine, which only
 /// a rule for its type, its exact address or the app it came from can answer.
 #[must_use]
@@ -668,6 +675,17 @@ mod tests {
         assert!(local_file_parts("file://host/share/page.html").is_none());
         assert!(local_file_parts("file:///").is_none());
         assert!(local_file_parts("file:///Users/ana/Documents/").is_none());
+    }
+
+    #[test]
+    fn a_document_link_gives_back_its_path_and_nothing_else_does() {
+        let path = local_document_path("file:///C:/Users/ana/My%20Report.pdf").expect("a path");
+        assert!(
+            path.to_string_lossy().ends_with("My Report.pdf"),
+            "{path:?}"
+        );
+        assert!(local_document_path("file://host/share/a.pdf").is_none());
+        assert!(local_document_path("https://a.test/a.pdf").is_none());
     }
 
     #[test]

@@ -9,7 +9,7 @@ use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rule
 use linkunbound_shell::hotkey::Hotkey;
 use linkunbound_shell::tray::{Asked, Tray};
 use linkunbound_shell::waking::{comes_back_after_updates, wants_no_window};
-use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, paint, single};
+use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
 use slint::{ComponentHandle, Model};
 
 mod detected;
@@ -284,10 +284,10 @@ fn physical_icon_side(picker: &Picker) -> u32 {
     (f64::from(picker.get_drawn_icon_side()) * scale).round() as u32
 }
 
-fn rows(icon_side: u32) -> Vec<Listed> {
+fn rows(icon_side: u32, url: &str) -> Vec<Listed> {
     let browsers = catalogue();
     with_icons(
-        linkunbound_shell::destinations(&browsers),
+        opener::listed(&browsers, url, icon_side),
         &browsers,
         |browser| host::icon(browser, icon_side),
     )
@@ -315,12 +315,9 @@ fn answered_by_rule(url: &str, source: Option<&Origin>) -> Option<Fired> {
     let host = host_for_rules(url)?;
     let rule = rules.resolve_from(url, &host, source)?;
     let browsers = catalogue();
-    let browser = browsers
-        .iter()
-        .find(|b| b.id == rule.target.browser_id)
-        .map_or_else(|| rule.target.browser_id.clone(), |b| b.name.clone());
+    let browser = opener::called(&browsers, &rule.target.browser_id, url);
     host::let_whoever_opens_next_come_forward();
-    linkunbound_core::launch(
+    opener::launch(
         &browsers,
         &rule.target.browser_id,
         rule.target.profile_id.as_deref(),
@@ -447,7 +444,7 @@ fn present(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>, arrival
     };
     look::settle(picker);
     let label = source.as_ref().map(|origin| origin.label.as_str());
-    let listed = rows(physical_icon_side(picker));
+    let listed = rows(physical_icon_side(picker), &url);
     if listed.is_empty() {
         // Opening settings and dropping the link loses the click: the address is
         // still on screen here, and settings is one press away.
@@ -488,8 +485,8 @@ fn present(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>, arrival
     let drawn_at = physical_icon_side(picker);
     if drawn_at != asked_at {
         look::put_in_place(picker);
-        let redrawn = rows(drawn_at);
         let held = shown.borrow();
+        let redrawn = rows(drawn_at, held.url.as_deref().unwrap_or_default());
         if let Some(url) = held.url.as_deref() {
             let label = held.source.as_ref().map(|origin| origin.label.as_str());
             dress(picker, words, url, label, &redrawn);
@@ -1025,7 +1022,7 @@ fn main() -> Result<(), slint::PlatformError> {
             // so the modifier is read now rather than recalled from one.
             let private = private || host::shift_is_down();
             host::let_whoever_opens_next_come_forward();
-            match linkunbound_core::launch(
+            match opener::launch(
                 &catalogue(),
                 &chosen.browser_id,
                 chosen.profile_id.as_deref(),

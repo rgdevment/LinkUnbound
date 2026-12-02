@@ -6,6 +6,7 @@ pub mod apps_seen;
 pub mod font;
 pub mod hotkey;
 pub mod measure;
+pub mod opener;
 pub mod place;
 pub mod single;
 pub mod tray;

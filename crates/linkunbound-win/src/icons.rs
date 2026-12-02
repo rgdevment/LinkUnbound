@@ -24,8 +24,12 @@ pub fn cached_or_extract(exe: &str, id: &str, dir: &Path, side: u32) -> Option<P
     // The id comes from a file the user can edit, and `Path::join` lets an
     // absolute or UNC one throw the directory away entirely.
     let named = linkunbound_core::as_file_name(id);
-    // `fit` marks icons shrunk here; the ones before were left for the renderer to shrink.
-    let target = dir.join(format!("{named}-{:016x}-{side}-fit.png", fingerprint(exe)));
+    // `fit` marks icons shrunk here; the ones before were left for the renderer to shrink. `logo`
+    // marks the ones read since a packaged app's logo was preferred to its program's placeholder.
+    let target = dir.join(format!(
+        "{named}-{:016x}-{side}-fit-logo.png",
+        fingerprint(exe)
+    ));
     let source = fs::metadata(exe).and_then(|m| m.modified()).ok();
     match (fs::metadata(&target).and_then(|m| m.modified()), source) {
         (Ok(cached), Some(built)) if cached >= built => return Some(target),
@@ -33,8 +37,20 @@ pub fn cached_or_extract(exe: &str, id: &str, dir: &Path, side: u32) -> Option<P
         _ => {}
     }
 
-    let (width, height, pixels) = file_icon(Path::new(exe), i32::try_from(side).ok()?)?;
-    let (width, height, pixels) = shrunk_to(side, width, height, &pixels);
+    let (width, height, pixels) = match crate::packaged::logo(exe, side)
+        .and_then(|png| decoded(&png))
+    {
+        Some((width, height, straight)) => {
+            // A PNG's alpha is straight; averaged as it is, the clear pixels' black would bleed in.
+            let (width, height, pixels) = shrunk_to(side, width, height, &premultiplied(straight));
+            (width, height, unpremultiplied(pixels))
+        }
+        None if exe.starts_with("@{") => return None,
+        None => {
+            let (width, height, pixels) = file_icon(Path::new(exe), i32::try_from(side).ok()?)?;
+            shrunk_to(side, width, height, &pixels)
+        }
+    };
     fs::create_dir_all(dir).ok()?;
 
     // Named after this process, and swept on failure: a shared staging name let
@@ -55,6 +71,62 @@ pub fn cached_or_extract(exe: &str, id: &str, dir: &Path, side: u32) -> Option<P
         return None;
     }
     Some(target)
+}
+
+/// A PNG on disk as straight RGBA, whatever colour type it was saved in.
+fn decoded(path: &Path) -> Option<(u32, u32, Vec<u8>)> {
+    let file = std::io::BufReader::new(fs::File::open(path).ok()?);
+    let mut decoder = png::Decoder::new(file);
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = decoder.read_info().ok()?;
+    let mut buffer = vec![0; reader.output_buffer_size()?];
+    let frame = reader.next_frame(&mut buffer).ok()?;
+    let bytes = &buffer[..frame.buffer_size()];
+    let rgba: Vec<u8> = match frame.color_type {
+        png::ColorType::Rgba => bytes.to_vec(),
+        png::ColorType::Rgb => bytes
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .flat_map(|p| [p[0], p[1], p[2], 255])
+            .collect(),
+        png::ColorType::GrayscaleAlpha => bytes
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .flat_map(|p| [p[0], p[0], p[0], p[1]])
+            .collect(),
+        png::ColorType::Grayscale => bytes.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+        png::ColorType::Indexed => return None,
+    };
+    (rgba.len() == (frame.width * frame.height * 4) as usize).then_some((
+        frame.width,
+        frame.height,
+        rgba,
+    ))
+}
+
+fn premultiplied(mut pixels: Vec<u8>) -> Vec<u8> {
+    for px in pixels.as_chunks_mut::<4>().0 {
+        let alpha = u16::from(px[3]);
+        for channel in &mut px[..3] {
+            *channel = ((u16::from(*channel) * alpha + 127) / 255) as u8;
+        }
+    }
+    pixels
+}
+
+fn unpremultiplied(mut pixels: Vec<u8>) -> Vec<u8> {
+    for px in pixels.as_chunks_mut::<4>().0 {
+        let alpha = u16::from(px[3]);
+        if alpha == 0 {
+            continue;
+        }
+        for channel in &mut px[..3] {
+            *channel = ((u16::from(*channel) * 255 + alpha / 2) / alpha).min(255) as u8;
+        }
+    }
+    pixels
 }
 
 /// Windows hands over the next size the file holds when the one asked for is not in it, and a

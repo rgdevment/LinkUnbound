@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { type DragEvent, Fragment, useCallback, useEffect, useState } from "react";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
+import Apps from "./Apps";
 import Confirm from "./Confirm";
 import { Card, Line, Section, Switch } from "./parts";
 
@@ -600,6 +601,8 @@ export default function Browsers() {
           </Line>
         </Card>
       </Section>
+
+      <Apps />
 
       <Section title={t("browsersMine")}>
         <Card>

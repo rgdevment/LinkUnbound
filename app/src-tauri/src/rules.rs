@@ -7,6 +7,7 @@ use linkunbound_core::{
     file_type_named, host_of, is_public_suffix, local_file_type, local_web_file_extensions,
     normalise, same_name, site_of, why_first,
 };
+use linkunbound_shell::opener;
 use serde::Serialize;
 
 use crate::{app_icon_data, app_icons_dir, catalogue, icon_data, store};
@@ -89,8 +90,16 @@ fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
         Scope::Site(d) => ("site", d.clone()),
         Scope::FileType(kind) => ("file_type", kind.clone()),
     };
+    // An app is looked for among the apps of the type the rule covers, or of every type sent here.
+    let app = opener::is_app(&rule.target.browser_id).then(|| match &rule.scope {
+        Scope::FileType(kind) => opener::app_found(&rule.target.browser_id, &[kind.as_str()]),
+        _ => opener::app_found(&rule.target.browser_id, local_web_file_extensions()),
+    });
     // A profile that is gone is a rule that never fires, however present its browser.
-    let resolved = found.is_some() && (rule.target.profile_id.is_none() || profile.is_some());
+    let resolved = match &app {
+        Some(name) => name.is_some(),
+        None => found.is_some() && (rule.target.profile_id.is_none() || profile.is_some()),
+    };
     let profile_gone = found.is_some() && rule.target.profile_id.is_some() && profile.is_none();
     RuleView {
         id: rule.id.clone(),
@@ -98,9 +107,16 @@ fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
         profile_id: rule.target.profile_id.clone(),
         kind,
         covers,
-        browser: found.map_or_else(|| rule.target.browser_id.clone(), |b| b.name.clone()),
+        browser: app
+            .as_ref()
+            .and_then(|app| app.as_ref().map(|app| app.name.clone()))
+            .or_else(|| found.map(|b| b.name.clone()))
+            .unwrap_or_else(|| rule.target.browser_id.clone()),
         profile,
-        icon: found.and_then(|b| icon_data(&b.exe, &b.id)),
+        icon: found.and_then(|b| icon_data(&b.exe, &b.id)).or_else(|| {
+            app.flatten()
+                .and_then(|app| app_icon_data(&app.icon, &app.key))
+        }),
         private: rule.private,
         source_app: rule.source_app.as_deref().map(shown_origin),
         resolved,
@@ -138,6 +154,9 @@ fn rule_from(
     private: bool,
     browsers: &[Browser],
 ) -> Result<Rule, &'static str> {
+    if opener::is_app(&target.browser_id) {
+        return app_rule_from(kind, value, target, private, browsers);
+    }
     let Some(browser) = browsers.iter().find(|b| b.id == target.browser_id) else {
         return Err("browserGone");
     };
@@ -209,6 +228,69 @@ fn rule_from(
         target,
         private,
     })
+}
+
+/// A rule for an app: only a type of document, since an app is never handed a web link, with no
+/// profile or private window, and only an app Windows still offers for that type.
+fn app_rule_from(
+    kind: &str,
+    value: &str,
+    target: Target,
+    private: bool,
+    browsers: &[Browser],
+) -> Result<Rule, &'static str> {
+    if kind != "file_type" {
+        return Err("ruleAppOnlyFileType");
+    }
+    if private || target.profile_id.is_some() {
+        return Err("rulePrivateImpossible");
+    }
+    let kind = file_type_named(value.trim())
+        .filter(|kind| local_web_file_extensions().contains(&kind.as_str()))
+        .ok_or("ruleValueNotFileType")?;
+    let key = target
+        .browser_id
+        .strip_prefix(opener::APP)
+        .unwrap_or_default();
+    if !opener::apps_of_type(&kind, browsers)
+        .iter()
+        .any(|app| app.key == key)
+    {
+        return Err("browserGone");
+    }
+    Ok(Rule {
+        id: String::new(),
+        scope: Scope::FileType(kind),
+        source_app: None,
+        target,
+        private: false,
+    })
+}
+
+/// An app the form can offer for a type of document, beside the browsers.
+#[derive(Serialize)]
+pub struct AppChoice {
+    id: String,
+    name: String,
+    icon: Option<String>,
+}
+
+/// The apps Windows recommends for the type typed so far; nothing for a type this app is not sent.
+#[tauri::command(async)]
+pub fn rules_apps(kind: String) -> Vec<AppChoice> {
+    let Some(kind) = file_type_named(kind.trim())
+        .filter(|kind| local_web_file_extensions().contains(&kind.as_str()))
+    else {
+        return Vec::new();
+    };
+    opener::apps_of_type(&kind, &catalogue())
+        .into_iter()
+        .map(|app| AppChoice {
+            id: format!("{}{}", opener::APP, app.key),
+            icon: app_icon_data(&app.icon, &app.key),
+            name: app.name,
+        })
+        .collect()
 }
 
 // Async so it runs off the main thread: on a Mac an app typed by name may be looked for among
@@ -1112,6 +1194,67 @@ mod tests {
         assert_eq!(none.file_type.as_deref(), Some("html"));
         let link = probed(&rules, "https://a.test/x.pdf", None, &[]).expect("a link");
         assert_eq!(link.file_type, None, "a link is not a document");
+    }
+
+    /// An app the picker remembered is named, never flagged as a browser that is gone, while it is
+    /// installed; once it is not, the rule says so like any other that cannot fire.
+    #[test]
+    fn a_rule_for_an_app_that_is_not_there_says_so() {
+        let rule = rule_of(
+            "type:pdf",
+            Scope::FileType("pdf".to_owned()),
+            None,
+            "app:nowhere/no-such-reader.exe",
+        );
+        let shown = describe(&rule, &[detected("chrome")]);
+        assert!(!shown.resolved);
+        assert_eq!(shown.browser, "app:nowhere/no-such-reader.exe");
+        assert!(!shown.profile_gone);
+    }
+
+    /// The form names an app only for a type of document, with no private window, and only one
+    /// Windows still offers for that type.
+    #[test]
+    fn the_form_names_an_app_only_for_a_type_of_document_it_opens() {
+        let to = |id: &str| Target {
+            browser_id: id.to_owned(),
+            profile_id: None,
+        };
+        let browsers = [detected("chrome")];
+        let gone = "app:nowhere/no-such-reader.exe";
+        let refused =
+            |kind, value, private| rule_from(kind, value, to(gone), private, &browsers).map(|_| ());
+        assert_eq!(
+            refused("site", "github.com", false),
+            Err("ruleAppOnlyFileType")
+        );
+        assert_eq!(
+            refused("file_type", "pdf", true),
+            Err("rulePrivateImpossible")
+        );
+        assert_eq!(
+            refused("file_type", "docx", false),
+            Err("ruleValueNotFileType")
+        );
+        let pdf_arrives = local_web_file_extensions().contains(&"pdf");
+        assert_eq!(
+            refused("file_type", "pdf", false),
+            Err(if pdf_arrives {
+                "browserGone"
+            } else {
+                "ruleValueNotFileType"
+            })
+        );
+        use linkunbound_shell::opener;
+        let Some(app) = opener::apps_of_type("svg", &browsers).into_iter().next() else {
+            return;
+        };
+        let id = format!("{}{}", opener::APP, app.key);
+        let rule =
+            rule_from("file_type", ".svg", to(&id), false, &browsers).expect("an offered app");
+        assert_eq!(rule.scope, Scope::FileType("svg".to_owned()));
+        assert_eq!(rule.target.browser_id, id);
+        assert!(!rule.private);
     }
 
     #[test]
