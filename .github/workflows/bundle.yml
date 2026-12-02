@@ -9,6 +9,8 @@ on:
       - "app/src-tauri/tauri.conf.json"
       - "app/src-tauri/Cargo.toml"
       - "app/src-tauri/build.rs"
+      - "locales/**"
+      - "scripts/bundle-texts.mjs"
       - "app/package-lock.json"
       - "scripts/sidecar.sh"
       - "scripts/digest.sh"
@@ -167,6 +169,7 @@ jobs:
           }
           want 'oname=linkunbound-shell.exe' "lay down the resident; the sidecar was not bundled"
           want '!include .*nsis.hooks\.nsh' "include our hooks; installerHooks did not resolve"
+          want '!include .*languages\.nsh' "include the texts from locales/; beforeBundleCommand did not run bundle-texts.mjs"
           exit $status
 
       - name: How big it came out
@@ -264,6 +267,12 @@ jobs:
               status=1
             fi
             echo "$one: $archs"
+          done
+          for code in en es; do
+            if [ ! -f "$app/Contents/Resources/$code.lproj/InfoPlist.strings" ]; then
+              echo "::error::$code.lproj/InfoPlist.strings is not in the app; bundle.macOS.files did not carry gen/locales/macos"
+              status=1
+            fi
           done
           exit $status
 

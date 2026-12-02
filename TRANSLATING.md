@@ -28,7 +28,9 @@ regional version.
 
 **The whole job is: copy the [`locales/en`](locales/en) folder as
 `locales/<your code>` and translate what is inside.** A new folder in `locales`
-adds the language to the picker in Settings; nothing else is needed.
+adds the language to the picker in Settings; nothing else is needed. The
+Windows installer follows your language when NSIS, the tool that builds it,
+knows it; otherwise it shows your base language or English, and the build says so.
 
 Inside, the folder has these files:
 
@@ -42,6 +44,8 @@ Inside, the folder has these files:
 | `shell/notices.json` | Notices and messages the app shows. |
 | `shell/update.json` | Update messages. |
 | `shell/report.json` | The problem report window. |
+| `shell/installer.json` | The Windows installer and uninstaller. |
+| `shell/macos_system.json` | What macOS shows for LinkUnbound: why it asks for your folders, and the name of the files it opens. |
 
 A file named `<name>.<platform>.json` (platforms: `macos`, `windows`, `linux`) is a variant: it repeats some keys of `<name>.json` with the wording for that system, and only those keys. Translate it like the others; its keys are allowed to repeat.
 

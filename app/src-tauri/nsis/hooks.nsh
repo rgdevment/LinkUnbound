@@ -65,10 +65,10 @@ FunctionEnd
     ${If} $0 != ""
       ; Named labels, not relative jumps: the LogicLib blocks around this compile to jumps of
       ; their own, so counting instructions from here is counting something that moves.
-      MessageBox MB_YESNO|MB_ICONQUESTION "LinkUnbound 1.4 is installed. Both versions register as the same browser, so they cannot both work: the one installed last takes the links, and uninstalling either leaves the other without them.$\r$\n$\r$\nRemove 1.4 now? Its files stay on disk; 2.0 starts from what it can read of them and keeps the originals aside." /SD IDNO IDYES lu_drop_legacy
+      MessageBox MB_YESNO|MB_ICONQUESTION "$(installer_legacy_found)" /SD IDNO IDYES lu_drop_legacy
       Goto lu_legacy_done
       lu_drop_legacy:
-        DetailPrint "Removing LinkUnbound 1.x"
+        DetailPrint "$(installer_legacy_removing)"
         ; Its resident is the person's process and its uninstaller does not stop it: the file in
         ; use would wait for a reboot to go, its tray icon would sit beside this one, and its Run
         ; value would point at what was deleted.
@@ -87,7 +87,7 @@ FunctionEnd
         ClearErrors
         ExecShellWait "open" "$0" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
         ${If} ${Errors}
-          DetailPrint "LinkUnbound 1.x was left in place"
+          DetailPrint "$(installer_legacy_kept)"
         ${EndIf}
       lu_legacy_done:
     ${EndIf}
@@ -100,7 +100,7 @@ FunctionEnd
   ; away. Without this, a fresh install receives no links at all.
   ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --register' $0
   ${If} $0 <> 0
-    DetailPrint "The browser registration did not complete (code $0)"
+    DetailPrint "$(installer_register_failed)"
   ${EndIf}
 
   ; And put the resident back. PREINSTALL stopped it to replace the file, the template only ever
@@ -137,7 +137,7 @@ FunctionEnd
     ; binary that is gone, and every link in the system opens nothing at all, with nothing to
     ; say why. Nobody but its owner can put UserChoice back.
     ${If} $0 <> 0
-      DetailPrint "Handing back the browser registration the short way"
+      DetailPrint "$(installer_unregister_fallback)"
       DeleteRegKey HKCU "Software\Classes\LinkUnboundURL"
       DeleteRegKey HKCU "Software\Classes\linkunbound"
       DeleteRegKey HKCU "Software\Clients\StartMenuInternet\LinkUnbound"

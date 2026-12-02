@@ -13,7 +13,9 @@
     "notices": "node scripts/third-party.mjs",
     "lockfiles": "node scripts/lockfiles.mjs",
     "locales": "node scripts/locales.mjs",
-    "test:locales": "node --test scripts/locales.test.mjs"
+    "test:locales": "node --test scripts/locales.test.mjs",
+    "bundle-texts": "node scripts/bundle-texts.mjs",
+    "test:bundle-texts": "node --test scripts/bundle-texts.test.mjs"
   },
   "overrides": {
     "smol-toml": "^1.9.1",
