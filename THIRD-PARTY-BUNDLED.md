@@ -115,7 +115,7 @@ also under About → Licence texts.
 | `getrandom` | 0.3.4 | MIT OR Apache-2.0 |
 | `gif` | 0.14.2 | MIT OR Apache-2.0 |
 | `glob` | 0.3.4 | MIT OR Apache-2.0 |
-| `global-hotkey` | 0.9.0 | Apache-2.0 OR MIT |
+| `global-hotkey` | 0.10.0 | Apache-2.0 OR MIT |
 | `h2` | 0.4.21 | MIT |
 | `harfrust` | 0.12.0 | MIT |
 | `hashbrown` | 0.16.1 | MIT OR Apache-2.0 |
