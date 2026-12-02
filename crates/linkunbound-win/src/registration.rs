@@ -386,11 +386,24 @@ pub fn sweep_legacy_edge_capture() {
 pub fn is_default_browser() -> bool {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let classes = RegKey::predef(HKEY_CLASSES_ROOT);
-    USER_CHOICE_PATHS.iter().take(2).all(|path| {
-        hkcu.open_subkey(path)
-            .and_then(|k| k.get_value::<String, _>("ProgId"))
-            .is_ok_and(|id| still_held(&classes, &id))
-    })
+    USER_CHOICE_PATHS
+        .iter()
+        .take(2)
+        .all(|path| chosen(&hkcu, path).is_some_and(|id| still_held(&classes, &id)))
+}
+
+/// Windows 11 from 24H2 writes the person's choice to `UserChoiceLatest\ProgId` and stops
+/// updating `UserChoice`, which keeps naming whatever held the type before. The newer key decides
+/// when it is there; the older one answers only on a Windows that never wrote it.
+fn chosen(hkcu: &RegKey, path: &str) -> Option<String> {
+    hkcu.open_subkey(format!(r"{path}Latest\ProgId"))
+        .and_then(|k| k.get_value::<String, _>("ProgId"))
+        .or_else(|_| {
+            hkcu.open_subkey(path)
+                .and_then(|k| k.get_value::<String, _>("ProgId"))
+        })
+        .ok()
+        .filter(|id| !id.is_empty())
 }
 
 fn still_held(classes: &RegKey, prog_id: &str) -> bool {
@@ -427,10 +440,7 @@ pub fn association_report() -> Vec<(String, bool)> {
     USER_CHOICE_PATHS
         .iter()
         .map(|path| {
-            let held = hkcu
-                .open_subkey(path)
-                .and_then(|k| k.get_value::<String, _>("ProgId"))
-                .is_ok_and(|id| still_held(&classes, &id));
+            let held = chosen(&hkcu, path).is_some_and(|id| still_held(&classes, &id));
             let name = path.rsplit('\\').nth(1).unwrap_or(path).to_owned();
             (name, held)
         })
@@ -836,6 +846,31 @@ mod tests {
             .open_subkey(format!(r"{root}\Classes"))
             .expect("the classes key");
         assert!(!still_held(&classes, PROG_ID));
+        scrub(&root);
+    }
+
+    /// The welcome waited for ever on a Windows that had already said yes: the choice was in
+    /// `UserChoiceLatest`, and `UserChoice` still named the browser from before.
+    #[test]
+    fn the_newer_choice_windows_writes_wins_over_the_older_one() {
+        let root = scratch("user-choice-latest");
+        scrub(&root);
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let path = format!(r"{root}\https\UserChoice");
+        let (old, _) = hkcu.create_subkey(&path).expect("the old key");
+        old.set_value("ProgId", &"VivaldiHTM.X")
+            .expect("the old choice");
+        assert_eq!(chosen(&hkcu, &path).as_deref(), Some("VivaldiHTM.X"));
+
+        let (latest, _) = hkcu
+            .create_subkey(format!(r"{path}Latest\ProgId"))
+            .expect("the newer key");
+        latest
+            .set_value("ProgId", &PROG_ID)
+            .expect("the newer choice");
+        assert_eq!(chosen(&hkcu, &path).as_deref(), Some(PROG_ID));
+
+        assert_eq!(chosen(&hkcu, &format!(r"{root}\nothing\UserChoice")), None);
         scrub(&root);
     }
 

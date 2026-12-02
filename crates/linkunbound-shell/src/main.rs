@@ -1477,9 +1477,9 @@ mod tests {
             custom: false,
             hidden: false,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
         }
     }
-
     fn args(rest: &[&str]) -> Vec<String> {
         std::iter::once("linkunbound.exe")
             .chain(rest.iter().copied())

@@ -34,6 +34,7 @@ const CHROME = {
   ] as [string, string][],
   keys: { "Profile 1": "W" } as Record<string, string>,
   shown_keys: { Default: "1", "Profile 1": "W" } as Record<string, string>,
+  hidden_profiles: ["Profile 1"] as string[],
 };
 
 const EDGE = {
@@ -75,6 +76,7 @@ const MINE = {
   profile_names: [] as [string, string][],
   keys: {} as Record<string, string>,
   shown_keys: { "": "3" } as Record<string, string>,
+  hidden_profiles: [] as string[],
 };
 
 function answers(list: unknown[], overrides: Record<string, () => Promise<unknown>> = {}) {
@@ -96,6 +98,26 @@ describe("browsers", () => {
     const ask = screen.getByRole("alertdialog", { name: "Eliminar Chrome sin extensiones" });
     await userEvent.click(within(ask).getByRole("button", { name: "Eliminar" }));
     expect(invoke).toHaveBeenCalledWith("browsers_remove", { id: MINE.id });
+  });
+
+  it("shows each profile with its own switch, and sends the one flipped", async () => {
+    answers([CHROME, EDGE, ODD]);
+    render(<Browsers />);
+    const work = await screen.findByRole("switch", {
+      name: "Mostrar Google Chrome · Trabajo en el selector",
+    });
+    const personal = screen.getByRole("switch", {
+      name: "Mostrar Google Chrome · Personal en el selector",
+    });
+    expect(work).toHaveAttribute("aria-checked", "false");
+    expect(personal).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("list", { name: "Microsoft Edge" })).not.toBeInTheDocument();
+    await userEvent.click(work);
+    expect(invoke).toHaveBeenCalledWith("browsers_set_profile_hidden", {
+      id: CHROME.id,
+      profile: "Profile 1",
+      hidden: false,
+    });
   });
 
   /// The saved order is one list and the screen shows two: stepping through the

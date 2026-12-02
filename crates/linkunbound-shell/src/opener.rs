@@ -241,6 +241,7 @@ mod tests {
             icon_path: None,
             custom: false,
             hidden: false,
+            hidden_profiles: Default::default(),
             keys: Default::default(),
         }
     }

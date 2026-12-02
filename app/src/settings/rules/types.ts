@@ -16,6 +16,7 @@ export type BrowserView = {
   private: boolean;
   hidden: boolean;
   icon: string | null;
+  hidden_profiles?: string[];
 };
 
 export type RuleView = {
@@ -87,13 +88,15 @@ export function destinationsOf(all: BrowserView[]): Destination[] {
     .filter((b) => !b.hidden)
     .flatMap<Destination>((b) =>
       b.profile_names.length > 0
-        ? b.profile_names.map(([id, name]) => ({
-            browserId: b.id,
-            profileId: id,
-            label: `${b.name} · ${name}`,
-            icon: b.icon,
-            opensPrivately: b.private,
-          }))
+        ? b.profile_names
+            .filter(([id]) => !b.hidden_profiles?.includes(id))
+            .map(([id, name]) => ({
+              browserId: b.id,
+              profileId: id,
+              label: `${b.name} · ${name}`,
+              icon: b.icon,
+              opensPrivately: b.private,
+            }))
         : [
             {
               browserId: b.id,

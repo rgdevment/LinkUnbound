@@ -40,6 +40,10 @@ pub struct Browser {
     /// none. Kept here rather than on the profile, which every scan rebuilds.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub keys: std::collections::BTreeMap<String, char>,
+    /// The profiles kept out of the picker, by id; like the keys, kept off the profiles a scan
+    /// rebuilds.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub hidden_profiles: std::collections::BTreeSet<String>,
 }
 
 /// A key a person may give a row of the picker: a digit from 1 or a letter, in either case.
@@ -83,7 +87,7 @@ pub fn picker_keys(browsers: &[Browser]) -> Vec<std::collections::BTreeMap<Strin
         .enumerate()
         .filter(|(_, b)| !b.hidden)
         .flat_map(|(at, b)| {
-            b.rows().into_iter().map(move |profile| {
+            b.shown_rows().into_iter().map(move |profile| {
                 let id = profile.map(|p| p.id.as_str());
                 (at, id.unwrap_or_default().to_owned(), b.key_for(id))
             })
@@ -118,6 +122,7 @@ pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
                 private_flag: kept.private_flag.clone(),
                 icon_path: kept.icon_path.clone(),
                 keys: kept.keys.clone(),
+                hidden_profiles: kept.hidden_profiles.clone(),
                 ..found.clone()
             });
             if let Some(last) = out.last_mut() {
@@ -150,6 +155,7 @@ impl Browser {
             custom: true,
             hidden: false,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
             profiles: Vec::new(),
             ..self.clone()
         }
@@ -175,7 +181,8 @@ impl Browser {
     }
 
     /// A scan can take a profile away, or give profiles to a browser that had none: a key left on
-    /// a row nobody sees would still count as taken, with no box in settings to clear it.
+    /// a row nobody sees would still count as taken, with no box in settings to clear it. A
+    /// browser left with one profile shows no profile switches, so none of its rows stays hidden.
     fn forget_gone_keys(&mut self) {
         let live: Vec<String> = self
             .rows()
@@ -183,6 +190,21 @@ impl Browser {
             .map(|p| p.map(|p| p.id.clone()).unwrap_or_default())
             .collect();
         self.keys.retain(|row, _| live.contains(row));
+        if live.len() < 2 {
+            self.hidden_profiles.clear();
+        } else {
+            self.hidden_profiles.retain(|row| live.contains(row));
+        }
+    }
+
+    /// The rows the picker shows: [`Browser::rows`] without the profiles the person hid. A
+    /// browser whose every profile is hidden shows none.
+    #[must_use]
+    pub fn shown_rows(&self) -> Vec<Option<&Profile>> {
+        self.rows()
+            .into_iter()
+            .filter(|p| p.is_none_or(|p| !self.hidden_profiles.contains(&p.id)))
+            .collect()
     }
 
     pub fn profile(&self, id: &str) -> Option<&Profile> {
@@ -244,6 +266,7 @@ mod tests {
             custom: false,
             hidden: true,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
         };
 
         assert!(
@@ -269,6 +292,7 @@ mod tests {
             custom: false,
             hidden: false,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
         };
         assert!(browser.supports_private());
 
@@ -299,6 +323,7 @@ mod tests {
             custom: false,
             hidden: false,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
         }
     }
 
@@ -314,6 +339,7 @@ mod tests {
             custom: false,
             hidden: false,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
         }
     }
 
@@ -373,6 +399,7 @@ mod merging {
             custom: false,
             hidden: false,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
         }
     }
 
@@ -383,6 +410,7 @@ mod merging {
         let saved = vec![Browser {
             hidden: true,
             keys: Default::default(),
+            hidden_profiles: Default::default(),
             extra_args: vec!["--foo".to_owned()],
             ..browser("chrome", "C:/Old/chrome.exe")
         }];
@@ -523,6 +551,85 @@ mod merging {
         assert_eq!(usable_key('0'), None);
         assert_eq!(usable_key('ñ'), None);
         assert_eq!(usable_key(' '), None);
+    }
+
+    /// A hidden profile has no row and no key, survives the next scan, and is let go of once the
+    /// scan no longer finds it.
+    #[test]
+    fn a_hidden_profile_stays_out_of_the_picker_across_scans() {
+        let profile = |id: &str| super::Profile {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            args: Vec::new(),
+        };
+        let mut chrome = browser("chrome", "chrome.exe");
+        chrome.profiles = vec![profile("Default"), profile("Work")];
+        let detected = chrome.clone();
+        chrome.hidden_profiles.insert("Work".to_owned());
+
+        let keys = super::picker_keys(std::slice::from_ref(&chrome));
+        assert_eq!(keys[0].get("Default"), Some(&'1'));
+        assert!(!keys[0].contains_key("Work"));
+
+        let merged = merge(vec![detected.clone()], std::slice::from_ref(&chrome));
+        assert_eq!(merged[0].shown_rows(), [Some(&profile("Default"))]);
+
+        let mut fewer = detected;
+        fewer.profiles.pop();
+        let merged = merge(vec![fewer], &[chrome]);
+        assert!(merged[0].hidden_profiles.is_empty());
+    }
+
+    /// The hidden profile can end up the only one left; with no switch in Settings to bring it
+    /// back, it comes back on its own instead of taking the browser out of the picker.
+    #[test]
+    fn a_hidden_profile_left_alone_comes_back() {
+        let profile = |id: &str| super::Profile {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            args: Vec::new(),
+        };
+        let mut chrome = browser("chrome", "chrome.exe");
+        chrome.profiles = vec![profile("Default"), profile("Work")];
+        chrome.hidden_profiles.insert("Work".to_owned());
+        let mut alone = chrome.clone();
+        alone.profiles = vec![profile("Work")];
+        alone.hidden_profiles.clear();
+
+        let merged = merge(vec![alone], &[chrome]);
+
+        assert!(merged[0].hidden_profiles.is_empty());
+        assert_eq!(merged[0].shown_rows(), [Some(&profile("Work"))]);
+        assert_eq!(super::picker_keys(&merged)[0].get("Work"), Some(&'1'));
+    }
+
+    /// With three profiles, losing a visible one keeps the hidden one hidden; losing it unhides.
+    #[test]
+    fn a_hidden_profile_among_three_follows_what_the_scan_finds() {
+        let profile = |id: &str| super::Profile {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            args: Vec::new(),
+        };
+        let mut chrome = browser("chrome", "chrome.exe");
+        chrome.profiles = vec![profile("Default"), profile("Work"), profile("Home")];
+        let detected = chrome.clone();
+        chrome.hidden_profiles.insert("Work".to_owned());
+
+        let mut without_home = detected.clone();
+        without_home.profiles.pop();
+        let merged = merge(vec![without_home], std::slice::from_ref(&chrome));
+        assert!(merged[0].hidden_profiles.contains("Work"));
+        assert_eq!(merged[0].shown_rows(), [Some(&profile("Default"))]);
+
+        let mut without_work = detected;
+        without_work.profiles = vec![profile("Default"), profile("Home")];
+        let merged = merge(vec![without_work], &[chrome]);
+        assert!(merged[0].hidden_profiles.is_empty());
+        assert_eq!(
+            merged[0].shown_rows(),
+            [Some(&profile("Default")), Some(&profile("Home"))]
+        );
     }
 
     /// Settings lets a detected browser be renamed and given a private switch.

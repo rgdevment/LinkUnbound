@@ -61,7 +61,7 @@ first, so nobody builds what would not be merged.
    bash scripts/commits.sh upstream/main..HEAD
    bash scripts/sidecar.sh                   # the settings window carries the resident; build it first
    cargo fmt --all --check
-   cargo clippy --workspace --all-targets
+   cargo clippy --workspace --all-targets -- -D warnings
    cargo test --workspace
    cd app && npm ci && npm run lint && npm run build && npm test
    ```
@@ -70,15 +70,29 @@ first, so nobody builds what would not be merged.
    and **open a Pull Request** to `main`. Say what changes for the person using the
    app, how you tested it and on which system, and what you could not test.
    LinkUnbound runs on Windows and macOS: if you have only one, say so and CI
-   covers the other. The checks wait for a maintainer to start them, on every
-   pull request and after every push to it. A pull request that changes
-   `.github/`, `scripts/`, a `package.json` or a `package-lock.json` also waits
-   for a maintainer to read those files and label it `ci: read`, again after
-   every push.
+   covers the other.
+
+   When you open the pull request, leave **Allow edits by maintainers** ticked
+   so a maintainer can add a test or tidy small details with a new commit on
+   top, without rewriting your commits or touching your authorship, sparing you
+   another round over minor things.
+
+   The checks wait for a maintainer to start them, on every pull request and
+   after every push to it. A pull request that changes `.github/`, `scripts/`,
+   a `package.json` or a `package-lock.json` also waits for a maintainer to
+   read those files and label it `ci: read`, again after every push.
+
+   The lines you change go through mutation testing, and a mutant that
+   survives on one of them is reported in the Mutants check rather than
+   refused. The SonarCloud check is skipped on a pull request from a fork,
+   because the analysis runs on `main` once the change is merged.
 
 ### Translate
 
-LinkUnbound supports English and Spanish. Help bring it to more languages — see the [localization section](#adding-a-translation) below.
+Translations live inside the application itself — check the
+[localization section](#adding-a-translation) below to bring LinkUnbound to
+another language. Repository documentation stays in English only, without
+translated copies such as `README.<lang>.md`.
 
 ### Improve Documentation
 
@@ -186,7 +200,7 @@ application and dies with the console it was started from.
 | Command                                      | What it does                                   |
 | :------------------------------------------- | :--------------------------------------------- |
 | `cargo fmt --all`                            | Format the Rust sources                        |
-| `cargo clippy --workspace --all-targets`     | Lint the Rust sources                          |
+| `cargo clippy --workspace --all-targets -- -D warnings` | Lint the Rust sources                          |
 | `cargo test --workspace`                     | Run the Rust tests                             |
 | `cargo deny check`                           | Audit licences and advisories                  |
 | `npm run lint --prefix app`                  | Lint and format the front end                  |
@@ -212,18 +226,29 @@ application and dies with the console it was started from.
 ### Commits and the checks that run before them
 
 Subjects follow [Conventional Commits](https://www.conventionalcommits.org/)
-(`feat:`, `fix:`, `docs:`, `ci:`…), on one line with nothing under it, under 112
+(`feat:`, `fix:`, `docs:`, `ci:`…), on one line with nothing under it, at most 112
 characters: a subject can become the squash title, and GitHub ends that with the
 pull request's number. A squash keeps only that title, number included, so it is
-held to the same shape, under 120. The pull request's description is yours: the
+held to the same shape, at most 120. The pull request's description is yours: the
 squash leaves it out of the history.
 
-Every commit is signed, with GPG, SSH or S/MIME, and shows as **Verified** on
-GitHub: `main` refuses a pull request with an unsigned commit, so it cannot be
-merged until each one is signed. [GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)
-shows how to set it up; to sign commits you already made, run
-`git rebase --exec 'git commit --amend --no-edit -S' upstream/main` and push
-with `--force-with-lease`.
+**Signing commits (optional).** Signing commits with an SSH, GPG or S/MIME
+key is optional on pull requests — GitHub signs the squash commit when it
+lands on `main`. If you like your commits to show as **Verified** on your
+profile, use a key signature (`-S`), never a `Signed-off-by` or
+`Co-authored-by` trailer (commits carry no trailers and nothing under the
+subject line).
+
+To sign with the SSH key you already push with, add it to GitHub once more as a
+**Signing key** (**Settings → SSH and GPG keys**) and tell git to use it, or
+use GPG or S/MIME as described in
+[GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits):
+
+```sh
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+git config --global commit.gpgsign true
+```
 
 A branch is named `kind/what`, in lowercase, where the kind is one of the commit
 types above, `hotfix` or `release`, as in `feat/picker-tiles`. Its name is public
@@ -291,6 +316,9 @@ To add a language, add its column to both catalogues, teach
 pull request. Neutral register, no regional variants: the Spanish is written
 for every Spanish speaker at once.
 
+Repository documentation stays in English only, without `README.<lang>.md`
+translations.
+
 ---
 
 ## License and Rights
@@ -341,9 +369,23 @@ Only merging code into this repository requires the agreement.
 
 ---
 
+## Code of Conduct
+
+We want this to be a safe and welcoming space for everyone. Everyone
+participating follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+---
+
+## Security
+
+Do not open a public issue for a vulnerability. See [SECURITY.md](SECURITY.md).
+
+---
+
 ## Questions?
 
-- **[Issues](https://github.com/rgdevment/LinkUnbound/issues/new/choose)** — For questions, ideas and bugs alike; the project keeps no Discussions.
-- **Email** — [rgdevment@tisty.app](mailto:rgdevment@tisty.app) for sensitive matters.
+- **[Issues](https://github.com/rgdevment/LinkUnbound/issues/new/choose)** — For
+  questions, ideas and bugs alike; the project keeps no Discussions.
+- **Email** — <rgdevment@tisty.app> for sensitive matters.
 
-There are no stupid questions. If you have doubts, ask.
+There are no stupid questions. If you have doubts, ask. We're here to help.

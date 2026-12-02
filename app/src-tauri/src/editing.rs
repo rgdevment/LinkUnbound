@@ -26,6 +26,8 @@ pub struct BrowserView {
     pub keys: BTreeMap<String, char>,
     /// The key each row shows in the picker, chosen or not, so an empty box can say which it got.
     pub shown_keys: BTreeMap<String, char>,
+    /// The profiles kept out of the picker, by id.
+    pub hidden_profiles: Vec<String>,
 }
 
 pub fn seen(browser: &Browser, shown_keys: BTreeMap<String, char>) -> BrowserView {
@@ -48,6 +50,7 @@ pub fn seen(browser: &Browser, shown_keys: BTreeMap<String, char>) -> BrowserVie
         icon_path: browser.icon_path.clone(),
         keys: browser.keys.clone(),
         shown_keys,
+        hidden_profiles: browser.hidden_profiles.iter().cloned().collect(),
     }
 }
 
@@ -74,7 +77,11 @@ pub struct Edit {
     pub keys: BTreeMap<String, String>,
 }
 
+/// A network path is refused unread: merely asking whether it is a file signs in to its host.
 pub fn readable(path: &str) -> bool {
+    if linkunbound_core::is_remote(path) {
+        return false;
+    }
     let path = std::path::Path::new(path);
     path.is_file() || is_bundle(path)
 }
@@ -111,6 +118,27 @@ pub fn hidden_in(mut all: Vec<Browser>, id: &str, hidden: bool) -> Result<Vec<Br
             .retain(|_, k| linkunbound_core::usable_key(*k).is_none_or(|k| !taken.contains(&k)));
     }
     found.hidden = hidden;
+    Ok(all)
+}
+
+/// One profile out of the picker or back in it; the browser's other rows are left as they are.
+pub fn profile_hidden_in(
+    mut all: Vec<Browser>,
+    id: &str,
+    profile: &str,
+    hidden: bool,
+) -> Result<Vec<Browser>, String> {
+    let Some(found) = all.iter_mut().find(|b| b.id == id) else {
+        return Err("browserGone".to_owned());
+    };
+    if found.profile(profile).is_none() {
+        return Err("browserGone".to_owned());
+    }
+    if hidden {
+        found.hidden_profiles.insert(profile.to_owned());
+    } else {
+        found.hidden_profiles.remove(profile);
+    }
     Ok(all)
 }
 
@@ -155,6 +183,7 @@ pub fn added(
         custom: true,
         hidden: false,
         keys,
+        hidden_profiles: Default::default(),
     });
     Ok(all)
 }
@@ -251,7 +280,7 @@ fn holder_of(all: &[Browser], id: &str, key: char) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Edit, added, hidden_in, keyed};
+    use super::{Edit, added, hidden_in, keyed, profile_hidden_in};
     use linkunbound_core::{Browser, Profile};
     use std::collections::BTreeMap;
 
@@ -274,7 +303,31 @@ mod tests {
             custom: false,
             hidden: false,
             keys: BTreeMap::new(),
+            hidden_profiles: Default::default(),
         }
+    }
+
+    /// One profile leaves the picker and comes back; the others and the browser stay; a profile
+    /// a scan no longer finds cannot be hidden.
+    #[test]
+    fn a_profile_is_hidden_and_shown_on_its_own() {
+        let all = vec![browser(
+            "chrome",
+            &[("Default", "Work"), ("Profile 1", "Home")],
+        )];
+        let hidden = profile_hidden_in(all, "chrome", "Profile 1", true).expect("there to hide");
+        let rows: Vec<&str> = hidden[0]
+            .shown_rows()
+            .iter()
+            .flatten()
+            .map(|p| p.name.as_str())
+            .collect();
+        assert_eq!(rows, ["Work"]);
+        assert!(!hidden[0].hidden);
+        assert!(profile_hidden_in(hidden.clone(), "chrome", "Profile 9", true).is_err());
+        assert!(profile_hidden_in(hidden.clone(), "brave", "Default", true).is_err());
+        let shown = profile_hidden_in(hidden, "chrome", "Profile 1", false).expect("and back");
+        assert_eq!(shown[0].shown_rows().len(), 2);
     }
 
     fn typed(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
