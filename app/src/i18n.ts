@@ -9,10 +9,10 @@ type Section = Partial<Record<string, string>>;
 
 export type Catalogue = {
   meta: { name: string };
-  /// Every `app/<group>.json` but `macos`, merged: a key lives in one file only.
+  /// Every `app/<group>.json` without a platform, merged: a key lives in one file only.
   settings: Section;
-  /// `app/macos.json`: what replaces `settings` on a Mac.
-  macos?: Section;
+  /// `app/<group>.<platform>.json`, merged per platform: what replaces `settings` there.
+  platforms?: Partial<Record<string, Section>>;
 };
 
 export type Catalogues = Record<string, Catalogue | undefined>;
@@ -23,17 +23,20 @@ export type Catalogues = Record<string, Catalogue | undefined>;
 export function cataloguesFrom(files: Readonly<Record<string, unknown>>): Catalogues {
   const found: Record<string, Catalogue> = {};
   const entries = Object.entries(files).flatMap(([path, content]) => {
-    const hit = /([^/\\]+)[/\\](?:(meta)|app[/\\]([^/\\]+))\.json$/.exec(path);
-    return hit ? [{ code: hit[1], group: hit[2] ? null : hit[3], content }] : [];
+    const hit = /([^/\\]+)[/\\](?:(meta)|app[/\\]([^/\\.]+)(?:\.([a-z]+))?)\.json$/.exec(path);
+    return hit ? [{ code: hit[1], group: hit[2] ? null : hit[3], variant: hit[4], content }] : [];
   });
   for (const { code, group, content } of entries) {
     if (group === null) found[code] = { meta: content as Catalogue["meta"], settings: {} };
   }
-  for (const { code, group, content } of entries) {
+  for (const { code, group, variant, content } of entries) {
     const own = found[code];
     if (!own || group === null) continue;
-    if (group === "macos") own.macos = content as Section;
-    else Object.assign(own.settings, content);
+    if (variant) {
+      own.platforms ??= {};
+      const platforms = own.platforms;
+      platforms[variant] = { ...platforms[variant], ...(content as Section) };
+    } else Object.assign(own.settings, content);
   }
   return found;
 }
@@ -134,8 +137,8 @@ function chainOf(catalogues: Catalogues, language: string): Catalogue[] {
 function sectionsInOrder(catalogues: Catalogues, language: string): (Section | undefined)[] {
   const chain = chainOf(catalogues, language);
   const settings = chain.map((own) => own.settings);
-  // Mac directions of the whole chain, English's too, beat a translation's Windows ones.
-  return platform() === "macos" ? [...chain.map((own) => own.macos), ...settings] : settings;
+  // The platform's texts of the whole chain, English's too, beat a translation's generic ones.
+  return [...chain.map((own) => own.platforms?.[platform()]), ...settings];
 }
 
 function find(catalogues: Catalogues, language: string, name: string): string | undefined {

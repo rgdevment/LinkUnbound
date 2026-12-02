@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fileProblems } from "./localeFiles";
 
-const EN = ["meta.json", "app/settings.json", "app/macos.json"];
+const EN = ["meta.json", "app/settings.json", "app/settings.macos.json"];
 
 describe("fileProblems", () => {
   it("accepts a language with the same files as English", () => {
@@ -10,9 +10,9 @@ describe("fileProblems", () => {
 
   it("says which file is missing and where to copy it from", () => {
     expect(fileProblems({ en: EN, "es-CL": ["meta.json", "app/settings.json"] })).toEqual([
-      "Missing locales/es-CL/app/macos.json: copy it from locales/en/app/",
+      "Missing locales/es-CL/app/settings.macos.json: copy it from locales/en/app/",
     ]);
-    expect(fileProblems({ en: EN, es: ["app/settings.json", "app/macos.json"] })).toEqual([
+    expect(fileProblems({ en: EN, es: ["app/settings.json", "app/settings.macos.json"] })).toEqual([
       "Missing locales/es/meta.json: copy it from locales/en/",
     ]);
   });

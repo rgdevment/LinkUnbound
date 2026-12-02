@@ -102,6 +102,24 @@ test("a key repeated in two files of the same side is an error naming the first 
   assert.match(out, /^app\/settings\.json:2: .*“title” is also in app\/macos\.json/m);
 });
 
+test("a platform file may repeat the keys of its group and is not a repetition", () => {
+  const result = checkDir(fixture("variant-valid"));
+  assert.equal(result.errors, 0);
+  assert.equal(language("variant-valid", "es").sides.app.total, 5);
+});
+
+test("a platform that does not exist is an error", () => {
+  assert.match(messages(language("variant-bad-platform", "en")), /settings\.mac\.json:1: .*“mac” is not a platform.*macos, windows, linux/);
+});
+
+test("a platform file without its group file is an error", () => {
+  assert.match(messages(language("variant-no-base", "en")), /preferences\.macos\.json:1: .*no app\/preferences\.json/);
+});
+
+test("a platform file can only replace keys its group has", () => {
+  assert.match(messages(language("variant-extra-key", "en")), /settings\.macos\.json:2: .*“about” is not in app\/settings\.json/);
+});
+
 test("a lost, renamed or extra variable is named", () => {
   const out = messages(language("lost-variable", "es"));
   assert.match(out, /app\/settings\.json:3: .*greeting.*missing \{\{userName\}\}/);

@@ -36,12 +36,14 @@ Inside, the folder has these files:
 | :-- | :-- |
 | `meta.json` | The name of your language, written in your language (`"name": "Deutsch"`). It is what the language picker shows. |
 | `app/settings.json` | The Settings window. The biggest file. |
-| `app/macos.json` | Texts of the Settings window that only appear on macOS. |
+| `app/settings.macos.json` | The same Settings texts, worded for macOS. |
 | `shell/picker.json` | The picker: the window that opens for a link. |
 | `shell/tray.json` | The tray (menu bar) menu. |
 | `shell/notices.json` | Notices and messages the app shows. |
 | `shell/update.json` | Update messages. |
 | `shell/report.json` | The problem report window. |
+
+A file named `<name>.<platform>.json` (platforms: `macos`, `windows`, `linux`) is a variant: it repeats some keys of `<name>.json` with the wording for that system, and only those keys. Translate it like the others; its keys are allowed to repeat.
 
 The [`en`](locales/en) folder is the reference: if a file is added there later,
 every language gets the same one.

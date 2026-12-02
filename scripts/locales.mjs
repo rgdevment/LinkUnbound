@@ -214,6 +214,14 @@ const suggestCode = (code) =>
 
 
 const SIDES = ["app", "shell"];
+const PLATFORMS = ["macos", "windows", "linux"];
+
+// `settings.macos.json` is the variant of `settings.json` for one platform: it replaces some of its texts there.
+const variantOf = (name) => {
+  const base = name.replace(/\.json$/, "");
+  const dot = base.lastIndexOf(".");
+  return dot < 0 ? null : { group: base.slice(0, dot), platform: base.slice(dot + 1) };
+};
 const REFERENCE = "en";
 const ENGLISH = "locales/en";
 
@@ -290,7 +298,23 @@ const readReference = (root, errors) => {
       const entries = readTexts(file, errors);
       if (!entries) continue;
       sides[side].files.set(n, entries);
+      if (variantOf(n)) continue;
       for (const [key, e] of entries) claim(sides[side].owner, key, file, n, side, e.line, errors);
+    }
+    for (const [n, entries] of sides[side].files) {
+      const variant = variantOf(n);
+      if (!variant) continue;
+      const file = join(dir, side, n);
+      const base = sides[side].files.get(`${variant.group}.json`);
+      if (!PLATFORMS.includes(variant.platform)) {
+        errors.push({ file, line: 1, message: `“${variant.platform}” is not a platform. A file named ${variant.group}.<platform>.json must use ${PLATFORMS.join(", ")}.` });
+      } else if (!base) {
+        errors.push({ file, line: 1, message: `${n} changes texts of ${variant.group}.json, but there is no ${side}/${variant.group}.json. Create that file first.` });
+      } else {
+        for (const [key, e] of entries) {
+          if (!base.has(key)) errors.push({ file, line: e.line, message: `“${key}” is not in ${side}/${variant.group}.json. A platform file can only replace texts that file already has.` });
+        }
+      }
     }
   }
   return { sides, name };
@@ -344,7 +368,7 @@ const checkLanguage = ({ root, code, reference, found }) => {
 
       const names = new Map();
       for (const [key, e] of own) {
-        claim(owner, key, file, n, side, e.line, errors);
+        if (!variantOf(n)) claim(owner, key, file, n, side, e.line, errors);
         const { names: found_, bad, loose } = variablesOf(e.value);
         names.set(key, found_);
         for (const one of bad) fail(file, e.line, `“${key}” has ${one}: a variable is one word like {{appName}} (letters and numbers, first letter lowercase).`);

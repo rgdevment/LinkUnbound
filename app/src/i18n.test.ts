@@ -29,7 +29,7 @@ const HALF_TRANSLATED: Catalogues = {
       rules_other: "{{count}} rules",
       defaultNo: "Windows says no",
     },
-    macos: { defaultNo: "macOS says no" },
+    platforms: { macos: { defaultNo: "macOS says no" } },
   },
   xx: {
     meta: { name: "Xx" },
@@ -119,14 +119,14 @@ describe("a language added as a file", () => {
     const found = cataloguesFrom({
       "../../locales/en/meta.json": { name: "English" },
       "../../locales/en/app/settings.json": { navLinks: "Links" },
-      "../../locales/en/app/macos.json": { navLinks: "Links (Mac)" },
+      "../../locales/en/app/settings.macos.json": { navLinks: "Links (Mac)" },
       "../../locales/pt-BR/meta.json": { name: "Português" },
       "../../locales/pt-BR/app/settings.json": { navLinks: "Links" },
       "../../locales/nometa/app/settings.json": { navLinks: "Links" },
       "../../locales/pt-BR/app/meta.json": { navRules: "Regras" },
     });
     expect(Object.keys(found).sort()).toEqual(["en", "pt-BR"]);
-    expect(found.en?.macos).toEqual({ navLinks: "Links (Mac)" });
+    expect(found.en?.platforms?.macos).toEqual({ navLinks: "Links (Mac)" });
     expect(found["pt-BR"]?.meta).toEqual({ name: "Português" });
     expect(found["pt-BR"]?.settings.navRules).toBe("Regras");
     expect(Object.keys(CATALOGUES)).toEqual(expect.arrayContaining(["en", "es"]));

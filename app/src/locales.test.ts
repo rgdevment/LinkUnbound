@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cataloguesFrom } from "./i18n";
 
 type Section = Record<string, string>;
-type Catalogue = { meta: { name: string }; settings: Section; macos?: Section };
+type Catalogue = { meta: { name: string }; settings: Section; platforms?: Record<string, Section> };
 
 const files = import.meta.glob(["../../locales/*/meta.json", "../../locales/*/app/*.json"], {
   import: "default",
@@ -18,6 +18,8 @@ function load(language: string): Catalogue {
 }
 
 const SECTIONS = ["settings", "macos"] as const;
+const sectionOf = (file: Catalogue, name: (typeof SECTIONS)[number]): Section | undefined =>
+  name === "settings" ? file.settings : file.platforms?.[name];
 const PLURAL_FORM = /_(zero|one|two|few|many|other)$/;
 
 function placeholders(text: string) {
@@ -44,14 +46,14 @@ describe("locale files", () => {
     expect(en.meta.name).toBe("English");
   });
 
-  it("override on a Mac only keys that the settings section has", () => {
+  it("override on a platform only keys that the settings section has", () => {
     const known = new Set(Object.keys(en.settings));
-    expect(Object.keys(en.macos ?? {}).filter((key) => !known.has(key))).toEqual([]);
+    expect(Object.keys(sectionOf(en, "macos") ?? {}).filter((key) => !known.has(key))).toEqual([]);
   });
 
   it("ship nothing blank in the reference", () => {
     for (const section of SECTIONS) {
-      const blank = Object.entries(en[section] ?? {}).filter(([, text]) => !text.trim());
+      const blank = Object.entries(sectionOf(en, section) ?? {}).filter(([, text]) => !text.trim());
       expect(blank, section).toEqual([]);
     }
   });
@@ -61,8 +63,8 @@ describe("locale files", () => {
       const file = load(language);
 
       for (const section of SECTIONS) {
-        const english = en[section] ?? {};
-        const own = file[section] ?? {};
+        const english = sectionOf(en, section) ?? {};
+        const own = sectionOf(file, section) ?? {};
 
         it(`says in ${section} only what English says`, () => {
           const extra = Object.keys(own).filter((key) => englishBeside(english, key) === undefined);
