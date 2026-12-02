@@ -1,4 +1,5 @@
-use linkunbound_core::{Origin, Rule, Target, host_for_rules};
+use linkunbound_core::{Origin, Rule, Scope, Target, host_for_rules, local_file_type};
+use linkunbound_shell::opener::is_app;
 use linkunbound_shell::{Listed, Reaches};
 
 use crate::{notice, store};
@@ -47,6 +48,12 @@ pub fn rule_for(
     if reach.binds_to_the_source() && source_app.is_none() {
         return None;
     }
+    let to_an_app = is_app(&chosen.browser_id);
+    let scope = if to_an_app {
+        Scope::FileType(local_file_type(url)?)
+    } else {
+        scope
+    };
     Some(Rule {
         id: String::new(),
         scope,
@@ -55,8 +62,7 @@ pub fn rule_for(
             browser_id: chosen.browser_id.clone(),
             profile_id: chosen.profile_id.clone(),
         },
-        // An app has no private window, so a rule for one never promises it.
-        private: private && !linkunbound_shell::opener::is_app(&chosen.browser_id),
+        private: private && !to_an_app,
     })
 }
 
