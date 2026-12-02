@@ -54,14 +54,9 @@ pub fn disarm(browser: &mut Browser) -> bool {
         touched = true;
     }
 
-    let before = browser.extra_args.len();
-    browser.extra_args.retain(|arg| !arms_a_launcher(arg));
-    touched |= browser.extra_args.len() != before;
-
+    touched |= strip(&mut browser.extra_args);
     for profile in &mut browser.profiles {
-        let before = profile.args.len();
-        profile.args.retain(|arg| !arms_a_launcher(arg));
-        touched |= profile.args.len() != before;
+        touched |= strip(&mut profile.args);
     }
 
     if browser.private_flag.as_deref().is_some_and(arms_a_launcher) {
@@ -69,6 +64,45 @@ pub fn disarm(browser: &mut Browser) -> bool {
         touched = true;
     }
     touched
+}
+
+fn strip(args: &mut Vec<String>) -> bool {
+    let before = args.len();
+    let mut kept: Vec<String> = Vec::with_capacity(before);
+    let mut last_kept = false;
+    for arg in args.drain(..) {
+        if !arms_a_launcher(&arg) {
+            kept.push(arg);
+            last_kept = true;
+            continue;
+        }
+        if last_kept
+            && is_remote(unquoted(&arg))
+            && kept.last().is_some_and(|prev| awaits_a_value(prev))
+        {
+            kept.pop();
+        }
+        last_kept = false;
+    }
+    *args = kept;
+    args.len() != before
+}
+
+fn unquoted(arg: &str) -> &str {
+    arg.trim().trim_matches('"')
+}
+
+fn awaits_a_value(arg: &str) -> bool {
+    let arg = unquoted(arg);
+    PREFIXES
+        .iter()
+        .find_map(|prefix| arg.strip_prefix(prefix))
+        .is_some_and(|name| {
+            !name.is_empty()
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        })
 }
 
 /// An id with `..` or a UNC prefix would otherwise decide where our own
@@ -317,5 +351,132 @@ mod tests {
                 "{line} became {said:?}"
             );
         }
+    }
+
+    const URL: &str = "https://github.com/a";
+
+    fn owned(args: &[&str]) -> Vec<String> {
+        args.iter().map(|a| (*a).to_owned()).collect()
+    }
+
+    fn stripped(args: &[&str]) -> (bool, Vec<String>) {
+        let mut browser = hostile();
+        browser.extra_args = owned(args);
+        browser.profiles[0].args = Vec::new();
+        browser.private_flag = None;
+        let touched = disarm(&mut browser);
+        (touched, browser.extra_args)
+    }
+
+    fn kept(args: &[&str]) -> Vec<String> {
+        stripped(args).1
+    }
+
+    #[test]
+    fn a_switch_left_without_its_network_path_does_not_take_the_link_as_its_value() {
+        let mut in_extra = hostile();
+        in_extra.extra_args = owned(&["-profile", r"\\host\p", "--new-window"]);
+        in_extra.profiles[0].args = Vec::new();
+        in_extra.private_flag = None;
+        assert!(disarm(&mut in_extra));
+        assert_eq!(
+            in_extra
+                .launch(Some("Default"), false, URL)
+                .expect("should launch"),
+            owned(&["--new-window", URL])
+        );
+
+        let mut in_profile = hostile();
+        in_profile.extra_args = owned(&["--new-window"]);
+        in_profile.profiles[0].args =
+            owned(&["-profile", r"\\host\p", "--profile-directory=Default"]);
+        in_profile.private_flag = None;
+        assert!(disarm(&mut in_profile));
+        assert_eq!(
+            in_profile
+                .launch(Some("Default"), false, URL)
+                .expect("should launch"),
+            owned(&["--new-window", "--profile-directory=Default", URL])
+        );
+    }
+
+    #[test]
+    fn the_switch_goes_with_its_path_whatever_its_prefix_or_spelling() {
+        for switch in [
+            "-profile",
+            "--profile",
+            "/profile",
+            "-a_b-c9",
+            "  -profile  ",
+            "\"-profile\"",
+            " \"-profile\" ",
+        ] {
+            let (touched, rest) = stripped(&[switch, r"\\h\p"]);
+            assert!(touched, "{switch}");
+            assert!(rest.is_empty(), "{switch} left {rest:?}");
+        }
+        for path in [r#""\\h\p""#, "//h/p", r"\\?\UNC\h\s", r#"  "\\h\p"  "#] {
+            assert!(kept(&["-profile", path]).is_empty(), "{path}");
+        }
+    }
+
+    #[test]
+    fn a_switch_that_carries_its_own_value_or_is_not_a_switch_stays() {
+        for before in [
+            "--profile-directory=Default",
+            r"C:\x",
+            "/usr/bin/x",
+            "--",
+            "-",
+            "/",
+            "--a b",
+            "-x.y",
+            "plain",
+            "",
+        ] {
+            assert_eq!(kept(&[before, r"\\h\p"]), owned(&[before]), "{before:?}");
+        }
+    }
+
+    #[test]
+    fn a_network_path_first_in_line_takes_nothing_else_with_it() {
+        let (touched, rest) = stripped(&[r"\\h\p", "-profile", "--new-window"]);
+        assert!(touched);
+        assert_eq!(rest, owned(&["-profile", "--new-window"]));
+        assert!(kept(&[r"\\h\p"]).is_empty());
+    }
+
+    #[test]
+    fn a_switch_already_taken_away_does_not_pull_the_one_before_it() {
+        assert_eq!(
+            kept(&["-profile", "--gpu-launcher", r"\\h\p"]),
+            owned(&["-profile"])
+        );
+        assert!(kept(&["-a", r"\\h\p", r"\\h\q"]).is_empty());
+        assert_eq!(
+            kept(&["-profile", r"\\h\p", r"\\h\q", "--new-window"]),
+            owned(&["--new-window"])
+        );
+    }
+
+    #[test]
+    fn a_switch_that_names_the_network_in_its_own_value_does_not_pull_the_one_before_it() {
+        assert_eq!(
+            kept(&["-profile", r"--user-data-dir=\\host\p"]),
+            owned(&["-profile"])
+        );
+        assert_eq!(
+            kept(&["--foo", "--gpu-launcher=calc.exe"]),
+            owned(&["--foo"])
+        );
+        assert_eq!(kept(&["--foo", "--gpu-launcher"]), owned(&["--foo"]));
+    }
+
+    #[test]
+    fn nothing_is_reported_when_nothing_was_taken_away() {
+        let (touched, rest) = stripped(&["-profile", "--new-window"]);
+        assert!(!touched);
+        assert_eq!(rest, owned(&["-profile", "--new-window"]));
+        assert!(stripped(&[r"\\h\p"]).0);
     }
 }
