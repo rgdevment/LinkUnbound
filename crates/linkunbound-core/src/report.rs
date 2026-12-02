@@ -28,10 +28,10 @@ pub fn redact(url: &str, instead: &str) -> String {
 fn describe(scope: &Scope, words: &Strings) -> String {
     match scope {
         Scope::Any => words.report_any_link.to_owned(),
-        Scope::Url(u) => Strings::fill(words.report_the_link, &redact(u, words.report_redacted)),
-        Scope::Host(h) => Strings::fill(words.report_the_host, h),
-        Scope::Site(d) => Strings::fill(words.report_the_site, d),
-        Scope::FileType(kind) => Strings::fill(words.report_the_file_type, kind),
+        Scope::Url(u) => words.report_the_link(&redact(u, words.report_redacted)),
+        Scope::Host(h) => words.report_the_host(h),
+        Scope::Site(d) => words.report_the_site(d),
+        Scope::FileType(kind) => words.report_the_file_type(kind),
     }
 }
 
@@ -73,7 +73,7 @@ pub fn diagnostics(
         let origin = rule
             .source_app
             .as_ref()
-            .map_or(String::new(), |a| Strings::fill(words.report_from, a));
+            .map_or(String::new(), |a| words.report_from(a));
         let private = if rule.private {
             words.report_private
         } else {

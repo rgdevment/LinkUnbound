@@ -326,10 +326,7 @@ fn answered_by_rule(url: &str, source: Option<&Origin>) -> Option<Fired> {
     )
     .map_err(|why| {
         notice::troubled("launch", &format!("{browser}: {why}"), |words| {
-            (
-                Strings::fill(words.notice_rule_failed, &browser),
-                words.on_failure(&why),
-            )
+            (words.notice_rule_failed(&browser), words.on_failure(&why))
         });
     })
     .ok()?;
@@ -773,8 +770,8 @@ fn announce(ui: &Rc<Ui>, fired: &Fired) {
     let words = ui.words.get();
     notice::flash(
         &ui.notice,
-        Strings::fill(words.notice_opened, &fired.browser),
-        Strings::fill(words.notice_by_rule, &fired.host),
+        words.notice_opened(&fired.browser),
+        words.notice_by_rule(&fired.host),
         Some(words.notice_undo),
     );
     ui.count_down();

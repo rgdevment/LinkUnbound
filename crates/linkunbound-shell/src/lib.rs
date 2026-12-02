@@ -154,8 +154,8 @@ pub fn reaches(
         ),
         match local_file_type(url) {
             Some(kind) => Said {
-                label: Strings::fill(words.reach_file_type, &kind),
-                full: Strings::fill(words.remember_file_type, &kind),
+                label: words.reach_file_type(&kind),
+                full: words.remember_file_type(&kind),
                 keeps: true,
                 dead: false,
             },
@@ -171,8 +171,8 @@ pub fn reaches(
     // ones their space.
     if let Some(source) = source {
         offered.push(Said {
-            label: Strings::fill(words.reach_from_app, source),
-            full: Strings::fill(words.remember_from_app, source),
+            label: words.reach_from_app(source),
+            full: words.remember_from_app(source),
             keeps: true,
             dead: false,
         });
@@ -282,14 +282,14 @@ pub fn strip_for(
             }),
             "getting" => Some(Strip {
                 stage: "getting",
-                line: format!("{} {far} %", Strings::fill(words.update_getting, found)),
+                line: format!("{} {far} %", words.update_getting(found)),
                 detail: String::new(),
                 button: String::new(),
                 far,
             }),
             "installing" => Some(Strip {
                 stage: "installing",
-                line: Strings::fill(words.update_installing, found),
+                line: words.update_installing(found),
                 detail: words.update_restart.to_owned(),
                 button: String::new(),
                 far: 0,
@@ -310,7 +310,7 @@ pub fn strip_for(
     }
     Some(Strip {
         stage: "offer",
-        line: Strings::fill(words.update_ready, found),
+        line: words.update_ready(found),
         detail: how.to_owned(),
         button: if here {
             words.update_take.to_owned()
@@ -409,7 +409,7 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
     window.set_trail(trail.into());
     window.set_source_line(
         source
-            .map(|from| Strings::fill(words.picker_from, from))
+            .map(|from| words.picker_from(from))
             .unwrap_or_default()
             .into(),
     );
@@ -536,8 +536,9 @@ mod tests {
     use super::{Listed, Palette, Reaches, destinations, image_for, paint, reaches, split};
     use linkunbound_core::{Browser, Language, Profile, Scope, Strings, looks_unresolved};
     use slint::ComponentHandle;
+    use std::sync::LazyLock;
 
-    const SPOKEN: Strings = Language::Spanish.strings();
+    static SPOKEN: LazyLock<Strings> = LazyLock::new(|| Language::Spanish.strings());
 
     fn browser(id: &str, profiles: &[&str], private: bool) -> Browser {
         Browser {
@@ -1118,7 +1119,7 @@ mod tests {
                 (1, words.reach_url.to_owned()),
                 (2, words.reach_subdomain.to_owned()),
                 (3, words.reach_site.to_owned()),
-                (4, Strings::fill(words.reach_from_app, "ms-teams")),
+                (4, "Desde ms-teams".to_owned()),
             ],
             "every reach kept the number Reaches::at reads"
         );
