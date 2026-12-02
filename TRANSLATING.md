@@ -191,7 +191,7 @@ what to do.
 
 | It says | What it means | What to do |
 | :-- | :-- | :-- |
-| `The file is not valid JSON.` followed by a hint | A quote, comma, brace or backslash is missing or extra, so the file cannot be read. The hint says which: «a comma is missing at the end of this line», «a comma after the last item of a section», «a text starts here but its closing quote (") is missing», «a curly quote was found», «single quotes are not allowed», «a note (`//` or `/* */`) was found». | Go to the line it names and fix that one thing. Texts go between plain double quotes `"`, and every line but the last in its section ends with a comma. |
+| `The file is not valid JSON.` followed by a hint | A quote, comma, brace or backslash is missing or extra, so the file cannot be read. The hint says which: «a comma is missing at the end of this line», «a comma after the last item of a section», «a text starts here but its closing quote (") is missing», «a curly quote was found», «single quotes are not allowed», «a note (`//` or `/*`) was found». | Go to the line it names and fix that one thing. Texts go between plain double quotes `"`, and every line but the last in its section ends with a comma. |
 | `The file “…” is missing.` | Your folder lacks one of the files that `en` has. | Create it with that name and path, even if it only holds `{}`. |
 | `The folder name “…” is not a language code.` | The folder is named wrongly. It may add `Did you mean “…”?`. | Rename it as `es`, `fr` or `pt-BR`: language in lowercase, region in capitals after a dash. |
 | `“meta.json” needs a “name” …` or `“name” must be a text …` | The language has no name for the picker. | Fill in `name` in `meta.json` with your language's name, written in that language. |
