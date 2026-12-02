@@ -181,7 +181,8 @@ impl Browser {
     }
 
     /// A scan can take a profile away, or give profiles to a browser that had none: a key left on
-    /// a row nobody sees would still count as taken, with no box in settings to clear it.
+    /// a row nobody sees would still count as taken, with no box in settings to clear it. A
+    /// browser left with one profile shows no profile switches, so none of its rows stays hidden.
     fn forget_gone_keys(&mut self) {
         let live: Vec<String> = self
             .rows()
@@ -189,7 +190,11 @@ impl Browser {
             .map(|p| p.map(|p| p.id.clone()).unwrap_or_default())
             .collect();
         self.keys.retain(|row, _| live.contains(row));
-        self.hidden_profiles.retain(|row| live.contains(row));
+        if live.len() < 2 {
+            self.hidden_profiles.clear();
+        } else {
+            self.hidden_profiles.retain(|row| live.contains(row));
+        }
     }
 
     /// The rows the picker shows: [`Browser::rows`] without the profiles the person hid. A
@@ -548,9 +553,6 @@ mod merging {
         assert_eq!(usable_key(' '), None);
     }
 
-    /// Settings lets a detected browser be renamed and given a private switch.
-    /// Handing those fields back to detection on read undoes the edit in the
-    /// same render that saved it.
     /// A hidden profile has no row and no key, survives the next scan, and is let go of once the
     /// scan no longer finds it.
     #[test]
@@ -578,6 +580,61 @@ mod merging {
         assert!(merged[0].hidden_profiles.is_empty());
     }
 
+    /// The hidden profile can end up the only one left; with no switch in Settings to bring it
+    /// back, it comes back on its own instead of taking the browser out of the picker.
+    #[test]
+    fn a_hidden_profile_left_alone_comes_back() {
+        let profile = |id: &str| super::Profile {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            args: Vec::new(),
+        };
+        let mut chrome = browser("chrome", "chrome.exe");
+        chrome.profiles = vec![profile("Default"), profile("Work")];
+        chrome.hidden_profiles.insert("Work".to_owned());
+        let mut alone = chrome.clone();
+        alone.profiles = vec![profile("Work")];
+        alone.hidden_profiles.clear();
+
+        let merged = merge(vec![alone], &[chrome]);
+
+        assert!(merged[0].hidden_profiles.is_empty());
+        assert_eq!(merged[0].shown_rows(), [Some(&profile("Work"))]);
+        assert_eq!(super::picker_keys(&merged)[0].get("Work"), Some(&'1'));
+    }
+
+    /// With three profiles, losing a visible one keeps the hidden one hidden; losing it unhides.
+    #[test]
+    fn a_hidden_profile_among_three_follows_what_the_scan_finds() {
+        let profile = |id: &str| super::Profile {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            args: Vec::new(),
+        };
+        let mut chrome = browser("chrome", "chrome.exe");
+        chrome.profiles = vec![profile("Default"), profile("Work"), profile("Home")];
+        let detected = chrome.clone();
+        chrome.hidden_profiles.insert("Work".to_owned());
+
+        let mut without_home = detected.clone();
+        without_home.profiles.pop();
+        let merged = merge(vec![without_home], std::slice::from_ref(&chrome));
+        assert!(merged[0].hidden_profiles.contains("Work"));
+        assert_eq!(merged[0].shown_rows(), [Some(&profile("Default"))]);
+
+        let mut without_work = detected;
+        without_work.profiles = vec![profile("Default"), profile("Home")];
+        let merged = merge(vec![without_work], &[chrome]);
+        assert!(merged[0].hidden_profiles.is_empty());
+        assert_eq!(
+            merged[0].shown_rows(),
+            [Some(&profile("Default")), Some(&profile("Home"))]
+        );
+    }
+
+    /// Settings lets a detected browser be renamed and given a private switch.
+    /// Handing those fields back to detection on read undoes the edit in the
+    /// same render that saved it.
     #[test]
     fn renaming_a_detected_browser_survives_the_next_merge() {
         let detected = vec![Browser {
