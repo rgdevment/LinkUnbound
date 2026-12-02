@@ -1,0 +1,9 @@
+{
+  "meta": { "name": "Русский" },
+  "settings": {
+    "files_one": "{{count}} файл",
+    "files_few": "{{count}} файла",
+    "files_many": "{{count}} файлов",
+    "files_other": "{{count}} файла"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": { "name": "Español" },
+  "settings": "Ajustes",
+  "shell": { "open": { "label": "Abrir" } },
+  "macos": { "about": 3 }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": { "name": "Italiano" },
+  "settings": {
+    "title": "Impostazioni"
+    "greeting": "Ciao {{userName}}"
+  }
+}

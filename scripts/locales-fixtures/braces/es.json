@@ -1,0 +1,5 @@
+{
+  "meta": { "name": "Español" },
+  "settings": { "greeting": "Hola {}", "title": "Ajustes {{ }}" },
+  "macos": { "about": "Acerca de {appName}" }
+}

@@ -1,0 +1,45 @@
+name: Locales
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - locales/**
+      - scripts/locales*
+      - scripts/locales-fixtures/**
+      - .github/workflows/locales.yml
+  pull_request:
+    paths:
+      - locales/**
+      - scripts/locales*
+      - scripts/locales-fixtures/**
+      - .github/workflows/locales.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  locales:
+    name: The language files are well written
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: The check does what its tests say
+        run: node --test scripts/locales.test.mjs
+
+      # Errors become notes on the file and line; the progress of each language goes to the run's summary.
+      - name: Each language against English
+        run: node scripts/locales.mjs locales
