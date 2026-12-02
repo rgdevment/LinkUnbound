@@ -8,10 +8,23 @@ fn folder() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../locales")
 }
 
+fn parsed(path: &std::path::Path) -> Value {
+    let text = std::fs::read_to_string(path)
+        .unwrap_or_else(|e| panic!("{} is unreadable: {e}", path.display()));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{} is not JSON: {e}", path.display()))
+}
+
+/// A language as one value: its `meta.json`, and every `shell/*.json` in one `shell` object.
 fn read(code: &str) -> Value {
-    let text = std::fs::read_to_string(folder().join(format!("{code}.json")))
-        .unwrap_or_else(|e| panic!("locales/{code}.json is unreadable: {e}"));
-    serde_json::from_str(&text).unwrap_or_else(|e| panic!("locales/{code}.json is not JSON: {e}"))
+    let dir = folder().join(code);
+    let mut shell = Map::new();
+    for entry in std::fs::read_dir(dir.join("shell")).expect("the shell folder is readable") {
+        let path = entry.expect("a shell file is readable").path();
+        if let Value::Object(words) = parsed(&path) {
+            shell.extend(words);
+        }
+    }
+    serde_json::json!({ "meta": parsed(&dir.join("meta.json")), "shell": shell })
 }
 
 fn shell(file: &Value) -> &Map<String, Value> {
@@ -37,7 +50,9 @@ fn codes() -> Vec<String> {
         .expect("the locales folder is readable")
         .filter_map(|entry| {
             let path = entry.ok()?.path();
-            (path.extension()? == "json").then(|| path.file_stem()?.to_str().map(str::to_owned))?
+            path.join("meta.json")
+                .is_file()
+                .then(|| path.file_name()?.to_str().map(str::to_owned))?
         })
         .collect();
     codes.sort();
@@ -54,7 +69,7 @@ fn every_language_speaks_with_the_keys_and_variables_english_has() {
             file["meta"]["name"]
                 .as_str()
                 .is_some_and(|n| !n.trim().is_empty()),
-            "locales/{code}.json names its language in meta.name"
+            "locales/{code}/meta.json names its language"
         );
         for (key, value) in shell(&file) {
             let text = value.as_str().unwrap_or_default();

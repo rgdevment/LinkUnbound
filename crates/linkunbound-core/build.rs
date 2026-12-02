@@ -4,9 +4,11 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::Path;
 
-use serde_json::{Map, Value};
+#[path = "build/locales.rs"]
+mod locales;
 
-const REFERENCE: &str = "en";
+use locales::{Locales, REFERENCE, normalised};
+
 const KEYWORDS: [&str; 39] = [
     "as", "async", "await", "box", "break", "const", "continue", "crate", "dyn", "else", "enum",
     "extern", "false", "fn", "for", "gen", "if", "impl", "in", "let", "loop", "match", "mod",
@@ -18,112 +20,30 @@ fn main() {
     let manifest = std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR");
     let folder = Path::new(&manifest).join("../../locales");
     println!("cargo:rerun-if-changed={}", folder.display());
-
-    let mut files: Vec<(String, Value)> = Vec::new();
-    for entry in std::fs::read_dir(&folder).expect("the locales folder is readable") {
-        let path = entry.expect("a locales entry is readable").path();
-        if path.extension().and_then(|e| e.to_str()) != Some("json") {
-            continue;
-        }
-        let code = path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .expect("a locale file is named by its code")
-            .to_owned();
-        assert!(
-            !code.is_empty()
-                && code
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
-            "locales/{code}.json: a locale is named by letters, digits, - and _ alone"
-        );
-        let file = read(&path, &code);
-        shell_of(&file, &code);
-        files.push((code, file));
+    let found = locales::load(&folder).unwrap_or_else(|why| panic!("{why}"));
+    for path in &found.read {
+        println!("cargo:rerun-if-changed={}", path.display());
     }
-    // Ordered the way a tag is compared, so "the first pt-*" is the same here and in Settings.
-    files.sort_by_key(|(c, _)| normalised(c));
-    for pair in files.windows(2) {
-        assert!(
-            normalised(&pair[0].0) != normalised(&pair[1].0),
-            "locales/{}.json and locales/{}.json name the same language",
-            pair[0].0,
-            pair[1].0
-        );
-    }
-    let english = files
-        .iter()
-        .find(|(c, _)| c == REFERENCE)
-        .map(|(_, f)| shell_of(f, REFERENCE))
-        .unwrap_or_else(|| panic!("locales/{REFERENCE}.json is the reference and must exist"));
-
-    // A language only the tests read, so it is never built into the app.
-    let sample = Path::new(&manifest).join("tests/fixtures/sample-locale.json");
-    let sample = read(&sample, "sample");
-
     let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR");
-    std::fs::write(
-        Path::new(&out).join("strings.rs"),
-        generate(english, &files, &sample),
-    )
-    .expect("the generated strings are written");
+    std::fs::write(Path::new(&out).join("strings.rs"), generate(&found))
+        .expect("the generated strings are written");
 }
 
-fn read(path: &Path, code: &str) -> Value {
-    println!("cargo:rerun-if-changed={}", path.display());
-    let text = std::fs::read_to_string(path)
-        .unwrap_or_else(|e| panic!("{} is not readable: {e}", path.display()));
-    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{code}: not valid JSON: {e}"))
-}
-
-fn normalised(code: &str) -> String {
-    code.to_ascii_lowercase().replace('_', "-")
-}
-
-fn shell_of<'a>(file: &'a Value, code: &str) -> &'a Map<String, Value> {
-    let shell = file
-        .get("shell")
-        .and_then(Value::as_object)
-        .unwrap_or_else(|| panic!("locales/{code}.json has no shell section"));
-    for (key, value) in shell {
-        assert!(
-            value.is_string(),
-            "locales/{code}.json: shell.{key} is not a string"
-        );
-    }
-    shell
-}
-
-/// A Rust string literal holding `text`; `Debug` escapes it the way the compiler reads it.
+/// `Debug` escapes a string the way the compiler reads a literal.
 fn literal(text: &str) -> String {
     format!("{text:?}")
 }
 
-/// Every key English has, each from this language when it says it and from English when not.
-fn resolved(english: &Map<String, Value>, file: &Value, code: &str) -> String {
-    let own = shell_of(file, code);
-    let mut out = String::from("Strings {\n");
-    for (key, fallback) in english {
-        let text = own
-            .get(key)
-            .and_then(Value::as_str)
-            .or_else(|| fallback.as_str())
-            .expect("checked in shell_of");
-        let _ = writeln!(out, "        {key}: {},", literal(text));
-    }
-    out.push_str("    }");
-    out
-}
-
-fn generate(english: &Map<String, Value>, files: &[(String, Value)], sample: &Value) -> String {
-    let keys: Vec<(&str, &str)> = english
+fn generate(found: &Locales) -> String {
+    let keys: Vec<(&str, &str)> = found
+        .keys
         .iter()
-        .map(|(key, value)| {
+        .map(|(key, text)| {
             assert!(
                 is_field(key),
-                "shell.{key} must be snake_case to name a field of Strings"
+                "shell key {key} must be snake_case to name a field of Strings"
             );
-            (key.as_str(), value.as_str().expect("checked in shell_of"))
+            (key.as_str(), text.as_str())
         })
         .collect();
 
@@ -164,33 +84,32 @@ fn generate(english: &Map<String, Value>, files: &[(String, Value)], sample: &Va
     }
     code.push_str("}\n\n");
 
-    let _ = writeln!(code, "static BUNDLED: [Bundled; {}] = [", files.len());
-    for (c, file) in files {
-        let name = file
-            .get("meta")
-            .and_then(|m| m.get("name"))
-            .and_then(Value::as_str)
-            .unwrap_or(c);
+    let _ = writeln!(
+        code,
+        "static BUNDLED: [Bundled; {}] = [",
+        found.languages.len()
+    );
+    for language in &found.languages {
+        let mut strings = String::from("Strings {\n");
+        for (key, text) in &language.shell {
+            let _ = writeln!(strings, "            {key}: {},", literal(text));
+        }
+        strings.push_str("        }");
         let _ = writeln!(
             code,
-            "    Bundled {{\n        code: {},\n        key: {},\n        name: {},\n        strings: {},\n    }},",
-            literal(c),
-            literal(&normalised(c)),
-            literal(name),
-            resolved(english, file, c)
+            "    Bundled {{\n        code: {},\n        key: {},\n        name: {},\n        strings: {strings},\n    }},",
+            literal(&language.code),
+            literal(&normalised(&language.code)),
+            literal(&language.name),
         );
     }
     code.push_str("];\n\n");
-    let english_at = files
+    let english_at = found
+        .languages
         .iter()
-        .position(|(c, _)| c == REFERENCE)
-        .expect("checked in main");
-    let _ = writeln!(code, "const REFERENCE_AT: usize = {english_at};\n");
-    let _ = writeln!(
-        code,
-        "#[cfg(test)]\nconst SAMPLE: Strings = {};",
-        resolved(english, sample, "sample")
-    );
+        .position(|l| l.code == REFERENCE)
+        .expect("load refuses a folder without English");
+    let _ = writeln!(code, "const REFERENCE_AT: usize = {english_at};");
     code
 }
 

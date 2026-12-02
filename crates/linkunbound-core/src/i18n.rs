@@ -253,17 +253,6 @@ mod tests {
         );
     }
 
-    /// A translation started with a handful of keys ships: the rest reads in English. The
-    /// sample lives with the tests, so the app never carries it.
-    #[test]
-    fn a_language_with_a_few_keys_reads_the_rest_in_english() {
-        let words = super::SAMPLE;
-        assert_eq!(words.tray_quit, "Sair");
-        assert_eq!(words.tray_settings, english().tray_settings);
-        assert_eq!(words.notice_opened("Chrome"), "Opened in Chrome");
-        assert!(Language::all().all(|l| l.code() != "sample"));
-    }
-
     #[test]
     fn each_language_reads_its_own_file() {
         assert_eq!(spanish().tray_quit, "Salir");
