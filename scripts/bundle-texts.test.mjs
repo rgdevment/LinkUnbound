@@ -82,7 +82,7 @@ test("a key a language lacks falls back to English", () => {
   }
 });
 
-test("a regional language takes what it leaves out, or empty, from its base before English", () => {
+test("a regional language with no base takes what it leaves out, or empty, from English", () => {
   const root = withEnglish({
     es: { "installer.json": { installer_unknown: "desconocida" }, "macos_system.json": {} },
     "es-CL": { "installer.json": { installer_older: "más vieja", installer_unknown: " " }, "macos_system.json": {} },
