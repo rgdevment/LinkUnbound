@@ -66,6 +66,53 @@ describe("rule form", () => {
     );
   });
 
+  it("offers the apps for a type of file after the browsers, and saves one without a private window", async () => {
+    invoke.mockImplementation((command: string) =>
+      Promise.resolve(
+        command === "rules_apps" ? [{ id: "app:Photos", name: "Photos", icon: null }] : [RULE],
+      ),
+    );
+    render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
+    await userEvent.click(screen.getByRole("radio", { name: "Un tipo de archivo" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "pdf, html, svg…" }), "webp");
+    await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith("rules_apps", { kind: "webp" }));
+    await userEvent.click(screen.getByRole("button", { name: "Abrir en" }));
+    const options = await screen.findAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual([
+      "Chrome",
+      "Plainsin ventana privada",
+      "Photossin ventana privada",
+    ]);
+    await userEvent.click(options[2]);
+    expect(screen.getByRole("checkbox")).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await vi.waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("rules_add", {
+        kind: "file_type",
+        value: "webp",
+        browserId: "app:Photos",
+        profileId: null,
+        private: false,
+      }),
+    );
+  });
+
+  it("goes back to a browser when the kind leaves types of file", async () => {
+    invoke.mockImplementation((command: string) =>
+      Promise.resolve(
+        command === "rules_apps" ? [{ id: "app:Photos", name: "Photos", icon: null }] : [],
+      ),
+    );
+    render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
+    await userEvent.click(screen.getByRole("radio", { name: "Un tipo de archivo" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "pdf, html, svg…" }), "webp");
+    await userEvent.click(screen.getByRole("button", { name: "Abrir en" }));
+    await userEvent.click(await screen.findByRole("option", { name: /^Photos/ }));
+    expect(screen.getByRole("button", { name: "Abrir en" })).toHaveTextContent("Photos");
+    await userEvent.click(screen.getByRole("radio", { name: "Este dominio" }));
+    expect(screen.getByRole("button", { name: "Abrir en" })).toHaveTextContent("Chrome");
+  });
+
   it("gives save, cancel and the kind segments a hover, and the buttons a focus ring", () => {
     render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
     for (const name of ["Guardar", "Cancelar"]) {

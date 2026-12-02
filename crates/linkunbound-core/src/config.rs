@@ -12,6 +12,11 @@ pub struct BrowserConfig {
     pub schema_version: u32,
     #[serde(default)]
     pub browsers: Vec<Browser>,
+    /// For each type of document, by its extension without the dot, the apps the person chose to
+    /// see in the picker after the browsers, by their key and in the order chosen. A type that is
+    /// not here lists no app: what Windows offers is only what there is to choose from.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub file_apps: std::collections::BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -159,6 +164,7 @@ pub fn read_browsers(raw: &str) -> Result<BrowserConfig, ConfigError> {
                 extra_args: b.extra_args,
             })
             .collect(),
+        file_apps: Default::default(),
     };
     for browser in &mut config.browsers {
         crate::hostile::disarm(browser);
@@ -180,6 +186,7 @@ pub fn write_browsers(config: &BrowserConfig) -> Result<String, ConfigError> {
     let sealed = BrowserConfig {
         schema_version: SCHEMA_VERSION,
         browsers: config.browsers.clone(),
+        file_apps: config.file_apps.clone(),
     };
     Ok(serde_json::to_string_pretty(&sealed)?)
 }

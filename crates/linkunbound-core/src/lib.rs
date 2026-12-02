@@ -51,8 +51,9 @@ pub use star::{Asking, asking};
 pub use store::{Store, StoreError, data_dir, seconds_now, unmarked};
 pub use url::{
     OWN_SCHEME, document_named, host_for_rules, host_of, is_launchable, is_own_scheme,
-    local_file_parts, local_file_type, local_web_file, local_web_file_extensions, looks_unresolved,
-    normalise, unwrap_edge_protocol, unwrap_own_scheme, unwrap_safe_link,
+    local_document_path, local_file_parts, local_file_type, local_web_file,
+    local_web_file_extensions, looks_unresolved, normalise, unwrap_edge_protocol,
+    unwrap_own_scheme, unwrap_safe_link,
 };
 
 #[cfg(test)]
