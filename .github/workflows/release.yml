@@ -1820,6 +1820,7 @@ jobs:
         if: steps.gate.outputs.go == 'yes'
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: The YAML reader the manifest script uses
         if: steps.gate.outputs.go == 'yes'
@@ -1871,7 +1872,7 @@ jobs:
           # komac submit, unlike update, never looks for a pull request already open, so a rerun would open a second one.
           if ! already=$(gh api -X GET search/issues -f q="repo:microsoft/winget-pkgs is:pr in:title $PKG $VERSION" \
             --jq '.items[] | select(.state == "open" or .pull_request.merged_at != null) | .title
-              | select(startswith("New version: ")) | split(" ")
+              | select(startswith("Remove version: ") | not) | split(" ")
               | select(any(. == env.PKG) and any(. == env.VERSION))'); then
             echo "::warning::GitHub search did not answer, so only the published versions were checked"
             already=""
