@@ -61,7 +61,7 @@ impl Tray {
 
         let icon = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
-            .with_tooltip("LinkUnbound")
+            .with_tooltip(linkunbound_core::APP_NAME)
             .with_icon(artwork(light_taskbar)?)
             .with_icon_as_template(cfg!(target_os = "macos"))
             .with_menu_on_left_click(false)

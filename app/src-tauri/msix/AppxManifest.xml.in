@@ -55,7 +55,7 @@
   <Applications>
     <Application Id="LinkUnbound" Executable="linkunbound-shell.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="LinkUnbound"
+        DisplayName="tabear"
         Description="ms-resource:package_short_description"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
@@ -76,26 +76,26 @@
         <uap3:Extension Category="windows.protocol">
           <uap3:Protocol Name="http" Parameters="&quot;%1&quot;">
             <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>
-            <uap:DisplayName>LinkUnbound</uap:DisplayName>
+            <uap:DisplayName>tabear</uap:DisplayName>
           </uap3:Protocol>
         </uap3:Extension>
         <uap3:Extension Category="windows.protocol">
           <uap3:Protocol Name="https" Parameters="&quot;%1&quot;">
             <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>
-            <uap:DisplayName>LinkUnbound</uap:DisplayName>
+            <uap:DisplayName>tabear</uap:DisplayName>
           </uap3:Protocol>
         </uap3:Extension>
 
         <uap3:Extension Category="windows.protocol">
           <uap3:Protocol Name="linkunbound" Parameters="&quot;%1&quot;">
             <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>
-            <uap:DisplayName>LinkUnbound</uap:DisplayName>
+            <uap:DisplayName>tabear</uap:DisplayName>
           </uap3:Protocol>
         </uap3:Extension>
 
         <uap:Extension Category="windows.fileTypeAssociation">
           <uap:FileTypeAssociation Name="linkunbound">
-            <uap:DisplayName>LinkUnbound</uap:DisplayName>
+            <uap:DisplayName>tabear</uap:DisplayName>
             <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>
             <uap:SupportedFileTypes>
               <uap:FileType>.htm</uap:FileType>
@@ -123,7 +123,7 @@
           Executable="linkunbound-shell.exe"
           EntryPoint="Windows.FullTrustApplication"
           uap10:Parameters="--hushed">
-          <uap5:StartupTask TaskId="LinkUnboundStartup" Enabled="false" DisplayName="LinkUnbound" />
+          <uap5:StartupTask TaskId="LinkUnboundStartup" Enabled="false" DisplayName="tabear" />
         </uap5:Extension>
       </Extensions>
     </Application>

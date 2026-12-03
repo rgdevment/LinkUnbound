@@ -265,6 +265,31 @@ mod tests {
         assert_eq!(Language::of_code("en").map(Language::name), Some("English"));
     }
 
+    // The Store name is reserved in Partner Center; the rest must match tauri.conf.json and Info.plist.
+    const MIRRORED_ELSEWHERE: [&str; 5] = [
+        "package_display_name",
+        "package_long_description",
+        "macos_desktop_folder_usage",
+        "macos_documents_folder_usage",
+        "macos_downloads_folder_usage",
+    ];
+
+    #[test]
+    fn no_text_a_person_reads_says_the_old_name() {
+        for language in Language::all() {
+            for (key, text) in language.strings().pairs() {
+                if MIRRORED_ELSEWHERE.contains(&key) {
+                    continue;
+                }
+                assert!(
+                    !text.to_lowercase().contains("linkunbound"),
+                    "{} {key} still says the old name",
+                    language.code()
+                );
+            }
+        }
+    }
+
     /// Words that are the same in both languages, and would read as an
     /// oversight rather than as a translation.
     const SHARED: [&str; 4] = [

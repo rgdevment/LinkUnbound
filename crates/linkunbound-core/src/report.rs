@@ -1,3 +1,4 @@
+use crate::APP_NAME;
 use crate::prefs::{Locale, Theme};
 use crate::{Preferences, RuleSet, Scope, Strings};
 
@@ -72,7 +73,7 @@ pub fn diagnostics(
     words: &Strings,
     errors: &[String],
 ) -> String {
-    let mut out = format!("LinkUnbound {version}\n\n## {}\n", words.report_system);
+    let mut out = format!("{APP_NAME} {version}\n\n## {}\n", words.report_system);
     for (key, value) in system {
         out.push_str(&format!("- {key}: {value}\n"));
     }
@@ -269,7 +270,7 @@ mod tests {
             &Language::of_code("es").expect("es is embedded").strings(),
             &[],
         );
-        assert!(out.contains("LinkUnbound 2.0.0"));
+        assert!(out.contains("tabear 2.0.0"));
         assert!(out.contains("- navegador predeterminado: no"));
         assert!(out.contains("## Reglas (0)"));
         assert!(out.contains("## Errores recientes (0)"));
