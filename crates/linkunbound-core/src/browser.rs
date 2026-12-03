@@ -136,11 +136,26 @@ pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
         }
     }
     for found in detected {
-        if !out.iter().any(|b| b.id == found.id) {
+        let added_by_hand = out
+            .iter()
+            .any(|b| b.custom && b.extra_args.is_empty() && same_program(&b.exe, &found.exe));
+        if !added_by_hand && !out.iter().any(|b| b.id == found.id) {
             out.push(found);
         }
     }
     out
+}
+
+/// A browser the user added by hand before detection could see it, as a Store one, is the same
+/// program and is not offered twice; a copy with its own arguments is a variant and stays apart.
+fn same_program(one: &str, other: &str) -> bool {
+    let plain = |path: &str| {
+        path.trim()
+            .trim_matches('"')
+            .replace('/', "\\")
+            .to_lowercase()
+    };
+    plain(one) == plain(other)
 }
 
 impl Browser {
@@ -453,6 +468,30 @@ mod merging {
         let out = merge(Vec::new(), &[mine]);
         assert_eq!(out.len(), 1);
         assert!(out[0].custom);
+    }
+
+    /// The issue's case: Firefox from the Store, added by hand through its alias, then detected.
+    #[test]
+    fn a_browser_added_by_hand_is_not_offered_again_once_detected() {
+        let alias = r"C:\Users\U\AppData\Local\Microsoft\WindowsApps\Mozilla.Firefox_n80bbvh6b1yt2\firefox.exe";
+        let mine = Browser {
+            custom: true,
+            ..browser("custom-1", &alias.replace(r"\", "/").to_uppercase())
+        };
+        let variant = Browser {
+            custom: true,
+            extra_args: vec!["-P".to_owned(), "work".to_owned()],
+            ..browser("custom-2", "C:/Apps/chrome.exe")
+        };
+        let detected = vec![
+            browser("mozilla-firefox-n80bbvh6b1yt2", alias),
+            browser("chrome", r"C:\Apps\chrome.exe"),
+        ];
+        let ids: Vec<String> = merge(detected, &[mine, variant])
+            .into_iter()
+            .map(|b| b.id)
+            .collect();
+        assert_eq!(ids, ["custom-1", "custom-2", "chrome"]);
     }
 
     #[test]
