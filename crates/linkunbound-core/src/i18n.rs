@@ -265,20 +265,19 @@ mod tests {
         assert_eq!(Language::of_code("en").map(Language::name), Some("English"));
     }
 
-    // The Store name is reserved in Partner Center; the rest must match tauri.conf.json and Info.plist.
-    const MIRRORED_ELSEWHERE: [&str; 5] = [
-        "package_display_name",
-        "package_long_description",
-        "macos_desktop_folder_usage",
-        "macos_documents_folder_usage",
-        "macos_downloads_folder_usage",
+    // These name the 1.x line, which was only ever LinkUnbound and still shows under that name in
+    // the system's list of installed apps: a tabear 1.x never existed.
+    const THE_1X_LINE: [&str; 3] = [
+        "installer_legacy_found",
+        "installer_legacy_removing",
+        "installer_legacy_kept",
     ];
 
     #[test]
     fn no_text_a_person_reads_says_the_old_name() {
         for language in Language::all() {
             for (key, text) in language.strings().pairs() {
-                if MIRRORED_ELSEWHERE.contains(&key) {
+                if THE_1X_LINE.contains(&key) {
                     continue;
                 }
                 assert!(

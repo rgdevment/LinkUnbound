@@ -8,8 +8,9 @@ const GROUP = "package";
 export const KEYS = ["package_display_name", "package_short_description", "package_long_description"];
 const LIMITS = { package_display_name: 256, package_short_description: 2048 };
 const MARK = "@RESOURCES@";
-// The Store refuses a package whose name is not reserved for the app in Partner Center.
-export const RESERVED_NAMES = ["LinkUnbound - Browser Picker"];
+// The Store refuses a package whose name is not reserved for the app in Partner Center. The name is
+// written as reserved, with a capital T: the one place it departs from the lowercase tabear.
+export const RESERVED_NAMES = ["Tabear - Browser Picker"];
 
 // The Store listings hang off the languages 1.x declared; a code with no region here goes in as written.
 export const MSIX_LANGUAGES = { en: "en-US", es: "es-ES" };

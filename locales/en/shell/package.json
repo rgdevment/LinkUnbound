@@ -1,5 +1,5 @@
 {
-  "package_display_name": "LinkUnbound - Browser Picker",
+  "package_display_name": "Tabear - Browser Picker",
   "package_short_description": "Choose which browser opens every link",
-  "package_long_description": "LinkUnbound puts itself between a link and your browsers, so every link opens where you want it. Rules remember the choices you make, and everything stays on your machine: no account, no telemetry, no server."
+  "package_long_description": "tabear puts itself between a link and your browsers, so every link opens where you want it. Rules remember the choices you make, and everything stays on your machine: no account, no telemetry, no server."
 }

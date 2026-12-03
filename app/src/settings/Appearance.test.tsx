@@ -400,7 +400,7 @@ describe("appearance settings", () => {
       async (picker_style) => {
         answers({ ...LOOK, picker_style });
         const { container } = await mount();
-        expect(miniature(container)).toHaveTextContent("linkunbound.app");
+        expect(miniature(container)).toHaveTextContent("tabear.app");
         expect(miniature(container)).toHaveTextContent("Chrome");
       },
     );

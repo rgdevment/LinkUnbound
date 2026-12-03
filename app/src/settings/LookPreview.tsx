@@ -15,7 +15,7 @@ const SAMPLE = [
 
 const CHOSEN = 1;
 
-const HOST = "linkunbound.app";
+const HOST = "tabear.app";
 
 type Shape = "list" | "cards" | "icons";
 

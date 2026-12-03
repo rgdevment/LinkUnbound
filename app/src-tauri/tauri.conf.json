@@ -34,7 +34,7 @@
     "copyright": "Copyright \u00a9 2026 rgdevment",
     "category": "Utility",
     "shortDescription": "Choose which browser opens every link",
-    "longDescription": "LinkUnbound puts itself between a link and your browsers, so every link opens where you want it. Rules remember the choices you make, and everything stays on your machine: no account, no telemetry, no server.",
+    "longDescription": "tabear puts itself between a link and your browsers, so every link opens where you want it. Rules remember the choices you make, and everything stays on your machine: no account, no telemetry, no server.",
     "licenseFile": "../../LICENSE",
     "windows": {
       "nsis": {

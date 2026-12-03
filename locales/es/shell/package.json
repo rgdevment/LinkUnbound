@@ -1,5 +1,5 @@
 {
-  "package_display_name": "LinkUnbound - Browser Picker",
+  "package_display_name": "Tabear - Browser Picker",
   "package_short_description": "Elige qué navegador abre cada enlace",
-  "package_long_description": "LinkUnbound se pone entre un enlace y tus navegadores, para que cada enlace se abra donde quieres. Las reglas recuerdan lo que eliges, y todo se queda en tu equipo: sin cuenta, sin telemetría, sin servidor."
+  "package_long_description": "tabear se pone entre un enlace y tus navegadores, para que cada enlace se abra donde quieres. Las reglas recuerdan lo que eliges, y todo se queda en tu equipo: sin cuenta, sin telemetría, sin servidor."
 }

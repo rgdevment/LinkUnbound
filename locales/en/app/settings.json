@@ -34,7 +34,7 @@
   "edgeBody": "Some Microsoft applications do not open links the way any other one would: they hand them straight to Edge down a channel of their own, skipping the system default browser. Windows 11 no longer lets another application stand in the middle of that channel, so there is nothing tabear can do to intercept it.",
   "edgeRelief": "What it does do: when one of those links arrives wrapped in a protected link, tabear unwraps it and offers you the real destination instead of the middleman.",
   "edgeUnderstood": "Got it, do not show this again",
-  "legacyTitle": "tabear {{version}} is still installed",
+  "legacyTitle": "LinkUnbound {{version}} is still installed",
   "legacyBody": "It starts at sign-in and offers itself for links just as this version does, because macOS sees the two as different applications. Your rules and your browsers are kept.",
   "legacyGo": "Remove the older version",
   "legacyLater": "Not now",

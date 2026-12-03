@@ -66,9 +66,18 @@ test("English without one of the keys stops the package", () => {
 });
 
 test("a name the Store has not reserved stops the package", () => {
-  const root = tree({ en: ENGLISH, fr: { package_display_name: "LinkUnbound - Sélecteur de navigateur" } });
+  const root = tree({ en: ENGLISH, fr: { package_display_name: "Tabear - Sélecteur de navigateur" } });
   try {
     assert.throws(() => textsOf(root), /locales\/fr: package_display_name must be one of/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the name the Store reserved before tabear no longer passes", () => {
+  const root = tree({ en: { ...ENGLISH, package_display_name: "LinkUnbound - Browser Picker" } });
+  try {
+    assert.throws(() => textsOf(root), /locales\/en: package_display_name must be one of/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -114,7 +114,7 @@ describe("about", () => {
 
   it("puts the bear and the motto beside the name", async () => {
     show();
-    const name = await screen.findByRole("heading", { name: "tabear" });
+    const name = await screen.findByRole("heading", { name: "Tabear" });
     expect(name.closest(".brow")?.querySelector("img")).toBeTruthy();
     expect(screen.getByText("Cada enlace, donde tú decides.")).toBeInTheDocument();
   });

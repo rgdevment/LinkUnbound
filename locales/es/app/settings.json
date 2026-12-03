@@ -34,7 +34,7 @@
   "edgeBody": "Algunas aplicaciones de Microsoft no abren los enlaces como lo haría cualquier otra: se los pasan directamente a Edge por un canal propio, saltándose el navegador predeterminado del sistema. Windows 11 ya no permite que otra aplicación se ponga en medio de ese canal, así que no hay nada que tabear pueda hacer para interceptarlo.",
   "edgeRelief": "Lo que sí hace: cuando uno de esos enlaces llega envuelto en un enlace protegido, tabear lo desenvuelve y te ofrece el destino real en lugar del intermediario.",
   "edgeUnderstood": "Entendido, no volver a mostrarlo",
-  "legacyTitle": "Tienes tabear {{version}} instalado",
+  "legacyTitle": "Tienes LinkUnbound {{version}} instalado",
   "legacyBody": "Arranca al iniciar sesión y se ofrece para los enlaces igual que esta versión, porque macOS las ve como dos aplicaciones distintas. Tus reglas y tus navegadores se conservan.",
   "legacyGo": "Quitar la versión anterior",
   "legacyLater": "Ahora no",

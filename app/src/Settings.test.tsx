@@ -477,7 +477,7 @@ describe("settings", () => {
           Promise.resolve({ path: "/Applications/LinkUnbound.app", version: "1.4.0" }),
       });
       await opened();
-      expect(await screen.findByText(/tabear 1\.4\.0 instalado/)).toBeInTheDocument();
+      expect(await screen.findByText(/LinkUnbound 1\.4\.0 instalado/)).toBeInTheDocument();
       expect(screen.getByText(/Applications/)).toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Quitar la versión anterior" }));
       await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_retire_legacy"));
@@ -617,7 +617,7 @@ describe("settings", () => {
       ["Navegadores", "Navegadores"],
       ["Aplicación", "Aplicación"],
       ["Mantenimiento", "Mantenimiento"],
-      ["Acerca de", "tabear"],
+      ["Acerca de", "Tabear"],
       ["Enlaces", "Enlaces"],
     ]) {
       await go(name);
