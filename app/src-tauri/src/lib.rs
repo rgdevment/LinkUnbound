@@ -1,6 +1,8 @@
 mod about;
 mod appearance;
 mod apps;
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+mod bundle;
 mod editing;
 mod fonts;
 mod news;
@@ -834,6 +836,13 @@ pub fn run() {
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
     let errand = errand_in(&args);
+
+    // Before anything is claimed, so a copy that hands over to the renamed bundle leaves no
+    // single-instance lock behind. An errand is mid-task and leaves the bundle where it is.
+    #[cfg(target_os = "macos")]
+    if errand.is_none() && bundle::settle() {
+        return;
+    }
 
     let builder = tauri::Builder::default()
         .manage(Updating::default())

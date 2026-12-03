@@ -3,6 +3,8 @@ mod detect;
 #[cfg(target_os = "macos")]
 mod events;
 #[cfg(target_os = "macos")]
+mod files;
+#[cfg(target_os = "macos")]
 pub mod fonts;
 #[cfg(target_os = "macos")]
 mod glass;
@@ -33,6 +35,8 @@ pub use detect::{app_named, app_path, bundle_id_named, installed_browsers};
 #[cfg(target_os = "macos")]
 pub use events::{Event, Listening, listen};
 #[cfg(target_os = "macos")]
+pub use files::{running_from, trash};
+#[cfg(target_os = "macos")]
 pub use glass::{liquid_glass, reduces_transparency, take_off_glass, wear_glass};
 #[cfg(target_os = "macos")]
 pub use icons::icon_for;
@@ -44,7 +48,7 @@ pub use legacy::{
 pub use native::{
     Watching, copy_text, cursor, digit_behind, dress_window, front_application, front_is_ours,
     is_in_front, keep_off_the_taskbar, let_whoever_opens_next_come_forward, menu_bar_is_light,
-    retire, shift_is_down, source_app, take_the_keyboard, translated, tuck_beside,
+    others_running, retire, shift_is_down, source_app, take_the_keyboard, translated, tuck_beside,
     watch_activations, windows_are_light, work_area_at,
 };
 #[cfg(target_os = "macos")]

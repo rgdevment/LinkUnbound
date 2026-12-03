@@ -23,7 +23,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>LinkUnbound URL</string>
+			<string>tabear URL</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
