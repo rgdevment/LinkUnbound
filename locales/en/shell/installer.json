@@ -26,9 +26,9 @@
   "installer_webview2_install_error": "Error: Installing WebView2 failed with exit code {{code}}",
   "installer_webview2_install_success": "WebView2 installed successfully",
   "installer_delete_app_data": "Delete the application data",
-  "installer_legacy_found": "tabear 1.4 is installed. Both versions register as the same browser, so they cannot both work: the one installed last takes the links, and uninstalling either leaves the other without them.\n\nRemove 1.4 now? Its files stay on disk; 2.0 starts from what it can read of them and keeps the originals aside.",
-  "installer_legacy_removing": "Removing tabear 1.x",
-  "installer_legacy_kept": "tabear 1.x was left in place",
+  "installer_legacy_found": "LinkUnbound 1.4 is installed. Both versions register as the same browser, so they cannot both work: the one installed last takes the links, and uninstalling either leaves the other without them.\n\nRemove 1.4 now? Its files stay on disk; 2.0 starts from what it can read of them and keeps the originals aside.",
+  "installer_legacy_removing": "Removing LinkUnbound 1.x",
+  "installer_legacy_kept": "LinkUnbound 1.x was left in place",
   "installer_register_failed": "The browser registration did not complete (code {{code}})",
   "installer_unregister_fallback": "Handing back the browser registration the short way"
 }

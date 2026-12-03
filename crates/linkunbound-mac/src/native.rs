@@ -403,11 +403,6 @@ fn dark() -> bool {
 }
 
 #[must_use]
-pub fn menu_bar_is_light() -> bool {
-    !dark()
-}
-
-#[must_use]
 pub fn windows_are_light() -> bool {
     !dark()
 }
@@ -508,10 +503,9 @@ mod tests {
     }
 
     #[test]
-    fn the_menu_bar_and_the_windows_follow_the_same_switch() {
+    fn the_windows_follow_the_system_switch() {
         use objc2_foundation::{NSString, NSUserDefaults};
-        assert_eq!(super::menu_bar_is_light(), super::windows_are_light());
-        assert_eq!(super::menu_bar_is_light(), !super::dark());
+        assert_eq!(super::windows_are_light(), !super::dark());
         let system_says = NSUserDefaults::standardUserDefaults()
             .stringForKey(&NSString::from_str("AppleInterfaceStyle"))
             .map(|style| style.to_string());

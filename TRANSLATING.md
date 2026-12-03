@@ -45,7 +45,7 @@ Inside, the folder has these files:
 | `shell/update.json` | Update messages. |
 | `shell/report.json` | The problem report window. |
 | `shell/installer.json` | The Windows installer and uninstaller. |
-| `shell/macos_system.json` | What macOS shows for LinkUnbound: why it asks for your folders, and the name of the files it opens. |
+| `shell/macos_system.json` | What macOS shows for tabear: why it asks for your folders, and the name of the files it opens. |
 | `shell/package.json` | How the installed app describes itself to the system: the Microsoft Store package and the app's description. Leave `package_display_name` as it is in English: the Store only accepts a name reserved for the app, so a new one is reserved first. |
 
 A file named `<name>.<platform>.json` (platforms: `macos`, `windows`, `linux`) is a variant: it repeats some keys of `<name>.json` with the wording for that system, and only those keys. Translate it like the others; its keys are allowed to repeat.

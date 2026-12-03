@@ -23,6 +23,9 @@ mod url;
 /// What the person reads; what the system keeps (keys, folder, scheme, binaries) is named elsewhere.
 pub const APP_NAME: &str = "tabear";
 
+/// The name where it opens a title, such as a window's title bar; running text keeps [`APP_NAME`].
+pub const APP_TITLE: &str = "Tabear";
+
 /// `TABEAR_<name>` wins when set; `LINKUNBOUND_<name>`, its old name, still works when it is not.
 #[must_use]
 pub fn debug_switch(name: &str) -> bool {

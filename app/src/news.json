@@ -8,13 +8,29 @@
     "es": [
       {
         "title": "Nombre nuevo, la misma app",
-        "said": "LinkUnbound pasa a llamarse tabear — un juego entre «tabear», las pestañas y el oso que ya conoces, que también toma el nombre de tabear. Tus reglas, navegadores, ajustes y tu navegador predeterminado siguen exactamente igual, y el sitio pasa a ser tabear.app."
+        "said": "el nombre pasa de LinkUnbound a tabear, un juego entre «tabear», las pestañas y el oso que ya conoces. Tus reglas, tus navegadores, tus ajustes y tu navegador predeterminado siguen igual, y el sitio pasa a ser tabear.app."
+      },
+      {
+        "title": "Ícono nuevo",
+        "said": "el ícono ahora es una T con orejas de oso y un anillo en la raíz, y el oso que te acompaña también se llama tabear."
+      },
+      {
+        "title": "Tabear en tu idioma",
+        "said": "traducir tabear ahora es sencillo: todos sus textos viven en la carpeta locales, incluidos el instalador de Windows, los permisos que pide en macOS y la descripción del paquete. Basta con copiar la carpeta locales/en con el código de tu idioma, por ejemplo locales/de, y traducir lo que hay dentro. Lo haces desde la web de GitHub, con una cuenta gratuita y sin escribir código. La guía es TRANSLATING.md, en el repositorio del proyecto."
       }
     ],
     "en": [
       {
         "title": "A new name, the same app",
-        "said": "LinkUnbound is now called tabear — a play on tab and bear (and Spanish «tabear»), and the bear mascot shares the name too. Your rules, browsers, settings and default browser stay right where they are, and the website moves to tabear.app."
+        "said": "LinkUnbound is now called tabear, a play on tab and bear (and Spanish «tabear»). Your rules, browsers, settings and default browser stay exactly as they were, and the website moves to tabear.app."
+      },
+      {
+        "title": "A new icon",
+        "said": "The icon is now a T with bear ears and a ring at its root, and the bear that keeps you company is called tabear too."
+      },
+      {
+        "title": "Tabear in your language",
+        "said": "Translating tabear is now simple: every text it shows lives in the locales folder, the Windows installer, the permissions it asks for on macOS and the package description included. Copy the locales/en folder under your language's code, such as locales/de, and translate what is inside. You do it from the GitHub website, with a free account and without writing any code. The guide is TRANSLATING.md, in the project repository."
       }
     ]
   },

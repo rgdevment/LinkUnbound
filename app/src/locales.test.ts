@@ -37,10 +37,15 @@ describe("locale files", () => {
   const en = load("en");
   const others = Object.keys(found).filter((language) => language !== "en");
 
+  // It names the 1.x copy still installed, which was only ever LinkUnbound and shows under that
+  // name in Finder: a tabear 1.x never existed.
+  const THE_1X_LINE = ["legacyTitle"];
+
   it("never call the app by its old name", () => {
     for (const [code, file] of Object.entries(found)) {
       for (const section of [file.settings, ...Object.values(file.platforms ?? {})]) {
         for (const [key, text] of Object.entries(section)) {
+          if (THE_1X_LINE.includes(key)) continue;
           expect(text.toLowerCase(), `${code} ${key}`).not.toContain("linkunbound");
         }
       }
