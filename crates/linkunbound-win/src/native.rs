@@ -796,6 +796,18 @@ fn shell_image(path: &Path, side: i32) -> Option<(u32, u32, Vec<u8>)> {
     }
 }
 
+/// What a package's `@{Package?ms-resource://…}` reference reads as, in the user's language.
+#[must_use]
+pub fn indirect_string(reference: &str) -> Option<String> {
+    use windows::Win32::UI::Shell::SHLoadIndirectString;
+    let mut said = [0u16; 512];
+    unsafe { SHLoadIndirectString(&windows::core::HSTRING::from(reference), &mut said, None) }
+        .ok()?;
+    let end = said.iter().position(|&c| c == 0).unwrap_or(said.len());
+    let text = String::from_utf16_lossy(&said[..end]);
+    (!text.is_empty()).then_some(text)
+}
+
 /// The icon Explorer shows for this file, at the side asked for, as RGBA pixels.
 /// `None` when the path is unreachable or carries no icon — a network drive, a
 /// stripped binary.
