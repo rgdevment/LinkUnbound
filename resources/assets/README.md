@@ -18,7 +18,7 @@ code that reads them, in `app/src-tauri/icons/` and `app/src/assets/`.
 
 Every Store screenshot but `02` and `06`, the promo art and the social previews come from `render.py`, which frames the panels in `sources/ui/` with the icon, the wordmark and the mascot:
 
-```
+```sh
 python resources/assets/render.py Nunito[wght].ttf [part of a file name ...]
 ```
 
