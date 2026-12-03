@@ -1,11 +1,11 @@
 name: "💡 Idea"
-description: "Something TaBear could do, or do better"
+description: "Something tabear could do, or do better"
 labels: ["idea"]
 body:
   - type: markdown
     attributes:
       value: |
-        English or Spanish, whichever you prefer. TaBear means to stay small and fast, so
+        English or Spanish, whichever you prefer. tabear means to stay small and fast, so
         every idea is weighed against what it would add to everyone's day. An issue first,
         before any code, saves both of us work.
   - type: textarea

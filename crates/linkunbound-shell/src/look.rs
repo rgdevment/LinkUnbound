@@ -265,7 +265,7 @@ fn see_through() -> bool {
 #[cfg(windows)]
 fn native_glass() -> bool {
     // A debug build can be told to paint, to see on Windows 11 what Windows 10 shows.
-    let painted = cfg!(debug_assertions) && std::env::var_os("LINKUNBOUND_NO_ACRYLIC").is_some();
+    let painted = linkunbound_core::debug_switch("NO_ACRYLIC");
     linkunbound_win::acrylic_is_available() && !painted
 }
 

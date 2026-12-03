@@ -1,5 +1,5 @@
 name: "💬 Question"
-description: "Ask anything about TaBear, or tell how you use it"
+description: "Ask anything about tabear, or tell how you use it"
 labels: ["question"]
 body:
   - type: markdown
@@ -13,7 +13,7 @@ body:
     id: question
     attributes:
       label: "What would you like to know?"
-      description: "Questions, doubts and how you use TaBear are all welcome here."
+      description: "Questions, doubts and how you use tabear are all welcome here."
     validations:
       required: true
   - type: textarea
@@ -24,6 +24,6 @@ body:
   - type: input
     id: version
     attributes:
-      label: "TaBear version (optional)"
+      label: "tabear version (optional)"
       description: "Shown under **Settings → About**, when the answer may depend on it."
       placeholder: "2.12.0"

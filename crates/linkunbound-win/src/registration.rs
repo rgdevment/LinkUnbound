@@ -3,12 +3,14 @@ use winreg::enums::{
     HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE,
 };
 
-use linkunbound_core::{Language, OWN_SCHEME, Strings};
+use linkunbound_core::{APP_NAME, Language, OWN_SCHEME, Strings};
 
 use crate::RegistrationError;
 
 pub const PROG_ID: &str = "LinkUnboundURL";
-const APP_NAME: &str = "LinkUnbound";
+/// Keys keep the name they always had: a person's default browser hangs off them.
+const KEY_NAME: &str = "LinkUnbound";
+const SHOWN_NAME: &str = APP_NAME;
 const PACKAGED_APP_ID: &str = "LinkUnbound";
 
 const URL_SCHEMES: [&str; 2] = ["http", "https"];
@@ -98,13 +100,13 @@ impl Registration {
     fn write_prog_id(&self, exe: &str) -> Result<(), RegistrationError> {
         let quoted_exe = quoted(exe);
         let (prog, _) = Self::hkcu().create_subkey(format!(r"{}\{PROG_ID}", self.classes()))?;
-        let name = self.words.registry_prog_id_name(APP_NAME);
+        let name = self.words.registry_prog_id_name(SHOWN_NAME);
         prog.set_value("", &name)?;
         prog.set_value("FriendlyTypeName", &name)?;
         prog.set_value("EditFlags", &2u32)?;
 
         let (app, _) = prog.create_subkey("Application")?;
-        app.set_value("ApplicationName", &APP_NAME)?;
+        app.set_value("ApplicationName", &SHOWN_NAME)?;
         app.set_value(
             "ApplicationDescription",
             &self.words.registry_app_description,
@@ -123,7 +125,7 @@ impl Registration {
         let quoted_exe = quoted(exe);
         let (scheme, _) =
             Self::hkcu().create_subkey(format!(r"{}\{OWN_SCHEME}", self.classes()))?;
-        scheme.set_value("", &"URL:LinkUnbound")?;
+        scheme.set_value("", &format!("URL:{SHOWN_NAME}"))?;
         scheme.set_value("URL Protocol", &"")?;
 
         let (icon, _) = scheme.create_subkey("DefaultIcon")?;
@@ -136,9 +138,9 @@ impl Registration {
 
     fn write_start_menu(&self, exe: &str) -> Result<(), RegistrationError> {
         let quoted_exe = quoted(exe);
-        let path = format!(r"{}\Clients\StartMenuInternet\{APP_NAME}", self.root);
+        let path = format!(r"{}\Clients\StartMenuInternet\{KEY_NAME}", self.root);
         let (key, _) = Self::hkcu().create_subkey(path)?;
-        key.set_value("", &APP_NAME)?;
+        key.set_value("", &SHOWN_NAME)?;
 
         let (icon, _) = key.create_subkey("DefaultIcon")?;
         icon.set_value("", &format!("{quoted_exe},0"))?;
@@ -155,8 +157,8 @@ impl Registration {
     fn write_capabilities(&self, exe: &str) -> Result<(), RegistrationError> {
         let quoted_exe = quoted(exe);
         let (caps, _) =
-            Self::hkcu().create_subkey(format!(r"{}\{APP_NAME}\Capabilities", self.root))?;
-        caps.set_value("ApplicationName", &APP_NAME)?;
+            Self::hkcu().create_subkey(format!(r"{}\{KEY_NAME}\Capabilities", self.root))?;
+        caps.set_value("ApplicationName", &SHOWN_NAME)?;
         caps.set_value(
             "ApplicationDescription",
             &self.words.registry_app_description,
@@ -164,7 +166,7 @@ impl Registration {
         caps.set_value("ApplicationIcon", &format!("{quoted_exe},0"))?;
 
         let (start, _) = caps.create_subkey("Startmenu")?;
-        start.set_value("StartMenuInternet", &APP_NAME)?;
+        start.set_value("StartMenuInternet", &KEY_NAME)?;
 
         let (urls, _) = caps.create_subkey("URLAssociations")?;
         for scheme in URL_SCHEMES {
@@ -181,7 +183,7 @@ impl Registration {
     fn write_registered_applications(&self) -> Result<(), RegistrationError> {
         let (key, _) =
             Self::hkcu().create_subkey(format!(r"{}\RegisteredApplications", self.root))?;
-        key.set_value(APP_NAME, &format!(r"{}\{APP_NAME}\Capabilities", self.root))?;
+        key.set_value(KEY_NAME, &format!(r"{}\{KEY_NAME}\Capabilities", self.root))?;
         Ok(())
     }
 
@@ -221,16 +223,16 @@ impl Registration {
         let _ = hkcu.delete_subkey_all(format!(r"{}\{PROG_ID}", self.classes()));
         let _ = hkcu.delete_subkey_all(format!(r"{}\{OWN_SCHEME}", self.classes()));
         let _ = hkcu.delete_subkey_all(format!(
-            r"{}\Clients\StartMenuInternet\{APP_NAME}",
+            r"{}\Clients\StartMenuInternet\{KEY_NAME}",
             self.root
         ));
-        let _ = hkcu.delete_subkey_all(format!(r"{}\{APP_NAME}", self.root));
+        let _ = hkcu.delete_subkey_all(format!(r"{}\{KEY_NAME}", self.root));
 
         if let Ok(key) = hkcu.open_subkey_with_flags(
             format!(r"{}\RegisteredApplications", self.root),
             KEY_READ | KEY_WRITE,
         ) {
-            let _ = key.delete_value(APP_NAME);
+            let _ = key.delete_value(KEY_NAME);
         }
 
         for ext in FILE_EXTENSIONS {
@@ -358,7 +360,7 @@ fn default_apps_page_for(family: Option<&str>) -> String {
         Some(family) => {
             format!("ms-settings:defaultapps?registeredAUMID={family}!{PACKAGED_APP_ID}")
         }
-        None => format!("ms-settings:defaultapps?registeredAppUser={APP_NAME}"),
+        None => format!("ms-settings:defaultapps?registeredAppUser={KEY_NAME}"),
     }
 }
 
@@ -540,6 +542,21 @@ mod tests {
     }
 
     #[test]
+    fn the_package_shows_the_new_name_and_keeps_its_identity() {
+        let manifest = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../app/src-tauri/msix/AppxManifest.xml.in"),
+        )
+        .expect("the package manifest");
+        assert!(manifest.contains(r#"Name="@IDENTITY@""#));
+        assert!(manifest.contains(&format!(r#"DisplayName="{SHOWN_NAME}""#)));
+        assert!(manifest.contains(&format!("<uap:DisplayName>{SHOWN_NAME}</uap:DisplayName>")));
+        assert!(!manifest.contains(r#"DisplayName="LinkUnbound""#));
+        assert!(!manifest.contains("<uap:DisplayName>LinkUnbound<"));
+        assert!(manifest.contains(r#"TaskId="LinkUnboundStartup""#));
+    }
+
+    #[test]
     fn our_own_scheme_is_written_with_the_registration_and_leaves_with_it() {
         let root = scratch("own-scheme");
         scrub(&root);
@@ -595,12 +612,12 @@ mod tests {
             .expect("the registration is written");
 
         let key = RegKey::predef(HKEY_CURRENT_USER)
-            .open_subkey(format!(r"{root}\Clients\StartMenuInternet\{APP_NAME}"))
+            .open_subkey(format!(r"{root}\Clients\StartMenuInternet\{KEY_NAME}"))
             .expect("Windows looks for the client here");
 
         assert_eq!(
             key.get_value::<String, _>("").expect("the display name"),
-            APP_NAME
+            SHOWN_NAME
         );
         assert_eq!(
             key.open_subkey(r"shell\open\command")
@@ -667,13 +684,13 @@ mod tests {
         let caps: String = hkcu
             .open_subkey(format!(r"{test_root}\RegisteredApplications"))
             .unwrap()
-            .get_value(APP_NAME)
+            .get_value(KEY_NAME)
             .unwrap();
-        assert_eq!(caps, format!(r"{test_root}\{APP_NAME}\Capabilities"));
+        assert_eq!(caps, format!(r"{test_root}\{KEY_NAME}\Capabilities"));
 
         let https: String = hkcu
             .open_subkey(format!(
-                r"{test_root}\{APP_NAME}\Capabilities\URLAssociations"
+                r"{test_root}\{KEY_NAME}\Capabilities\URLAssociations"
             ))
             .unwrap()
             .get_value("https")
@@ -687,12 +704,8 @@ mod tests {
     #[test]
     fn the_visible_texts_come_from_the_language_and_the_key_names_do_not_change() {
         for (code, description, friendly) in [
-            ("en", "Browser picker for Windows", "LinkUnbound URL"),
-            (
-                "es",
-                "Selector de navegador para Windows",
-                "URL de LinkUnbound",
-            ),
+            ("en", "Browser picker for Windows", "tabear URL"),
+            ("es", "Selector de navegador para Windows", "URL de tabear"),
         ] {
             let root = scratch(&format!("texts-{code}"));
             scrub(&root);
@@ -718,7 +731,7 @@ mod tests {
                 description
             );
             let caps = hkcu
-                .open_subkey(format!(r"{root}\{APP_NAME}\Capabilities"))
+                .open_subkey(format!(r"{root}\{KEY_NAME}\Capabilities"))
                 .expect("the capabilities keep their key");
             assert_eq!(
                 caps.get_value::<String, _>("ApplicationDescription")
@@ -728,6 +741,68 @@ mod tests {
             assert_eq!(PROG_ID, "LinkUnboundURL");
             scrub(&root);
         }
+    }
+
+    #[test]
+    fn the_keys_keep_their_old_name_and_what_is_shown_says_the_new_one() {
+        assert_eq!(KEY_NAME, "LinkUnbound");
+        assert_eq!(SHOWN_NAME, "tabear");
+
+        let root = scratch("shown-apart");
+        scrub(&root);
+        Registration::under(&root)
+            .register(r"C:\Apps\linkunbound.exe")
+            .unwrap();
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let text = |path: String, name: &str| -> String {
+            hkcu.open_subkey(&path)
+                .unwrap_or_else(|_| panic!("{path} is missing"))
+                .get_value(name)
+                .unwrap_or_else(|_| panic!("{path} has no {name}"))
+        };
+
+        assert_eq!(
+            text(format!(r"{root}\RegisteredApplications"), "LinkUnbound"),
+            format!(r"{root}\LinkUnbound\Capabilities")
+        );
+        assert_eq!(
+            text(
+                format!(r"{root}\LinkUnbound\Capabilities\Startmenu"),
+                "StartMenuInternet"
+            ),
+            "LinkUnbound"
+        );
+        assert_eq!(
+            text(
+                format!(r"{root}\Classes\LinkUnboundURL\shell\open\command"),
+                ""
+            ),
+            quoted(r"C:\Apps\linkunbound.exe").to_owned() + " \"%1\""
+        );
+
+        assert_eq!(
+            text(format!(r"{root}\Clients\StartMenuInternet\LinkUnbound"), ""),
+            "tabear"
+        );
+        assert_eq!(
+            text(
+                format!(r"{root}\LinkUnbound\Capabilities"),
+                "ApplicationName"
+            ),
+            "tabear"
+        );
+        assert_eq!(
+            text(
+                format!(r"{root}\Classes\LinkUnboundURL\Application"),
+                "ApplicationName"
+            ),
+            "tabear"
+        );
+        assert_eq!(
+            text(format!(r"{root}\Classes\linkunbound"), ""),
+            "URL:tabear"
+        );
+        scrub(&root);
     }
 
     #[test]
@@ -762,18 +837,18 @@ mod tests {
                 .is_err()
         );
         assert!(
-            hkcu.open_subkey(format!(r"{test_root}\Clients\StartMenuInternet\{APP_NAME}"))
+            hkcu.open_subkey(format!(r"{test_root}\Clients\StartMenuInternet\{KEY_NAME}"))
                 .is_err()
         );
         assert!(
-            hkcu.open_subkey(format!(r"{test_root}\{APP_NAME}"))
+            hkcu.open_subkey(format!(r"{test_root}\{KEY_NAME}"))
                 .is_err(),
             "the capabilities outlived the registration"
         );
 
         assert!(
             hkcu.open_subkey(format!(r"{test_root}\RegisteredApplications"))
-                .and_then(|k| k.get_value::<String, _>(APP_NAME))
+                .and_then(|k| k.get_value::<String, _>(KEY_NAME))
                 .is_err(),
             "Windows still lists the app, pointing at capabilities that are gone"
         );
