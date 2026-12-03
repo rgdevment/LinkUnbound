@@ -304,7 +304,7 @@ fn chosen(running: Option<&Path>, there: impl Fn(&Path) -> bool) -> Kept {
 fn client() -> Option<reqwest::blocking::Client> {
     reqwest::blocking::Client::builder()
         .timeout(PATIENCE)
-        .user_agent(concat!("linkunbound/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("tabear/", env!("CARGO_PKG_VERSION")))
         .build()
         .ok()
 }

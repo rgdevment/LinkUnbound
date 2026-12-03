@@ -3,7 +3,7 @@ name: Feed
 # What a release checks the moment it publishes, checked again every day and again whenever a
 # release is touched by hand. A feed breaks between releases — an asset deleted, one replaced with
 # other bytes, a release retired, a branch force-pushed — and nothing else would notice until
-# somebody wondered why their LinkUnbound had not changed in a month.
+# somebody wondered why their tabear had not changed in a month.
 on:
   schedule:
     - cron: "23 7 * * *"
