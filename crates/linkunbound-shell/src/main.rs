@@ -52,10 +52,6 @@ mod host {
         linkunbound_win::source_app()
     }
 
-    pub fn light_taskbar() -> bool {
-        linkunbound_win::taskbar_is_light()
-    }
-
     pub fn light_windows() -> bool {
         linkunbound_win::windows_are_light()
     }
@@ -131,10 +127,6 @@ mod host {
         linkunbound_mac::source_app()
     }
 
-    pub fn light_taskbar() -> bool {
-        linkunbound_mac::menu_bar_is_light()
-    }
-
     pub fn light_windows() -> bool {
         linkunbound_mac::windows_are_light()
     }
@@ -208,10 +200,6 @@ mod host {
 
     pub fn clicked_in() -> Option<linkunbound_core::Origin> {
         None
-    }
-
-    pub fn light_taskbar() -> bool {
-        false
     }
 
     pub fn light_windows() -> bool {
@@ -570,7 +558,6 @@ struct Ui {
     /// browser arriving, not the person walking away from the next picker.
     launched_at: Cell<Option<std::time::Instant>>,
     light_seen: Cell<bool>,
-    taskbar_seen: Cell<bool>,
     /// The window the picker was shown over when it could not take the front.
     shown_over: Cell<Option<isize>>,
     hotkey: RefCell<Option<Hotkey>>,
@@ -633,19 +620,12 @@ impl Ui {
     }
 
     /// «System» is read when the picker is about to show, not once at start: Windows turns dark
-    /// at dusk on its own, and the taskbar with it, and neither touches the preferences file.
+    /// at dusk on its own and does not touch the preferences file.
     fn follow_the_system(&self) {
         let light = wants_light(store().prefs().theme);
         if light != self.light_seen.get() {
             self.light_seen.set(light);
             paint(&self.picker, &self.notice, light);
-        }
-        let taskbar = host::light_taskbar();
-        if taskbar != self.taskbar_seen.get() {
-            self.taskbar_seen.set(taskbar);
-            if let Some(tray) = self.tray.as_ref() {
-                tray.follow(taskbar);
-            }
         }
     }
 
@@ -1105,8 +1085,7 @@ fn main() -> Result<(), slint::PlatformError> {
     }
 
     let spoken = Language::chosen(&store().prefs().locale).strings();
-    let light_taskbar = host::light_taskbar();
-    let tray = Tray::install(light_taskbar, &spoken);
+    let tray = Tray::install(&spoken);
     let (asks, tray_inbox) = channel::<Asked>();
 
     let state = Rc::new(Ui {
@@ -1127,7 +1106,6 @@ fn main() -> Result<(), slint::PlatformError> {
         held_focus: Cell::new(false),
         launched_at: Cell::new(None),
         light_seen: Cell::new(false),
-        taskbar_seen: Cell::new(light_taskbar),
         shown_over: Cell::new(None),
         put_up: Cell::new(None),
         appeared: Cell::new(None),
@@ -1305,7 +1283,6 @@ mod tests {
             held_focus: Cell::new(false),
             launched_at: Cell::new(None),
             light_seen: Cell::new(false),
-            taskbar_seen: Cell::new(false),
             shown_over: Cell::new(None),
             put_up: Cell::new(None),
             appeared: Cell::new(None),

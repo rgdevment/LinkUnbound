@@ -10,19 +10,19 @@ pub enum Asked {
     Quit,
 }
 
-/// The taskbar never recolours what it is handed, so both variants ship. The
-/// menu bar does, from the alpha alone, and the dark drawing is the one that
-/// carries it: handed the light one it would recolour a picture of nothing.
-fn drawing(light_taskbar: bool) -> &'static [u8] {
-    if light_taskbar || cfg!(target_os = "macos") {
-        include_bytes!("../../../app/src-tauri/icons/tray-light-32.png")
+/// The taskbar shows what it is handed, so it gets the app icon in colour, the same on a light
+/// taskbar as on a dark one. The menu bar recolours a template from its alpha alone, so it gets
+/// the glyph drawn in one ink and paints it like every other icon beside it.
+fn drawing() -> &'static [u8] {
+    if cfg!(target_os = "macos") {
+        include_bytes!("../../../app/src-tauri/icons/menubar-template-32.png")
     } else {
-        include_bytes!("../../../app/src-tauri/icons/tray-dark-32.png")
+        include_bytes!("../../../app/src-tauri/icons/32x32.png")
     }
 }
 
-fn artwork(light_taskbar: bool) -> Option<Icon> {
-    let decoded = image_from_png(drawing(light_taskbar))?;
+fn artwork() -> Option<Icon> {
+    let decoded = image_from_png(drawing())?;
     Icon::from_rgba(decoded.2, decoded.0, decoded.1).ok()
 }
 
@@ -52,7 +52,7 @@ pub struct Tray {
 }
 
 impl Tray {
-    pub fn install(light_taskbar: bool, words: &Strings) -> Option<Self> {
+    pub fn install(words: &Strings) -> Option<Self> {
         let settings = MenuItem::new(words.tray_settings, true, None);
         let quit = MenuItem::new(words.tray_quit, true, None);
         let separator = PredefinedMenuItem::separator();
@@ -62,7 +62,7 @@ impl Tray {
         let icon = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
             .with_tooltip(linkunbound_core::APP_NAME)
-            .with_icon(artwork(light_taskbar)?)
+            .with_icon(artwork()?)
             .with_icon_as_template(cfg!(target_os = "macos"))
             .with_menu_on_left_click(false)
             .build()
@@ -82,13 +82,6 @@ impl Tray {
 
     pub fn show(&self, visible: bool) {
         let _ = self._icon.set_visible(visible);
-    }
-
-    /// The taskbar changes colour on its own schedule; the glyph follows or turns invisible.
-    pub fn follow(&self, light_taskbar: bool) {
-        let _ = self._icon.set_icon(artwork(light_taskbar));
-        // `set_icon` hands the menu bar a plain picture: put the flag back or the glyph goes black on a dark bar.
-        self._icon.set_icon_as_template(cfg!(target_os = "macos"));
     }
 
     /// A left click means the same as the menu entry, so both drain together.
@@ -120,28 +113,20 @@ mod tests {
     use super::image_from_png;
 
     #[test]
-    fn both_tray_variants_decode_to_something_the_shell_can_show() {
-        for bytes in [
-            include_bytes!("../../../app/src-tauri/icons/tray-dark-32.png").as_slice(),
-            include_bytes!("../../../app/src-tauri/icons/tray-light-32.png").as_slice(),
-        ] {
-            let (width, height, pixels) = image_from_png(bytes).expect("should decode");
-            assert_eq!((width, height), (32, 32));
-            assert_eq!(pixels.len(), (width * height * 4) as usize);
-        }
+    fn the_tray_picture_decodes_to_something_the_shell_can_show() {
+        let (width, height, pixels) = image_from_png(super::drawing()).expect("should decode");
+        assert_eq!((width, height), (32, 32));
+        assert_eq!(pixels.len(), (width * height * 4) as usize);
     }
 
-    /// A template is recoloured from its alpha, so the drawing handed over has to be the one
-    /// that has any: the light-taskbar picture is the dark glyph, and the other is a white one
-    /// that would arrive as a silhouette of nothing.
-    #[cfg(target_os = "macos")]
+    /// A template is recoloured from its alpha, so the glyph has to be drawn in it: a picture
+    /// with no alpha would arrive as a menu bar icon of nothing.
     #[test]
-    fn the_menu_bar_is_handed_the_drawing_that_carries_the_glyph() {
-        let template = super::artwork(false).is_some();
-        assert!(template, "the menu bar picture has to decode");
-
-        let light = include_bytes!("../../../app/src-tauri/icons/tray-light-32.png").as_slice();
-        let (_, _, pixels) = image_from_png(light).expect("should decode");
+    fn the_menu_bar_template_carries_the_glyph_in_its_alpha() {
+        let template =
+            include_bytes!("../../../app/src-tauri/icons/menubar-template-32.png").as_slice();
+        let (width, height, pixels) = image_from_png(template).expect("should decode");
+        assert_eq!((width, height), (32, 32));
         let ink = pixels
             .as_chunks::<4>()
             .0
@@ -163,21 +148,15 @@ mod tests {
     }
 
     #[test]
-    fn the_two_variants_are_not_the_same_picture() {
-        let dark = include_bytes!("../../../app/src-tauri/icons/tray-dark-32.png").as_slice();
-        let light = include_bytes!("../../../app/src-tauri/icons/tray-light-32.png").as_slice();
-        assert_ne!(dark, light);
-    }
-
-    #[test]
-    fn the_taskbar_is_handed_the_variant_that_shows_on_it() {
-        let dark = include_bytes!("../../../app/src-tauri/icons/tray-dark-32.png").as_slice();
-        let light = include_bytes!("../../../app/src-tauri/icons/tray-light-32.png").as_slice();
-        assert_eq!(super::drawing(true), light);
+    fn the_taskbar_gets_the_icon_in_colour_and_the_menu_bar_the_template() {
+        let colour = include_bytes!("../../../app/src-tauri/icons/32x32.png").as_slice();
+        let template =
+            include_bytes!("../../../app/src-tauri/icons/menubar-template-32.png").as_slice();
+        assert_ne!(colour, template);
         if cfg!(target_os = "macos") {
-            assert_eq!(super::drawing(false), light);
+            assert_eq!(super::drawing(), template);
         } else {
-            assert_eq!(super::drawing(false), dark);
+            assert_eq!(super::drawing(), colour);
         }
     }
 }
