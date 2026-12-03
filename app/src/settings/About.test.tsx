@@ -114,7 +114,7 @@ describe("about", () => {
 
   it("puts the bear and the motto beside the name", async () => {
     show();
-    const name = await screen.findByRole("heading", { name: "LinkUnbound" });
+    const name = await screen.findByRole("heading", { name: "tabear" });
     expect(name.closest(".brow")?.querySelector("img")).toBeTruthy();
     expect(screen.getByText("Cada enlace, donde tú decides.")).toBeInTheDocument();
   });
@@ -173,7 +173,7 @@ describe("about", () => {
 
   it("asks for the star in the card instead of twice on the same screen", async () => {
     showAsking();
-    expect(await screen.findByRole("status")).toHaveTextContent("Gracias por usar LinkUnbound");
+    expect(await screen.findByRole("status")).toHaveTextContent("Gracias por usar tabear");
     expect(screen.queryByRole("button", { name: /Dar una estrella en GitHub/ })).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Ahora no" }));
@@ -211,7 +211,7 @@ describe("about", () => {
 
     show({ ...NEWER, route: "brew", installs: false });
     expect(screen.queryByRole("button", { name: "Actualizar" })).toBeNull();
-    expect(screen.getByText(/Mueve LinkUnbound a Aplicaciones/)).toBeInTheDocument();
+    expect(screen.getByText(/Mueve tabear a Aplicaciones/)).toBeInTheDocument();
   });
 
   it("offers what the store has even when nobody can say its number", () => {

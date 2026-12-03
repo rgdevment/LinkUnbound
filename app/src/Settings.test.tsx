@@ -228,7 +228,7 @@ describe("settings", () => {
   it("opens the Windows panel when another browser holds the links", async () => {
     answers({ ...BASE, is_default: false });
     await opened();
-    await userEvent.click(await screen.findByRole("button", { name: "Elegir LinkUnbound" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Elegir tabear" }));
     expect(invoke).toHaveBeenCalledWith("system_open_default_apps");
     expect(invoke).not.toHaveBeenCalledWith("system_set_registered", { enabled: true });
   });
@@ -237,7 +237,7 @@ describe("settings", () => {
   it("offers itself to Windows before opening the panel when it is not listed", async () => {
     answers({ ...BASE, is_default: false, registered: false });
     await opened();
-    await userEvent.click(await screen.findByRole("button", { name: "Elegir LinkUnbound" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Elegir tabear" }));
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_open_default_apps"));
     expect(invoke).toHaveBeenCalledWith("system_set_registered", { enabled: true });
   });
@@ -246,7 +246,7 @@ describe("settings", () => {
     await opened();
     await screen.findByText(/recibe los enlaces/);
     expect(screen.queryByRole("button", { name: "Abrir Configuración" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Elegir LinkUnbound" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Elegir tabear" })).toBeNull();
   });
 
   /// Installed and opened, the one thing missing is on the Links page, so that is where it starts.
@@ -254,7 +254,7 @@ describe("settings", () => {
     answers({ ...BASE, is_default: false });
     render(<Settings />);
     expect(await screen.findByRole("heading", { name: "Enlaces" })).toBeInTheDocument();
-    expect(screen.getByText("LinkUnbound todavía no recibe tus enlaces")).toBeInTheDocument();
+    expect(screen.getByText("tabear todavía no recibe tus enlaces")).toBeInTheDocument();
   });
 
   it("opens on the application once the links arrive here", async () => {
@@ -294,7 +294,7 @@ describe("settings", () => {
     answers({ ...BASE, is_default: false, health: "stale" });
     await opened();
     await screen.findByRole("button", { name: "Reparar" });
-    expect(screen.queryByRole("button", { name: "Elegir LinkUnbound" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Elegir tabear" })).toBeNull();
   });
 
   /// Looking registered is not the same as working: the command can point at a
@@ -431,7 +431,7 @@ describe("settings", () => {
       answers({ ...BASE, is_default: false });
       await opened();
       expect(await screen.findByText(/macOS todavía no envía/)).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Elegir LinkUnbound" }));
+      await userEvent.click(screen.getByRole("button", { name: "Elegir tabear" }));
       expect(invoke).toHaveBeenCalledWith("system_set_registered", { enabled: true });
       expect(screen.queryByRole("switch", { name: "Ofrecerse como navegador" })).toBeNull();
     });
@@ -448,7 +448,7 @@ describe("settings", () => {
     it("offers nothing to press once the links already arrive here", async () => {
       await opened();
       await screen.findByText(/recibe los enlaces/);
-      expect(screen.queryByRole("button", { name: "Elegir LinkUnbound" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Elegir tabear" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Abrir Ajustes del Sistema" })).toBeNull();
     });
 
@@ -460,7 +460,7 @@ describe("settings", () => {
         },
       );
       await opened();
-      await userEvent.click(await screen.findByRole("button", { name: "Elegir LinkUnbound" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Elegir tabear" }));
       expect(await screen.findByText(/Rechazaste el cambio/)).toBeInTheDocument();
     });
 
@@ -477,7 +477,7 @@ describe("settings", () => {
           Promise.resolve({ path: "/Applications/LinkUnbound.app", version: "1.4.0" }),
       });
       await opened();
-      expect(await screen.findByText(/LinkUnbound 1\.4\.0 instalado/)).toBeInTheDocument();
+      expect(await screen.findByText(/tabear 1\.4\.0 instalado/)).toBeInTheDocument();
       expect(screen.getByText(/Applications/)).toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Quitar la versión anterior" }));
       await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_retire_legacy"));
@@ -545,7 +545,7 @@ describe("settings", () => {
       { system_open_default_apps: () => Promise.resolve(null) },
     );
     await opened();
-    await userEvent.click(await screen.findByRole("button", { name: "Elegir LinkUnbound" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Elegir tabear" }));
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_open_default_apps"));
     expect(screen.getByText(/todavía no envía/)).toBeInTheDocument();
     expect(screen.queryByText(/Algo salió mal/)).toBeNull();
@@ -617,7 +617,7 @@ describe("settings", () => {
       ["Navegadores", "Navegadores"],
       ["Aplicación", "Aplicación"],
       ["Mantenimiento", "Mantenimiento"],
-      ["Acerca de", "LinkUnbound"],
+      ["Acerca de", "tabear"],
       ["Enlaces", "Enlaces"],
     ]) {
       await go(name);

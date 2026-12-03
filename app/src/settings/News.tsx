@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useRef, useState } from "react";
-import bear from "../assets/linkunbound.svg";
+import bear from "../assets/tabear.svg";
 import { useSpoken, useWords } from "../i18n";
 import { headline, toldFor } from "./told";
 

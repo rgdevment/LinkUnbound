@@ -75,7 +75,7 @@ test("a key a language lacks falls back to English", () => {
     const spanish = nsis.get("Spanish");
     assert.match(line(spanish, "older"), /"anterior"$/);
     assert.match(line(spanish, "createDesktop"), /"Create desktop shortcut"$/);
-    assert.match(line(spanish, "installer_legacy_kept"), /"LinkUnbound 1.x was left in place"$/);
+    assert.match(line(spanish, "installer_legacy_kept"), /"tabear 1.x was left in place"$/);
     assert.match(macos.get("es"), /^"Web document" = "Web document";$/m);
   } finally {
     rmSync(root, { recursive: true, force: true });

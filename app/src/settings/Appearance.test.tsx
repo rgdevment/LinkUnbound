@@ -140,7 +140,7 @@ describe("appearance settings", () => {
 
   it("offers the four looks and sends the one chosen", async () => {
     await mount();
-    for (const name of ["LinkBear", "Clásico", "Mosaico", "Compacto"]) {
+    for (const name of ["tabear", "Clásico", "Mosaico", "Compacto"]) {
       expect(group("Estilo").getByRole("radio", { name })).toBeInTheDocument();
     }
     await userEvent.click(group("Estilo").getByRole("radio", { name: "Mosaico" }));
@@ -174,7 +174,7 @@ describe("appearance settings", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Vista previa" }));
     expect(previews()).toBe(1);
-    await userEvent.click(group("Estilo").getByRole("radio", { name: "LinkBear" }));
+    await userEvent.click(group("Estilo").getByRole("radio", { name: "tabear" }));
     await waitFor(() => expect(previews()).toBe(2));
     await userEvent.click(group("Tamaño del texto").getByRole("radio", { name: "Grande" }));
     await waitFor(() => expect(previews()).toBe(3));
@@ -322,7 +322,7 @@ describe("appearance settings", () => {
       );
       expect(screen.getByRole("switch", { name: "Contraste alto" })).not.toBeChecked();
       expect(group("Tamaño del texto").getByRole("radio", { name: "Normal" })).toBeChecked();
-      expect(group("Estilo").getByRole("radio", { name: "LinkBear" })).toBeChecked();
+      expect(group("Estilo").getByRole("radio", { name: "tabear" })).toBeChecked();
       expect(group("Densidad").getByRole("radio", { name: "Normal" })).toBeChecked();
       expect(group("Dónde aparece").getByRole("radio", { name: "Junto al puntero" })).toBeChecked();
     });

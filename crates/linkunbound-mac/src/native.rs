@@ -229,6 +229,12 @@ fn other_copies_of(executable: &str) -> Vec<Retained<NSRunningApplication>> {
         .collect()
 }
 
+/// Asks without touching: true while another process of this bundle runs this executable.
+#[must_use]
+pub fn others_running(executable: &str) -> bool {
+    objc2::rc::autoreleasepool(|_| !other_copies_of(executable).is_empty())
+}
+
 /// `terminate` only asks. The copy that replaces these needs the socket they
 /// hold, so this waits for them to be gone, and stops asking after a while.
 #[allow(unsafe_code)]

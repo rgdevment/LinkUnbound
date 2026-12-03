@@ -63,7 +63,7 @@ describe("welcome", () => {
     ).toBeInTheDocument();
     await press("Comenzar");
     expect(
-      screen.getByRole("heading", { name: "Que los enlaces lleguen a LinkUnbound" }),
+      screen.getByRole("heading", { name: "Que los enlaces lleguen a tabear" }),
     ).toBeInTheDocument();
     await press("Ahora no");
     expect(
@@ -92,13 +92,13 @@ describe("welcome", () => {
   it("waits for Windows and moves on once the links arrive", async () => {
     render(<Welcome />);
     await press("Comenzar");
-    await press("Elegir LinkUnbound");
+    await press("Elegir tabear");
     expect(await screen.findByText("Esperando a Windows…")).toBeInTheDocument();
     expect(invoke).toHaveBeenCalledWith("system_open_default_apps");
 
     answers({ system_is_default: () => Promise.resolve(true) });
     expect(
-      await screen.findByText("¡Listo! LinkUnbound ya recibe tus enlaces", {}, { timeout: 2000 }),
+      await screen.findByText("¡Listo! tabear ya recibe tus enlaces", {}, { timeout: 2000 }),
     ).toBeInTheDocument();
     expect(
       await screen.findByRole(
@@ -116,7 +116,7 @@ describe("welcome", () => {
     });
     render(<Welcome />);
     await press("Comenzar");
-    await press("Elegir LinkUnbound");
+    await press("Elegir tabear");
     expect(await screen.findByRole("alert")).toHaveTextContent(/Microsoft Store/);
     expect(invoke).not.toHaveBeenCalledWith("system_open_default_apps");
   });
@@ -155,7 +155,7 @@ describe("welcome", () => {
     answers({ system_is_default: () => Promise.reject("unreadable") });
     render(<Welcome />);
     await press("Comenzar");
-    expect(await screen.findByRole("button", { name: "Elegir LinkUnbound" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Elegir tabear" })).toBeInTheDocument();
   });
 
   it("closes with Escape", async () => {
