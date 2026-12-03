@@ -1,6 +1,6 @@
 # Assets
 
-The images drawn for TaBear that the build does not use: the Microsoft
+The images drawn for tabear that the build does not use: the Microsoft
 Store listing, promotional art, the GitHub social preview and screenshots for
 the README and the wiki. The images the application ships with live next to the
 code that reads them, in `app/src-tauri/icons/` and `app/src/assets/`.
@@ -8,10 +8,21 @@ code that reads them, in `app/src-tauri/icons/` and `app/src/assets/`.
 | Folder | What it holds | Where it goes |
 | --- | --- | --- |
 | `store/screenshots/` | The Microsoft Store screenshots, one set per language | The Store listing, the README and the wiki |
-| `store/logos/` | The square logos the Store asks for | The Store listing |
 | `promo/` | Box art, hero and poster | The Store listing and press |
 | `social/` | The repository's social preview, in two colours | GitHub settings and the top of the README |
+| `sources/ui/` | The real app panels the drawn images frame | `render.py` |
+| `templates/` | The style and the English and Spanish copy of the drawn images | `render.py` |
 | `screenshots/` | Real captures: the picker in motion and the settings window | The README and the wiki |
+
+## Drawing them
+
+Every Store screenshot but `02` and `06`, the promo art and the social previews come from `render.py`, which frames the panels in `sources/ui/` with the icon, the wordmark and the mascot:
+
+```sh
+python resources/assets/render.py Nunito[wght].ttf [part of a file name ...]
+```
+
+It needs Chrome and the Nunito variable font (OFL), the same one `resources/icons/wordmark.py` reads. Change the words in `templates/copy.json` and the look in `templates/style.css`, then render again.
 
 ## Store screenshots
 
