@@ -142,24 +142,24 @@ def points(rows, size, columns):
     return f'<div style="display:grid;grid-template-columns:repeat({columns},auto);gap:0.9em 2.2em;font-size:{size}px">{cells}</div>'
 
 
-def big_icon(x, y, size):
-    return (glow(x - size * 0.6, y - size * 0.6, size * 2.2, size * 2.2)
-            + f'<img src="{ICON}" style="position:absolute;left:{x}px;top:{y}px;width:{size}px;height:{size}px;'
-            f'filter:drop-shadow(0 40px 80px rgba(47,107,255,0.55)) drop-shadow(0 0 1px rgba(255,255,255,0.4))">')
+def big_bear(x, y, width):
+    return (glow(x - width * 0.35, y - width * 0.3, width * 1.7, width * 1.5)
+            + f'<img src="{MASCOT}" style="position:absolute;left:{x}px;top:{y}px;width:{width}px;'
+            f'filter:drop-shadow(0 40px 70px rgba(47,107,255,0.45))">')
 
 
 def promo_boxart(p):
-    return (big_icon(390, 230, 300)
-            + '<div style="position:absolute;left:0;right:0;top:620px;display:flex;flex-direction:column;align-items:center">'
-            + f'<img src="{WORD}" style="height:112px">'
+    return (big_bear(330, 170, 420)
+            + '<div style="position:absolute;left:0;right:0;top:600px;display:flex;flex-direction:column;align-items:center">'
+            + lockup(92)
             + f'<div class="eyebrow" style="font-size:26px;margin-top:30px">{esc(p["kind"])}</div>'
             + chips(p["badges"][1:], 24, "margin-top:40px;justify-content:center") + "</div>")
 
 
 def promo_poster(p):
-    return (big_icon(250, 150, 220)
-            + '<div style="position:absolute;left:0;right:0;top:450px;display:flex;flex-direction:column;align-items:center">'
-            + f'<img src="{WORD}" style="height:84px">'
+    return (big_bear(200, 120, 320)
+            + '<div style="position:absolute;left:0;right:0;top:430px;display:flex;flex-direction:column;align-items:center">'
+            + lockup(64)
             + f'<div class="body" style="font-size:24px;margin-top:22px">{esc(p["tagline"])}</div>'
             + '<div style="width:60px;height:2px;margin:44px 0;background:linear-gradient(90deg,transparent,var(--blue-soft),transparent)"></div>'
             + points(p["points"], 21, 1)
@@ -168,10 +168,10 @@ def promo_poster(p):
 
 def promo_hero(p):
     badges = " · ".join(esc(one) for one in p["badges"])
-    return (big_icon(300, 360, 360) + glow(1100, 200, 900, 700, 0.5)
+    return (big_bear(180, 290, 600) + glow(1100, 200, 900, 700, 0.5)
             + '<div style="position:absolute;left:1040px;top:540px;width:800px;transform:translateY(-50%)">'
             + f'<div class="eyebrow" style="font-size:18px;letter-spacing:0.16em">{badges}</div>'
-            + f'<img src="{WORD}" style="height:136px;margin-top:34px;display:block">'
+            + lockup(104, "margin-top:34px")
             + f'<div class="body" style="font-size:34px;margin-top:22px">{esc(p["tagline"])}</div>'
             + '<div style="width:520px;height:1px;margin:46px 0;background:linear-gradient(90deg,var(--blue-soft),transparent)"></div>'
             + points(p["points"], 22, 2)
