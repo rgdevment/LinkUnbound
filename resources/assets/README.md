@@ -23,6 +23,6 @@ updating the wiki in the same change.
 
 ## Mascot
 
-TaBear's sources are in `resources/mascot/`: `linkunbound-head.svg` in
-colour and `linkunbound-head-mono.svg` in one ink. `app/src/assets/linkunbound.svg`
+tabear's sources are in `resources/mascot/`: `tabear-head.svg` in
+colour and `tabear-head-mono.svg` in one ink. `app/src/assets/tabear.svg`
 is the copy the window shows in About.

@@ -227,7 +227,7 @@ A rule covers one of four reaches: an exact address, a host (`mail.google.com`),
 **Everything stays local.** TaBear is built on a single, non-negotiable principle: your data never leaves your computer.
 
 <p align="center">
-  <img src="resources/assets/store/screenshots/en/06-private.png" alt="TaBear the bear, mascot of TaBear, private by design: nothing leaves your computer. No accounts, no subscriptions, no telemetry, no ads, no server, GPL-3.0, and rules and links stay local" width="92%"/>
+  <img src="resources/assets/store/screenshots/en/06-private.png" alt="tabear the bear, mascot of tabear, private by design: nothing leaves your computer. No accounts, no subscriptions, no telemetry, no ads, no server, GPL-3.0, and rules and links stay local" width="92%"/>
 </p>
 
 - **Local-only storage** — browser list, rules and preferences stay on your machine
