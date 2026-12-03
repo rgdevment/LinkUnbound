@@ -1811,6 +1811,20 @@ jobs:
             echo "go=yes" >> "$GITHUB_OUTPUT"
           fi
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.gate.outputs.go == 'yes'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.gate.outputs.go == 'yes'
+        with:
+          node-version: 22
+
+      - name: The YAML reader the manifest script uses
+        if: steps.gate.outputs.go == 'yes'
+        run: npm ci --ignore-scripts
+
       - name: Komac, at the version and checksum written here
         if: steps.gate.outputs.go == 'yes'
         shell: bash
@@ -1827,18 +1841,19 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP/komac" komac
           echo "$RUNNER_TEMP/komac" >> "$GITHUB_PATH"
 
-      - name: Open the pull request that adds this version
+      - name: Komac writes this version's manifests without sending them
+        id: komac
         if: steps.gate.outputs.go == 'yes'
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
           GH_TOKEN: ${{ github.token }}
-          KOMAC_FORK_OWNER: rgdevment-bot
           FORCE_HYPERLINK: "0"
+          NO_COLOR: "1"
+          PKG: rgdevment.LinkUnbound
           VERSION: ${{ needs.version.outputs.version }}
           TAG: ${{ github.ref_name }}
           INSTALLERS: '^tabear-installer-.*-windows-x86_64\.exe$'
-          KEEP: "5"
         run: |
           set -euo pipefail
           mapfile -t urls < <(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
@@ -1848,20 +1863,67 @@ jobs:
             exit 1
           fi
 
-          publish_pkg() {
-            local pkg="$1"
-            komac update "$pkg" --version "$VERSION" --urls "${urls[@]}" --submit
-            mapfile -t old < <(komac list-versions "$pkg" --json | jq -r '.[]' | head -n "-$((KEEP - 1))")
-            for one in "${old[@]}"; do
-              komac remove "$pkg" --version "$one" \
-                --reason "This version is older than the $KEEP the publisher keeps in winget." --submit
-            done
-          }
-
-          if ! komac list-versions rgdevment.LinkUnbound > /dev/null; then
-            echo "::error::rgdevment.LinkUnbound is not in winget-pkgs, so there is nothing to add a version to"
+          if ! komac list-versions "$PKG" > /dev/null; then
+            echo "::error::$PKG is not in winget-pkgs, so there is nothing to add a version to"
             exit 1
           fi
+
+          # komac submit, unlike update, never looks for a pull request already open, so a rerun would open a second one.
+          if ! already=$(gh api -X GET search/issues -f q="repo:microsoft/winget-pkgs is:pr in:title $PKG $VERSION" \
+            --jq '.items[] | select(.state == "open" or .pull_request.merged_at != null) | .title
+              | select(startswith("New version: ")) | split(" ")
+              | select(any(. == env.PKG) and any(. == env.VERSION))'); then
+            echo "::warning::GitHub search did not answer, so only the published versions were checked"
+            already=""
+          fi
+          if komac list-versions "$PKG" --json | jq -e --arg v "$VERSION" 'any(.[]; . == $v)' > /dev/null \
+            || [ -n "$already" ]; then
+            echo "::notice::$PKG $VERSION is already in winget-pkgs or on its way there; nothing to send"
+            echo "send=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          out="$RUNNER_TEMP/winget"
+          rm -rf "$out"
+          komac update "$PKG" --version "$VERSION" --urls "${urls[@]}" --dry-run --output "$out"
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+          echo "dir=$out/manifests/r/rgdevment/LinkUnbound/$VERSION" >> "$GITHUB_OUTPUT"
+          echo "send=yes" >> "$GITHUB_OUTPUT"
+
+      - name: What winget shows comes from packaging/winget
+        if: steps.komac.outputs.send == 'yes'
+        env:
+          VERSION_DIR: ${{ steps.komac.outputs.dir }}
+        run: node scripts/winget-manifests.mjs packaging/winget "$VERSION_DIR"
+
+      - name: Open the pull request that adds this version
+        if: steps.komac.outputs.send == 'yes'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          KOMAC_FORK_OWNER: rgdevment-bot
+          FORCE_HYPERLINK: "0"
+          NO_COLOR: "1"
+          PKG: rgdevment.LinkUnbound
+          OUT: ${{ steps.komac.outputs.out }}
+          VERSION_DIR: ${{ steps.komac.outputs.dir }}
+          KEEP: "5"
+        run: |
+          set -euo pipefail
+          # komac submit drops a manifest it cannot read without failing, so a dry run has to show all of them first.
+          komac submit "$OUT" --dry-run | tee "$RUNNER_TEMP/winget-preview.txt"
+          files=$(find "$VERSION_DIR" -name '*.yaml' | wc -l)
+          shown=$(grep -c '^ManifestType:' "$RUNNER_TEMP/winget-preview.txt" || true)
+          if [ "$shown" -ne "$files" ] || ! grep -qx 'PackageName: tabear' "$RUNNER_TEMP/winget-preview.txt"; then
+            echo "::error::komac read $shown of the $files manifests, or lost the tabear name, so nothing was sent"
+            exit 1
+          fi
+
           komac sync-fork
-          publish_pkg rgdevment.LinkUnbound
+          komac submit "$OUT" --yes
+          mapfile -t old < <(komac list-versions "$PKG" --json | jq -r '.[]' | head -n "-$((KEEP - 1))")
+          for one in "${old[@]}"; do
+            komac remove "$PKG" --version "$one" \
+              --reason "This version is older than the $KEEP the publisher keeps in winget." --submit
+          done
           komac cleanup --only-merged

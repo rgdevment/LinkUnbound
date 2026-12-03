@@ -1,15 +1,15 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.28.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.12.0.schema.json
 
 PackageIdentifier: rgdevment.LinkUnbound
-PackageVersion: 3.0.0
+PackageVersion: 2.15.0
 PackageLocale: es
 Publisher: rgdevment
-PublisherUrl: https://github.com/rgdevment
+PublisherUrl: https://rgdevment.dev/es/
 PublisherSupportUrl: https://github.com/rgdevment/LinkUnbound/issues
 PrivacyUrl: https://github.com/rgdevment/LinkUnbound/blob/main/PRIVACY.md
-Author: Mario Hidalgo García
+Author: Mario Hidalgo G.
 PackageName: tabear
-PackageUrl: https://www.tabear.app
+PackageUrl: https://www.tabear.app/es/
 License: GPL-3.0-only
 LicenseUrl: https://github.com/rgdevment/LinkUnbound/blob/main/LICENSE
 Copyright: Copyright (c) 2026 rgdevment
@@ -24,16 +24,15 @@ Description: |-
   predeterminado cada vez. Todo se queda en tu equipo: sin cuenta, sin telemetría, sin
   servidor.
 Tags:
-  - codigo-abierto
-  - enlaces
-  - linkunbound
-  - navegador
-  - navegador-predeterminado
-  - privacidad
-  - productividad
-  - sin-conexion
-  - tabear
-  - utilidad
-ReleaseNotesUrl: https://github.com/rgdevment/LinkUnbound/releases/tag/v3.0.0
+- codigo-abierto
+- enlaces
+- linkunbound
+- navegador
+- navegador-predeterminado
+- privacidad
+- productividad
+- sin-conexion
+- tabear
+- utilidad
 ManifestType: locale
-ManifestVersion: 1.28.0
+ManifestVersion: 1.12.0

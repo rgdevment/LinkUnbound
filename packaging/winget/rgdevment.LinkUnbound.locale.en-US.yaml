@@ -1,17 +1,17 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 
 PackageIdentifier: rgdevment.LinkUnbound
-PackageVersion: 3.0.0
+PackageVersion: 2.15.0
 PackageLocale: en-US
 Publisher: rgdevment
-PublisherUrl: https://github.com/rgdevment
+PublisherUrl: https://rgdevment.dev/
 PublisherSupportUrl: https://github.com/rgdevment/LinkUnbound/issues
 PrivacyUrl: https://github.com/rgdevment/LinkUnbound/blob/main/PRIVACY.md
-Author: Mario Hidalgo García
+Author: Mario Hidalgo G.
 PackageName: tabear
-PackageUrl: https://www.tabear.app
-License: GPL-3.0-only
-LicenseUrl: https://github.com/rgdevment/LinkUnbound/blob/main/LICENSE
+PackageUrl: https://www.tabear.app/
+License: GPL-3.0
+LicenseUrl: https://github.com/rgdevment/LinkUnbound/blob/HEAD/LICENSE
 Copyright: Copyright (c) 2026 rgdevment
 CopyrightUrl: https://github.com/rgdevment/LinkUnbound/blob/main/LICENSE
 ShortDescription: Choose which browser opens every link.
@@ -22,27 +22,27 @@ Description: |-
   Rules remember the choices you make, by site, by profile or by the program the link came
   from. Work in one browser and personal in another, without moving a default back and
   forth. Everything stays on your machine: no account, no telemetry, no server.
-Moniker: tabear
+Moniker: linkunbound
 Tags:
-  - browser
-  - default-browser
-  - links
-  - linkunbound
-  - local-first
-  - offline
-  - open-source
-  - privacy
-  - productivity
-  - tabear
-  - url-handler
-  - utility
-ReleaseNotesUrl: https://github.com/rgdevment/LinkUnbound/releases/tag/v3.0.0
+- browser
+- default-browser
+- links
+- linkunbound
+- local-first
+- offline
+- open-source
+- privacy
+- productivity
+- tabear
+- url-handler
+- utility
+ReleaseNotesUrl: https://github.com/rgdevment/LinkUnbound/releases/tag/v2.15.0
 Documentations:
-  - DocumentLabel: Privacy
-    DocumentUrl: https://github.com/rgdevment/LinkUnbound/blob/main/PRIVACY.md
-  - DocumentLabel: Security
-    DocumentUrl: https://github.com/rgdevment/LinkUnbound/blob/main/SECURITY.md
-  - DocumentLabel: Commercial licence
-    DocumentUrl: https://github.com/rgdevment/LinkUnbound/blob/main/COMMERCIAL.md
+- DocumentLabel: Commercial licence
+  DocumentUrl: https://github.com/rgdevment/LinkUnbound/blob/main/COMMERCIAL.md
+- DocumentLabel: Privacy
+  DocumentUrl: https://github.com/rgdevment/LinkUnbound/blob/main/PRIVACY.md
+- DocumentLabel: Security
+  DocumentUrl: https://github.com/rgdevment/LinkUnbound/blob/main/SECURITY.md
 ManifestType: defaultLocale
-ManifestVersion: 1.28.0
+ManifestVersion: 1.12.0
