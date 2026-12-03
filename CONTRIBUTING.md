@@ -1,14 +1,14 @@
-# Contributing to LinkUnbound
+# Contributing to TaBear
 
-Thank you for considering contributing to **LinkUnbound**. Whether it's your first open source contribution or you're experienced — everyone is welcome.
+Thank you for considering contributing to **TaBear**. Whether it's your first open source contribution or you're experienced — everyone is welcome.
 
 ---
 
 ## Philosophy
 
-**LinkUnbound** is a personal project shared with the community. It was created by a single developer ([@rgdevment](https://github.com/rgdevment)) to solve a daily frustration: choosing which browser opens a link shouldn't require a computer science degree.
+**TaBear** is a personal project shared with the community. It was created by a single developer ([@rgdevment](https://github.com/rgdevment)) to solve a daily frustration: choosing which browser opens a link shouldn't require a computer science degree.
 
-There is no premium version and no feature is ever held back: what you install is the whole application. LinkUnbound is free software, built for and shared with the community.
+There is no premium version and no feature is ever held back: what you install is the whole application. TaBear is free software, built for and shared with the community.
 
 It is also dual licensed. Anyone who wants to redistribute it inside a product of their own needs [separate terms](COMMERCIAL.md) — that is what funds the time spent on it, and it never comes at the expense of the free edition.
 
@@ -35,7 +35,7 @@ We believe in:
 2. If it's new, open an issue with:
    - Clear description of the problem
    - Steps to reproduce
-   - LinkUnbound version and OS version (Windows 10/11 or macOS)
+   - TaBear version and OS version (Windows 10/11 or macOS)
    - Screenshots if applicable
 
 ### Contribute Code
@@ -69,7 +69,7 @@ first, so nobody builds what would not be merged.
 5. **Push** the branch to your fork (`git push -u origin feat/my-improvement`)
    and **open a Pull Request** to `main`. Say what changes for the person using the
    app, how you tested it and on which system, and what you could not test.
-   LinkUnbound runs on Windows and macOS: if you have only one, say so and CI
+   TaBear runs on Windows and macOS: if you have only one, say so and CI
    covers the other.
 
    When you open the pull request, leave **Allow edits by maintainers** ticked
@@ -89,7 +89,7 @@ first, so nobody builds what would not be merged.
 
 ### Translate
 
-You do not need to code to translate LinkUnbound: a language is a folder
+You do not need to code to translate TaBear: a language is a folder
 of JSON files in `locales/`, edited and sent from the GitHub website. The
 [translation guide](TRANSLATING.md) walks through it step by step, and the
 [localization section](#adding-a-translation) below says where the words live.
@@ -111,13 +111,13 @@ Two binaries, one package:
 
 **Windows.** A named pipe of the user's own (`linkunbound-<user>.sock`) links second instances to the resident, and holding its name is what keeps a second resident from starting. The installer writes the app's own ProgId, `RegisteredApplications` and `StartMenuInternet` keys, and the `linkunbound` URL scheme other applications send links through; the settings window re-points them when the install moves and never recreates what the person took away; Windows itself owns the final choice through `UserChoice`, which no application may write, and which outlives an uninstall: a `UserChoice` naming our ProgId counts as ours only while that class still exists.
 
-**macOS.** The bundle's `CFBundleExecutable` is the resident, so Launch Services starts it — or talks to the running copy — for every link. Nothing arrives on the command line: links, documents, launches and reopens come in as Apple Events (`GURL`, `odoc`, `oapp`, `rapp`) — `linkunbound://` among the links, declared in `Info.plist` beside `http` and `https` — and the launch event says whether the session started the app as a login item, which is what keeps the settings window closed at sign-in. A Unix socket under `~/Library/Application Support/LinkUnbound/` carries links handed over from a terminal. Default-browser registration goes through `NSWorkspace.setDefaultApplication` for `http`, `https` and the web document types, which the system confirms with its own prompt; the browser that held the links before is remembered and gets them back on unregistering. Login items use `SMAppService`. A browser is started through `open` either way — plainly for a bare link, as an instance of its own when a private window or a profile rides along — so Launch Services starts it and it answers for its own permissions rather than for LinkUnbound's. The web document types are declared as an alternate opener: double-clicking an `.html` keeps opening wherever it did until the person chooses. The app runs as `LSUIElement`, so it lives in the menu bar instead of the Dock, and the picker floats above every Space, full-screen apps included.
+**macOS.** The bundle's `CFBundleExecutable` is the resident, so Launch Services starts it — or talks to the running copy — for every link. Nothing arrives on the command line: links, documents, launches and reopens come in as Apple Events (`GURL`, `odoc`, `oapp`, `rapp`) — `linkunbound://` among the links, declared in `Info.plist` beside `http` and `https` — and the launch event says whether the session started the app as a login item, which is what keeps the settings window closed at sign-in. A Unix socket under `~/Library/Application Support/LinkUnbound/` carries links handed over from a terminal. Default-browser registration goes through `NSWorkspace.setDefaultApplication` for `http`, `https` and the web document types, which the system confirms with its own prompt; the browser that held the links before is remembered and gets them back on unregistering. Login items use `SMAppService`. A browser is started through `open` either way — plainly for a bare link, as an instance of its own when a private window or a profile rides along — so Launch Services starts it and it answers for its own permissions rather than for TaBear's. The web document types are declared as an alternate opener: double-clicking an `.html` keeps opening wherever it did until the person chooses. The app runs as `LSUIElement`, so it lives in the menu bar instead of the Dock, and the picker floats above every Space, full-screen apps included.
 
 ---
 
 ## Project Structure
 
-LinkUnbound is a Cargo workspace. Two binaries ship in one package: the
+TaBear is a Cargo workspace. Two binaries ship in one package: the
 resident, which owns the tray, the picker and the notice, and the settings
 window, which opens on demand.
 
@@ -303,7 +303,7 @@ is already here.
 
 ## Adding a Translation
 
-Anyone can translate LinkUnbound or fix a wording, with no code and nothing to
+Anyone can translate TaBear or fix a wording, with no code and nothing to
 install. A language is a folder in [`locales/`](locales), and the whole job
 happens on the GitHub website:
 
@@ -351,7 +351,7 @@ translations.
 
 ## License and Rights
 
-LinkUnbound is released under the **GNU General Public License v3.0
+TaBear is released under the **GNU General Public License v3.0
 (GPL-3.0)** and offered under separate [commercial terms](COMMERCIAL.md) to
 organisations that cannot comply with it. Your contributions are licensed the
 same way.
@@ -391,7 +391,7 @@ push.
 Read [CLA.md](CLA.md) for the full text — it is short, and worth the two
 minutes before you sign it.
 
-If you would rather not sign, you can still use LinkUnbound, report bugs,
+If you would rather not sign, you can still use TaBear, report bugs,
 request features, discuss design, and fork the project under the GPL-3.0.
 Only merging code into this repository requires the agreement.
 

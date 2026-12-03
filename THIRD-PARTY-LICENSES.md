@@ -1,4 +1,4 @@
-# Licence texts — what the crates inside LinkUnbound carry
+# Licence texts — what the crates inside TaBear carry
 
 <!-- Written by `npm run notices`. Do not edit by hand. -->
 

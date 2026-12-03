@@ -2,7 +2,7 @@
 
 ## Security Matters
 
-**LinkUnbound** intercepts every link you click on your system and decides which browser opens it. That's a sensitive position — I take it seriously.
+**TaBear** intercepts every link you click on your system and decides which browser opens it. That's a sensitive position — I take it seriously.
 
 This is a personal open source project, not a company product. Security here is built on transparency: the code is public, the policies are clear, and researchers are treated as partners.
 
@@ -14,12 +14,12 @@ This is a personal open source project, not a company product. Security here is 
 
 - **100% Local** — Your browser list, domain rules, and configuration never leave your machine. No cloud, no sync, no servers.
 - **No Tracking** — No telemetry, no analytics, no usage data collection of any kind.
-- **No Data Collection** — LinkUnbound stores only what it needs to work: browser paths, rules and preferences. Nothing else, and no history of the links it handles; its error log keeps no address beyond the host and stays on the machine.
+- **No Data Collection** — TaBear stores only what it needs to work: browser paths, rules and preferences. Nothing else, and no history of the links it handles; its error log keeps no address beyond the host and stays on the machine.
 
 ### Security Practices
 
 - **Local JSON Storage** — Configuration is stored as plain JSON files in your user profile. No database, no network storage.
-- **Minimal Permissions** — LinkUnbound reads the Windows registry to detect installed browsers and writes only its own browser registration and its own `linkunbound://` scheme, under the current user. It never writes the default-browser choice itself; Windows and macOS keep that for the person.
+- **Minimal Permissions** — TaBear reads the Windows registry to detect installed browsers and writes only its own browser registration and its own `linkunbound://` scheme, under the current user. It never writes the default-browser choice itself; Windows and macOS keep that for the person.
 - **Open Source** — Every line of code is public under GPLv3. You can inspect, audit, and verify everything.
 - **Dependency Updates** — Dependencies are regularly updated to patch known vulnerabilities.
 - **Code Reviews** — All contributions go through review before merging.
@@ -27,7 +27,7 @@ This is a personal open source project, not a company product. Security here is 
 
 ### Links From Other Applications
 
-LinkUnbound answers for its own scheme, `linkunbound://open?url=<link>`, so an application can send it a link without LinkUnbound being the default browser. Any program on the machine, and any web page that gets the browser to follow it, can open that address, so it is treated as untrusted input:
+TaBear answers for its own scheme, `linkunbound://open?url=<link>`, so an application can send it a link without TaBear being the default browser. Any program on the machine, and any web page that gets the browser to follow it, can open that address, so it is treated as untrusted input:
 
 - **One shape only** — the host must be `open` (in any case), with exactly one `url` parameter and no fragment. Any other spelling is dropped quietly: no window opens for it.
 - **No hidden characters** — a link carrying tabs, line breaks, control characters or surrounding spaces is refused instead of cleaned up, and the one handed on is the link as the URL parser reads it, not the text that was sent.
@@ -39,7 +39,7 @@ The scheme is registered with the rest of the browser registration and removed w
 
 ### Network Requests
 
-LinkUnbound makes exactly **one type of network request** on its own: a read-only GET to the release feed the project publishes (`https://raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/release-manifest.json`, and the channel file it names) to check for updates. No user data is sent, and the app works fully offline. Pressing **Update** then downloads the installer from this repository's releases page and verifies its signature against the key built into the app before running it; a Microsoft Store copy asks the Store instead.
+TaBear makes exactly **one type of network request** on its own: a read-only GET to the release feed the project publishes (`https://raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/release-manifest.json`, and the channel file it names) to check for updates. No user data is sent, and the app works fully offline. Pressing **Update** then downloads the installer from this repository's releases page and verifies its signature against the key built into the app before running it; a Microsoft Store copy asks the Store instead.
 
 ---
 
@@ -56,7 +56,7 @@ Fixes, security ones included, land on `main` and ship in the next 2.x release; 
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in LinkUnbound, please report it responsibly.
+If you discover a security vulnerability in TaBear, please report it responsibly.
 
 ### What Qualifies
 
@@ -90,7 +90,7 @@ Subject: `[SECURITY] Brief description of the issue`
 - Description of the vulnerability
 - Impact — what could an attacker do?
 - Steps to reproduce
-- LinkUnbound version, and your OS and version (Windows 10/11 or macOS)
+- TaBear version, and your OS and version (Windows 10/11 or macOS)
 - Proof of concept (optional)
 - Suggested fix (optional)
 
