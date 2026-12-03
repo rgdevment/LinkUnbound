@@ -1,18 +1,18 @@
 {
-  "version": "2.14.0",
-  "notes": "https://github.com/rgdevment/LinkUnbound/releases/tag/v2.14.0",
+  "version": "2.15.0",
+  "notes": "https://github.com/rgdevment/LinkUnbound/releases/tag/v2.15.0",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.14.0/linkunbound-installer-2.14.0-windows-x86_64.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVdBT3dnMVV2Z2VkSXZrTmYrUi9kaDBKdGlnMjNwM2FqWTU4cDRhOVhMcFQ1WllIckYwUUdHRU5qK0VwdGZUYkVjWlk1RGF5dTJGYmlTZWgycVR6OFFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjI3OTc3CWZpbGU6bGlua3VuYm91bmQtaW5zdGFsbGVyLTIuMTQuMC13aW5kb3dzLXg4Nl82NC5leGUJdmVyc2lvbjoyLjE0LjAKbkM0Ky9QeFdIa1ZwL0RjTS9iRGhPQUdyRmllQVBvOFR1T1h3Rmc4WUovbnlzcTdkWlhXcVVnZnNMREZzalFFNUQrV2FLM1hlQkVLMnNkdExNLzVWQUE9PQo="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.15.0/tabear-installer-2.15.0-windows-x86_64.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVWFCeW16ZC9kQ1RtU3R0ajVnbVVjV2lhbUxxcStQOWFCcXl4czBHWTUzUEQySlZNdUI3MWk2RWhnQXBrYXU0cmRnYU9ucjBsQmJKYXFWRGN4Wk5ZelFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzMxMTY5CWZpbGU6dGFiZWFyLWluc3RhbGxlci0yLjE1LjAtd2luZG93cy14ODZfNjQuZXhlCXZlcnNpb246Mi4xNS4wCkNGWHZEU252WnhlSjJiSXp6bVd4RUp1M2JJOVFYMnl6aThyOVpxQ1RJSk9HTEt4R3FsYlBtS2RTK08wME85R083bXZlSUlYS2pvT2F5Y0ZkMWJ0OEJ3PT0K"
     },
     "darwin-aarch64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.14.0/linkunbound-2.14.0-macos-aarch64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVVoNVZPMXhLYm9SUU5kMWVNSTh1WVk4L0IxSURTQUYyUThQaDdYbDR0RzZ5bktESU1WVTE5TFd5eFVjQnV0OFRKTnhDSHlLeVJ6MVRFeWZTbFhYZ1E0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjI3OTc3CWZpbGU6bGlua3VuYm91bmQtMi4xNC4wLW1hY29zLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMTQuMApzNDVUTGZoMWlHaHB3dFF6RHk1WUFFUXBsU1U1bGtVamRmODJPYVJ1anlFY216ZXZyNiszNXdRVkthZmtJOXljM2d4b2VOdVN0Ym5FRFZvMGtRb3ZDQT09Cg=="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.15.0/tabear-2.15.0-macos-aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVdObWNjSEswbnFKL3ZhLzg5ZytxaFl0Y0FqSU13ZlBUMUdKNHliWit1cUpQR0dOdFZVNTB6alFUUTFnbFVMVEtTRnp3OUM2cUNqRm9aQmJNbUE4SUFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzMxMTY5CWZpbGU6dGFiZWFyLTIuMTUuMC1tYWNvcy1hYXJjaDY0LmFwcC50YXIuZ3oJdmVyc2lvbjoyLjE1LjAKN2R4b3QzVEZPNVljeGFlcHhOS3MyVzJndW5EeElPdHpjbDlvSisySlZPVmE3aVBtVFRHNUdTRVJkekY5MzQxRzhlSnpPWUdTR3QxSW1CV05nVnJyQXc9PQo="
     },
     "darwin-x86_64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.14.0/linkunbound-2.14.0-macos-x86_64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVJndVJkTVRzajNodXA3aFIwVWVnNlNhcllIRXlyemhMY3MxSkIvN3VZRFFaMCtYRFB0TDBYMFg3K01BZlkwK2M5Nm05b05HaDVQN3VUeWJKSWQ1UlFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjI3OTc3CWZpbGU6bGlua3VuYm91bmQtMi4xNC4wLW1hY29zLXg4Nl82NC5hcHAudGFyLmd6CXZlcnNpb246Mi4xNC4wCklzQ2tqaG5Kc29aTGZVUVVDV1JTcXpWeHhKUzkxZzFUNmhKVkt1VW0wdTdKc0YyVlczU2c1WHNRT2xXZlhlTjlvVDVyVVRYZi9mL1Erd2Y2aHN2eUNnPT0K"
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.15.0/tabear-2.15.0-macos-x86_64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVWVoMFRKUTFmMFdleGE4d2VhZUw4ejYzNHFhc0RjczNjMVNIaHRSQVVpYkZOMmkyRGpvbUhNREtmc0RTUE96T0c0bThOUmsvL3pBRENCSDdIeDdONFFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzMxMTY5CWZpbGU6dGFiZWFyLTIuMTUuMC1tYWNvcy14ODZfNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMTUuMAozaG1qVU5NN0NPai9JVXd6WUUrbC92THVvZUdRRU1PYm1qUVNVTXNNcmVUN3lYVmpOSDYvY092cmFoMlJ1K2tUMk5yajcrVVNCVFlYb3FDdHEyWmhCUT09Cg=="
     }
   }
 }
