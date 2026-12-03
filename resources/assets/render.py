@@ -34,9 +34,10 @@ def esc(text):
     return html.escape(text, quote=True)
 
 
-def lockup(size, extra=""):
+def lockup(size, extra="", with_icon=True):
+    icon = f'<img class="icon" src="{ICON}">' if with_icon else ""
     return (f'<div class="lockup" style="font-size:{size}px;{extra}">'
-            f'<img class="icon" src="{ICON}"><img class="word" src="{WORD}"></div>')
+            f'{icon}<img class="word" src="{WORD}"></div>')
 
 
 def chips(items, size, extra=""):
@@ -91,7 +92,7 @@ def bottom_chips(c):
 
 
 def store_picker(c, lang):
-    head = lockup(52, "margin-bottom:44px")
+    head = lockup(60, "margin-bottom:44px", False)
     bear = f'<img src="{MASCOT}" style="position:absolute;left:{1000 + 405 - 125}px;top:208px;width:250px">'
     return (glow(900, 120, 1100, 820) + glow(-200, 200, 900, 700, 0.6)
             + text_block(110, 500, 820, c, 96, 36, head) + bear
@@ -109,7 +110,7 @@ def store_closing(c):
     return (glow(460, 60, 1000, 900)
             + f'<img src="{MASCOT}" style="position:absolute;left:{960 - 200}px;top:150px;width:400px">'
             + '<div style="position:absolute;left:0;right:0;top:530px;display:flex;flex-direction:column;align-items:center">'
-            + lockup(92)
+            + lockup(104, with_icon=False)
             + f'<div class="body" style="font-size:44px;margin-top:40px;color:#c3cbe0">{esc(c["body"])}</div>'
             + f'<div style="font-size:32px;font-weight:800;margin-top:30px;color:#e9eefb">{esc(c["channels"])}</div>'
             + '<div style="font-size:42px;font-weight:900;margin-top:30px;color:var(--blue-soft)">tabear.app</div></div>')
@@ -151,7 +152,7 @@ def big_bear(x, y, width):
 def promo_boxart(p):
     return (big_bear(330, 170, 420)
             + '<div style="position:absolute;left:0;right:0;top:600px;display:flex;flex-direction:column;align-items:center">'
-            + lockup(92)
+            + lockup(100, with_icon=False)
             + f'<div class="eyebrow" style="font-size:26px;margin-top:30px">{esc(p["kind"])}</div>'
             + chips(p["badges"][1:], 24, "margin-top:40px;justify-content:center") + "</div>")
 
@@ -159,7 +160,7 @@ def promo_boxart(p):
 def promo_poster(p):
     return (big_bear(200, 120, 320)
             + '<div style="position:absolute;left:0;right:0;top:430px;display:flex;flex-direction:column;align-items:center">'
-            + lockup(64)
+            + lockup(72, with_icon=False)
             + f'<div class="body" style="font-size:24px;margin-top:22px">{esc(p["tagline"])}</div>'
             + '<div style="width:60px;height:2px;margin:44px 0;background:linear-gradient(90deg,transparent,var(--blue-soft),transparent)"></div>'
             + points(p["points"], 21, 1)
@@ -171,13 +172,13 @@ def promo_hero(p):
     return (big_bear(180, 290, 600) + glow(1100, 200, 900, 700, 0.5)
             + '<div style="position:absolute;left:1040px;top:540px;width:800px;transform:translateY(-50%)">'
             + f'<div class="eyebrow" style="font-size:18px;letter-spacing:0.16em">{badges}</div>'
-            + lockup(104, "margin-top:34px")
+            + lockup(124, "margin-top:34px", False)
             + f'<div class="body" style="font-size:34px;margin-top:22px">{esc(p["tagline"])}</div>'
             + '<div style="width:520px;height:1px;margin:46px 0;background:linear-gradient(90deg,var(--blue-soft),transparent)"></div>'
             + points(p["points"], 22, 2)
             + f'<div style="font-size:20px;font-style:italic;color:#7b86a3;margin-top:56px">{esc(p["motto"])}</div></div>'
             + '<div style="position:absolute;left:60px;bottom:38px;display:flex;align-items:center;gap:24px;font-size:17px;color:#6e7894">'
-            + lockup(22) + f'<span>{esc(p["repo"])}</span></div>')
+            + lockup(22, with_icon=False) + f'<span>{esc(p["repo"])}</span></div>')
 
 
 def promo_banner(p):
