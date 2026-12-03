@@ -59,13 +59,19 @@ pub struct Legacy {
 mod platform {
     use super::Health;
     use super::{Association, SystemState};
-    use linkunbound_core::{Registered, link_handler, what_is_registered};
+    use linkunbound_core::{Language, Registered, link_handler, what_is_registered};
     use linkunbound_win::{
         Registration, association_report, installed_browsers, is_build_tree, is_default_browser,
         notify_associations_changed, reclaim_startup, set_startup, startup_state,
         sweep_legacy_edge_capture,
     };
     use std::path::PathBuf;
+
+    /// The entries Windows lists are worded in the language chosen in the preferences, so a
+    /// registration written again after a change of language follows it.
+    fn registration() -> Registration {
+        Registration::default().speaking(Language::chosen(&crate::store().prefs().locale).strings())
+    }
 
     /// Looking registered is not the same as working: the command can point at a
     /// path this executable no longer occupies, and nothing else would say so.
@@ -144,7 +150,7 @@ mod platform {
         if !handler.exists() {
             return;
         }
-        let registration = Registration::default();
+        let registration = registration();
         let command = registration.registered_command();
         let scheme_agrees = registration.own_scheme_command() == command;
         if left_behind(command.as_deref(), &handler, scheme_agrees, |p| p.exists())
@@ -169,9 +175,7 @@ mod platform {
         if !handler.exists() {
             return false;
         }
-        let done = Registration::default()
-            .register(&handler.to_string_lossy())
-            .is_ok();
+        let done = registration().register(&handler.to_string_lossy()).is_ok();
         if done {
             notify_associations_changed();
         }
@@ -225,7 +229,7 @@ mod platform {
         if !handler.exists() {
             return Err("noResident".to_owned());
         }
-        Registration::default()
+        registration()
             .register_wherever(&handler.to_string_lossy())
             .map_err(|e| e.to_string())?;
         notify_associations_changed();
@@ -238,12 +242,11 @@ mod platform {
         if linkunbound_win::packaged() {
             return Err("packagedRegistration".to_owned());
         }
-        let registration = Registration::default();
         let outcome = if enabled {
             let handler = handler().ok_or_else(|| "ownPathUnknown".to_owned())?;
-            registration.register(&handler.to_string_lossy())
+            registration().register(&handler.to_string_lossy())
         } else {
-            registration.unregister()
+            Registration::default().unregister()
         };
         outcome.map_err(|e| e.to_string())?;
         notify_associations_changed();

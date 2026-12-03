@@ -3,14 +3,13 @@ use winreg::enums::{
     HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE,
 };
 
-use linkunbound_core::OWN_SCHEME;
+use linkunbound_core::{Language, OWN_SCHEME, Strings};
 
 use crate::RegistrationError;
 
 pub const PROG_ID: &str = "LinkUnboundURL";
 const APP_NAME: &str = "LinkUnbound";
 const PACKAGED_APP_ID: &str = "LinkUnbound";
-const APP_DESCRIPTION: &str = "Browser picker for Windows";
 
 const URL_SCHEMES: [&str; 2] = ["http", "https"];
 
@@ -33,12 +32,15 @@ const USER_CHOICE_PATHS: [&str; 7] = [
 #[derive(Debug, Clone)]
 pub struct Registration {
     root: String,
+    /// The words Windows shows for the entries, in the language the person chose.
+    words: Strings,
 }
 
 impl Default for Registration {
     fn default() -> Self {
         Self {
             root: "Software".to_owned(),
+            words: english(),
         }
     }
 }
@@ -60,6 +62,10 @@ pub fn is_build_tree(exe: &str) -> bool {
         .any(|component| component == "target")
 }
 
+fn english() -> Strings {
+    Language::of_code("en").expect("en is embedded").strings()
+}
+
 fn quoted(exe: &str) -> String {
     format!("\"{}\"", exe.replace('/', "\\"))
 }
@@ -69,7 +75,16 @@ impl Registration {
     pub fn under(root: &str) -> Self {
         Self {
             root: root.to_owned(),
+            words: english(),
         }
+    }
+
+    /// Writes the visible texts in these words. Only what Windows shows changes: the ProgId and
+    /// every key name stay as they are, because other apps read them.
+    #[must_use]
+    pub fn speaking(mut self, words: Strings) -> Self {
+        self.words = words;
+        self
     }
 
     fn classes(&self) -> String {
@@ -83,13 +98,17 @@ impl Registration {
     fn write_prog_id(&self, exe: &str) -> Result<(), RegistrationError> {
         let quoted_exe = quoted(exe);
         let (prog, _) = Self::hkcu().create_subkey(format!(r"{}\{PROG_ID}", self.classes()))?;
-        prog.set_value("", &"LinkUnbound URL")?;
-        prog.set_value("FriendlyTypeName", &"LinkUnbound URL")?;
+        let name = self.words.registry_prog_id_name(APP_NAME);
+        prog.set_value("", &name)?;
+        prog.set_value("FriendlyTypeName", &name)?;
         prog.set_value("EditFlags", &2u32)?;
 
         let (app, _) = prog.create_subkey("Application")?;
         app.set_value("ApplicationName", &APP_NAME)?;
-        app.set_value("ApplicationDescription", &APP_DESCRIPTION)?;
+        app.set_value(
+            "ApplicationDescription",
+            &self.words.registry_app_description,
+        )?;
         app.set_value("ApplicationIcon", &format!("{quoted_exe},0"))?;
 
         let (icon, _) = prog.create_subkey("DefaultIcon")?;
@@ -138,7 +157,10 @@ impl Registration {
         let (caps, _) =
             Self::hkcu().create_subkey(format!(r"{}\{APP_NAME}\Capabilities", self.root))?;
         caps.set_value("ApplicationName", &APP_NAME)?;
-        caps.set_value("ApplicationDescription", &APP_DESCRIPTION)?;
+        caps.set_value(
+            "ApplicationDescription",
+            &self.words.registry_app_description,
+        )?;
         caps.set_value("ApplicationIcon", &format!("{quoted_exe},0"))?;
 
         let (start, _) = caps.create_subkey("Startmenu")?;
@@ -660,6 +682,52 @@ mod tests {
 
         assert!(reg.is_registered_as(r"C:\Apps\linkunbound.exe"));
         scrub(test_root);
+    }
+
+    #[test]
+    fn the_visible_texts_come_from_the_language_and_the_key_names_do_not_change() {
+        for (code, description, friendly) in [
+            ("en", "Browser picker for Windows", "LinkUnbound URL"),
+            (
+                "es",
+                "Selector de navegador para Windows",
+                "URL de LinkUnbound",
+            ),
+        ] {
+            let root = scratch(&format!("texts-{code}"));
+            scrub(&root);
+            let words = Language::of_code(code).expect("embedded").strings();
+            Registration::under(&root)
+                .speaking(words)
+                .register(r"C:\Apps\linkunbound.exe")
+                .unwrap();
+
+            let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+            let prog = hkcu
+                .open_subkey(format!(r"{root}\Classes\{PROG_ID}"))
+                .expect("the ProgId keeps its name");
+            assert_eq!(prog.get_value::<String, _>("").unwrap(), friendly);
+            assert_eq!(
+                prog.get_value::<String, _>("FriendlyTypeName").unwrap(),
+                friendly
+            );
+            let app = prog.open_subkey("Application").unwrap();
+            assert_eq!(
+                app.get_value::<String, _>("ApplicationDescription")
+                    .unwrap(),
+                description
+            );
+            let caps = hkcu
+                .open_subkey(format!(r"{root}\{APP_NAME}\Capabilities"))
+                .expect("the capabilities keep their key");
+            assert_eq!(
+                caps.get_value::<String, _>("ApplicationDescription")
+                    .unwrap(),
+                description
+            );
+            assert_eq!(PROG_ID, "LinkUnboundURL");
+            scrub(&root);
+        }
     }
 
     #[test]
