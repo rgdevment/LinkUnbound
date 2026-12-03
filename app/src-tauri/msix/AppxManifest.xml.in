@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Filled in by .github/workflows/release.yml: @IDENTITY@, @PUBLISHER@,
-  @PUBLISHER_DISPLAY@ and @VERSION@ come from Partner Center and the tag.
+  @PUBLISHER_DISPLAY@ and @VERSION@ come from Partner Center and the tag;
+  scripts/package-texts.mjs lists one language per folder of locales/ under
+  Resources and writes the ms-resource: texts to Strings/<language>/resources.resw.
 
   The identity is the one 1.x shipped with. If it changes, the Store treats this
   as a different application and nobody who has LinkUnbound today is ever
@@ -36,10 +38,10 @@
     ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>LinkUnbound - Browser Picker</DisplayName>
+    <DisplayName>ms-resource:package_display_name</DisplayName>
     <PublisherDisplayName>@PUBLISHER_DISPLAY@</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
-    <Description>Choose which browser opens every link</Description>
+    <Description>ms-resource:package_short_description</Description>
   </Properties>
 
   <Dependencies>
@@ -47,15 +49,14 @@
   </Dependencies>
 
   <Resources>
-    <Resource Language="en-us" />
-    <Resource Language="es-es" />
+    @RESOURCES@
   </Resources>
 
   <Applications>
     <Application Id="LinkUnbound" Executable="linkunbound-shell.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="LinkUnbound"
-        Description="Choose which browser opens every link"
+        Description="ms-resource:package_short_description"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

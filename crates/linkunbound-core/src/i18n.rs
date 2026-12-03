@@ -267,7 +267,13 @@ mod tests {
 
     /// Words that are the same in both languages, and would read as an
     /// oversight rather than as a translation.
-    const SHARED: [&str; 3] = ["picker_private", "tray_settings", "report_no"];
+    const SHARED: [&str; 4] = [
+        "picker_private",
+        "tray_settings",
+        "report_no",
+        // The Store accepts only a name reserved in Partner Center, and only the English one is.
+        "package_display_name",
+    ];
 
     /// A string left as the Spanish one ships green otherwise: it is not blank,
     /// it keeps its placeholders, and no test compares the two languages.
