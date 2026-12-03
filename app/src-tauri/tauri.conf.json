@@ -6,6 +6,7 @@
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run build",
+    "beforeBundleCommand": "node ../scripts/bundle-texts.mjs",
     "frontendDist": "../dist"
   },
   "app": {
@@ -39,14 +40,12 @@
       "nsis": {
         "installMode": "currentUser",
         "languages": [
-          "English",
-          "Spanish"
+          "English"
         ],
         "displayLanguageSelector": false,
         "installerHooks": "nsis/hooks.nsh",
         "customLanguageFiles": {
-          "English": "nsis/English.nsh",
-          "Spanish": "nsis/Spanish.nsh"
+          "English": "gen/locales/nsis/languages.nsh"
         }
       }
     },
@@ -55,6 +54,9 @@
     ],
     "macOS": {
       "minimumSystemVersion": "13.0",
+      "files": {
+        "Resources": "gen/locales/macos"
+      },
       "dmg": {
         "appPosition": {
           "x": 180,

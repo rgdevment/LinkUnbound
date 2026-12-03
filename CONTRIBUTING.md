@@ -136,7 +136,7 @@ LinkUnbound/
       capabilities/       # What the front end is allowed to call
       nsis/hooks.nsh      # The Windows installer's hooks (1.x removal, registration)
       msix/               # The Store package manifest
-  scripts/                # sidecar.sh builds the resident for the bundler; third-party.mjs the notices
+  scripts/                # sidecar.sh builds the resident for the bundler; bundle-texts.mjs its texts from locales/; third-party.mjs the notices
   .github/workflows/      # ci, rules, bundle, release, feed, mutants
 ```
 
