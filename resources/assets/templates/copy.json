@@ -1,0 +1,113 @@
+{
+  "store": {
+    "en": {
+      "dir": "store/screenshots/en",
+      "picker": {
+        "file": "01-picker.png",
+        "title": "You choose which browser opens every link.",
+        "body": "Click a link in Teams, Outlook or Slack and pick where it opens, right next to your cursor.",
+        "chips": ["Windows and macOS", "Free and open source", "No account", "No telemetry"]
+      },
+      "rules": {
+        "file": "03-rules.png",
+        "eyebrow": "Rules",
+        "title": "Set it once. Never choose twice.",
+        "body": "Send a site, a subdomain or a whole app to the browser and profile you want. The most precise rule wins.",
+        "chips": ["Per site", "Per application", "Per browser profile", "SafeLinks unwrapped"]
+      },
+      "browsers": {
+        "file": "04-browsers.png",
+        "eyebrow": "Browsers",
+        "title": "Every browser. Every profile.",
+        "body": "Detected automatically, with private windows supported. Add any other browser by hand.",
+        "chips": ["Chromium profiles detected", "Private windows", "Add any browser"]
+      },
+      "settings": {
+        "file": "05-settings.png",
+        "eyebrow": "Settings",
+        "title": "Light, dark, English or Spanish.",
+        "body": "Starts with your system, opens the first link instantly, and updates quietly in the background.",
+        "chips": ["Light and dark", "English and Spanish", "Quiet auto-updates", "Global shortcut"]
+      },
+      "closing": {
+        "file": "07-closing.png",
+        "body": "Free and open source for Windows and macOS.",
+        "channels": "Microsoft Store · Homebrew · GitHub Releases"
+      }
+    },
+    "es": {
+      "dir": "store/screenshots/es",
+      "picker": {
+        "file": "01-selector.png",
+        "title": "Tú eliges qué navegador abre cada enlace.",
+        "body": "Haz clic en un enlace de Teams, Outlook o Slack y elige dónde se abre, junto a tu cursor.",
+        "chips": ["Windows y macOS", "Gratis y de código abierto", "Sin cuenta", "Sin telemetría"]
+      },
+      "rules": {
+        "file": "03-reglas.png",
+        "eyebrow": "Reglas",
+        "title": "Configúralo una vez. No elijas dos veces.",
+        "body": "Envía un sitio, un subdominio o una aplicación entera al navegador y perfil que quieras. Gana la regla más precisa.",
+        "chips": ["Por sitio", "Por aplicación", "Por perfil de navegador", "SafeLinks desenvueltos"]
+      },
+      "browsers": {
+        "file": "04-navegadores.png",
+        "eyebrow": "Navegadores",
+        "title": "Todos los navegadores. Todos los perfiles.",
+        "body": "Detectados automáticamente, con soporte de ventanas privadas. Añade cualquier otro navegador a mano.",
+        "chips": ["Perfiles de Chromium detectados", "Ventanas privadas", "Añade cualquier navegador"]
+      },
+      "settings": {
+        "file": "05-ajustes.png",
+        "eyebrow": "Ajustes",
+        "title": "Claro, oscuro, inglés o español.",
+        "body": "Arranca con tu sistema, abre el primer enlace al instante y se actualiza en segundo plano.",
+        "chips": ["Claro y oscuro", "Inglés y español", "Actualizaciones silenciosas", "Atajo global"]
+      },
+      "closing": {
+        "file": "07-cierre.png",
+        "body": "Gratis y de código abierto para Windows y macOS.",
+        "channels": "Microsoft Store · Homebrew · GitHub Releases"
+      }
+    }
+  },
+  "social": {
+    "en": {
+      "dark": {
+        "file": "social/en/a-dark.png",
+        "title": "Choose which browser opens every link.",
+        "chips": ["Windows · macOS", "Open source", "Zero telemetry"]
+      },
+      "blue": {
+        "file": "social/en/b-blue.png",
+        "title": "Your links. Your browser. Every time.",
+        "body": "Free, local-first browser picker with domain and app rules. No accounts, no telemetry."
+      }
+    },
+    "es": {
+      "dark": {
+        "file": "social/es/a-oscuro.png",
+        "title": "Elige qué navegador abre cada enlace.",
+        "chips": ["Windows · macOS", "Código abierto", "Sin telemetría"]
+      },
+      "blue": {
+        "file": "social/es/b-azul.png",
+        "title": "Tus enlaces. Tu navegador. Siempre.",
+        "body": "Selector de navegador gratuito y local, con reglas por dominio y por app. Sin cuentas, sin telemetría."
+      }
+    }
+  },
+  "promo": {
+    "tagline": "Choose which browser opens every link. Always.",
+    "kind": "Browser picker",
+    "badges": ["Open source", "Windows & macOS", "GPL v3", "Free forever"],
+    "points": [
+      ["No ads.", "No telemetry. No accounts."],
+      ["Per-domain rules.", "Set it once, forget it."],
+      ["100% local.", "Your data never leaves your machine."],
+      ["Open source.", "GPL v3. Inspect every line."]
+    ],
+    "motto": "Built from a real need. Shared because others have it too.",
+    "repo": "github.com/rgdevment/LinkUnbound"
+  }
+}
