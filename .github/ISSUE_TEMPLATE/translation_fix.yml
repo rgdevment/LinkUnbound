@@ -1,5 +1,5 @@
 name: "✏️ Translation fix"
-description: "A text in TaBear reads wrong in your language"
+description: "A text in tabear reads wrong in your language"
 labels: ["translation"]
 body:
   - type: markdown
@@ -44,6 +44,6 @@ body:
   - type: input
     id: version
     attributes:
-      label: "TaBear version (optional)"
+      label: "tabear version (optional)"
       description: "Shown under **Settings → About**."
       placeholder: "2.14.0"

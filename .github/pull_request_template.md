@@ -1,6 +1,6 @@
 ## What changes
 
-<!-- What a person using TaBear notices, in a sentence or two. -->
+<!-- What a person using tabear notices, in a sentence or two. -->
 
 ## Why
 

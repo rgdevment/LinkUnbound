@@ -275,7 +275,7 @@ pub fn platform(translated: bool) -> Option<&'static str> {
 }
 
 const PREFIXES: [&str; 2] = ["/opt/homebrew", "/usr/local"];
-const CASKS: [&str; 2] = ["linkunbound", "linkunbound-beta"];
+const CASKS: [&str; 4] = ["tabear", "tabear-beta", "linkunbound", "linkunbound-beta"];
 
 fn chosen(running: Option<&Path>, there: impl Fn(&Path) -> bool) -> Kept {
     let packaged = running.is_some_and(|at| {
@@ -1034,6 +1034,33 @@ mod tests {
             Kept {
                 route: Route::Brew,
                 package: Some("linkunbound-beta")
+            }
+        );
+    }
+
+    #[test]
+    fn the_casks_of_the_new_name_are_recognised_as_well() {
+        for (room, name) in [
+            ("/opt/homebrew/Caskroom/tabear", "tabear"),
+            ("/opt/homebrew/Caskroom/tabear-beta", "tabear-beta"),
+        ] {
+            assert_eq!(
+                chosen(at(APP), only(room)),
+                Kept {
+                    route: Route::Brew,
+                    package: Some(name)
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn with_both_names_installed_the_new_one_is_the_one_kept() {
+        assert_eq!(
+            chosen(at(APP), |_| true),
+            Kept {
+                route: Route::Brew,
+                package: Some("tabear")
             }
         );
     }

@@ -1,6 +1,6 @@
 # Vendored crates
 
-Third-party crates kept here with a change TaBear needs and upstream does not have yet.
+Third-party crates kept here with a change tabear needs and upstream does not have yet.
 They are not workspace members (`exclude = ["vendor"]`), so fmt, clippy, tests, the line
 ceiling and SonarCloud leave them alone. They reach the build only through `[patch.crates-io]`
 in the root `Cargo.toml`.

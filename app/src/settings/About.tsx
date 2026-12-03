@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useRef, useState } from "react";
 import copanda from "../assets/copanda.svg";
-import bear from "../assets/linkunbound.svg";
+import bear from "../assets/tabear.svg";
 import tisty from "../assets/tisty.svg";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { composed } from "../markdown";
@@ -384,7 +384,7 @@ export default function About({
       <div className="brow">
         <img src={bear} alt="" className="bear" />
         <div className="min-w-0">
-          <h1>LinkUnbound</h1>
+          <h1>tabear</h1>
           <p className="motto">{t("aboutMotto")}</p>
           <span className="line2">
             <span>{build?.version ?? "—"}</span>

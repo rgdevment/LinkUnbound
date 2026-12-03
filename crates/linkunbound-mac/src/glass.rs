@@ -25,8 +25,10 @@ fn glass_exists() -> bool {
 
 #[must_use]
 pub fn liquid_glass() -> bool {
-    let skipped =
-        cfg!(debug_assertions) && std::env::var_os("LINKUNBOUND_NO_LIQUID_GLASS").is_some();
+    let skipped = cfg!(debug_assertions)
+        && ["TABEAR_NO_LIQUID_GLASS", "LINKUNBOUND_NO_LIQUID_GLASS"]
+            .iter()
+            .any(|name| std::env::var_os(name).is_some());
     !skipped && glass_exists()
 }
 
