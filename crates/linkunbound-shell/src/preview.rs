@@ -9,7 +9,7 @@ use slint::ComponentHandle;
 
 use crate::{Arrival, Ui, present};
 
-const SAMPLE: &str = "https://www.linkunbound.app/";
+const SAMPLE: &str = "https://www.tabear.app/";
 
 pub fn asked(args: &[String]) -> Option<String> {
     args.iter()

@@ -13,7 +13,7 @@ export type AppChoice = {
 
 export type KindView = { kind: string; apps: AppChoice[] };
 
-/// For each type of document LinkUnbound is sent, the apps Windows offers for it, each one a
+/// For each type of document tabear is sent, the apps Windows offers for it, each one a
 /// button that puts it in the picker for that type alone. None is there until it is chosen.
 export default function Apps() {
   const t = useWords();

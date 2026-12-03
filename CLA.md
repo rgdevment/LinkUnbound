@@ -1,9 +1,9 @@
 # Contributor License Agreement
 
-LinkUnbound Individual Contributor License Agreement, version 1.4.
+tabear (formerly LinkUnbound) Individual Contributor License Agreement, version 1.4.
 
-Thank you for contributing to LinkUnbound. This agreement exists for one
-reason: LinkUnbound is released under the GPL-3.0 **and** offered under
+Thank you for contributing to tabear. This agreement exists for one
+reason: tabear is released under the GPL-3.0 **and** offered under
 separate [commercial terms](COMMERCIAL.md) to organisations that cannot comply
 with the GPL. Offering those commercial terms requires the right to license
 the whole codebase that way — including your contribution. Without this
@@ -11,7 +11,7 @@ agreement from every contributor, that right does not exist and the dual model
 collapses.
 
 **What each side holds.** Mario Hidalgo García (rgdevment), the Project Owner,
-holds the copyright in LinkUnbound's code other than what contributors wrote,
+holds the copyright in tabear's code other than what contributors wrote,
 and, through this agreement, a licence over every Contribution broad enough to
 use, modify, distribute and license it under the GPL-3.0, under commercial
 terms or under any other licence, within the commitments of section 6. You keep
@@ -39,14 +39,14 @@ one You submitted before**. Code reaches a project by more routes than a Pull
 Request, and a signature that only looked forward would leave those earlier
 routes unaccounted for.
 
-**"Project"** means LinkUnbound, the software kept in the repository at
+**"Project"** means tabear (formerly LinkUnbound), the software kept in the repository at
 <https://github.com/rgdevment/LinkUnbound>, whatever name it is published
 under. A change of name, of repository address or of any other identifier is
 not a new project: this agreement, and every signature already given under it,
 carries over unchanged.
 
 **"Project Owner"** means Mario Hidalgo García (rgdevment), the maintainer of
-LinkUnbound. He holds the copyright in its code, apart from what contributors
+tabear. He holds the copyright in its code, apart from what contributors
 wrote and keep, and he holds over every Contribution the licences this
 agreement grants. "Project Owner" also means whoever holds those rights after
 him — a successor, or anyone the project is assigned or transferred to, in
@@ -123,7 +123,7 @@ provide support for your Contribution, though you may do so if you choose.
 These are the counterweights to the rights you grant, and they bind the
 Project Owner:
 
-- The community edition of LinkUnbound stays available under the GPL-3.0.
+- The community edition of tabear stays available under the GPL-3.0.
 - Your Contribution is never removed from the open source project in order to
   make it exclusive to a commercial edition.
 - Your authorship is preserved. Git history is not rewritten to erase it.
@@ -198,13 +198,13 @@ restrict or object to what it holds about you; erasure is refused only while the
 record is needed to prove the licence, as the law allows. You may also complain
 to your data-protection authority.
 
-This signature covers LinkUnbound only. Other projects by the same owner have
+This signature covers tabear only. Other projects by the same owner have
 their own agreement and their own signature record.
 
 ## If you would rather not sign
 
 That is a legitimate choice, and it costs you nothing else in this project.
-You can still use LinkUnbound, report bugs, request features, discuss design,
+You can still use tabear, report bugs, request features, discuss design,
 package it for your distribution, help with translations, and fork the project
 under the GPL-3.0. Only merging code into this repository requires the
 agreement.

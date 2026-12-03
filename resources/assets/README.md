@@ -12,7 +12,7 @@ code that reads them, in `app/src-tauri/icons/` and `app/src/assets/`.
 | `social/` | The repository's social preview, in two colours | GitHub settings and the top of the README |
 | `sources/ui/` | The real app panels the drawn images frame | `render.py` |
 | `templates/` | The style and the English and Spanish copy of the drawn images | `render.py` |
-| `screenshots/` | Real captures: the picker in motion and the settings window | The README and the wiki |
+| `screenshots/` | Real captures: the picker in motion | The README and the wiki |
 
 ## Drawing them
 
