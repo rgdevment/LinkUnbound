@@ -3,6 +3,7 @@ import {
   type BrowserView,
   covers,
   destinationsOf,
+  FAMILY_LABEL,
   familyOf,
   named,
   type RuleView,
@@ -34,6 +35,9 @@ describe("rule kinds", () => {
   it("files the others under the kind of address they cover", () => {
     expect(familyOf(rule({ kind: "url" }))).toBe("url");
     expect(familyOf(rule({ kind: "host" }))).toBe("host");
+    expect(familyOf(rule({ kind: "prefix", covers: "https://github.com/a" }))).toBe("prefix");
+    expect(familyOf(rule({ kind: "suffix", covers: ".pdf" }))).toBe("suffix");
+    expect(familyOf(rule({ kind: "contains", covers: "utm" }))).toBe("contains");
     expect(familyOf(rule({ kind: "site" }))).toBe("site");
     expect(familyOf(rule({ kind: "any" }))).toBe("site");
     expect(familyOf(rule({ kind: "file_type", covers: "pdf" }))).toBe("file_type");
@@ -45,6 +49,20 @@ describe("rule kinds", () => {
     expect(covers(rule({}))).toBe("github.com");
     expect(covers(rule({ kind: "file_type", covers: "pdf" }))).toBe(".pdf");
   });
+
+  it("reads a prefix, an ending and a piece as the text they were written with", () => {
+    expect(covers(rule({ kind: "prefix", covers: "https://github.com/a" }))).toBe(
+      "https://github.com/a",
+    );
+    expect(covers(rule({ kind: "suffix", covers: ".pdf" }))).toBe(".pdf");
+    expect(covers(rule({ kind: "contains", covers: "utm" }))).toBe("utm");
+  });
+
+  it("labels the new kinds with their own words", () => {
+    expect(FAMILY_LABEL.prefix).toBe("kindPrefix");
+    expect(FAMILY_LABEL.suffix).toBe("kindSuffix");
+    expect(FAMILY_LABEL.contains).toBe("kindContains");
+  });
 });
 
 describe("destinations", () => {
@@ -53,7 +71,10 @@ describe("destinations", () => {
       browserId: "chrome",
       profileId: "Profile 2",
     });
-    expect(unnamed(named("firefox", null))).toEqual({ browserId: "firefox", profileId: null });
+    expect(unnamed(named("firefox", null))).toEqual({
+      browserId: "firefox",
+      profileId: null,
+    });
   });
 
   const view = (over: Partial<BrowserView>): BrowserView => ({
@@ -94,7 +115,13 @@ describe("destinations", () => {
         icon: "data:x",
         opensPrivately: true,
       },
-      { browserId: "plain", profileId: null, label: "Plain", icon: null, opensPrivately: false },
+      {
+        browserId: "plain",
+        profileId: null,
+        label: "Plain",
+        icon: null,
+        opensPrivately: false,
+      },
     ]);
   });
 

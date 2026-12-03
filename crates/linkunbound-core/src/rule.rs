@@ -2,12 +2,7 @@ use std::cmp::Reverse;
 
 use serde::{Deserialize, Serialize};
 
-/// `psl` would read the last two octets as label plus suffix: `192.168.1.50`
-/// becomes `1.50`, which then matches other machines.
-#[must_use]
-pub fn is_address(host: &str) -> bool {
-    host.starts_with('[') || host.parse::<std::net::IpAddr>().is_ok()
-}
+pub use crate::scope::{Scope, file_type_named, is_public_suffix, site_of};
 
 /// The app a link came from. `key` is what a rule saves and stays put, a Mac bundle id or a
 /// Windows executable; `label` is what the person reads, and on a Mac follows the language.
@@ -42,75 +37,6 @@ pub fn visible(name: &str) -> String {
             !matches!(c, '\u{061C}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}')
         })
         .collect()
-}
-
-/// An ending shared by many owners, like `co.uk` or `github.io`: a site rule for it would cover
-/// every site under it. Only listed suffixes count; an intranet name is nobody's suffix.
-#[must_use]
-pub fn is_public_suffix(host: &str) -> bool {
-    let host = host.to_ascii_lowercase();
-    !is_address(&host)
-        && psl::suffix(host.as_bytes())
-            .is_some_and(|suffix| suffix.is_known() && suffix.as_bytes().len() == host.len())
-}
-
-/// Registrable domain; an unknown suffix keeps the host, which matches less rather than more.
-#[must_use]
-pub fn site_of(host: &str) -> String {
-    if is_address(host) {
-        return host.to_ascii_lowercase();
-    }
-    psl::domain_str(host).unwrap_or(host).to_ascii_lowercase()
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-pub enum Scope {
-    Any,
-    Url(String),
-    Host(String),
-    Site(String),
-    /// Every document of one type on this machine, by its extension: `pdf`.
-    FileType(String),
-}
-
-/// A file type as a person writes it — `PDF`, `.pdf`, `*.pdf` — in the form a rule keeps it.
-#[must_use]
-pub fn file_type_named(said: &str) -> Option<String> {
-    let bare = said.trim().trim_start_matches('*').trim_start_matches('.');
-    let fits = (1..=16).contains(&bare.len()) && bare.chars().all(|c| c.is_ascii_alphanumeric());
-    fits.then(|| bare.to_ascii_lowercase())
-}
-
-impl Scope {
-    /// A document arrives with an empty host, which no host or site may claim: a hand-edited
-    /// `site: ""` would otherwise answer for every file on the machine.
-    #[must_use]
-    pub fn matches(&self, url: &str, host: &str) -> bool {
-        match self {
-            Self::Any => true,
-            Self::Url(u) => crate::url::same_address(url, u),
-            Self::Host(h) => !host.is_empty() && host == h.trim_end_matches('.'),
-            Self::Site(d) => {
-                let d = d.trim_end_matches('.');
-                !host.is_empty()
-                    && (host == d || host.strip_suffix(d).is_some_and(|p| p.ends_with('.')))
-            }
-            Self::FileType(kind) => crate::url::local_file_type(url)
-                .is_some_and(|got| file_type_named(kind).is_some_and(|kind| kind == got)),
-        }
-    }
-
-    /// The origin bonus in `Rule` sits above every value this returns. A type never competes with
-    /// a site or a host: those need a host, and a document has none.
-    fn specificity(&self) -> u64 {
-        match self {
-            Self::Any => 0,
-            Self::Site(d) | Self::FileType(d) => 1_000 + d.len() as u64,
-            Self::Host(h) => 100_000 + h.len() as u64,
-            Self::Url(u) => 10_000_000 + u.len() as u64,
-        }
-    }
 }
 
 fn replaces(existing: &Rule, rule: &Rule, origin: Option<&Origin>) -> bool {
@@ -172,6 +98,9 @@ impl Rule {
             Scope::Any => "any".to_owned(),
             Scope::Url(u) => format!("url:{u}"),
             Scope::Host(h) => format!("host:{h}"),
+            Scope::Prefix(p) => format!("prefix:{p}"),
+            Scope::Suffix(e) => format!("suffix:{e}"),
+            Scope::Contains(c) => format!("contains:{c}"),
             Scope::Site(d) => format!("site:{d}"),
             Scope::FileType(kind) => format!("type:{kind}"),
         };
@@ -1223,5 +1152,302 @@ mod tests {
             "as narrow a kind over more of the address"
         );
         assert_eq!(why_first(&host, Some(&host_twin)), Why::Earlier);
+    }
+
+    #[test]
+    fn a_prefix_answers_its_folder_and_never_a_sibling_or_a_document() {
+        let scope = Scope::Prefix("https://github.com/enterprise1".to_owned());
+        assert!(scope.matches("https://github.com/enterprise1/repo", "github.com"));
+        assert!(!scope.matches("https://github.com/enterprise10", "github.com"));
+        assert!(!scope.matches("https://github.com/Enterprise1", "github.com"));
+        assert!(!scope.matches("https://gist.github.com/enterprise1/x", "gist.github.com"));
+        for empty in [
+            Scope::Prefix(String::new()),
+            Scope::Prefix("file:///C:/x".to_owned()),
+        ] {
+            assert!(!empty.matches(REPORT, ""), "{empty:?}");
+            assert!(!empty.matches(URL, "github.com"), "{empty:?}");
+        }
+        assert!(!scope.matches(REPORT, ""));
+    }
+
+    #[test]
+    fn a_prefix_sits_between_a_host_and_an_exact_url() {
+        let ranked = [
+            Scope::Site("longer.example.test".to_owned()),
+            Scope::Host("longer.example.test".to_owned()),
+            Scope::Prefix("https://a.test/".to_owned()),
+            Scope::Prefix("https://a.test/a/longer/path".to_owned()),
+            Scope::Url("https://a.test".to_owned()),
+        ];
+        for pair in ranked.windows(2) {
+            assert!(
+                pair[0].specificity() < pair[1].specificity(),
+                "{:?} should be less precise than {:?}",
+                pair[0],
+                pair[1]
+            );
+        }
+    }
+
+    #[test]
+    fn no_prefix_length_reaches_a_url_and_no_host_length_reaches_a_prefix() {
+        let longest = "a".repeat(10_000);
+        assert!(
+            Scope::Host(longest.clone()).specificity()
+                < Scope::Prefix("a".to_owned()).specificity()
+        );
+        assert!(Scope::Prefix(longest).specificity() < Scope::Url("a".to_owned()).specificity());
+    }
+
+    #[test]
+    fn a_longer_prefix_is_more_precise_than_a_shorter_one() {
+        assert!(
+            Scope::Prefix("https://a.test/ab".to_owned()).specificity()
+                > Scope::Prefix("https://a.test/a".to_owned()).specificity()
+        );
+    }
+
+    #[test]
+    fn a_prefix_rule_sends_its_folder_elsewhere_than_the_site_rule() {
+        let set = RuleSet {
+            schema_version: 2,
+            rules: vec![
+                rule(
+                    "site",
+                    Scope::Site("github.com".to_owned()),
+                    None,
+                    "firefox",
+                ),
+                rule(
+                    "prefix",
+                    Scope::Prefix("https://github.com/enterprise1".to_owned()),
+                    None,
+                    "chrome",
+                ),
+            ],
+        };
+        let winner = |url: &str| {
+            let host = crate::url::host_of(url).unwrap_or_default();
+            set.resolve(url, &host, None).map(|r| r.id.clone())
+        };
+        assert_eq!(
+            winner("https://github.com/enterprise1/repo").as_deref(),
+            Some("prefix")
+        );
+        assert_eq!(
+            winner("https://github.com/enterprise1").as_deref(),
+            Some("prefix")
+        );
+        assert_eq!(
+            winner("https://github.com/companyx/repo").as_deref(),
+            Some("site")
+        );
+        assert_eq!(
+            winner("https://github.com/enterprise10").as_deref(),
+            Some("site")
+        );
+    }
+
+    #[test]
+    fn an_exact_url_beats_a_prefix_and_a_prefix_beats_a_host() {
+        let set = RuleSet {
+            schema_version: 2,
+            rules: vec![
+                rule("host", Scope::Host("github.com".to_owned()), None, "safari"),
+                rule(
+                    "prefix",
+                    Scope::Prefix("https://github.com/enterprise1".to_owned()),
+                    None,
+                    "chrome",
+                ),
+                rule(
+                    "url",
+                    Scope::Url("https://github.com/enterprise1/repo".to_owned()),
+                    None,
+                    "edge",
+                ),
+            ],
+        };
+        let winner = |url: &str| set.resolve(url, "github.com", None).map(|r| r.id.clone());
+        assert_eq!(
+            winner("https://github.com/enterprise1/repo").as_deref(),
+            Some("url")
+        );
+        assert_eq!(
+            winner("https://github.com/enterprise1/other").as_deref(),
+            Some("prefix")
+        );
+        assert_eq!(
+            winner("https://github.com/elsewhere").as_deref(),
+            Some("host")
+        );
+    }
+
+    #[test]
+    fn the_longer_of_two_prefixes_wins_whatever_the_order() {
+        for order in [[0, 1], [1, 0]] {
+            let both = [
+                rule(
+                    "short",
+                    Scope::Prefix("https://github.com/a".to_owned()),
+                    None,
+                    "chrome",
+                ),
+                rule(
+                    "long",
+                    Scope::Prefix("https://github.com/a/b".to_owned()),
+                    None,
+                    "edge",
+                ),
+            ];
+            let set = RuleSet {
+                schema_version: 2,
+                rules: order.iter().map(|&at| both[at].clone()).collect(),
+            };
+            let winner = |url: &str| set.resolve(url, "github.com", None).map(|r| r.id.clone());
+            assert_eq!(winner("https://github.com/a/b/c").as_deref(), Some("long"));
+            assert_eq!(winner("https://github.com/a/x").as_deref(), Some("short"));
+        }
+    }
+
+    #[test]
+    fn a_prefix_and_a_url_with_the_same_text_are_different_rules() {
+        let text = "https://github.com/enterprise1";
+        assert_eq!(
+            rule("", Scope::Prefix(text.to_owned()), None, "chrome").identity(),
+            format!("prefix:{text}")
+        );
+        let mut set = RuleSet::default();
+        set.upsert(rule("", Scope::Prefix(text.to_owned()), None, "chrome"));
+        set.upsert(rule("", Scope::Url(text.to_owned()), None, "firefox"));
+        assert_eq!(set.rules.len(), 2);
+        assert_ne!(set.rules[0].id, set.rules[1].id);
+    }
+
+    #[test]
+    fn choosing_a_prefix_again_replaces_it() {
+        let text = "https://github.com/enterprise1";
+        let mut set = RuleSet::default();
+        set.upsert(rule("", Scope::Prefix(text.to_owned()), None, "chrome"));
+        set.upsert(rule("", Scope::Prefix(text.to_owned()), None, "firefox"));
+        assert_eq!(set.rules.len(), 1);
+        assert_eq!(set.rules[0].target.browser_id, "firefox");
+        assert_eq!(set.rules[0].id, format!("prefix:{text}"));
+    }
+
+    #[test]
+    fn a_prefix_rule_survives_the_file_and_an_older_file_still_loads() {
+        let set = RuleSet {
+            schema_version: 2,
+            rules: vec![rule(
+                "prefix:https://github.com/a",
+                Scope::Prefix("https://github.com/a".to_owned()),
+                None,
+                "chrome",
+            )],
+        };
+        let json = serde_json::to_string(&set).expect("serialises");
+        assert!(
+            json.contains(r#""kind":"prefix","value":"https://github.com/a""#),
+            "{json}"
+        );
+        let back: RuleSet = serde_json::from_str(&json).expect("loads");
+        assert_eq!(back.rules[0].scope, set.rules[0].scope);
+
+        let older = r#"{"schema_version":2,"rules":[{"id":"site:a.test","scope":{"kind":"site","value":"a.test"},"target":{"browser_id":"chrome"}}]}"#;
+        let loaded: RuleSet = serde_json::from_str(older).expect("an old file loads");
+        assert_eq!(loaded.rules[0].scope, Scope::Site("a.test".to_owned()));
+    }
+
+    #[test]
+    fn a_suffix_and_a_contains_match_by_their_text_and_never_a_document() {
+        let ends = Scope::Suffix(".pdf".to_owned());
+        assert!(ends.matches("https://a.test/Report.PDF?dl=1", "a.test"));
+        assert!(!ends.matches("https://a.test/report.html", "a.test"));
+        assert!(!ends.matches("file:///C:/Users/ana/Report.pdf", ""));
+        let has = Scope::Contains("enterprise1".to_owned());
+        assert!(has.matches("https://github.com/Enterprise1/x", "github.com"));
+        assert!(!has.matches("https://github.com/other", "github.com"));
+        assert!(!has.matches("file:///C:/enterprise1/a.pdf", ""));
+        for empty in [
+            Scope::Suffix(String::new()),
+            Scope::Contains("/".to_owned()),
+        ] {
+            assert!(!empty.matches(URL, "github.com"), "{empty:?}");
+        }
+    }
+
+    #[test]
+    fn the_three_text_kinds_sit_between_a_host_and_an_exact_url() {
+        let longest = "a".repeat(10_000);
+        let kinds: [fn(String) -> Scope; 3] = [Scope::Prefix, Scope::Suffix, Scope::Contains];
+        for kind in kinds {
+            assert!(
+                Scope::Host(longest.clone()).specificity() < kind("a".to_owned()).specificity()
+            );
+            assert!(kind(longest.clone()).specificity() < Scope::Url("a".to_owned()).specificity());
+        }
+    }
+
+    #[test]
+    fn in_the_text_band_a_longer_piece_wins_whatever_its_kind() {
+        let kinds: [fn(String) -> Scope; 3] = [Scope::Prefix, Scope::Suffix, Scope::Contains];
+        for short in kinds {
+            for long in kinds {
+                assert!(
+                    short("ab".to_owned()).specificity() < long("abc".to_owned()).specificity()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn on_equal_length_starts_with_beats_ends_with_beats_contains() {
+        let prefix = Scope::Prefix("abc".to_owned()).specificity();
+        let suffix = Scope::Suffix("abc".to_owned()).specificity();
+        let contains = Scope::Contains("abc".to_owned()).specificity();
+        assert!(prefix > suffix && suffix > contains);
+    }
+
+    #[test]
+    fn suffix_and_contains_have_their_own_identity_and_kind_in_the_file() {
+        let ending = rule("", Scope::Suffix(".pdf".to_owned()), None, "chrome");
+        let piece = rule("", Scope::Contains("utm_source".to_owned()), None, "chrome");
+        assert_eq!(ending.identity(), "suffix:.pdf");
+        assert_eq!(piece.identity(), "contains:utm_source");
+        let json = serde_json::to_string(&[ending.scope.clone(), piece.scope.clone()])
+            .expect("serialises");
+        assert!(json.contains(r#""kind":"suffix","value":".pdf""#), "{json}");
+        assert!(
+            json.contains(r#""kind":"contains","value":"utm_source""#),
+            "{json}"
+        );
+        let back: Vec<Scope> = serde_json::from_str(&json).expect("loads");
+        assert_eq!(back, [ending.scope, piece.scope]);
+    }
+
+    #[test]
+    fn a_pdf_ending_rule_beats_a_site_and_loses_to_a_longer_prefix() {
+        let set = RuleSet {
+            schema_version: 2,
+            rules: vec![
+                rule("site", Scope::Site("a.test".to_owned()), None, "firefox"),
+                rule("pdf", Scope::Suffix(".pdf".to_owned()), None, "chrome"),
+                rule(
+                    "folder",
+                    Scope::Prefix("https://a.test/private".to_owned()),
+                    None,
+                    "edge",
+                ),
+            ],
+        };
+        let winner = |url: &str| set.resolve(url, "a.test", None).map(|r| r.id.clone());
+        assert_eq!(winner("https://a.test/x/y.pdf").as_deref(), Some("pdf"));
+        assert_eq!(
+            winner("https://a.test/private/y.pdf").as_deref(),
+            Some("folder")
+        );
+        assert_eq!(winner("https://a.test/x/y.html").as_deref(), Some("site"));
     }
 }

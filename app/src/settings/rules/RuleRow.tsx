@@ -15,6 +15,9 @@ import {
 const CHIP: Record<Family, string> = {
   app: "bg-caution/[0.08] text-caution",
   url: "bg-(--accent-soft) text-accent",
+  prefix: "bg-(--accent-soft) text-accent",
+  suffix: "bg-(--accent-soft) text-accent",
+  contains: "bg-(--accent-soft) text-accent",
   host: "bg-(--tile) text-ink-2",
   site: "bg-(--tile) text-ink-2",
   file_type: "bg-(--tile) text-ink-2",

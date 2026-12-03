@@ -23,7 +23,7 @@ export type RuleView = {
   id: string;
   browser_id: string;
   profile_id: string | null;
-  kind: "any" | "url" | "host" | "site" | "file_type";
+  kind: "any" | "url" | "prefix" | "suffix" | "contains" | "host" | "site" | "file_type";
   covers: string;
   browser: string;
   profile: string | null;
@@ -45,7 +45,15 @@ export type Probe = {
 };
 
 /// «From» whenever an app is named, whatever else the rule covers.
-export type Family = "app" | "url" | "host" | "site" | "file_type";
+export type Family =
+  | "app"
+  | "url"
+  | "prefix"
+  | "suffix"
+  | "contains"
+  | "host"
+  | "site"
+  | "file_type";
 
 export function familyOf(rule: RuleView): Family {
   if (rule.source_app) return "app";
@@ -55,6 +63,9 @@ export function familyOf(rule: RuleView): Family {
 export const FAMILY_LABEL: Record<Family, Key> = {
   app: "kindFrom",
   url: "kindUrl",
+  prefix: "kindPrefix",
+  suffix: "kindSuffix",
+  contains: "kindContains",
   host: "kindHost",
   site: "kindSite",
   file_type: "kindFileType",

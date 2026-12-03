@@ -186,6 +186,67 @@ mod tests {
     }
 
     #[test]
+    fn a_prefix_reach_remembers_the_canonical_first_folder_of_the_link() {
+        let rule = rule_for(
+            "https://GitHub.com/enterprise1/repo?x#y",
+            &chosen(),
+            false,
+            Reaches::Prefix,
+            None,
+        )
+        .expect("a prefix rule");
+        assert_eq!(
+            rule.scope,
+            Scope::Prefix("https://github.com/enterprise1".to_owned())
+        );
+        assert_eq!(rule.source_app, None);
+    }
+
+    #[test]
+    fn an_ending_and_a_piece_reach_remember_what_the_picker_offered() {
+        let url = "https://github.com/Enterprise1/Report.PDF?dl=1";
+        let ending = rule_for(url, &chosen(), false, Reaches::Suffix, None).expect("an ending");
+        assert_eq!(ending.scope, Scope::Suffix(".pdf".to_owned()));
+        let piece = rule_for(url, &chosen(), false, Reaches::Contains, None).expect("a piece");
+        assert_eq!(piece.scope, Scope::Contains("enterprise1".to_owned()));
+        assert_eq!(piece.source_app, None);
+        assert!(
+            rule_for(
+                "https://github.com/",
+                &chosen(),
+                false,
+                Reaches::Suffix,
+                None
+            )
+            .is_none()
+        );
+        assert!(
+            rule_for(
+                "https://github.com/",
+                &chosen(),
+                false,
+                Reaches::Contains,
+                None
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn a_prefix_reach_on_a_root_link_makes_no_rule() {
+        assert!(
+            rule_for(
+                "https://github.com/",
+                &chosen(),
+                false,
+                Reaches::Prefix,
+                None
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
     fn an_app_row_is_always_remembered_by_the_type_of_the_document() {
         let report = "file:///C:/Users/ana/Downloads/Report.PDF";
         for reach in [Reaches::Url, Reaches::Host, Reaches::Site] {

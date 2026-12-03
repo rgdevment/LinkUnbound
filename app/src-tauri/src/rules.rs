@@ -5,7 +5,7 @@ use std::cmp::Reverse;
 use linkunbound_core::{
     Browser, Origin, Replaced, Rule, RuleSet, Scope, SeenApp, Target, Why, document_named,
     file_type_named, host_of, is_public_suffix, local_file_type, local_web_file_extensions,
-    normalise, same_name, site_of, why_first,
+    normalise, piece_named, prefix_named, same_name, site_of, why_first,
 };
 use linkunbound_shell::opener;
 use serde::Serialize;
@@ -87,6 +87,9 @@ fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
         Scope::Any => ("any", String::new()),
         Scope::Url(u) => ("url", u.clone()),
         Scope::Host(h) => ("host", h.clone()),
+        Scope::Prefix(p) => ("prefix", p.clone()),
+        Scope::Suffix(e) => ("suffix", e.clone()),
+        Scope::Contains(c) => ("contains", c.clone()),
         Scope::Site(d) => ("site", d.clone()),
         Scope::FileType(kind) => ("file_type", kind.clone()),
     };
@@ -208,6 +211,18 @@ fn rule_from(
             let url = normalise(said).ok_or("ruleValueNotUrl")?;
             (Scope::Url(url), None)
         }
+        "prefix" => (
+            Scope::Prefix(prefix_named(said).ok_or("ruleValueNotUrl")?),
+            None,
+        ),
+        "suffix" => (
+            Scope::Suffix(piece_named(said).ok_or("ruleValueNoLetters")?),
+            None,
+        ),
+        "contains" => (
+            Scope::Contains(piece_named(said).ok_or("ruleValueNoLetters")?),
+            None,
+        ),
         "host" => (Scope::Host(host_named()?), None),
         "site" => (Scope::Site(site_named()?), None),
         // «Slack» and «Slack.exe» both mean the app somebody sees in «Desde …».
@@ -1265,6 +1280,102 @@ mod tests {
                 matches!(probed(&rules, said, None, &[]), Err("ruleValueNotUrl")),
                 "{said:?}"
             );
+        }
+    }
+
+    #[test]
+    fn a_prefix_from_the_form_is_saved_the_way_the_picker_saves_it() {
+        let all = vec![detected("chrome")];
+        let rule = rule_from(
+            "prefix",
+            " https://GitHub.com/enterprise1/?x#y ",
+            aimed("chrome", None),
+            false,
+            &all,
+        )
+        .expect("a prefix");
+        assert_eq!(
+            rule.scope,
+            Scope::Prefix("https://github.com/enterprise1".to_owned())
+        );
+        assert!(rule.source_app.is_none());
+    }
+
+    #[test]
+    fn a_prefix_that_is_not_a_web_address_is_refused() {
+        let all = vec![detected("chrome")];
+        for said in [
+            "github.com/x",
+            "file:///C:/a",
+            "ftp://a.test/x",
+            "garbage",
+            "https://",
+        ] {
+            assert_eq!(
+                rule_from("prefix", said, aimed("chrome", None), false, &all).err(),
+                Some("ruleValueNotUrl"),
+                "{said:?}"
+            );
+        }
+        assert_eq!(
+            rule_from("prefix", "  ", aimed("chrome", None), false, &all).err(),
+            Some("ruleValueEmpty")
+        );
+    }
+
+    #[test]
+    fn an_ending_and_a_piece_are_saved_trimmed_and_lowercased() {
+        let all = vec![detected("chrome")];
+        let ending =
+            rule_from("suffix", " .PDF ", aimed("chrome", None), false, &all).expect("an ending");
+        assert_eq!(ending.scope, Scope::Suffix(".pdf".to_owned()));
+        let piece = rule_from(
+            "contains",
+            "UTM_Source=News",
+            aimed("chrome", None),
+            false,
+            &all,
+        )
+        .expect("a piece");
+        assert_eq!(piece.scope, Scope::Contains("utm_source=news".to_owned()));
+    }
+
+    #[test]
+    fn an_ending_or_a_piece_with_no_letter_or_digit_is_refused() {
+        let all = vec![detected("chrome")];
+        for kind in ["suffix", "contains"] {
+            for said in ["/", ":", "...", " / "] {
+                assert_eq!(
+                    rule_from(kind, said, aimed("chrome", None), false, &all).err(),
+                    Some("ruleValueNoLetters"),
+                    "{kind} {said:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_screen_is_told_the_kind_of_a_prefix_an_ending_and_a_piece() {
+        let all = [detected("chrome")];
+        for (scope, kind) in [
+            (Scope::Prefix("https://a.test/x".to_owned()), "prefix"),
+            (Scope::Suffix(".pdf".to_owned()), "suffix"),
+            (Scope::Contains("utm".to_owned()), "contains"),
+        ] {
+            let saved = Rule {
+                id: String::new(),
+                scope: scope.clone(),
+                source_app: None,
+                target: aimed("chrome", None),
+                private: false,
+            };
+            let shown = describe(&saved, &all);
+            assert_eq!(shown.kind, kind);
+            let covers = match scope {
+                Scope::Prefix(v) | Scope::Suffix(v) | Scope::Contains(v) => v,
+                _ => unreachable!(),
+            };
+            assert_eq!(shown.covers, covers);
         }
     }
 }

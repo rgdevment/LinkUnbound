@@ -111,6 +111,105 @@ pub fn same_address(a: &str, b: &str) -> bool {
     }
 }
 
+/// `/enterprise1` and `/enterprise1/` are one rule; a prefix covers a path, never what follows `?` or `#`.
+#[must_use]
+pub fn prefix_named(said: &str) -> Option<String> {
+    let mut url = parsed(said.trim())?;
+    if !LAUNCHABLE_SCHEMES.contains(&url.scheme()) {
+        return None;
+    }
+    let _ = url.set_username("");
+    let _ = url.set_password(None);
+    url.set_query(None);
+    url.set_fragment(None);
+    let path = url.path().trim_end_matches('/').to_owned();
+    url.set_path(if path.is_empty() { "/" } else { &path });
+    Some(url.into())
+}
+
+/// What the picker offers to remember under: the link's first folder, `https://github.com/enterprise1`.
+#[must_use]
+pub fn first_folder_of(url: &str) -> Option<String> {
+    let link = parsed(url)?;
+    let folder = link.path_segments()?.next().filter(|s| !s.is_empty())?;
+    let mut at = link.clone();
+    at.set_path(folder);
+    prefix_named(at.as_str())
+}
+
+/// A piece of text with no letter or digit, such as `/` or `:`, would answer for every link.
+#[must_use]
+pub fn piece_named(said: &str) -> Option<String> {
+    let piece = said.trim().to_lowercase();
+    piece.chars().any(char::is_alphanumeric).then_some(piece)
+}
+
+fn readable(link: &Url) -> String {
+    percent_decode_str(link.as_str())
+        .decode_utf8_lossy()
+        .to_lowercase()
+}
+
+#[must_use]
+pub fn ends_with_address(url: &str, ending: &str) -> bool {
+    let (Some(mut link), Some(ending)) = (parsed(url), piece_named(ending)) else {
+        return false;
+    };
+    link.set_query(None);
+    link.set_fragment(None);
+    let address = readable(&link);
+    address
+        .trim_end_matches('/')
+        .ends_with(ending.trim_end_matches('/'))
+}
+
+#[must_use]
+pub fn contains_address(url: &str, piece: &str) -> bool {
+    let (Some(link), Some(piece)) = (parsed(url), piece_named(piece)) else {
+        return false;
+    };
+    readable(&link).contains(&piece)
+}
+
+#[must_use]
+pub fn extension_of(url: &str) -> Option<String> {
+    let link = parsed(url)?;
+    let last = link.path_segments()?.next_back()?;
+    let last = percent_decode_str(last).decode_utf8_lossy();
+    let (name, extension) = last.rsplit_once('.')?;
+    let fits = !name.is_empty() && (1..=16).contains(&extension.len());
+    piece_named(&format!(".{extension}"))
+        .filter(|_| fits && extension.chars().all(|c| c.is_ascii_alphanumeric()))
+}
+
+#[must_use]
+pub fn first_folder_name_of(url: &str) -> Option<String> {
+    let link = parsed(url)?;
+    let folder = link.path_segments()?.next()?;
+    piece_named(&percent_decode_str(folder).decode_utf8_lossy())
+}
+
+#[must_use]
+pub fn starts_with_address(url: &str, prefix: &str) -> bool {
+    let (Some(link), Some(prefix)) = (parsed(url), prefix_named(prefix).and_then(|p| parsed(&p)))
+    else {
+        return false;
+    };
+    if link.scheme() != prefix.scheme()
+        || link.host_str() != prefix.host_str()
+        || link.port_or_known_default() != prefix.port_or_known_default()
+    {
+        return false;
+    }
+    let under = prefix.path();
+    let path = link.path();
+    under == "/"
+        || path == under
+        || path
+            .strip_prefix(under)
+            .is_some_and(|rest| rest.starts_with('/'))
+}
+
 /// The canonical host as the browser will resolve it: punycode, lowercased, and
 /// agreeing with WHATWG on backslashes, credentials and IPv6 literals. Anything
 /// else routes a link by one host while the browser opens another.
@@ -921,5 +1020,278 @@ mod tests {
                 assert!(local_web_file(Path::new(raw)).is_none(), "{raw}");
             }
         }
+    }
+
+    #[test]
+    fn a_prefix_is_saved_without_credentials_query_fragment_or_a_trailing_slash() {
+        use super::prefix_named;
+        assert_eq!(
+            prefix_named("https://GitHub.com/enterprise1/?x#y").as_deref(),
+            Some("https://github.com/enterprise1")
+        );
+        assert_eq!(
+            prefix_named("https://ana:pw@github.com/a/b///").as_deref(),
+            Some("https://github.com/a/b")
+        );
+        assert_eq!(
+            prefix_named("https://github.com").as_deref(),
+            Some("https://github.com/")
+        );
+        assert_eq!(
+            prefix_named("  http://github.com:8080/x/  ").as_deref(),
+            Some("http://github.com:8080/x")
+        );
+    }
+
+    #[test]
+    fn only_a_web_address_with_a_host_can_be_a_prefix() {
+        use super::prefix_named;
+        for said in [
+            "",
+            "github.com/x",
+            "file:///C:/a",
+            "ftp://a.test/x",
+            "javascript:alert(1)",
+            "https://",
+            "garbage",
+        ] {
+            assert_eq!(prefix_named(said), None, "{said}");
+        }
+    }
+
+    #[test]
+    fn the_first_folder_of_a_link_is_its_first_path_segment() {
+        use super::first_folder_of;
+        assert_eq!(
+            first_folder_of("https://github.com/enterprise1/repo?x").as_deref(),
+            Some("https://github.com/enterprise1")
+        );
+        assert_eq!(
+            first_folder_of("https://GitHub.com/enterprise1#top").as_deref(),
+            Some("https://github.com/enterprise1")
+        );
+        assert_eq!(
+            first_folder_of("https://github.com/enterprise1/").as_deref(),
+            Some("https://github.com/enterprise1")
+        );
+        for none in [
+            "https://github.com/",
+            "https://github.com",
+            "file:///C:/a/b.pdf",
+            "garbage",
+            "",
+        ] {
+            assert_eq!(first_folder_of(none), None, "{none}");
+        }
+    }
+
+    #[test]
+    fn a_prefix_covers_its_folder_and_what_continues_it_at_a_slash() {
+        use super::starts_with_address as under;
+        let prefix = "https://github.com/enterprise1";
+        for yes in [
+            "https://github.com/enterprise1",
+            "https://github.com/enterprise1/",
+            "https://github.com/enterprise1/x",
+            "https://github.com/enterprise1/x/y?z=1#a",
+            "https://github.com/enterprise1?tab=1",
+            "https://github.com/enterprise1#a",
+        ] {
+            assert!(under(yes, prefix), "{yes}");
+        }
+        for no in [
+            "https://github.com/enterprise10",
+            "https://github.com/enterprise10/x",
+            "https://github.com/Enterprise1",
+            "https://github.com/enterprise",
+            "https://github.com/",
+            "https://github.com/other/enterprise1",
+        ] {
+            assert!(!under(no, prefix), "{no}");
+        }
+    }
+
+    #[test]
+    fn a_trailing_slash_on_the_prefix_changes_nothing() {
+        use super::starts_with_address as under;
+        for prefix in [
+            "https://github.com/enterprise1",
+            "https://github.com/enterprise1/",
+        ] {
+            assert!(under("https://github.com/enterprise1/repo", prefix));
+            assert!(!under("https://github.com/enterprise10", prefix));
+        }
+    }
+
+    #[test]
+    fn the_scheme_and_host_ignore_case_and_the_path_does_not() {
+        use super::starts_with_address as under;
+        assert!(under(
+            "HTTPS://GITHUB.COM/enterprise1/x",
+            "https://github.com/enterprise1"
+        ));
+        assert!(under(
+            "https://github.com/enterprise1/x",
+            "https://GitHub.com/enterprise1"
+        ));
+        assert!(under(
+            "https://github.com./enterprise1/x",
+            "https://github.com/enterprise1"
+        ));
+        assert!(!under(
+            "https://github.com/ENTERPRISE1/x",
+            "https://github.com/enterprise1"
+        ));
+    }
+
+    #[test]
+    fn the_scheme_the_host_and_the_port_must_all_agree() {
+        use super::starts_with_address as under;
+        let prefix = "https://github.com/enterprise1";
+        assert!(!under("http://github.com/enterprise1/x", prefix));
+        assert!(!under("https://gist.github.com/enterprise1/x", prefix));
+        assert!(!under("https://notgithub.com/enterprise1/x", prefix));
+        assert!(!under("https://github.com:8443/enterprise1/x", prefix));
+        assert!(under("https://github.com:443/enterprise1/x", prefix));
+        assert!(under(
+            "https://github.com/enterprise1/x",
+            "https://github.com:443/enterprise1"
+        ));
+        assert!(under("http://a.test:8080/x/y", "http://a.test:8080/x"));
+        assert!(!under("http://a.test:9090/x/y", "http://a.test:8080/x"));
+        assert!(!under("http://a.test/x/y", "http://a.test:8080/x"));
+    }
+
+    #[test]
+    fn the_root_prefix_covers_every_path_of_its_host() {
+        use super::starts_with_address as under;
+        assert!(under("https://github.com/", "https://github.com/"));
+        assert!(under("https://github.com/a/b?c", "https://github.com"));
+        assert!(!under("https://gist.github.com/a", "https://github.com/"));
+    }
+
+    #[test]
+    fn the_query_and_fragment_of_the_link_are_ignored() {
+        use super::starts_with_address as under;
+        assert!(under(
+            "https://github.com/enterprise1/x?next=/other#frag",
+            "https://github.com/enterprise1"
+        ));
+        assert!(!under(
+            "https://github.com/other?p=/enterprise1/x",
+            "https://github.com/enterprise1"
+        ));
+        assert!(under(
+            "https://github.com/enterprise1/x",
+            "https://github.com/enterprise1?a=b#c"
+        ));
+    }
+
+    #[test]
+    fn an_empty_or_unparsable_prefix_and_a_document_never_match() {
+        use super::starts_with_address as under;
+        for prefix in [
+            "",
+            "   ",
+            "garbage",
+            "github.com/x",
+            "file:///C:/a",
+            "https://",
+        ] {
+            assert!(!under("https://github.com/enterprise1", prefix), "{prefix}");
+        }
+        assert!(!under("file:///C:/Users/ana/a.pdf", "https://github.com/"));
+        assert!(!under("file:///C:/Users/ana/a.pdf", "file:///C:/Users"));
+        assert!(!under("not a link", "https://github.com/"));
+    }
+
+    #[test]
+    fn a_piece_is_trimmed_lowercased_and_needs_a_letter_or_a_digit() {
+        use super::piece_named;
+        assert_eq!(piece_named("  .PDF ").as_deref(), Some(".pdf"));
+        assert_eq!(
+            piece_named("Utm_Source=News").as_deref(),
+            Some("utm_source=news")
+        );
+        for none in ["", "  ", "/", ":", "...", " / : "] {
+            assert_eq!(piece_named(none), None, "{none:?}");
+        }
+    }
+
+    #[test]
+    fn an_ending_is_read_against_the_decoded_address_without_query_or_fragment() {
+        use super::ends_with_address as ends;
+        assert!(ends("https://a.test/x.PDF?dl=1", ".pdf"));
+        assert!(ends("https://a.test/x.pdf#page=2", ".PDF"));
+        assert!(ends("https://github.com/", "github.com"));
+        assert!(ends("https://github.com", "github.com/"));
+        assert!(ends("https://a.test/enterprise1/", "enterprise1/"));
+        assert!(ends("https://a.test/enterprise1", "enterprise1/"));
+        assert!(ends("https://a.test/caf%C3%A9", "café"));
+        assert!(!ends("https://a.test/x.pdf?dl=1", "dl=1"));
+        assert!(!ends("https://a.test/x.pdf#frag", "frag"));
+        assert!(!ends("https://a.test/x.pdf/more", ".pdf"));
+    }
+
+    #[test]
+    fn a_piece_is_looked_for_in_the_whole_decoded_address_with_its_query_and_fragment() {
+        use super::contains_address as has;
+        assert!(has("https://a.test/x?utm_source=news", "utm_source=news"));
+        assert!(has("https://a.test/x?UTM_SOURCE=News", "utm_source=news"));
+        assert!(has("https://a.test/caf%C3%A9", "café"));
+        assert!(has("https://A.Test/x", "a.test"));
+        assert!(has("https://a.test/x#section-2", "section-2"));
+        assert!(!has("https://a.test/x", "enterprise1"));
+    }
+
+    #[test]
+    fn an_ending_or_a_piece_never_matches_a_document_garbage_or_a_value_with_no_letters() {
+        use super::{contains_address as has, ends_with_address as ends};
+        let document = "file:///C:/Users/ana/Report.PDF";
+        assert!(!ends(document, ".pdf"));
+        assert!(!has(document, "report"));
+        assert!(!ends("not a link", "link"));
+        assert!(!has("not a link", "link"));
+        for value in ["", "  ", "/", ":", "..."] {
+            assert!(!ends("https://a.test/x/", value), "{value:?}");
+            assert!(!has("https://a.test/x/", value), "{value:?}");
+        }
+    }
+
+    #[test]
+    fn the_extension_of_a_link_is_its_last_segment_suffix_lowercased() {
+        use super::extension_of;
+        assert_eq!(
+            extension_of("https://a.test/docs/Report.PDF?x").as_deref(),
+            Some(".pdf")
+        );
+        assert_eq!(
+            extension_of("https://a.test/a.tar.gz").as_deref(),
+            Some(".gz")
+        );
+        let long = format!("https://a.test/a.{}", "x".repeat(17));
+        for none in [
+            "https://a.test/docs/readme",
+            "https://a.test/",
+            "https://a.test",
+            "https://a.test/.env",
+            long.as_str(),
+            "https://a.test/a.p-f",
+            "garbage",
+        ] {
+            assert_eq!(extension_of(none), None, "{none}");
+        }
+    }
+
+    #[test]
+    fn the_first_folder_name_is_lowercased_and_missing_on_a_root_link() {
+        use super::first_folder_name_of;
+        assert_eq!(
+            first_folder_name_of("https://github.com/Enterprise1/x").as_deref(),
+            Some("enterprise1")
+        );
+        assert_eq!(first_folder_name_of("https://github.com/"), None);
+        assert_eq!(first_folder_name_of("https://github.com"), None);
+        assert_eq!(first_folder_name_of("garbage"), None);
     }
 }

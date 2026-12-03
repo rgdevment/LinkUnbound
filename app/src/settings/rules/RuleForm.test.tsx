@@ -5,13 +5,27 @@ import RuleForm, { draftOf } from "./RuleForm";
 import type { Destination, RuleView } from "./types";
 
 const invoke = vi.fn();
-vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (...a: unknown[]) => invoke(...a),
+}));
 
 const APP_BOX = "Busca una aplicación o escribe su nombre";
 
 const CHOICES: Destination[] = [
-  { browserId: "chrome", profileId: null, label: "Chrome", icon: null, opensPrivately: true },
-  { browserId: "plain", profileId: null, label: "Plain", icon: null, opensPrivately: false },
+  {
+    browserId: "chrome",
+    profileId: null,
+    label: "Chrome",
+    icon: null,
+    opensPrivately: true,
+  },
+  {
+    browserId: "plain",
+    profileId: null,
+    label: "Plain",
+    icon: null,
+    opensPrivately: false,
+  },
 ];
 
 const RULE: RuleView = {
@@ -42,7 +56,10 @@ describe("rule form", () => {
       kind: "app",
       value: "teams",
     });
-    expect(draftOf({ ...RULE, kind: "any", covers: "" })).toEqual({ kind: "site", value: "" });
+    expect(draftOf({ ...RULE, kind: "any", covers: "" })).toEqual({
+      kind: "site",
+      value: "",
+    });
     expect(draftOf({ ...RULE, kind: "file_type", covers: "pdf" })).toEqual({
       kind: "file_type",
       value: "pdf",
@@ -140,6 +157,44 @@ describe("rule form", () => {
     expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
   });
 
+  it("offers the URL kinds between the domain and the exact URL, in order", () => {
+    render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
+    const order = [
+      "Todo el sitio",
+      "Este dominio",
+      "La URL empieza con",
+      "La URL termina con",
+      "La URL contiene",
+      "Esta URL exacta",
+    ].map((name) => screen.getByRole("radio", { name }));
+    order.slice(1).forEach((radio, at) => {
+      expect(
+        order[at].compareDocumentPosition(radio) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+
+  it.each([
+    ["La URL empieza con", "prefix", "https://github.com/enterprise1"],
+    ["La URL termina con", "suffix", ".pdf"],
+    ["La URL contiene", "contains", "utm_source"],
+  ])("sends «%s» as the kind %s", async (radio, kind, value) => {
+    invoke.mockResolvedValue([RULE]);
+    render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
+    await userEvent.click(screen.getByRole("radio", { name: radio }));
+    await userEvent.type(screen.getByRole("textbox"), value);
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await vi.waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("rules_add", {
+        kind,
+        value,
+        browserId: "chrome",
+        profileId: null,
+        private: false,
+      }),
+    );
+  });
+
   it("starts the kind from the draft it was given", () => {
     render(
       <RuleForm
@@ -179,7 +234,12 @@ describe("rule form", () => {
       <RuleForm
         choices={CHOICES}
         start={{ kind: "site", value: "a.test" }}
-        editing={{ ...RULE, browser_id: "chrome", private: true, resolved: true }}
+        editing={{
+          ...RULE,
+          browser_id: "chrome",
+          private: true,
+          resolved: true,
+        }}
         onSaved={vi.fn()}
         onCancel={vi.fn()}
       />,
@@ -210,7 +270,13 @@ describe("rule form", () => {
     const NOW = Math.floor(Date.now() / 1000);
     const SEEN = [
       { name: "slack", links: 3, last_seen: NOW, icon: null, rule_id: null },
-      { name: "teams", links: 1, last_seen: NOW, icon: null, rule_id: "any@teams" },
+      {
+        name: "teams",
+        links: 1,
+        last_seen: NOW,
+        icon: null,
+        rule_id: "any@teams",
+      },
       { name: "olk", links: 2, last_seen: NOW, icon: null, rule_id: "any@olk" },
     ];
     const FROM_OLK: RuleView = {
