@@ -830,6 +830,30 @@ mod tests {
     }
 
     #[test]
+    fn tabear_release_assets_under_this_repository_are_accepted() {
+        assert!(ours(
+            "https://github.com/rgdevment/LinkUnbound/releases/download/v2.15.0/tabear-installer-2.15.0-windows-x86_64.exe",
+            "2.15.0"
+        ));
+        assert!(ours(
+            "https://github.com/rgdevment/LinkUnbound/releases/download/v2.15.0/tabear-2.15.0-macos-aarch64.app.tar.gz",
+            "2.15.0"
+        ));
+        assert!(!ours(
+            "https://github.com/rgdevment/tabear/releases/download/v2.15.0/tabear-installer-2.15.0-windows-x86_64.exe",
+            "2.15.0"
+        ));
+        assert!(!ours(
+            "https://github.com/rgdevment/LinkUnbound/releases/download/v2.14.0/tabear-installer-2.15.0-windows-x86_64.exe",
+            "2.15.0"
+        ));
+        assert!(!ours(
+            "https://github.com/rgdevment/LinkUnbound/raw/v2.15.0/tabear-installer-2.15.0-windows-x86_64.exe",
+            "2.15.0"
+        ));
+    }
+
+    #[test]
     fn a_candidate_asks_the_candidates_feed_and_a_stable_one_the_stable_feed() {
         assert_eq!(feeds_for("2.1.0"), vec![LATEST]);
         assert_eq!(feeds_for("2.2.0-rc1"), vec![CANDIDATE, LATEST]);

@@ -585,7 +585,7 @@ jobs:
             echo "::error::the bundler produced no installer"
             exit 1
           fi
-          cp "$setup" "dist/linkunbound-installer-$v-windows-x86_64.exe"
+          cp "$setup" "dist/tabear-installer-$v-windows-x86_64.exe"
           ls -l dist
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -598,7 +598,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: updater-windows
-          path: dist/linkunbound-installer-*-windows-x86_64.exe
+          path: dist/tabear-installer-*-windows-x86_64.exe
           retention-days: 7
           if-no-files-found: error
 
@@ -794,9 +794,14 @@ jobs:
           TAURI: ${{ steps.bundler.outputs.tauri }}
         run: node "$TAURI" bundle --target "$TARGET" --bundles app,dmg
 
+      - name: The bundle carries tauri.conf.json's productName
+        run: |
+          name=$(jq -er '.productName' app/src-tauri/tauri.conf.json)
+          echo "APP_NAME=$name" >> "$GITHUB_ENV"
+
       - name: It launches the resident, for a link, from the menu bar, on one chip
         run: |
-          app="target/$TARGET/release/bundle/macos/LinkUnbound.app"
+          app="target/$TARGET/release/bundle/macos/${APP_NAME}.app"
           plist="$app/Contents/Info.plist"
           test -d "$app" || { echo "::error::the bundler produced no app"; exit 1; }
           status=0
@@ -826,7 +831,7 @@ jobs:
       - name: The app is really signed
         if: env.HAS_P12 == 'true'
         run: |
-          app="target/$TARGET/release/bundle/macos/LinkUnbound.app"
+          app="target/$TARGET/release/bundle/macos/${APP_NAME}.app"
           codesign --verify --deep --strict --verbose=2 "$app"
           if codesign -dv "$app" 2>&1 | grep -q "Signature=adhoc"; then
             echo "::error::$app came out ad-hoc signed; notarisation would refuse it"
@@ -854,7 +859,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           out="target/$TARGET/release/bundle/macos"
-          app="$out/LinkUnbound.app"
+          app="$out/${APP_NAME}.app"
 
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/app.zip"
           xcrun notarytool submit "$RUNNER_TEMP/app.zip" \
@@ -864,32 +869,32 @@ jobs:
           xcrun stapler validate "$app"
 
           rm -f "$out"/*.app.tar.gz
-          COPYFILE_DISABLE=1 tar --no-xattrs -czf "$out/LinkUnbound.app.tar.gz" -C "$out" LinkUnbound.app
+          COPYFILE_DISABLE=1 tar --no-xattrs -czf "$out/${APP_NAME}.app.tar.gz" -C "$out" "${APP_NAME}.app"
 
           rm -rf "$RUNNER_TEMP/rt" && mkdir -p "$RUNNER_TEMP/rt"
-          tar -xzf "$out/LinkUnbound.app.tar.gz" -C "$RUNNER_TEMP/rt"
-          codesign --verify --deep --strict "$RUNNER_TEMP/rt/LinkUnbound.app"
-          xcrun stapler validate "$RUNNER_TEMP/rt/LinkUnbound.app"
+          tar -xzf "$out/${APP_NAME}.app.tar.gz" -C "$RUNNER_TEMP/rt"
+          codesign --verify --deep --strict "$RUNNER_TEMP/rt/${APP_NAME}.app"
+          xcrun stapler validate "$RUNNER_TEMP/rt/${APP_NAME}.app"
 
       - name: Name it after the release
         run: |
           v="${{ needs.version.outputs.version }}"
           mkdir -p dist
           out="target/$TARGET/release/bundle/macos"
-          app="$out/LinkUnbound.app"
+          app="$out/${APP_NAME}.app"
           if xcrun stapler validate "$app" >/dev/null 2>&1 \
-            && [ -s "$out/LinkUnbound.app.tar.gz" ]; then
-            cp "$out/LinkUnbound.app.tar.gz" "dist/linkunbound-$v-macos-$ARCH.app.tar.gz"
+            && [ -s "$out/${APP_NAME}.app.tar.gz" ]; then
+            cp "$out/${APP_NAME}.app.tar.gz" "dist/tabear-$v-macos-$ARCH.app.tar.gz"
           else
             echo "::warning::no stapled tarball; macOS $ARCH gets no self-update this release"
-            rm -f "$out/LinkUnbound.app.tar.gz"
+            rm -f "$out/${APP_NAME}.app.tar.gz"
           fi
           dmg=$(ls target/$TARGET/release/bundle/dmg/*.dmg 2>/dev/null | head -1) || true
           if [ -z "$dmg" ]; then
             echo "::error::the bundler produced no disk image"
             exit 1
           fi
-          cp "$dmg" "dist/linkunbound-installer-$v-macos-$ARCH.dmg"
+          cp "$dmg" "dist/tabear-installer-$v-macos-$ARCH.dmg"
           ls -l dist
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -996,7 +1001,7 @@ jobs:
           & "$($sdk.FullName)\x64\makepri.exe" new /pr msix /cf priconfig.xml /of msix/resources.pri /o
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::makepri would not index the package"; exit 1 }
 
-          & "$($sdk.FullName)\x64\makeappx.exe" pack /d msix /p "dist/linkunbound-$v-windows-x64.msix" /o
+          & "$($sdk.FullName)\x64\makeappx.exe" pack /d msix /p "dist/tabear-$v-windows-x64.msix" /o
           if ($LASTEXITCODE -ne 0) { Write-Host "::error::makeappx refused the package"; exit 1 }
           Get-ChildItem dist
 
@@ -1009,7 +1014,7 @@ jobs:
             Sort-Object Name -Descending | Select-Object -First 1
           $v = "${{ needs.version.outputs.version }}"
           $out = "$env:RUNNER_TEMP\unpacked"
-          & "$($sdk.FullName)\x64\makeappx.exe" unpack /p "dist/linkunbound-$v-windows-x64.msix" /d $out /o | Out-Null
+          & "$($sdk.FullName)\x64\makeappx.exe" unpack /p "dist/tabear-$v-windows-x64.msix" /d $out /o | Out-Null
 
           [xml]$m = Get-Content "$out\AppxManifest.xml"
           $said = $m.Package.Identity.Name
@@ -1091,9 +1096,9 @@ jobs:
             echo "::notice::the updater key carries no password; that is fine if it was made without one"
           fi
           v="${{ needs.version.outputs.version }}"
-          ships="dist/linkunbound-installer-$v-windows-x86_64.exe"
+          ships="dist/tabear-installer-$v-windows-x86_64.exe"
           if [ "${{ needs.version.outputs.macos }}" = "true" ]; then
-            ships="$ships dist/linkunbound-$v-macos-aarch64.app.tar.gz dist/linkunbound-$v-macos-x86_64.app.tar.gz"
+            ships="$ships dist/tabear-$v-macos-aarch64.app.tar.gz dist/tabear-$v-macos-x86_64.app.tar.gz"
           fi
           mkdir -p signatures
           for f in $ships; do
@@ -1157,11 +1162,11 @@ jobs:
         run: |
           v="${{ needs.version.outputs.version }}"
           status=0
-          want="dist/linkunbound-installer-$v-windows-x86_64.exe"
+          want="dist/tabear-installer-$v-windows-x86_64.exe"
           if [ "${BUILD_MACOS}" = "true" ]; then
             for arch in aarch64 x86_64; do
-              want="$want dist/linkunbound-$v-macos-$arch.app.tar.gz"
-              if [ ! -s "dist/linkunbound-installer-$v-macos-$arch.dmg" ]; then
+              want="$want dist/tabear-$v-macos-$arch.app.tar.gz"
+              if [ ! -s "dist/tabear-installer-$v-macos-$arch.dmg" ]; then
                 echo "::error::the macOS $arch disk image is missing"
                 status=1
               fi
@@ -1190,9 +1195,9 @@ jobs:
           v="${{ needs.version.outputs.version }}"
 
           jq -r '.plugins.updater.pubkey' app/src-tauri/tauri.conf.json | base64 -d > feed.pub
-          for one in "dist/linkunbound-installer-$v-windows-x86_64.exe" \
-                     "dist/linkunbound-$v-macos-aarch64.app.tar.gz" \
-                     "dist/linkunbound-$v-macos-x86_64.app.tar.gz"; do
+          for one in "dist/tabear-installer-$v-windows-x86_64.exe" \
+                     "dist/tabear-$v-macos-aarch64.app.tar.gz" \
+                     "dist/tabear-$v-macos-x86_64.app.tar.gz"; do
             [ -s "$one" ] || continue
             base64 -d < "$one.sig" > one.minisig
             if ! signed=$(bash scripts/signed-version.sh "$one" one.minisig feed.pub); then
@@ -1214,7 +1219,7 @@ jobs:
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
-          subject-path: dist/linkunbound-*,dist/SHA256SUMS
+          subject-path: dist/tabear-*,dist/SHA256SUMS
 
       - name: Notes from the tag
         id: notes
@@ -1321,9 +1326,9 @@ jobs:
         run: |
           v="${{ needs.version.outputs.version }}"
           base="https://github.com/${{ github.repository }}/releases/download/${GITHUB_REF_NAME}"
-          win="linkunbound-installer-$v-windows-x86_64.exe"
-          arm="linkunbound-$v-macos-aarch64.app.tar.gz"
-          intel="linkunbound-$v-macos-x86_64.app.tar.gz"
+          win="tabear-installer-$v-windows-x86_64.exe"
+          arm="tabear-$v-macos-aarch64.app.tar.gz"
+          intel="tabear-$v-macos-x86_64.app.tar.gz"
 
           if [ -s "dist/$win.sig" ]; then
             ws=$(cat "dist/$win.sig")
@@ -1623,20 +1628,27 @@ jobs:
     env:
       GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: app/src-tauri/tauri.conf.json
+          sparse-checkout-cone-mode: false
+
       - name: Update the tap
         run: |
           set -euo pipefail
 
+          APP=$(jq -er '.productName' app/src-tauri/tauri.conf.json)
           TAG="${GITHUB_REF_NAME}"
           VERSION="${{ needs.version.outputs.version }}"
           BASE="https://github.com/${{ github.repository }}/releases/download/${TAG}"
-          DMG_ARM="linkunbound-installer-${VERSION}-macos-aarch64.dmg"
-          DMG_INTEL="linkunbound-installer-${VERSION}-macos-x86_64.dmg"
+          DMG_ARM="tabear-installer-${VERSION}-macos-aarch64.dmg"
+          DMG_INTEL="tabear-installer-${VERSION}-macos-x86_64.dmg"
 
           if [[ "$VERSION" == *-* ]]; then
-            CASK="linkunbound-beta"; CASK_OTHER="linkunbound"; SUFFIX=" (beta)"
+            CASK="tabear-beta"; CASK_OTHER="tabear"; FORMER="linkunbound-beta"; FORMER_OTHER="linkunbound"; SUFFIX=" (beta)"
           else
-            CASK="linkunbound"; CASK_OTHER="linkunbound-beta"; SUFFIX=""
+            CASK="tabear"; CASK_OTHER="tabear-beta"; FORMER="linkunbound"; FORMER_OTHER="linkunbound-beta"; SUFFIX=""
           fi
 
           fetch() {
@@ -1664,13 +1676,31 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           mkdir -p Casks
 
-          if [ -f "Casks/${CASK}.rb" ]; then
-            had=$(sed -n 's/^[[:space:]]*version "\(.*\)"/\1/p' "Casks/${CASK}.rb" | head -1)
+          if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then
+            for one in "Casks/${CASK_OTHER}.rb" "Casks/${FORMER_OTHER}.rb"; do
+              [ -f "$one" ] || continue
+              stable=$(sed -n 's/^[[:space:]]*version "\(.*\)"/\1/p' "$one" | head -1)
+              if [ -n "$stable" ] \
+                 && [ "$(printf '%s\n%s\n' "$stable" "${VERSION%%-*}" | sort -V | tail -1)" = "$stable" ]; then
+                echo "::warning::${one} already offers ${stable}, so the beta ${VERSION} is left out of the tap"
+                exit 0
+              fi
+            done
+          fi
+
+          for one in "Casks/${CASK}.rb" "Casks/${FORMER}.rb"; do
+            [ -f "$one" ] || continue
+            had=$(sed -n 's/^[[:space:]]*version "\(.*\)"/\1/p' "$one" | head -1)
             if [ -n "$had" ] && [ "$had" != "$VERSION" ] \
                && [ "$(printf '%s\n%s\n' "$had" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]; then
               echo "::warning::the tap already offers ${had}; writing ${VERSION} would downgrade every Mac that runs brew upgrade"
               exit 0
             fi
+          done
+
+          REPLACE_NOTE=""
+          if [ "$APP" != "LinkUnbound" ]; then
+            REPLACE_NOTE=$'\n'"    If Applications still shows LinkUnbound.app, replace it with:"$'\n'"      brew reinstall --cask ${CASK}"
           fi
 
           cat > "Casks/${CASK}.rb" <<-CASK
@@ -1681,57 +1711,96 @@ jobs:
           	  sha256 arm:   "${ARM_SHA}",
           	         intel: "${INTEL_SHA}"
 
-          	  url "${BASE}/linkunbound-installer-${VERSION}-macos-#{arch}.dmg"
+          	  url "${BASE}/tabear-installer-${VERSION}-macos-#{arch}.dmg"
+          	  name "Tabear"
           	  name "LinkUnbound"
           	  desc "Browser picker that asks which browser opens each link${SUFFIX}"
-          	  homepage "https://www.linkunbound.app"
+          	  homepage "https://www.tabear.app"
 
           	  auto_updates true
-
-          	  conflicts_with cask: "${CASK_OTHER}"
+          	  conflicts_with cask: [CONFLICTS]
           	  depends_on macos: :ventura
 
-          	  app "LinkUnbound.app"
+          	  app "${APP}.app"
 
-          	  uninstall script: {
-          	              executable:   "#{appdir}/LinkUnbound.app/Contents/MacOS/linkunbound-settings",
-          	              args:         ["--unregister"],
-          	              must_succeed: false,
-          	            },
-          	            quit:   "dev.rgdevment.linkunbound"
+          	  uninstall quit: "dev.rgdevment.linkunbound"
 
-          	  zap trash: [
-          	    "~/Library/Application Support/LinkUnbound",
-          	    "~/Library/Preferences/dev.rgdevment.linkunbound.plist",
-          	    "~/Library/Preferences/com.rgdevment.linkunbound.plist",
-          	    "~/Library/Saved Application State/dev.rgdevment.linkunbound.savedState",
-          	    "~/Library/Saved Application State/com.rgdevment.linkunbound.savedState",
-          	  ]
+          	  zap script: {
+          	        executable:   "#{appdir}/${APP}.app/Contents/MacOS/linkunbound-settings",
+          	        args:         ["--unregister"],
+          	        must_succeed: false,
+          	      },
+          	      trash:  [
+          	        "~/Library/Application Support/LinkUnbound",
+          	        "~/Library/Preferences/com.rgdevment.linkunbound.plist",
+          	        "~/Library/Preferences/dev.rgdevment.linkunbound.plist",
+          	        "~/Library/Saved Application State/com.rgdevment.linkunbound.savedState",
+          	        "~/Library/Saved Application State/dev.rgdevment.linkunbound.savedState",
+          	      ]
+
+          	  caveats <<~EOS
+          	    tabear was previously called LinkUnbound. Your browsers, rules and settings
+          	    carry over.${REPLACE_NOTE}
+          	    The first upgrade from LinkUnbound may hand the default browser back to
+          	    Safari; set tabear as the default again and later upgrades keep it.
+          	  EOS
           	end
           CASK
 
-          if [ "${{ needs.version.outputs.prerelease }}" = "false" ] \
-             && [ -f "Casks/${CASK_OTHER}.rb" ]; then
-            beta=$(sed -n 's/^[[:space:]]*version "\(.*\)"/\1/p' "Casks/${CASK_OTHER}.rb" | head -1)
-            if [ -n "$beta" ] \
-               && [ "$(printf '%s\n%s\n' "${beta%%-*}" "$VERSION" | sort -V | tail -1)" \
-                    = "$VERSION" ]; then
-              git rm -q "Casks/${CASK_OTHER}.rb"
-              echo "retired Casks/${CASK_OTHER}.rb: it still offered $beta, and $VERSION passes it"
-            fi
+          retired_former_beta=false
+          # A retired tabear-beta gets no rename to tabear: its Macs stay on the beta channel the next rc writes again.
+          if [ "${{ needs.version.outputs.prerelease }}" = "false" ]; then
+            for one in "${CASK_OTHER}" linkunbound-beta; do
+              [ -f "Casks/${one}.rb" ] || continue
+              beta=$(sed -n 's/^[[:space:]]*version "\(.*\)"/\1/p' "Casks/${one}.rb" | head -1)
+              if [ -n "$beta" ] \
+                 && [ "$(printf '%s\n%s\n' "${beta%%-*}" "$VERSION" | sort -V | tail -1)" \
+                      = "$VERSION" ]; then
+                git rm -q "Casks/${one}.rb"
+                [ "$one" = "linkunbound-beta" ] && retired_former_beta=true
+                echo "retired Casks/${one}.rb: it still offered $beta, and $VERSION passes it"
+              fi
+            done
           fi
 
-          git add Casks
+          if [ -f "Casks/${FORMER}.rb" ]; then
+            git rm -q "Casks/${FORMER}.rb"
+          fi
+          [ -s cask_renames.json ] || echo '{}' > cask_renames.json
+          jq --arg was "$FORMER" --arg now "$CASK" '.[$was] = $now' cask_renames.json > /tmp/renames.json
+          if [ "$retired_former_beta" = "true" ]; then
+            jq --arg was "linkunbound-beta" --arg now "$CASK" '.[$was] = $now' \
+              /tmp/renames.json > /tmp/next.json
+            mv /tmp/next.json /tmp/renames.json
+          fi
+          for gone in "${CASK_OTHER}" "${FORMER_OTHER}"; do
+            [ -f "Casks/${gone}.rb" ] && continue
+            jq --arg gone "$gone" --arg now "$CASK" 'map_values(if . == $gone then $now else . end)' \
+              /tmp/renames.json > /tmp/next.json
+            mv /tmp/next.json /tmp/renames.json
+          done
+          mv /tmp/renames.json cask_renames.json
+
+          conflicts=""
+          for one in "${CASK_OTHER}" "${FORMER_OTHER}"; do
+            [ -n "$(jq -r --arg one "$one" '.[$one] // empty' cask_renames.json)" ] && continue
+            [ "$one" = "${CASK_OTHER}" ] || [ -f "Casks/${one}.rb" ] || continue
+            conflicts="${conflicts:+${conflicts}, }\"${one}\""
+          done
+          sed -i "s/\[CONFLICTS\]/[${conflicts}]/" "Casks/${CASK}.rb"
+
+          git add Casks cask_renames.json
           if git diff --cached --quiet; then
             echo "tap already at ${VERSION}"
             exit 0
           fi
-          git commit -m "linkunbound ${VERSION}"
+          git commit -m "tabear ${VERSION}"
 
           for attempt in 1 2 3 4 5; do
             if git -c http.extraheader="$AUTH" push origin HEAD:main; then
               exit 0
             fi
+            [ "$attempt" -lt 5 ] || break
             echo "push rejected (attempt ${attempt}/5); rebasing onto the concurrent release"
             git -c http.extraheader="$AUTH" fetch origin main
             if ! git rebase origin/main; then
@@ -1759,26 +1828,168 @@ jobs:
       group: release-winget-${{ github.ref }}
       cancel-in-progress: false
     environment: channels
-    env:
-      KOMAC: "2.16.0"
-      KOMAC_SHA256: 7d2707fa6210f2789a3702de49fbd150b736dbf426ee0b9bc8e098736f9fd82d
     steps:
+      - name: Is there anything to add a version to
+        id: gate
+        shell: bash
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -z "$WINGET_TOKEN" ]; then
+            echo "::error::WINGET_PUBLISH is on and there is no winget token, so this release \
+          would quietly never reach winget-pkgs. Set the secret or turn the switch off."
+            exit 1
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.gate.outputs.go == 'yes'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.gate.outputs.go == 'yes'
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: The YAML reader the manifest script uses
+        if: steps.gate.outputs.go == 'yes'
+        run: npm ci --ignore-scripts
+
+      - name: Komac, at the version and checksum written here
+        if: steps.gate.outputs.go == 'yes'
+        shell: bash
+        env:
+          KOMAC: "2.16.0"
+          KOMAC_SHA256: 7d2707fa6210f2789a3702de49fbd150b736dbf426ee0b9bc8e098736f9fd82d
+        run: |
+          set -euo pipefail
+          tarball="komac-$KOMAC-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/russellbanks/Komac/releases/download/v$KOMAC/$tarball"
+          echo "$KOMAC_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/komac"
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP/komac" komac
+          echo "$RUNNER_TEMP/komac" >> "$GITHUB_PATH"
+
+      - name: Komac writes this version's manifests without sending them
+        id: komac
+        if: steps.gate.outputs.go == 'yes'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          FORCE_HYPERLINK: "0"
+          NO_COLOR: "1"
+          PKG: rgdevment.LinkUnbound
+          VERSION: ${{ needs.version.outputs.version }}
+          TAG: ${{ github.ref_name }}
+          INSTALLERS: '^tabear-installer-.*-windows-x86_64\.exe$'
+        run: |
+          set -euo pipefail
+          mapfile -t urls < <(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+            --jq '.assets[] | select(.name | test(env.INSTALLERS)) | .browser_download_url')
+          if [ "${#urls[@]}" -eq 0 ]; then
+            echo "::error::no asset of $TAG matches $INSTALLERS"
+            exit 1
+          fi
+
+          if ! komac list-versions "$PKG" > /dev/null; then
+            echo "::error::$PKG is not in winget-pkgs, so there is nothing to add a version to"
+            exit 1
+          fi
+
+          # komac submit, unlike update, never looks for a pull request already open, so a rerun would open a second one.
+          if ! already=$(gh api -X GET search/issues -f q="repo:microsoft/winget-pkgs is:pr in:title $PKG $VERSION" \
+            --jq '.items[] | select(.state == "open" or .pull_request.merged_at != null) | .title
+              | select(startswith("Remove version: ") | not) | split(" ")
+              | select(any(. == env.PKG) and any(. == env.VERSION))'); then
+            echo "::warning::GitHub search did not answer, so only the published versions were checked"
+            already=""
+          fi
+          if komac list-versions "$PKG" --json | jq -e --arg v "$VERSION" 'any(.[]; . == $v)' > /dev/null \
+            || [ -n "$already" ]; then
+            echo "::notice::$PKG $VERSION is already in winget-pkgs or on its way there; nothing to send"
+            echo "send=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          out="$RUNNER_TEMP/winget"
+          rm -rf "$out"
+          komac update "$PKG" --version "$VERSION" --urls "${urls[@]}" --dry-run --output "$out"
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+          echo "dir=$out/manifests/r/rgdevment/LinkUnbound/$VERSION" >> "$GITHUB_OUTPUT"
+          echo "send=yes" >> "$GITHUB_OUTPUT"
+
+      - name: What winget shows comes from packaging/winget
+        if: steps.komac.outputs.send == 'yes'
+        env:
+          VERSION_DIR: ${{ steps.komac.outputs.dir }}
+        run: node scripts/winget-manifests.mjs packaging/winget "$VERSION_DIR"
+
       - name: Open the pull request that adds this version
+        id: submit
+        if: steps.komac.outputs.send == 'yes'
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
           KOMAC_FORK_OWNER: rgdevment-bot
-          VERSION: ${{ needs.version.outputs.version }}
-          TAG: ${{ github.ref_name }}
+          FORCE_HYPERLINK: "0"
+          NO_COLOR: "1"
+          OUT: ${{ steps.komac.outputs.out }}
+          VERSION_DIR: ${{ steps.komac.outputs.dir }}
         run: |
           set -euo pipefail
-          if [ -z "$GITHUB_TOKEN" ]; then
-            echo "::error::WINGET_PUBLISH is true but WINGET_TOKEN is empty"
+          # komac submit drops a manifest it cannot read without failing, so a dry run has to show all of them first.
+          komac submit "$OUT" --dry-run | tee "$RUNNER_TEMP/winget-preview.txt"
+          files=$(find "$VERSION_DIR" -name '*.yaml' | wc -l)
+          shown=$(grep -c '^ManifestType:' "$RUNNER_TEMP/winget-preview.txt" || true)
+          if [ "$shown" -ne "$files" ] || ! grep -qx 'PackageName: tabear' "$RUNNER_TEMP/winget-preview.txt"; then
+            echo "::error::komac read $shown of the $files manifests, or lost the tabear name, so nothing was sent"
             exit 1
           fi
-          tarball="komac-$KOMAC-x86_64-unknown-linux-gnu.tar.gz"
-          curl -fsSL --retry 3 -o "$tarball" "https://github.com/russellbanks/Komac/releases/download/v$KOMAC/$tarball"
-          echo "$KOMAC_SHA256  $tarball" | sha256sum -c -
-          tar xzf "$tarball" komac
-          ./komac update rgdevment.LinkUnbound --version "$VERSION" --submit \
-            --urls "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/linkunbound-installer-$VERSION-windows-x86_64.exe"
+
+          komac sync-fork
+          komac submit "$OUT" --yes
+
+      - name: Retire the versions past the ones the publisher keeps
+        if: >-
+          !cancelled() && (steps.submit.outcome == 'success' || steps.komac.outputs.send == 'no')
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          KOMAC_FORK_OWNER: rgdevment-bot
+          FORCE_HYPERLINK: "0"
+          NO_COLOR: "1"
+          PKG: rgdevment.LinkUnbound
+          VERSION: ${{ needs.version.outputs.version }}
+          KEEP: "5"
+          MOST_PER_RELEASE: "2"
+        run: |
+          set -euo pipefail
+          # komac remove never looks for a removal already open, so each release would open the same ones again.
+          if ! open=$(gh api -X GET search/issues \
+            -f q="repo:microsoft/winget-pkgs is:pr is:open in:title \"Remove version\" $PKG" \
+            --jq '.items[].title | select(startswith("Remove version: ")) | split(" ")
+              | select(any(. == env.PKG)) | last'); then
+            echo "::warning::GitHub search did not answer, so no version is retired this time"
+            exit 0
+          fi
+
+          mapfile -t published < <(komac list-versions "$PKG" --json | jq -r '.[]')
+          keep=$((KEEP - 1))
+          printf '%s\n' "${published[@]}" | grep -qxF "$VERSION" && keep=$KEEP
+          mapfile -t old < <(printf '%s\n' "${published[@]}" | head -n "-$keep" \
+            | grep -vxF -f <(printf '%s\n' "$open") | head -n "$MOST_PER_RELEASE" || true)
+
+          [ "${#old[@]}" -eq 0 ] || komac sync-fork
+          for one in "${old[@]}"; do
+            [ -n "$one" ] || continue
+            komac remove "$PKG" --version "$one" \
+              --reason "This version is older than the $KEEP the publisher keeps in winget." --submit \
+              || echo "::warning::could not open the removal of $PKG $one; the next release tries again"
+          done
+          komac cleanup --only-merged || echo "::warning::komac could not clean up the merged branches of the fork"

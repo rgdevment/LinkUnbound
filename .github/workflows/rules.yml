@@ -86,6 +86,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/mentions.test.mjs
 
+      - name: The winget manifests the release sends do what their tests say
+        if: ${{ !cancelled() }}
+        run: node --test scripts/winget-manifests.test.mjs
+
       # Nothing else looks at a subject that reached main without a pull request, and one push
       # can carry several: every commit it brought is weighed, not only the last.
       - name: The subjects that landed
