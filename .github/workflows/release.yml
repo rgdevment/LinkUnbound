@@ -1930,6 +1930,7 @@ jobs:
         run: node scripts/winget-manifests.mjs packaging/winget "$VERSION_DIR"
 
       - name: Open the pull request that adds this version
+        id: submit
         if: steps.komac.outputs.send == 'yes'
         shell: bash
         env:
@@ -1937,10 +1938,8 @@ jobs:
           KOMAC_FORK_OWNER: rgdevment-bot
           FORCE_HYPERLINK: "0"
           NO_COLOR: "1"
-          PKG: rgdevment.LinkUnbound
           OUT: ${{ steps.komac.outputs.out }}
           VERSION_DIR: ${{ steps.komac.outputs.dir }}
-          KEEP: "5"
         run: |
           set -euo pipefail
           # komac submit drops a manifest it cannot read without failing, so a dry run has to show all of them first.
@@ -1954,9 +1953,43 @@ jobs:
 
           komac sync-fork
           komac submit "$OUT" --yes
-          mapfile -t old < <(komac list-versions "$PKG" --json | jq -r '.[]' | head -n "-$((KEEP - 1))")
+
+      - name: Retire the versions past the ones the publisher keeps
+        if: >-
+          !cancelled() && (steps.submit.outcome == 'success' || steps.komac.outputs.send == 'no')
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          KOMAC_FORK_OWNER: rgdevment-bot
+          FORCE_HYPERLINK: "0"
+          NO_COLOR: "1"
+          PKG: rgdevment.LinkUnbound
+          VERSION: ${{ needs.version.outputs.version }}
+          KEEP: "5"
+          MOST_PER_RELEASE: "2"
+        run: |
+          set -euo pipefail
+          # komac remove never looks for a removal already open, so each release would open the same ones again.
+          if ! open=$(gh api -X GET search/issues \
+            -f q="repo:microsoft/winget-pkgs is:pr is:open in:title \"Remove version\" $PKG" \
+            --jq '.items[].title | select(startswith("Remove version: ")) | split(" ")
+              | select(any(. == env.PKG)) | last'); then
+            echo "::warning::GitHub search did not answer, so no version is retired this time"
+            exit 0
+          fi
+
+          mapfile -t published < <(komac list-versions "$PKG" --json | jq -r '.[]')
+          keep=$((KEEP - 1))
+          printf '%s\n' "${published[@]}" | grep -qxF "$VERSION" && keep=$KEEP
+          mapfile -t old < <(printf '%s\n' "${published[@]}" | head -n "-$keep" \
+            | grep -vxF -f <(printf '%s\n' "$open") | head -n "$MOST_PER_RELEASE" || true)
+
+          [ "${#old[@]}" -eq 0 ] || komac sync-fork
           for one in "${old[@]}"; do
+            [ -n "$one" ] || continue
             komac remove "$PKG" --version "$one" \
-              --reason "This version is older than the $KEEP the publisher keeps in winget." --submit
+              --reason "This version is older than the $KEEP the publisher keeps in winget." --submit \
+              || echo "::warning::could not open the removal of $PKG $one; the next release tries again"
           done
-          komac cleanup --only-merged
+          komac cleanup --only-merged || echo "::warning::komac could not clean up the merged branches of the fork"
