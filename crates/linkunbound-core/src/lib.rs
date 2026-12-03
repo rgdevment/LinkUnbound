@@ -20,6 +20,26 @@ mod store;
 pub mod update;
 mod url;
 
+/// What the person reads; what the system keeps (keys, folder, scheme, binaries) is named elsewhere.
+pub const APP_NAME: &str = "tabear";
+
+/// `TABEAR_<name>` wins when set; `LINKUNBOUND_<name>`, its old name, still works when it is not.
+#[must_use]
+pub fn debug_switch(name: &str) -> bool {
+    cfg!(debug_assertions) && switched(name, |var| std::env::var_os(var))
+}
+
+fn switched<V: AsRef<std::ffi::OsStr>>(name: &str, var: impl Fn(&str) -> Option<V>) -> bool {
+    match var(&format!("TABEAR_{name}")) {
+        Some(value) => {
+            let value = value.as_ref().to_string_lossy();
+            let value = value.trim();
+            !matches!(value, "" | "0") && !value.eq_ignore_ascii_case("false")
+        }
+        None => var(&format!("LINKUNBOUND_{name}")).is_some(),
+    }
+}
+
 pub use args::{join as join_args, split as split_args};
 pub use binaries::{
     BROWSERS, HUSHED, PREVIEW, RESIDENT, Registered, SETTINGS, link_handler, settings_binary,
@@ -58,7 +78,41 @@ pub use url::{
 
 #[cfg(test)]
 mod tests {
-    use super::host_of;
+    use super::{host_of, switched};
+
+    fn env<'a>(set: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
+        move |var| {
+            set.iter()
+                .find(|(name, _)| *name == var)
+                .map(|(_, value)| (*value).to_owned())
+        }
+    }
+
+    #[test]
+    fn a_debug_switch_answers_to_its_new_name_and_still_to_its_old_one() {
+        assert!(!switched("NO_ACRYLIC", env(&[])));
+        assert!(switched("NO_ACRYLIC", env(&[("TABEAR_NO_ACRYLIC", "1")])));
+        assert!(switched(
+            "NO_ACRYLIC",
+            env(&[("LINKUNBOUND_NO_ACRYLIC", "1")])
+        ));
+        assert!(switched(
+            "NO_ACRYLIC",
+            env(&[("LINKUNBOUND_NO_ACRYLIC", "")])
+        ));
+    }
+
+    #[test]
+    fn the_new_name_wins_when_both_are_set() {
+        for (new, on) in [("1", true), ("0", false), ("false", false), ("", false)] {
+            let both = [("TABEAR_NO_ACRYLIC", new), ("LINKUNBOUND_NO_ACRYLIC", "1")];
+            assert_eq!(
+                switched("NO_ACRYLIC", env(&both)),
+                on,
+                "TABEAR_NO_ACRYLIC={new:?}"
+            );
+        }
+    }
 
     #[test]
     fn a_host_is_lowercased_and_stripped_of_everything_around_it() {

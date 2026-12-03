@@ -384,7 +384,7 @@ export default function About({
       <div className="brow">
         <img src={bear} alt="" className="bear" />
         <div className="min-w-0">
-          <h1>LinkUnbound</h1>
+          <h1>tabear</h1>
           <p className="motto">{t("aboutMotto")}</p>
           <span className="line2">
             <span>{build?.version ?? "—"}</span>

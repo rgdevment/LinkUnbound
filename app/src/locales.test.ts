@@ -37,6 +37,16 @@ describe("locale files", () => {
   const en = load("en");
   const others = Object.keys(found).filter((language) => language !== "en");
 
+  it("never call the app by its old name", () => {
+    for (const [code, file] of Object.entries(found)) {
+      for (const section of [file.settings, ...Object.values(file.platforms ?? {})]) {
+        for (const [key, text] of Object.entries(section)) {
+          expect(text.toLowerCase(), `${code} ${key}`).not.toContain("linkunbound");
+        }
+      }
+    }
+  });
+
   it("include Spanish beside the English reference", () => {
     expect(others).toContain("es");
   });

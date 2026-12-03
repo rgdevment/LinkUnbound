@@ -22,8 +22,8 @@ fn main() {
         tauri_winres::WindowsResource::new()
             .set_icon("../../app/src-tauri/icons/icon.ico")
             // Browsers name the app in their "Open …?" prompt from these, not from the registry.
-            .set("ProductName", "LinkUnbound")
-            .set("FileDescription", "LinkUnbound")
+            .set("ProductName", "tabear")
+            .set("FileDescription", "tabear")
             .compile()
             .expect("the icon must be embedded");
     }
