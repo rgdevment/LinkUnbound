@@ -43,7 +43,6 @@ ICNS_SIZES = [16, 32, 128, 256, 512]
 
 
 ICO_SIZES = [16, 20, 24, 32, 48, 64, 128, 256]
-TRAY_SIZES = [16, 20, 24, 32]
 # What an MSIX manifest names, by the names it names them with. The Store rejects a package whose
 # logo is the wrong size, and it rejects it after the upload rather than before.
 STORE_LOGOS = {
@@ -184,9 +183,8 @@ def windows_icons() -> None:
     for name, size in STORE_LOGOS.items():
         render("app-windows.svg", size, os.path.join(OUT, f"{name}.png"))
 
-    for variant in ("tray-dark", "tray-light"):
-        for size in TRAY_SIZES:
-            render(f"{variant}.svg", size, os.path.join(OUT, f"{variant}-{size}.png"))
+    # The menu bar template is compiled into the binary on every system; the taskbar shows 32x32.png.
+    render("menubar-template.svg", 32, os.path.join(OUT, "menubar-template-32.png"))
 
 
 def write_icns(work: str) -> None:

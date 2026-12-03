@@ -53,7 +53,7 @@ describe("welcome", () => {
     });
 
     expect(await screen.findByRole("button", { name: "Get started" })).toBeInTheDocument();
-    expect(document.documentElement.lang).toBe("en");
+    await waitFor(() => expect(document.documentElement.lang).toBe("en"));
   });
 
   it("greets, then asks for the links, then lets the picker be tried", async () => {
