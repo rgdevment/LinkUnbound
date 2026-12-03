@@ -34,17 +34,7 @@ Function FindLegacyUninstaller
 FunctionEnd
 
 !macro NSIS_HOOK_PREINSTALL
-  ; The program goes under Programs, never into the folder the data lives in: on Windows
-  ; $LOCALAPPDATA\LinkUnbound and $LOCALAPPDATA\linkunbound are one folder, so the default would
-  ; put the binaries where every process of this user can write beside them — and the resident is
-  ; what the shell runs for each link. Only when nothing is installed yet: an existing install
-  ; keeps its place, or the old copy would be orphaned where the data lives.
-  ReadRegStr $0 SHCTX "Software\${MANUFACTURER}\${PRODUCTNAME}" ""
-  ${If} $0 == ""
-  ${AndIf} $INSTDIR == "$LOCALAPPDATA\${PRODUCTNAME}"
-    StrCpy $INSTDIR "$LOCALAPPDATA\Programs\${PRODUCTNAME}"
-    SetOutPath $INSTDIR
-  ${EndIf}
+  ; Folder, keys, data and Run are named HOMENAME (installer.nsi), so 2.x is updated in place.
 
   ; The template waits for the main binary, which here is only the settings window. The resident
   ; is what the shell runs for every link, it is mapped all day, and a locked
@@ -168,14 +158,14 @@ FunctionEnd
   ; Rules and browsers are the person's: wanting the program gone is not wanting the choices
   ; gone. Only what the program keeps for itself is swept.
   ${If} $UpdateMode <> 1
-    Delete "$LOCALAPPDATA\${PRODUCTNAME}\update.json"
-    Delete "$LOCALAPPDATA\${PRODUCTNAME}\updating.json"
-    RMDir /r "$LOCALAPPDATA\${PRODUCTNAME}\icons"
+    Delete "$LOCALAPPDATA\${HOMENAME}\update.json"
+    Delete "$LOCALAPPDATA\${HOMENAME}\updating.json"
+    RMDir /r "$LOCALAPPDATA\${HOMENAME}\icons"
 
     ; The template's own checkbox deletes ${BUNDLEID}, which holds the webview cache and nothing
     ; a person would recognise. What they were answering about is this.
     ${If} $DeleteAppDataCheckboxState = 1
-      RMDir /r "$LOCALAPPDATA\${PRODUCTNAME}"
+      RMDir /r "$LOCALAPPDATA\${HOMENAME}"
     ${EndIf}
   ${EndIf}
 !macroend

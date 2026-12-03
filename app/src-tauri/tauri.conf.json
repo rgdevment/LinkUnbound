@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "LinkUnbound",
+  "productName": "tabear",
   "identifier": "dev.rgdevment.linkunbound",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -43,6 +43,7 @@
           "English"
         ],
         "displayLanguageSelector": false,
+        "template": "installer.nsi",
         "installerHooks": "nsis/hooks.nsh",
         "customLanguageFiles": {
           "English": "gen/locales/nsis/languages.nsh"
