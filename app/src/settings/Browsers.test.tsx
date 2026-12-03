@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, render, screen, within } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Browsers from "./Browsers";
@@ -79,6 +79,15 @@ const MINE = {
   hidden_profiles: [] as string[],
 };
 
+const MINE2 = {
+  ...MINE,
+  id: "custom-2",
+  name: "Firefox limpio",
+  exe: "C:/Program Files/Mozilla Firefox/firefox.exe",
+  args: "-no-remote",
+  shown_keys: { "": "4" } as Record<string, string>,
+};
+
 function answers(list: unknown[], overrides: Record<string, () => Promise<unknown>> = {}) {
   invoke.mockImplementation((cmd: string) => {
     if (cmd in overrides) return overrides[cmd]();
@@ -143,14 +152,35 @@ describe("browsers", () => {
     expect(screen.getByRole("button", { name: "Subir Google Chrome · Trabajo" })).toBeEnabled();
   });
 
-  /// The saved order is one list and the screen shows two: stepping through the
-  /// whole list moved something in the other section, invisibly.
-  it("moves a browser past the one above it on screen, not in the file", async () => {
-    answers([MINE, CHROME, EDGE, ODD]);
+  /// Detected and added browsers share one list, so an arrow crosses from one kind to the other.
+  it("moves an added browser above a detected one with its arrow up", async () => {
+    answers([CHROME, EDGE, ODD, MINE]);
     render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Bajar Google Chrome" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Subir Chrome sin extensiones" }),
+    );
     expect(invoke).toHaveBeenCalledWith("browsers_reorder", {
-      ids: [MINE.id, EDGE.id, CHROME.id, ODD.id],
+      ids: [CHROME.id, EDGE.id, MINE.id, ODD.id],
+    });
+  });
+
+  it("moves the last detected browser below the added one that follows it", async () => {
+    answers([CHROME, EDGE, ODD, MINE]);
+    render(<Browsers />);
+    await userEvent.click(await screen.findByRole("button", { name: "Bajar Navegador raro" }));
+    expect(invoke).toHaveBeenCalledWith("browsers_reorder", {
+      ids: [CHROME.id, EDGE.id, MINE.id, ODD.id],
+    });
+  });
+
+  it("lets an added browser reach the first place", async () => {
+    answers([CHROME, MINE, ODD]);
+    render(<Browsers />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Subir Chrome sin extensiones" }),
+    );
+    expect(invoke).toHaveBeenCalledWith("browsers_reorder", {
+      ids: [MINE.id, CHROME.id, ODD.id],
     });
   });
 
@@ -181,24 +211,102 @@ describe("browsers", () => {
     });
   });
 
-  it("keeps a dragged browser in its own section", async () => {
-    answers([MINE, CHROME, EDGE, ODD]);
+  it("drops an added browser above the detected one it lands on", async () => {
+    answers([CHROME, EDGE, ODD, MINE]);
     render(<Browsers />);
-    const mine = (await screen.findByText("Chrome sin extensiones")).closest(
-      "[draggable]",
-    ) as Element;
-    const chrome = screen.getByText("Google Chrome").closest("[draggable]") as Element;
+    const mine = (await screen.findByText(/Agregado por ti/)).closest("[draggable]") as Element;
+    const edge = screen.getByText("Microsoft Edge").closest("[draggable]") as Element;
     fireEvent.dragStart(mine);
-    dragOver(chrome, 0);
-    fireEvent.drop(chrome);
-    expect(invoke).not.toHaveBeenCalledWith("browsers_reorder", expect.anything());
+    dragOver(edge, 0);
+    fireEvent.drop(edge);
+    expect(invoke).toHaveBeenCalledWith("browsers_reorder", {
+      ids: [CHROME.id, MINE.id, EDGE.id, ODD.id],
+    });
   });
 
-  it("does not offer to move the first of a section above a browser in the other", async () => {
-    answers([MINE, CHROME, EDGE, ODD]);
+  it("drops a detected browser below the added one it lands on", async () => {
+    answers([CHROME, MINE, EDGE, ODD]);
+    render(<Browsers />);
+    const chrome = (await screen.findByText("Google Chrome")).closest("[draggable]") as Element;
+    const mine = screen.getByText(/Agregado por ti/).closest("[draggable]") as Element;
+    vi.spyOn(mine, "getBoundingClientRect").mockReturnValue(new DOMRect(0, -40, 300, 40));
+    fireEvent.dragStart(chrome);
+    dragOver(mine, 0);
+    fireEvent.drop(mine);
+    expect(invoke).toHaveBeenCalledWith("browsers_reorder", {
+      ids: [MINE.id, CHROME.id, EDGE.id, ODD.id],
+    });
+  });
+
+  it("keeps the focus on the arrow that was pressed once the list comes back", async () => {
+    answers([CHROME, EDGE, ODD, MINE], {
+      browsers_reorder: () => Promise.resolve([EDGE, CHROME, ODD, MINE]),
+    });
+    render(<Browsers />);
+    await userEvent.click(await screen.findByRole("button", { name: "Bajar Google Chrome" }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Bajar Google Chrome" }),
+      ),
+    );
+  });
+
+  /// The arrow pressed turns off when its row reaches an end, so focus moves to the other one.
+  it("moves the focus to the other arrow when the row reaches the first place", async () => {
+    answers([CHROME, EDGE, ODD, MINE], {
+      browsers_reorder: () => Promise.resolve([EDGE, CHROME, ODD, MINE]),
+    });
+    render(<Browsers />);
+    await userEvent.click(await screen.findByRole("button", { name: "Subir Microsoft Edge" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Subir Microsoft Edge" })).toBeDisabled(),
+    );
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Bajar Microsoft Edge" }),
+      ),
+    );
+  });
+
+  it("does not take the focus to an arrow when the move failed and a later list arrives", async () => {
+    answers([CHROME, EDGE, ODD, MINE], {
+      browsers_reorder: () => Promise.reject("browserNoProgram"),
+    });
+    render(<Browsers />);
+    await userEvent.click(await screen.findByRole("button", { name: "Subir Microsoft Edge" }));
+    await screen.findByText("No hay ningún programa en esa ruta");
+    answers([CHROME, EDGE, ODD, MINE], {
+      browsers_set_hidden: () => Promise.resolve([CHROME, EDGE, ODD, MINE]),
+    });
+    const toggle = screen.getByRole("switch", { name: "Mostrar Google Chrome en el selector" });
+    await userEvent.click(toggle);
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("browsers_set_hidden", expect.anything()),
+    );
+    await waitFor(() => expect(document.activeElement).toBe(toggle));
+  });
+
+  /// Only the two ends of the whole list stop an arrow, wherever the added browsers sit.
+  it("disables only the first row's arrow up and the last row's arrow down", async () => {
+    answers([CHROME, EDGE, ODD, MINE, MINE2]);
     render(<Browsers />);
     expect(await screen.findByRole("button", { name: "Subir Google Chrome" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Subir Chrome sin extensiones" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Bajar Google Chrome" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Bajar Navegador raro" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Subir Chrome sin extensiones" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Bajar Chrome sin extensiones" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Subir Firefox limpio" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Bajar Firefox limpio" })).toBeDisabled();
+  });
+
+  it("lets a detected browser go up when an added one is first", async () => {
+    answers([MINE, CHROME, EDGE, MINE2]);
+    render(<Browsers />);
+    expect(
+      await screen.findByRole("button", { name: "Subir Chrome sin extensiones" }),
+    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Subir Google Chrome" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Bajar Microsoft Edge" })).toBeEnabled();
   });
 
   /// Only the path is off limits: a rescan would undo anything typed over it.
@@ -224,11 +332,47 @@ describe("browsers", () => {
     answers([CHROME, EDGE, ODD, MINE]);
   });
 
-  it("tells apart what Windows reports from what the user added", async () => {
+  it("marks the browsers the user added, and only those, in one list", async () => {
+    answers([CHROME, EDGE, ODD, MINE, MINE2]);
     render(<Browsers />);
-    expect(await screen.findByText("Detectados en el equipo")).toBeInTheDocument();
-    expect(screen.getByText("Agregados por ti")).toBeInTheDocument();
-    expect(screen.getByText("Chrome sin extensiones")).toBeInTheDocument();
+    expect(await screen.findByText("En el selector, en este orden")).toBeInTheDocument();
+    expect(screen.queryByText("Detectados en el equipo")).toBeNull();
+    expect(screen.queryByText("Agregados por ti")).toBeNull();
+    expect(screen.getAllByText(/Agregado por ti/)).toHaveLength(2);
+    expect(screen.getByText(`Agregado por ti · ${MINE.exe}`)).toBeInTheDocument();
+    expect(screen.getByText(`Agregado por ti · ${MINE2.exe}`)).toBeInTheDocument();
+    expect(screen.getByText("2 perfiles · admite ventana privada")).toBeInTheDocument();
+  });
+
+  it("shows the notice of no detected browser only when there is none", async () => {
+    render(<Browsers />);
+    await screen.findByText("Google Chrome");
+    expect(screen.queryByText(/no reporta ningún navegador instalado/)).toBeNull();
+  });
+
+  it("says no browser was reported when only added ones exist", async () => {
+    answers([MINE, MINE2]);
+    render(<Browsers />);
+    expect(await screen.findByText(/no reporta ningún navegador instalado/)).toBeInTheDocument();
+  });
+
+  it("offers the path of an added browser for editing", async () => {
+    render(<Browsers />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Editar Chrome sin extensiones" }),
+    );
+    const path = await screen.findByLabelText("Ruta del ejecutable");
+    expect(path).not.toHaveAttribute("readonly");
+    expect(path).toHaveValue(MINE.exe);
+  });
+
+  it("offers a delete button for each added browser and for no detected one", async () => {
+    answers([CHROME, EDGE, ODD, MINE, MINE2]);
+    render(<Browsers />);
+    await screen.findByText("Google Chrome");
+    expect(screen.getAllByRole("button", { name: /^Eliminar / })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Eliminar Firefox limpio" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Eliminar Navegador raro" })).toBeNull();
   });
 
   it("says how many profiles a browser has and whether it opens private windows", async () => {
