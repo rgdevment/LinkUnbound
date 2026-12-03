@@ -8,12 +8,12 @@
 <g transform="translate(50.24 50.24) scale(0.80375)">
 <rect width="512" height="512" rx="112" fill="url(#bg)"/>
 <g fill="#FFFFFF">
-<path d="M128 122H384V166H306A28 28 0 0 0 278 194V330H234V194A28 28 0 0 0 206 166H128Z"/>
-<circle cx="128" cy="144" r="50"/>
-<circle cx="384" cy="144" r="50"/>
+<path d="M140 150H372V194H306A28 28 0 0 0 278 222V338H234V222A28 28 0 0 0 206 194H140Z"/>
+<circle cx="140" cy="136" r="58"/>
+<circle cx="372" cy="136" r="58"/>
 </g>
-<circle cx="256" cy="368" r="39" fill="none" stroke="#FFFFFF" stroke-width="22"/>
-<circle cx="128" cy="144" r="20" fill="#A9C8FF"/>
-<circle cx="384" cy="144" r="20" fill="#A9C8FF"/>
+<circle cx="256" cy="378" r="37" fill="none" stroke="#FFFFFF" stroke-width="22"/>
+<ellipse cx="136" cy="130" rx="24" ry="27" fill="#A9C8FF"/>
+<ellipse cx="376" cy="130" rx="24" ry="27" fill="#A9C8FF"/>
 </g>
 </svg>

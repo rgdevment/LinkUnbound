@@ -2,6 +2,11 @@
 
 <img src="app/src-tauri/icons/icon.png" alt="tabear, free open source browser picker for Windows and macOS" width="96" height="96"/>
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="resources/assets/brand/wordmark-dark.svg"/>
+  <img src="resources/assets/brand/wordmark-light.svg" alt="Tabear" height="64"/>
+</picture>
+
 # Tabear — Free Open Source Browser Picker for Windows and macOS
 
 **Choose which browser opens every link. Rules per site, per app and per browser profile, and a small picker beside your cursor for everything else.**
