@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "app/src-tauri/nsis/**"
+      - "app/src-tauri/installer.nsi"
       - "app/src-tauri/Info.plist"
       - "app/src-tauri/tauri.conf.json"
       - "app/src-tauri/Cargo.toml"
@@ -14,6 +15,7 @@ on:
       - "app/package-lock.json"
       - "scripts/sidecar.sh"
       - "scripts/digest.sh"
+      - "scripts/check-installer.sh"
       - "Cargo.toml"
       - ".github/workflows/bundle.yml"
       - ".github/workflows/release.yml"
@@ -170,6 +172,7 @@ jobs:
           want 'oname=linkunbound-shell.exe' "lay down the resident; the sidecar was not bundled"
           want '!include .*nsis.hooks\.nsh' "include our hooks; installerHooks did not resolve"
           want '!include .*languages\.nsh' "include the texts from locales/; beforeBundleCommand did not run bundle-texts.mjs"
+          bash scripts/check-installer.sh "$script" app/src-tauri/nsis/hooks.nsh || status=1
           exit $status
 
       - name: How big it came out
@@ -241,7 +244,8 @@ jobs:
 
       - name: It launches the resident, for a link, from the menu bar
         run: |
-          app="target/$TARGET/release/bundle/macos/LinkUnbound.app"
+          product=$(jq -er '.productName' app/src-tauri/tauri.conf.json)
+          app="target/$TARGET/release/bundle/macos/$product.app"
           plist="$app/Contents/Info.plist"
           test -d "$app" || { echo "::error::the bundler produced no app"; exit 1; }
           status=0
@@ -277,4 +281,6 @@ jobs:
           exit $status
 
       - name: How big it came out
-        run: du -sh "target/$TARGET/release/bundle/macos/LinkUnbound.app"
+        run: |
+          product=$(jq -er '.productName' app/src-tauri/tauri.conf.json)
+          du -sh "target/$TARGET/release/bundle/macos/$product.app"
