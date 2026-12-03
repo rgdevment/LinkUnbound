@@ -254,7 +254,7 @@ describe("settings", () => {
     answers({ ...BASE, is_default: false });
     render(<Settings />);
     expect(await screen.findByRole("heading", { name: "Enlaces" })).toBeInTheDocument();
-    expect(screen.getByText("tabear todavía no recibe tus enlaces")).toBeInTheDocument();
+    expect(screen.getByText("Tabear todavía no recibe tus enlaces")).toBeInTheDocument();
   });
 
   it("opens on the application once the links arrive here", async () => {
