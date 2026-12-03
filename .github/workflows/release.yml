@@ -794,9 +794,14 @@ jobs:
           TAURI: ${{ steps.bundler.outputs.tauri }}
         run: node "$TAURI" bundle --target "$TARGET" --bundles app,dmg
 
+      - name: The bundle carries tauri.conf.json's productName
+        run: |
+          name=$(jq -er '.productName' app/src-tauri/tauri.conf.json)
+          echo "APP_NAME=$name" >> "$GITHUB_ENV"
+
       - name: It launches the resident, for a link, from the menu bar, on one chip
         run: |
-          app="target/$TARGET/release/bundle/macos/tabear.app"
+          app="target/$TARGET/release/bundle/macos/${APP_NAME}.app"
           plist="$app/Contents/Info.plist"
           test -d "$app" || { echo "::error::the bundler produced no app"; exit 1; }
           status=0
@@ -826,7 +831,7 @@ jobs:
       - name: The app is really signed
         if: env.HAS_P12 == 'true'
         run: |
-          app="target/$TARGET/release/bundle/macos/tabear.app"
+          app="target/$TARGET/release/bundle/macos/${APP_NAME}.app"
           codesign --verify --deep --strict --verbose=2 "$app"
           if codesign -dv "$app" 2>&1 | grep -q "Signature=adhoc"; then
             echo "::error::$app came out ad-hoc signed; notarisation would refuse it"
@@ -854,7 +859,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           out="target/$TARGET/release/bundle/macos"
-          app="$out/tabear.app"
+          app="$out/${APP_NAME}.app"
 
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/app.zip"
           xcrun notarytool submit "$RUNNER_TEMP/app.zip" \
@@ -864,25 +869,25 @@ jobs:
           xcrun stapler validate "$app"
 
           rm -f "$out"/*.app.tar.gz
-          COPYFILE_DISABLE=1 tar --no-xattrs -czf "$out/tabear.app.tar.gz" -C "$out" tabear.app
+          COPYFILE_DISABLE=1 tar --no-xattrs -czf "$out/${APP_NAME}.app.tar.gz" -C "$out" "${APP_NAME}.app"
 
           rm -rf "$RUNNER_TEMP/rt" && mkdir -p "$RUNNER_TEMP/rt"
-          tar -xzf "$out/tabear.app.tar.gz" -C "$RUNNER_TEMP/rt"
-          codesign --verify --deep --strict "$RUNNER_TEMP/rt/tabear.app"
-          xcrun stapler validate "$RUNNER_TEMP/rt/tabear.app"
+          tar -xzf "$out/${APP_NAME}.app.tar.gz" -C "$RUNNER_TEMP/rt"
+          codesign --verify --deep --strict "$RUNNER_TEMP/rt/${APP_NAME}.app"
+          xcrun stapler validate "$RUNNER_TEMP/rt/${APP_NAME}.app"
 
       - name: Name it after the release
         run: |
           v="${{ needs.version.outputs.version }}"
           mkdir -p dist
           out="target/$TARGET/release/bundle/macos"
-          app="$out/tabear.app"
+          app="$out/${APP_NAME}.app"
           if xcrun stapler validate "$app" >/dev/null 2>&1 \
-            && [ -s "$out/tabear.app.tar.gz" ]; then
-            cp "$out/tabear.app.tar.gz" "dist/tabear-$v-macos-$ARCH.app.tar.gz"
+            && [ -s "$out/${APP_NAME}.app.tar.gz" ]; then
+            cp "$out/${APP_NAME}.app.tar.gz" "dist/tabear-$v-macos-$ARCH.app.tar.gz"
           else
             echo "::warning::no stapled tarball; macOS $ARCH gets no self-update this release"
-            rm -f "$out/tabear.app.tar.gz"
+            rm -f "$out/${APP_NAME}.app.tar.gz"
           fi
           dmg=$(ls target/$TARGET/release/bundle/dmg/*.dmg 2>/dev/null | head -1) || true
           if [ -z "$dmg" ]; then
@@ -1623,10 +1628,17 @@ jobs:
     env:
       GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: app/src-tauri/tauri.conf.json
+          sparse-checkout-cone-mode: false
+
       - name: Update the tap
         run: |
           set -euo pipefail
 
+          APP=$(jq -er '.productName' app/src-tauri/tauri.conf.json)
           TAG="${GITHUB_REF_NAME}"
           VERSION="${{ needs.version.outputs.version }}"
           BASE="https://github.com/${{ github.repository }}/releases/download/${TAG}"
@@ -1686,6 +1698,11 @@ jobs:
             fi
           done
 
+          REPLACE_NOTE=""
+          if [ "$APP" != "LinkUnbound" ]; then
+            REPLACE_NOTE=$'\n'"    If Applications still shows LinkUnbound.app, replace it with:"$'\n'"      brew reinstall --cask ${CASK}"
+          fi
+
           cat > "Casks/${CASK}.rb" <<-CASK
           	cask "${CASK}" do
           	  arch arm: "aarch64", intel: "x86_64"
@@ -1704,12 +1721,12 @@ jobs:
           	  conflicts_with cask: [CONFLICTS]
           	  depends_on macos: :ventura
 
-          	  app "tabear.app"
+          	  app "${APP}.app"
 
           	  uninstall quit: "dev.rgdevment.linkunbound"
 
           	  zap script: {
-          	        executable:   "#{appdir}/tabear.app/Contents/MacOS/linkunbound-settings",
+          	        executable:   "#{appdir}/${APP}.app/Contents/MacOS/linkunbound-settings",
           	        args:         ["--unregister"],
           	        must_succeed: false,
           	      },
@@ -1723,8 +1740,7 @@ jobs:
 
           	  caveats <<~EOS
           	    tabear was previously called LinkUnbound. Your browsers, rules and settings
-          	    carry over. If Applications still shows LinkUnbound.app, replace it with:
-          	      brew reinstall --cask ${CASK}
+          	    carry over.${REPLACE_NOTE}
           	    The first upgrade from LinkUnbound may hand the default browser back to
           	    Safari; set tabear as the default again and later upgrades keep it.
           	  EOS
