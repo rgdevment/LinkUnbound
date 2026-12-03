@@ -241,7 +241,8 @@ jobs:
 
       - name: It launches the resident, for a link, from the menu bar
         run: |
-          app="target/$TARGET/release/bundle/macos/LinkUnbound.app"
+          product=$(jq -er '.productName' app/src-tauri/tauri.conf.json)
+          app="target/$TARGET/release/bundle/macos/$product.app"
           plist="$app/Contents/Info.plist"
           test -d "$app" || { echo "::error::the bundler produced no app"; exit 1; }
           status=0
@@ -277,4 +278,6 @@ jobs:
           exit $status
 
       - name: How big it came out
-        run: du -sh "target/$TARGET/release/bundle/macos/LinkUnbound.app"
+        run: |
+          product=$(jq -er '.productName' app/src-tauri/tauri.conf.json)
+          du -sh "target/$TARGET/release/bundle/macos/$product.app"
