@@ -145,6 +145,9 @@ pub fn piece_named(said: &str) -> Option<String> {
 }
 
 fn readable(link: &Url) -> String {
+    let mut link = link.clone();
+    let _ = link.set_username("");
+    let _ = link.set_password(None);
     percent_decode_str(link.as_str())
         .decode_utf8_lossy()
         .to_lowercase()
@@ -187,6 +190,7 @@ pub fn first_folder_name_of(url: &str) -> Option<String> {
     let link = parsed(url)?;
     let folder = link.path_segments()?.next()?;
     piece_named(&percent_decode_str(folder).decode_utf8_lossy())
+        .filter(|name| name.chars().count() >= 3)
 }
 
 #[must_use]
@@ -201,12 +205,12 @@ pub fn starts_with_address(url: &str, prefix: &str) -> bool {
     {
         return false;
     }
-    let under = prefix.path();
-    let path = link.path();
+    let under = percent_decode_str(prefix.path()).decode_utf8_lossy();
+    let path = percent_decode_str(link.path()).decode_utf8_lossy();
     under == "/"
         || path == under
         || path
-            .strip_prefix(under)
+            .strip_prefix(&*under)
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
@@ -1293,5 +1297,14 @@ mod tests {
         assert_eq!(first_folder_name_of("https://github.com/"), None);
         assert_eq!(first_folder_name_of("https://github.com"), None);
         assert_eq!(first_folder_name_of("garbage"), None);
+        for short in ["https://x.test/a/b", "https://x.test/en/b"] {
+            assert_eq!(first_folder_name_of(short), None, "{short}");
+        }
+        assert!(contains_address("https://x.test/a", "x.test"));
+        assert!(!contains_address("https://ana:secreto@x.test/a", "secreto"));
+        assert!(starts_with_address(
+            "https://a.test/caf%c3%a9/x",
+            "https://a.test/caf%C3%A9"
+        ));
     }
 }

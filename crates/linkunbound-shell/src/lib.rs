@@ -986,7 +986,7 @@ mod tests {
                 (3, words.reach_site.to_owned()),
                 (4, words.reach_prefix("docs.google.com/a")),
                 (5, words.reach_suffix("")),
-                (6, words.reach_contains("a")),
+                (6, words.reach_contains("")),
                 (7, "Desde ms-teams".to_owned()),
             ],
             "every reach kept the number Reaches::at reads"

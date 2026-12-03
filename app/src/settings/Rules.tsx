@@ -49,15 +49,24 @@ function kept(rule: RuleView, filter: Filter): boolean {
 
 function RankLine() {
   const t = useWords();
-  const order: Family[] = ["app", "url", "prefix", "suffix", "contains", "host", "site"];
+  // The three text kinds share a step: among them the longer text wins.
+  const order: Family[][] = [
+    ["app"],
+    ["url"],
+    ["prefix", "suffix", "contains"],
+    ["host"],
+    ["site"],
+  ];
   return (
     <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
       <Glyph name="info" />
       <span>{t("rulesRank")}</span>
-      {order.map((family, at) => (
-        <span key={family} className="flex items-center gap-1.5">
+      {order.map((step, at) => (
+        <span key={step.join()} className="flex items-center gap-1.5">
           {at > 0 && <span aria-hidden="true">›</span>}
-          <KindChip family={family} />
+          {step.map((family) => (
+            <KindChip key={family} family={family} />
+          ))}
         </span>
       ))}
       <span>{t("rulesRankTie")}</span>
