@@ -137,9 +137,12 @@ pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
     }
     for found in detected {
         let added_by_hand = out
-            .iter()
-            .any(|b| b.custom && b.extra_args.is_empty() && same_program(&b.exe, &found.exe));
-        if !added_by_hand && !out.iter().any(|b| b.id == found.id) {
+            .iter_mut()
+            .find(|b| b.custom && b.extra_args.is_empty() && same_program(&b.exe, &found.exe));
+        if let Some(mine) = added_by_hand {
+            mine.icon_path = mine.icon_path.take().or(found.icon_path);
+            mine.private_flag = mine.private_flag.take().or(found.private_flag);
+        } else if !out.iter().any(|b| b.id == found.id) {
             out.push(found);
         }
     }
@@ -483,15 +486,19 @@ mod merging {
             extra_args: vec!["-P".to_owned(), "work".to_owned()],
             ..browser("custom-2", "C:/Apps/chrome.exe")
         };
-        let detected = vec![
-            browser("mozilla-firefox-n80bbvh6b1yt2", alias),
-            browser("chrome", r"C:\Apps\chrome.exe"),
-        ];
-        let ids: Vec<String> = merge(detected, &[mine, variant])
-            .into_iter()
-            .map(|b| b.id)
-            .collect();
+        let store = Browser {
+            private_flag: Some("-private-window".to_owned()),
+            ..browser("mozilla-firefox-n80bbvh6b1yt2", alias)
+        };
+        let detected = vec![store, browser("chrome", r"C:\Apps\chrome.exe")];
+        let merged = merge(detected, &[mine, variant]);
+        let ids: Vec<&str> = merged.iter().map(|b| b.id.as_str()).collect();
         assert_eq!(ids, ["custom-1", "custom-2", "chrome"]);
+        assert_eq!(
+            merged[0].private_flag.as_deref(),
+            Some("-private-window"),
+            "what detection knows fills what the hand-made entry left empty"
+        );
     }
 
     #[test]
