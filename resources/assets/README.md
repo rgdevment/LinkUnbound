@@ -1,6 +1,6 @@
 # Assets
 
-The images drawn for tabear that the build does not use: the Microsoft
+The images drawn for TaBear that the build does not use: the Microsoft
 Store listing, promotional art, the GitHub social preview and screenshots for
 the README and the wiki. The images the application ships with live next to the
 code that reads them, in `app/src-tauri/icons/` and `app/src/assets/`.
@@ -23,6 +23,6 @@ updating the wiki in the same change.
 
 ## Mascot
 
-tabear's sources are in `resources/mascot/`: `linkunbound-head.svg` in
-colour and `linkunbound-head-mono.svg` in one ink. `app/src/assets/linkunbound.svg`
+tabear's sources are in `resources/mascot/`: `tabear-head.svg` in
+colour and `tabear-head-mono.svg` in one ink. `app/src/assets/tabear.svg`
 is the copy the window shows in About.

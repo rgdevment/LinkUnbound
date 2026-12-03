@@ -14,7 +14,7 @@
   "unregisterTitle": "Dejar de ser el navegador predeterminado",
   "unregisterNote": "Los enlaces vuelven al navegador que los abría antes",
   "unregisterBody": "macOS te pedirá confirmación. Podrás volver a elegir tabear desde la pestaña Enlaces.",
-  "pendingBody": "Mientras no lo elijas en macOS, los enlaces se siguen abriendo en tu navegador de siempre y LinkBear no puede preguntarte nada.",
+  "pendingBody": "Mientras no lo elijas en macOS, los enlaces se siguen abriendo en tu navegador de siempre y tabear no puede preguntarte nada.",
   "welcomeLinkBody": "Para preguntarte en qué navegador abrir cada enlace, macOS tiene que enviárselos a tabear. Se hace una sola vez.",
   "welcomeLinkStep1": "Presiona «Elegir tabear»",
   "welcomeLinkStep2": "macOS te preguntará si quieres cambiar el navegador: elige «Usar tabear»",

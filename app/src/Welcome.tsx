@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import bear from "./assets/linkunbound.svg";
+import bear from "./assets/tabear.svg";
 import { type Key, type Language, REFERENCE, Speaking, spoken, useWords } from "./i18n";
 import { type SystemState, useChooseUs } from "./system";
 
