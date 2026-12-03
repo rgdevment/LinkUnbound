@@ -832,24 +832,24 @@ mod tests {
     #[test]
     fn tabear_release_assets_under_this_repository_are_accepted() {
         assert!(ours(
-            "https://github.com/rgdevment/LinkUnbound/releases/download/v3.0.0/tabear-installer-3.0.0-windows-x86_64.exe",
-            "3.0.0"
+            "https://github.com/rgdevment/LinkUnbound/releases/download/v2.15.0/tabear-installer-2.15.0-windows-x86_64.exe",
+            "2.15.0"
         ));
         assert!(ours(
-            "https://github.com/rgdevment/LinkUnbound/releases/download/v3.0.0/tabear-3.0.0-macos-aarch64.app.tar.gz",
-            "3.0.0"
+            "https://github.com/rgdevment/LinkUnbound/releases/download/v2.15.0/tabear-2.15.0-macos-aarch64.app.tar.gz",
+            "2.15.0"
         ));
         assert!(!ours(
-            "https://github.com/rgdevment/tabear/releases/download/v3.0.0/tabear-installer-3.0.0-windows-x86_64.exe",
-            "3.0.0"
+            "https://github.com/rgdevment/tabear/releases/download/v2.15.0/tabear-installer-2.15.0-windows-x86_64.exe",
+            "2.15.0"
         ));
         assert!(!ours(
-            "https://github.com/rgdevment/LinkUnbound/releases/download/v2.14.0/tabear-installer-3.0.0-windows-x86_64.exe",
-            "3.0.0"
+            "https://github.com/rgdevment/LinkUnbound/releases/download/v2.14.0/tabear-installer-2.15.0-windows-x86_64.exe",
+            "2.15.0"
         ));
         assert!(!ours(
-            "https://github.com/rgdevment/LinkUnbound/raw/v3.0.0/tabear-installer-3.0.0-windows-x86_64.exe",
-            "3.0.0"
+            "https://github.com/rgdevment/LinkUnbound/raw/v2.15.0/tabear-installer-2.15.0-windows-x86_64.exe",
+            "2.15.0"
         ));
     }
 
