@@ -114,14 +114,14 @@ fn packaged_entry(hive: &RegKey, capabilities: &str, aliases: &Path) -> Option<(
     let root = packaged::root_of(&repository, full_name)?;
     let manifest = std::fs::read_to_string(root.join("AppxManifest.xml")).ok()?;
     let family = packaged::family_of(full_name)?;
-    let alias = aliases
-        .join(&family)
-        .join(packaged::alias_of(&manifest, application)?);
-    std::fs::symlink_metadata(&alias).ok()?;
-    let exe = alias.to_str()?.to_owned();
-    if !is_destination(&family, &exe) {
+    let started_as = packaged::alias_of(&manifest, application)?;
+    // The folder above the package is the user's, and its name must not hide a browser.
+    if !is_destination(&family, &format!("{family}\\{started_as}")) {
         return None;
     }
+    let alias = aliases.join(&family).join(&started_as);
+    std::fs::symlink_metadata(&alias).ok()?;
+    let exe = alias.to_str()?.to_owned();
     let package = repository.open_subkey(full_name).ok()?;
     let name = [
         package.get_value::<String, _>("DisplayName"),
@@ -452,6 +452,15 @@ mod tests {
         assert_eq!(browser.private_flag.as_deref(), Some("-private-window"));
         assert!(browser.profiles.is_empty());
         assert_eq!(root, store.dir.join("root").join(FIREFOX_FULL));
+    }
+
+    #[test]
+    fn a_folder_above_the_package_that_says_linkunbound_hides_no_browser() {
+        let store = Store::new("packaged-under-LinkUnbound");
+        store.install(FIREFOX_FULL, Some("Mozilla Firefox"), true, true);
+
+        assert!(store.dir.to_string_lossy().contains("LinkUnbound"));
+        assert!(store.entry(FIREFOX_FULL).is_some());
     }
 
     #[test]
