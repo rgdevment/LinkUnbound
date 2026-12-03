@@ -1664,6 +1664,18 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           mkdir -p Casks
 
+          if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then
+            for one in "Casks/${CASK_OTHER}.rb" "Casks/${FORMER_OTHER}.rb"; do
+              [ -f "$one" ] || continue
+              stable=$(sed -n 's/^[[:space:]]*version "\(.*\)"/\1/p' "$one" | head -1)
+              if [ -n "$stable" ] \
+                 && [ "$(printf '%s\n%s\n' "$stable" "${VERSION%%-*}" | sort -V | tail -1)" = "$stable" ]; then
+                echo "::warning::${one} already offers ${stable}, so the beta ${VERSION} is left out of the tap"
+                exit 0
+              fi
+            done
+          fi
+
           for one in "Casks/${CASK}.rb" "Casks/${FORMER}.rb"; do
             [ -f "$one" ] || continue
             had=$(sed -n 's/^[[:space:]]*version "\(.*\)"/\1/p' "$one" | head -1)
@@ -1683,41 +1695,44 @@ jobs:
           	         intel: "${INTEL_SHA}"
 
           	  url "${BASE}/tabear-installer-${VERSION}-macos-#{arch}.dmg"
-          	  name "tabear"
+          	  name "Tabear"
           	  name "LinkUnbound"
           	  desc "Browser picker that asks which browser opens each link${SUFFIX}"
           	  homepage "https://www.tabear.app"
 
           	  auto_updates true
-
           	  conflicts_with cask: [CONFLICTS]
           	  depends_on macos: :ventura
 
           	  app "tabear.app"
 
-          	  uninstall script: {
-          	              executable:   "#{appdir}/tabear.app/Contents/MacOS/linkunbound-settings",
-          	              args:         ["--unregister"],
-          	              must_succeed: false,
-          	            },
-          	            quit:   "dev.rgdevment.linkunbound"
+          	  uninstall quit: "dev.rgdevment.linkunbound"
 
-          	  zap trash: [
-          	    "~/Library/Application Support/LinkUnbound",
-          	    "~/Library/Preferences/dev.rgdevment.linkunbound.plist",
-          	    "~/Library/Preferences/com.rgdevment.linkunbound.plist",
-          	    "~/Library/Saved Application State/dev.rgdevment.linkunbound.savedState",
-          	    "~/Library/Saved Application State/com.rgdevment.linkunbound.savedState",
-          	  ]
+          	  zap script: {
+          	        executable:   "#{appdir}/tabear.app/Contents/MacOS/linkunbound-settings",
+          	        args:         ["--unregister"],
+          	        must_succeed: false,
+          	      },
+          	      trash:  [
+          	        "~/Library/Application Support/LinkUnbound",
+          	        "~/Library/Preferences/com.rgdevment.linkunbound.plist",
+          	        "~/Library/Preferences/dev.rgdevment.linkunbound.plist",
+          	        "~/Library/Saved Application State/com.rgdevment.linkunbound.savedState",
+          	        "~/Library/Saved Application State/dev.rgdevment.linkunbound.savedState",
+          	      ]
 
           	  caveats <<~EOS
           	    tabear was previously called LinkUnbound. Your browsers, rules and settings
-          	    carry over, and the app is tabear in Applications.
+          	    carry over. If Applications still shows LinkUnbound.app, replace it with:
+          	      brew reinstall --cask ${CASK}
+          	    The first upgrade from LinkUnbound may hand the default browser back to
+          	    Safari; set tabear as the default again and later upgrades keep it.
           	  EOS
           	end
           CASK
 
           retired_former_beta=false
+          # A retired tabear-beta gets no rename to tabear: its Macs stay on the beta channel the next rc writes again.
           if [ "${{ needs.version.outputs.prerelease }}" = "false" ]; then
             for one in "${CASK_OTHER}" linkunbound-beta; do
               [ -f "Casks/${one}.rb" ] || continue
@@ -1769,6 +1784,7 @@ jobs:
             if git -c http.extraheader="$AUTH" push origin HEAD:main; then
               exit 0
             fi
+            [ "$attempt" -lt 5 ] || break
             echo "push rejected (attempt ${attempt}/5); rebasing onto the concurrent release"
             git -c http.extraheader="$AUTH" fetch origin main
             if ! git rebase origin/main; then
