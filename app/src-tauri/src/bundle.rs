@@ -5,6 +5,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::update::{Kept, Route};
+
 const FORMER: &str = "LinkUnbound.app";
 const NAMED: &str = "tabear.app";
 /// The exact tag, so the id the 1.x line used (`com.rgdevment.linkunbound`) is not taken for it:
@@ -43,6 +45,27 @@ pub fn plan(bundle: &Path) -> Plan {
         }
     }
     Plan::Stay
+}
+
+/// Homebrew keeps the path it installed, so its copy keeps the old name until reinstalled.
+pub fn reinstall(bundle: &Path, kept: Kept) -> Option<&'static str> {
+    if kept.route != Route::Brew {
+        return None;
+    }
+    if bundle.file_name().and_then(|one| one.to_str()) != Some(FORMER) {
+        return None;
+    }
+    match kept.package? {
+        "tabear" | "linkunbound" => Some("tabear"),
+        "tabear-beta" | "linkunbound-beta" => Some("tabear-beta"),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+pub fn bundle_reinstall() -> Option<&'static str> {
+    let exe = std::env::current_exe().ok()?;
+    reinstall(&bundle_of(&exe)?, crate::update::route())
 }
 
 fn ours(bundle: &Path) -> bool {
@@ -237,5 +260,43 @@ mod tests {
         let command = reopening(named);
         assert_eq!(command[2], named.display().to_string());
         assert!(!command[1].contains("tabear"));
+    }
+
+    fn kept(route: Route, package: Option<&'static str>) -> Kept {
+        Kept { route, package }
+    }
+
+    #[test]
+    fn a_brew_copy_under_the_old_name_is_told_the_cask_to_reinstall_for_each_of_the_four_casks() {
+        let old = Path::new("/Applications/LinkUnbound.app");
+        for (package, cask) in [
+            ("tabear", "tabear"),
+            ("linkunbound", "tabear"),
+            ("tabear-beta", "tabear-beta"),
+            ("linkunbound-beta", "tabear-beta"),
+        ] {
+            assert_eq!(reinstall(old, kept(Route::Brew, Some(package))), Some(cask));
+        }
+    }
+
+    #[test]
+    fn a_brew_copy_already_named_tabear_has_nothing_to_reinstall() {
+        let named = Path::new("/Applications/tabear.app");
+        assert_eq!(reinstall(named, kept(Route::Brew, Some("tabear"))), None);
+    }
+
+    #[test]
+    fn a_download_or_store_copy_under_the_old_name_is_not_sent_to_brew() {
+        let old = Path::new("/Applications/LinkUnbound.app");
+        assert_eq!(reinstall(old, kept(Route::Download, None)), None);
+        assert_eq!(reinstall(old, kept(Route::Store, None)), None);
+        assert_eq!(reinstall(old, kept(Route::Download, Some("tabear"))), None);
+    }
+
+    #[test]
+    fn a_brew_copy_with_no_known_cask_is_not_told_one() {
+        let old = Path::new("/Applications/LinkUnbound.app");
+        assert_eq!(reinstall(old, kept(Route::Brew, None)), None);
+        assert_eq!(reinstall(old, kept(Route::Brew, Some("other"))), None);
     }
 }

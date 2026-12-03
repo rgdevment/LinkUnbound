@@ -211,6 +211,39 @@ function Legacy1x({ onRetired }: { onRetired: () => void }) {
   );
 }
 
+const CASKS = ["tabear", "tabear-beta"];
+
+function BrewRename() {
+  const t = useWords();
+  const [cask, setCask] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (platform() !== "macos") return;
+    void invoke<string | null>("bundle_reinstall")
+      .then((said) => setCask(said && CASKS.includes(said) ? said : null))
+      .catch(noop);
+  }, []);
+
+  if (!cask) return null;
+
+  return (
+    <div role="status" className="rounded-lg border border-caution/30 bg-caution/[0.07] p-3.5">
+      <p className="text-md font-semibold text-caution">{t("brewTitle")}</p>
+      <p className="mt-1 text-sm text-ink-2">{t("brewBody")}</p>
+      <p className="mt-2 rounded-md bg-black/[0.05] px-2.5 py-1.5 font-mono text-xs select-all dark:bg-white/[0.06]">
+        brew update && brew reinstall --cask {cask}
+      </p>
+      <button
+        type="button"
+        onClick={() => setCask(null)}
+        className="mt-2.5 rounded-md border border-black/[0.12] px-3 py-1.5 text-sm dark:border-white/[0.12]"
+      >
+        {t("brewLater")}
+      </button>
+    </div>
+  );
+}
+
 function Pending({ state, onState }: { state: SystemState; onState: (next: SystemState) => void }) {
   const t = useWords();
   const { choose, problem } = useChooseUs(onState);
@@ -509,6 +542,7 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
         {problem && (
           <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{problem}</p>
         )}
+        <BrewRename />
         {page === "links" && <Links state={state} onState={setState} change={change} run={run} />}
         {page === "rules" && <Rules />}
         {page === "browsers" && <Browsers />}

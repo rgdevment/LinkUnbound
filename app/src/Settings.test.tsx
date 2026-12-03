@@ -65,6 +65,7 @@ function answers(
     if (cmd === "fonts_list") return Promise.resolve({ system: "Segoe UI", families: [] });
     if (cmd === "update_ready") return Promise.resolve(null);
     if (cmd === "system_legacy") return Promise.resolve(null);
+    if (cmd === "bundle_reinstall") return Promise.resolve(null);
     if (cmd === "about") return Promise.resolve(BUILD);
     return Promise.resolve(state);
   });
@@ -498,12 +499,51 @@ describe("settings", () => {
       expect(invoke).toHaveBeenCalledWith("system_reveal_legacy");
     });
 
+    it("asks a Homebrew copy under the old name to reinstall the cask", async () => {
+      answers(BASE, { bundle_reinstall: () => Promise.resolve("tabear") });
+      await opened();
+      expect(
+        await screen.findByText("Tabear sigue con su nombre anterior en Aplicaciones"),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/brew reinstall --cask tabear/)).toBeInTheDocument();
+    });
+
+    it("names the beta cask for a beta copy", async () => {
+      answers(BASE, { bundle_reinstall: () => Promise.resolve("tabear-beta") });
+      await opened();
+      expect(await screen.findByText(/brew reinstall --cask tabear-beta/)).toBeInTheDocument();
+    });
+
+    it("shows no reinstall notice for a copy already named tabear", async () => {
+      answers(BASE);
+      await opened();
+      await screen.findByText(/recibe los enlaces/);
+      expect(invoke).toHaveBeenCalledWith("bundle_reinstall");
+      expect(screen.queryByText(/brew reinstall/)).toBeNull();
+    });
+
+    it("hides the reinstall notice on Ahora no", async () => {
+      answers(BASE, { bundle_reinstall: () => Promise.resolve("tabear") });
+      await opened();
+      await screen.findByText(/brew reinstall --cask tabear/);
+      await userEvent.click(screen.getByRole("button", { name: "Ahora no" }));
+      expect(screen.queryByText(/brew reinstall/)).toBeNull();
+    });
+
     it("says nothing about 1.x when there is none installed", async () => {
       answers(BASE);
       await opened();
       await screen.findByText(/recibe los enlaces/);
       expect(screen.queryByText(/instalado/)).toBeNull();
     });
+  });
+
+  it("never asks about the Homebrew name off macOS", async () => {
+    answers(BASE, { bundle_reinstall: () => Promise.resolve("tabear") });
+    await opened();
+    await screen.findByRole("heading", { name: "Enlaces" });
+    expect(invoke).not.toHaveBeenCalledWith("bundle_reinstall");
+    expect(screen.queryByText(/brew reinstall/)).toBeNull();
   });
 
   it("never offers to remove 1.x on Windows", async () => {

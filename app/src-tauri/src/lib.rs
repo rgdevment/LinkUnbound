@@ -888,6 +888,7 @@ pub fn run() {
             system::system_repair,
             system::system_register_anyway,
             system_open_elsewhere,
+            bundle::bundle_reinstall,
             about::about,
             about::notices,
             news::news,
