@@ -174,6 +174,9 @@ pub fn contains_address(url: &str, piece: &str) -> bool {
     readable(&link).contains(&piece)
 }
 
+/// An ending every page of every site shares would outrank each site and host rule at once.
+const WEB_PAGE_EXTENSIONS: [&str; 8] = ["html", "htm", "php", "asp", "aspx", "jsp", "cfm", "cgi"];
+
 #[must_use]
 pub fn extension_of(url: &str) -> Option<String> {
     let link = parsed(url)?;
@@ -181,8 +184,9 @@ pub fn extension_of(url: &str) -> Option<String> {
     let last = percent_decode_str(last).decode_utf8_lossy();
     let (name, extension) = last.rsplit_once('.')?;
     let fits = !name.is_empty() && (1..=16).contains(&extension.len());
+    let page = WEB_PAGE_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str());
     piece_named(&format!(".{extension}"))
-        .filter(|_| fits && extension.chars().all(|c| c.is_ascii_alphanumeric()))
+        .filter(|_| fits && !page && extension.chars().all(|c| c.is_ascii_alphanumeric()))
 }
 
 #[must_use]
@@ -1281,6 +1285,8 @@ mod tests {
             "https://a.test/.env",
             long.as_str(),
             "https://a.test/a.p-f",
+            "https://a.test/blog/post.HTML",
+            "https://a.test/index.php?id=1",
             "garbage",
         ] {
             assert_eq!(extension_of(none), None, "{none}");
