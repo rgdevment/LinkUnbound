@@ -1,5 +1,5 @@
 name: "🐛 Bug report"
-description: "Something in TaBear does not work the way it should"
+description: "Something in tabear does not work the way it should"
 labels: ["bug"]
 body:
   - type: markdown
@@ -16,7 +16,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: "TaBear version"
+      label: "tabear version"
       description: "Shown under **Settings → About**."
       placeholder: "2.12.0"
     validations:
@@ -53,7 +53,7 @@ body:
         - "The picker (the list or tiles that open for a link)"
         - "Rules: a link opens in the wrong browser or profile, or a rule is not kept"
         - "The settings window"
-        - "Being the default browser, or a link that never reaches TaBear"
+        - "Being the default browser, or a link that never reaches tabear"
         - "Installing, updating or starting with the system"
         - "Somewhere else"
     validations:
