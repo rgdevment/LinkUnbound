@@ -1,4 +1,4 @@
-# Licence texts — what the crates inside TaBear carry
+# Licence texts — what the crates inside tabear carry
 
 <!-- Written by `npm run notices`. Do not edit by hand. -->
 

@@ -2,19 +2,19 @@
   {
     "version": "2.15.0",
     "headline": {
-      "es": "LinkUnbound ahora es TaBear",
-      "en": "LinkUnbound is now TaBear"
+      "es": "LinkUnbound ahora es tabear",
+      "en": "LinkUnbound is now tabear"
     },
     "es": [
       {
         "title": "Nombre nuevo, la misma app",
-        "said": "LinkUnbound pasa a llamarse TaBear — un juego entre «tabear», las pestañas y el oso que ya conoces, que también toma el nombre de TaBear. Tus reglas, navegadores, ajustes y tu navegador predeterminado siguen exactamente igual, y el sitio pasa a ser tabear.app."
+        "said": "LinkUnbound pasa a llamarse tabear — un juego entre «tabear», las pestañas y el oso que ya conoces, que también toma el nombre de tabear. Tus reglas, navegadores, ajustes y tu navegador predeterminado siguen exactamente igual, y el sitio pasa a ser tabear.app."
       }
     ],
     "en": [
       {
         "title": "A new name, the same app",
-        "said": "LinkUnbound is now called TaBear — a play on tab and bear (and Spanish «tabear»), and the bear mascot shares the name too. Your rules, browsers, settings and default browser stay right where they are, and the website moves to tabear.app."
+        "said": "LinkUnbound is now called tabear — a play on tab and bear (and Spanish «tabear»), and the bear mascot shares the name too. Your rules, browsers, settings and default browser stay right where they are, and the website moves to tabear.app."
       }
     ]
   },
