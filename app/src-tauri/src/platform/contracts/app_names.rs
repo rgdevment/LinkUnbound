@@ -1,12 +1,25 @@
 use std::path::Path;
 
-/// Where none answers, the common code keeps today's rule: lowercase, without `.exe`.
+/// Where a system answers nothing, the common code keeps today's rule: the name lowercased,
+/// without `.exe`, and nothing is a bundle.
 pub trait AppNames {
-    fn key_named(&self, said: &str) -> Option<String>;
+    /// The key a rule saves for the app typed by its name.
+    fn key_named(&self, _said: &str) -> Option<String> {
+        None
+    }
 
-    fn name_of(&self, saved: &str) -> Option<String>;
+    /// The name the person reads for an app a rule saved by its key.
+    fn name_of(&self, _saved: &str) -> Option<String> {
+        None
+    }
 
-    fn path_of(&self, key: &str) -> Option<String>;
+    /// Where the app saved under this key lives, to draw its icon.
+    fn path_of(&self, _key: &str) -> Option<String> {
+        None
+    }
 
-    fn is_bundle(&self, path: &Path) -> bool;
+    /// Whether this path is an app that is a folder, not a file.
+    fn is_bundle(&self, _path: &Path) -> bool {
+        false
+    }
 }
