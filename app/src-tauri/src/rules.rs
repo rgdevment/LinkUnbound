@@ -578,6 +578,67 @@ pub fn apps_seen() -> Vec<SeenAppView> {
 }
 
 #[cfg(test)]
+impl RuleView {
+    /// A filled-in value for the IPC contract test, which pins what the page receives.
+    pub(crate) fn sample() -> Self {
+        Self {
+            id: "rule-1".to_owned(),
+            browser_id: "browser-1".to_owned(),
+            profile_id: Some("Default".to_owned()),
+            kind: "site",
+            covers: "example.com".to_owned(),
+            browser: "Browser".to_owned(),
+            profile: Some("Personal".to_owned()),
+            icon: Some("data:image/png;base64,AAAA".to_owned()),
+            private: true,
+            source_app: Some("mail".to_owned()),
+            resolved: true,
+            profile_gone: false,
+        }
+    }
+}
+
+#[cfg(test)]
+impl AppChoice {
+    /// A filled-in value for the IPC contract test, which pins what the page receives.
+    pub(crate) fn sample() -> Self {
+        Self {
+            id: "reader".to_owned(),
+            name: "Reader".to_owned(),
+            icon: Some("data:image/png;base64,AAAA".to_owned()),
+        }
+    }
+}
+
+#[cfg(test)]
+impl Probe {
+    /// A filled-in value for the IPC contract test, which pins what the page receives.
+    pub(crate) fn sample() -> Self {
+        Self {
+            winner: Some(RuleView::sample()),
+            why: Some(Why::Narrower),
+            also: vec![RuleView::sample()],
+            site: "example.com".to_owned(),
+            file_type: Some("pdf".to_owned()),
+        }
+    }
+}
+
+#[cfg(test)]
+impl SeenAppView {
+    /// A filled-in value for the IPC contract test, which pins what the page receives.
+    pub(crate) fn sample() -> Self {
+        Self {
+            name: "mail".to_owned(),
+            links: 3,
+            last_seen: Some(1_700_000_000),
+            icon: Some("data:image/png;base64,AAAA".to_owned()),
+            rule_id: Some("rule-1".to_owned()),
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::{describe, edited_in, named_alike, offered, probed, rule_from};
     use crate::tests::detected;

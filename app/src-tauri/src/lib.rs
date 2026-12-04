@@ -5,6 +5,8 @@ mod apps;
 mod bundle;
 mod editing;
 mod fonts;
+#[cfg(test)]
+mod ipc_contract;
 mod news;
 mod rules;
 mod shell;
