@@ -1,3 +1,4 @@
+use linkunbound_platform::{Current, LocalFiles};
 use percent_encoding::percent_decode_str;
 use url::Url;
 
@@ -272,31 +273,15 @@ pub fn looks_unresolved(url: &str) -> bool {
     parsed(url).is_some_and(|u| is_microsoft_wrapper(&u))
 }
 
-/// What Windows is registered for, and no more: a type the shell offers to open and then refuses
-/// is a double click that ends in the settings window.
-#[cfg_attr(not(windows), allow(dead_code))]
-const WINDOWS_WEB_FILE_EXTENSIONS: &[&str] = &[
-    "htm", "html", "xhtml", "xht", "pdf", "svg", "mhtml", "mht", "shtml", "webp", "avif",
-];
-/// What the bundle declares in `Info.plist`, both lists apart so either can be checked anywhere.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-const MAC_WEB_FILE_EXTENSIONS: &[&str] = &["html", "htm", "xhtml", "svg", "pdf", "webp"];
-#[cfg(windows)]
-const WEB_FILE_EXTENSIONS: &[&str] = WINDOWS_WEB_FILE_EXTENSIONS;
-#[cfg(target_os = "macos")]
-const WEB_FILE_EXTENSIONS: &[&str] = MAC_WEB_FILE_EXTENSIONS;
-#[cfg(not(any(windows, target_os = "macos")))]
-const WEB_FILE_EXTENSIONS: &[&str] = &[];
-
 #[must_use]
 pub fn local_web_file_extensions() -> &'static [&'static str] {
-    WEB_FILE_EXTENSIONS
+    <Current as LocalFiles>::WEB_FILE_EXTENSIONS
 }
 
-fn has_web_extension(path: &std::path::Path) -> bool {
+fn has_web_extension<S: LocalFiles>(path: &std::path::Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
-        .is_some_and(|e| WEB_FILE_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
+        .is_some_and(|e| S::WEB_FILE_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
 /// A document on this machine, as the URL a browser opens it by. Anything on another machine is
@@ -304,42 +289,18 @@ fn has_web_extension(path: &std::path::Path) -> bool {
 /// `host`, and the user's NTLM hash goes to whoever named it.
 #[must_use]
 pub fn local_web_file(path: &std::path::Path) -> Option<String> {
-    if !on_this_machine(path) {
+    local_web_file_on(&Current, path)
+}
+
+fn local_web_file_on<S: LocalFiles>(system: &S, path: &std::path::Path) -> Option<String> {
+    if !system.on_this_machine(path) {
         return None;
     }
-    let real = settled(path)?;
-    if !real.is_file() || !has_web_extension(&real) {
+    let real = system.settled(path)?;
+    if !real.is_file() || !has_web_extension::<S>(&real) {
         return None;
     }
     Url::from_file_path(&real).ok().map(Into::into)
-}
-
-#[cfg(windows)]
-fn on_this_machine(path: &std::path::Path) -> bool {
-    matches!(
-        path.components().next(),
-        Some(std::path::Component::Prefix(prefix))
-            if matches!(prefix.kind(), std::path::Prefix::Disk(_))
-    )
-}
-
-/// Spelled, not by component: `Path::starts_with("//")` compares components, and `//` is the
-/// root, so every absolute path started with it.
-#[cfg(not(windows))]
-fn on_this_machine(path: &std::path::Path) -> bool {
-    path.is_absolute() && !path.to_string_lossy().starts_with("//")
-}
-
-/// Windows resolves a mapped drive to its `\\?\UNC\` origin when canonicalising, which would
-/// turn the user's own `Z:` into a host in the URL; the path is taken as given there.
-#[cfg(windows)]
-fn settled(path: &std::path::Path) -> Option<std::path::PathBuf> {
-    Some(path.to_path_buf())
-}
-
-#[cfg(not(windows))]
-fn settled(path: &std::path::Path) -> Option<std::path::PathBuf> {
-    std::fs::canonicalize(path).ok()
 }
 
 /// Read from the URL's own segments rather than a filesystem path: on Windows a
@@ -407,7 +368,11 @@ pub fn document_named(said: &str) -> Option<String> {
 }
 
 fn launchable_file(raw: &str) -> Option<String> {
-    if WEB_FILE_EXTENSIONS.is_empty() {
+    launchable_file_on(&Current, raw)
+}
+
+fn launchable_file_on<S: LocalFiles>(system: &S, raw: &str) -> Option<String> {
+    if S::WEB_FILE_EXTENSIONS.is_empty() {
         return None;
     }
     let path = match Url::parse(raw) {
@@ -418,10 +383,10 @@ fn launchable_file(raw: &str) -> Option<String> {
             url.to_file_path().ok()?
         }
         // Explorer hands the shell a bare path, not a URL.
-        _ if cfg!(windows) && looks_like_a_drive_path(raw) => std::path::PathBuf::from(raw),
+        _ if S::BARE_DRIVE_PATHS && looks_like_a_drive_path(raw) => std::path::PathBuf::from(raw),
         _ => return None,
     };
-    local_web_file(&path)
+    local_web_file_on(system, &path)
 }
 
 fn looks_like_a_drive_path(raw: &str) -> bool {
@@ -487,33 +452,6 @@ mod tests {
         }
     }
 
-    /// A document is local when its path starts at a disk of this machine, never at a share.
-    #[cfg(windows)]
-    #[test]
-    fn on_windows_only_a_disk_is_this_machine() {
-        use super::on_this_machine as here;
-        use std::path::Path;
-        assert!(here(Path::new(r"C:\a\b.html")));
-        assert!(!here(Path::new(r"\\server\share\b.html")));
-        assert!(!here(Path::new(r"\a\b.html")));
-        assert!(!here(Path::new("b.html")));
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn elsewhere_an_absolute_path_not_starting_with_two_slashes_is_this_machine() {
-        use super::{on_this_machine as here, settled};
-        use std::path::Path;
-        assert!(here(Path::new("/a/b.html")));
-        assert!(!here(Path::new("//server/share/b.html")));
-        assert!(!here(Path::new("b.html")));
-        assert_eq!(settled(Path::new("/linkunbound-no-such-file")), None);
-        assert_eq!(
-            settled(&std::env::temp_dir()),
-            std::fs::canonicalize(std::env::temp_dir()).ok()
-        );
-    }
-
     /// A path on somebody else's machine, or one the system cannot spell as a file, names no
     /// document to ask the rules about.
     #[test]
@@ -528,28 +466,20 @@ mod tests {
     #[test]
     fn the_web_documents_each_system_opens_are_the_ones_it_registers() {
         assert_eq!(
-            super::WINDOWS_WEB_FILE_EXTENSIONS,
+            linkunbound_platform::WINDOWS_WEB_FILE_EXTENSIONS,
             [
                 "htm", "html", "xhtml", "xht", "pdf", "svg", "mhtml", "mht", "shtml", "webp",
                 "avif"
             ]
         );
         assert_eq!(
-            super::MAC_WEB_FILE_EXTENSIONS,
+            linkunbound_platform::MAC_WEB_FILE_EXTENSIONS,
             ["html", "htm", "xhtml", "svg", "pdf", "webp"]
         );
-        #[cfg(windows)]
         assert_eq!(
             super::local_web_file_extensions(),
-            super::WINDOWS_WEB_FILE_EXTENSIONS
+            <linkunbound_platform::Current as linkunbound_platform::LocalFiles>::WEB_FILE_EXTENSIONS
         );
-        #[cfg(target_os = "macos")]
-        assert_eq!(
-            super::local_web_file_extensions(),
-            super::MAC_WEB_FILE_EXTENSIONS
-        );
-        #[cfg(not(any(windows, target_os = "macos")))]
-        assert!(super::local_web_file_extensions().is_empty());
     }
 
     /// A wrapper is a link somebody else wrote, and what it carries is not ours to trust. The
@@ -953,48 +883,6 @@ mod tests {
         );
         assert!(host_for_rules("file://host/share/report.pdf").is_none());
         assert!(host_for_rules("not a url").is_none());
-    }
-
-    /// The bundle is only offered for the types it declares, and the resident refuses any it does
-    /// not open: the two lists drift apart silently, since only a Mac would ever notice.
-    #[test]
-    fn every_type_the_mac_bundle_declares_is_one_the_resident_opens() {
-        let plist = include_str!("../../../app/src-tauri/Info.plist");
-        let (_, declared) = plist
-            .split_once("<key>LSItemContentTypes</key>")
-            .expect("the bundle declares document types");
-        let (declared, _) = declared.split_once("</array>").expect("a closed list");
-        let mut covered: Vec<&str> = Vec::new();
-        for kind in declared.split("<string>").skip(1) {
-            let kind = kind.split("</string>").next().unwrap_or_default();
-            let extensions: &[&str] = match kind {
-                "public.html" => &["html", "htm"],
-                "public.xhtml" => &["xhtml"],
-                "public.svg-image" => &["svg"],
-                "com.adobe.pdf" => &["pdf"],
-                "org.webmproject.webp" => &["webp"],
-                other => panic!("{other} is declared and this test does not know its extension"),
-            };
-            for extension in extensions {
-                assert!(MAC_WEB_FILE_EXTENSIONS.contains(extension), "{extension}");
-            }
-            covered.extend(extensions);
-        }
-        for extension in MAC_WEB_FILE_EXTENSIONS {
-            assert!(covered.contains(extension), ".{extension} is never offered");
-        }
-    }
-
-    /// Every absolute path used to read as a network one, since `//` is the root by component.
-    #[cfg(not(windows))]
-    #[test]
-    fn a_path_of_this_machine_is_told_from_one_on_another() {
-        use super::on_this_machine;
-        use std::path::Path;
-        assert!(on_this_machine(Path::new("/tmp/page.html")));
-        assert!(on_this_machine(Path::new("/Users/ana/Desktop/page.html")));
-        assert!(!on_this_machine(Path::new("//host/share/page.html")));
-        assert!(!on_this_machine(Path::new("page.html")));
     }
 
     #[cfg(target_os = "macos")]
@@ -1429,5 +1317,91 @@ mod tests {
             Some("https://example.com/a b?q=ñ"),
             "spaces and accents stay as written"
         );
+    }
+
+    /// The same document reaches every system's rules through the double. A bare drive path is
+    /// only taken where the temporary folder has a drive, so that branch is tried on Windows.
+    mod local_files_through_the_double {
+        use super::super::{launchable_file_on, local_web_file_on, looks_like_a_drive_path};
+        use linkunbound_platform::fake::{self, MacLike, OtherLike, WindowsLike};
+        use std::path::PathBuf;
+        use url::Url;
+
+        fn scratch(name: &str) -> PathBuf {
+            let dir =
+                std::env::temp_dir().join(format!("linkunbound-url-double-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).expect("a scratch directory");
+            let file = dir.join(name);
+            std::fs::write(&file, "<p>hi</p>").expect("a file");
+            file
+        }
+
+        fn as_link(file: &std::path::Path) -> String {
+            Url::from_file_path(file).expect("an absolute path").into()
+        }
+
+        #[test]
+        fn a_listed_document_under_a_local_root_is_opened_and_an_unlisted_one_is_not() {
+            let page = scratch("page.HTML");
+            let notes = scratch("notes.txt");
+            let root = page.parent().expect("a folder").to_path_buf();
+            let mac = fake::System::<MacLike>::new().with_local_root(&root);
+            assert_eq!(local_web_file_on(&mac, &page), Some(as_link(&page)));
+            assert_eq!(
+                launchable_file_on(&mac, &as_link(&page)),
+                Some(as_link(&page))
+            );
+            assert_eq!(local_web_file_on(&mac, &notes), None);
+            assert_eq!(launchable_file_on(&mac, &as_link(&notes)), None);
+        }
+
+        #[test]
+        fn a_document_off_this_machine_is_refused_before_it_is_settled() {
+            let page = scratch("elsewhere.html");
+            let mac = fake::System::<MacLike>::new();
+            assert_eq!(local_web_file_on(&mac, &page), None);
+            assert_eq!(launchable_file_on(&mac, &as_link(&page)), None);
+            assert_eq!(
+                launchable_file_on(&mac, "file://host/share/page.html"),
+                None
+            );
+        }
+
+        #[test]
+        fn a_system_that_lists_no_document_opens_none() {
+            let page = scratch("unlisted.html");
+            let root = page.parent().expect("a folder").to_path_buf();
+            let other = fake::System::<OtherLike>::new().with_local_root(&root);
+            assert_eq!(launchable_file_on(&other, &as_link(&page)), None);
+        }
+
+        /// The public door answers what this system's own rules answer.
+        #[test]
+        fn a_document_is_read_by_the_rules_of_this_system() {
+            let page = scratch("current.html");
+            let opened = super::super::local_web_file(&page);
+            let listed = super::super::local_web_file_extensions().contains(&"html");
+            assert_eq!(opened.is_some(), listed, "{opened:?}");
+            if let Some(link) = opened {
+                assert!(link.starts_with("file:///"), "{link}");
+                assert!(link.ends_with("/current.html"), "{link}");
+            }
+        }
+
+        /// Only a system whose file manager hands over a bare path reads one as a document.
+        #[test]
+        fn a_bare_drive_path_is_read_only_where_the_system_hands_one_over() {
+            let page = scratch("bare.htm");
+            let root = page.parent().expect("a folder").to_path_buf();
+            let raw = page.to_string_lossy().into_owned();
+            let mac = fake::System::<MacLike>::new().with_local_root(&root);
+            assert_eq!(launchable_file_on(&mac, &raw), None);
+            let windows = fake::System::<WindowsLike>::new().with_local_root(&root);
+            if looks_like_a_drive_path(&raw) {
+                assert_eq!(launchable_file_on(&windows, &raw), Some(as_link(&page)));
+            } else {
+                assert_eq!(launchable_file_on(&windows, &raw), None);
+            }
+        }
     }
 }

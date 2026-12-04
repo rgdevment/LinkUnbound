@@ -3666,6 +3666,7 @@ name = "linkunbound-core"
 version = "2.0.0"
 dependencies = [
  "base64 0.23.1",
+ "linkunbound-platform",
  "percent-encoding",
  "psl",
  "semver",
@@ -3707,6 +3708,7 @@ dependencies = [
  "base64 0.23.1",
  "linkunbound-core",
  "linkunbound-mac",
+ "linkunbound-platform",
  "linkunbound-shell",
  "linkunbound-win",
  "reqwest 0.12.28",
@@ -3734,6 +3736,7 @@ dependencies = [
  "interprocess",
  "linkunbound-core",
  "linkunbound-mac",
+ "linkunbound-platform",
  "linkunbound-shell",
  "linkunbound-win",
  "muda",

@@ -1,0 +1,27 @@
+use crate::platform::Placing;
+use linkunbound_platform::System;
+
+impl Placing for System {
+    const IN_POINTS: bool = false;
+    const HALO: f32 = 18.0;
+
+    fn cursor(&self) -> Option<(i32, i32)> {
+        None
+    }
+
+    fn work_area_at(&self, _x: i32, _y: i32) -> Option<(i32, i32, i32, i32)> {
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::platform::Placing;
+    use linkunbound_platform::Current;
+
+    #[test]
+    fn a_system_with_no_screen_to_ask_places_nothing() {
+        assert_eq!(Current.cursor(), None);
+        assert_eq!(Current.work_area_at(10, 10), None);
+    }
+}

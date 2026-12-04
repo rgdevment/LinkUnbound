@@ -1,5 +1,6 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use crate::platform::{Current, WindowChrome};
 use linkunbound_core::Theme;
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -28,40 +29,10 @@ pub fn repaint<R: Runtime>(app: &AppHandle<R>, theme: Theme) {
         if let Some(window) = app.get_webview_window(label) {
             let _ = window.set_theme(dressed_as(theme));
             let _ = window.set_background_color(ground(theme));
-            dress_natively(&window, theme);
+            Current.dress(&window, dressed_as(theme).map(|t| t == tauri::Theme::Dark));
         }
     }
 }
-
-/// The window is looked up again on the main thread rather than carried over
-/// as a pointer: closed in between, the pointer would name freed memory.
-#[cfg(target_os = "macos")]
-fn dress_natively<R: Runtime>(window: &tauri::WebviewWindow<R>, theme: Theme) {
-    let dark = dressed_as(theme).map(|t| t == tauri::Theme::Dark);
-    let app = window.app_handle().clone();
-    let label = window.label().to_owned();
-    let _ = window.run_on_main_thread(move || {
-        if let Some(handle) = app
-            .get_webview_window(&label)
-            .and_then(|window| window.ns_window().ok())
-        {
-            linkunbound_mac::dress_window(handle as isize, dark);
-        }
-    });
-}
-
-#[cfg(not(target_os = "macos"))]
-fn dress_natively<R: Runtime>(_window: &tauri::WebviewWindow<R>, _theme: Theme) {}
-
-#[cfg(target_os = "windows")]
-fn drop_the_title_icon<R: Runtime>(window: &tauri::WebviewWindow<R>) {
-    if let Ok(hwnd) = window.hwnd() {
-        linkunbound_win::strip_title_icon(hwnd.0 as isize);
-    }
-}
-
-#[cfg(not(target_os = "windows"))]
-fn drop_the_title_icon<R: Runtime>(_window: &tauri::WebviewWindow<R>) {}
 
 /// Set while the webview is being built. A second instance's knock, or the global shortcut,
 /// arrives inside that build's own message pump — the WebView2 environment is created by
@@ -169,8 +140,8 @@ fn hidden<'a, R: Runtime, M: Manager<R>>(
 }
 
 fn dressed<R: Runtime>(window: &tauri::WebviewWindow<R>, theme: Theme) {
-    dress_natively(window, theme);
-    drop_the_title_icon(window);
+    Current.dress(window, dressed_as(theme).map(|t| t == tauri::Theme::Dark));
+    Current.drop_the_title_icon(window);
     let late = window.clone();
     std::thread::spawn(move || {
         std::thread::sleep(LONG_ENOUGH_TO_PAINT);

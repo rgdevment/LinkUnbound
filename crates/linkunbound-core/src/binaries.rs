@@ -1,3 +1,4 @@
+use linkunbound_platform::{Current, Facts};
 use std::path::{Path, PathBuf};
 
 pub const RESIDENT: &str = "linkunbound-shell";
@@ -8,13 +9,8 @@ pub const PREVIEW: &str = "--preview";
 /// What the resident hands settings to open it on the browsers, to add one.
 pub const BROWSERS: &str = "--browsers";
 
-fn named(beside: &Path, stem: &str) -> PathBuf {
-    let file = if cfg!(windows) {
-        format!("{stem}.exe")
-    } else {
-        stem.to_owned()
-    };
-    beside.with_file_name(file)
+fn named<F: Facts>(beside: &Path, stem: &str) -> PathBuf {
+    beside.with_file_name(format!("{stem}{}", F::EXE_SUFFIX))
 }
 
 /// The binary the shell must invoke with a link. Registering anything else —
@@ -22,12 +18,12 @@ fn named(beside: &Path, stem: &str) -> PathBuf {
 /// that does not know what to do with one.
 #[must_use]
 pub fn link_handler(running: &Path) -> PathBuf {
-    named(running, RESIDENT)
+    named::<Current>(running, RESIDENT)
 }
 
 #[must_use]
 pub fn settings_binary(running: &Path) -> PathBuf {
-    named(running, SETTINGS)
+    named::<Current>(running, SETTINGS)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,15 +68,33 @@ pub fn what_is_registered(command: Option<&str>, expected: &Path) -> Registered 
 mod tests {
     #[cfg(windows)]
     use super::settings_binary;
-    use super::{Registered, link_handler, what_is_registered};
+    use super::{Registered, link_handler, named, what_is_registered};
+    use linkunbound_platform::fake::{self, MacLike, OtherLike, WindowsLike};
+    use linkunbound_platform::{Current, Facts};
     use std::path::{Path, PathBuf};
 
+    #[test]
+    fn each_system_names_its_binaries_with_its_own_suffix() {
+        let beside = Path::new("/opt/linkunbound/linkunbound-settings");
+        assert_eq!(
+            named::<fake::System<WindowsLike>>(beside, "linkunbound-shell"),
+            Path::new("/opt/linkunbound/linkunbound-shell.exe")
+        );
+        assert_eq!(
+            named::<fake::System<MacLike>>(beside, "linkunbound-shell"),
+            Path::new("/opt/linkunbound/linkunbound-shell")
+        );
+        assert_eq!(
+            named::<fake::System<OtherLike>>(beside, "linkunbound-shell"),
+            Path::new("/opt/linkunbound/linkunbound-shell")
+        );
+    }
+
     fn at(dir: &str) -> PathBuf {
-        Path::new(dir).join(if cfg!(windows) {
-            "linkunbound-shell.exe"
-        } else {
-            "linkunbound-shell"
-        })
+        Path::new(dir).join(format!(
+            "linkunbound-shell{}",
+            <Current as Facts>::EXE_SUFFIX
+        ))
     }
 
     #[test]

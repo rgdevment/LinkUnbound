@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
 use linkunbound_shell::hotkey::Hotkey;
+use linkunbound_shell::platform::{Clipboard, Current, Focus, Keyboard, LinkSource};
 use linkunbound_shell::tray::{Asked, Tray};
 use linkunbound_shell::waking::{comes_back_after_updates, wants_no_window};
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
@@ -48,64 +49,16 @@ mod host {
             .map(|p| p.to_string_lossy().into_owned())
     }
 
-    pub fn clicked_in() -> Option<linkunbound_core::Origin> {
-        linkunbound_win::source_app()
-    }
-
     pub fn light_windows() -> bool {
         linkunbound_win::windows_are_light()
-    }
-
-    pub fn cursor() -> Option<(i32, i32)> {
-        linkunbound_win::cursor()
-    }
-
-    pub fn work_area_at(x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
-        linkunbound_win::work_area_at(x, y)
     }
 
     pub fn keep_off_the_taskbar(window: isize, _corner: f64) {
         linkunbound_win::keep_off_the_taskbar(window);
     }
 
-    pub fn take_the_keyboard(window: isize) {
-        linkunbound_win::take_the_keyboard(window);
-    }
-
-    pub fn is_in_front(window: isize) -> bool {
-        linkunbound_win::is_in_front(window)
-    }
-
-    pub fn front_is_ours() -> bool {
-        linkunbound_win::front_is_ours()
-    }
-
-    pub fn front_window() -> isize {
-        linkunbound_win::front_window()
-    }
-
-    pub fn takes_the_front_back() -> bool {
-        true
-    }
-
     pub fn never_activates(window: isize) {
         linkunbound_win::never_activates(window);
-    }
-
-    pub fn shift_is_down() -> bool {
-        linkunbound_win::shift_is_down()
-    }
-
-    pub fn let_whoever_opens_next_come_forward() {
-        linkunbound_win::let_whoever_opens_next_come_forward();
-    }
-
-    pub fn copy_text(text: &str) -> bool {
-        linkunbound_win::copy_text(text)
-    }
-
-    pub fn digit_behind(typed: char) -> Option<u32> {
-        linkunbound_win::digit_behind(typed)
     }
 }
 
@@ -123,63 +76,15 @@ mod host {
             .map(|p| p.to_string_lossy().into_owned())
     }
 
-    pub fn clicked_in() -> Option<linkunbound_core::Origin> {
-        linkunbound_mac::source_app()
-    }
-
     pub fn light_windows() -> bool {
         linkunbound_mac::windows_are_light()
-    }
-
-    pub fn cursor() -> Option<(i32, i32)> {
-        linkunbound_mac::cursor()
-    }
-
-    pub fn work_area_at(x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
-        linkunbound_mac::work_area_at(x, y)
     }
 
     pub fn keep_off_the_taskbar(window: isize, corner: f64) {
         linkunbound_mac::keep_off_the_taskbar(window, corner);
     }
 
-    pub fn take_the_keyboard(window: isize) {
-        linkunbound_mac::take_the_keyboard(window);
-    }
-
-    pub fn is_in_front(window: isize) -> bool {
-        linkunbound_mac::is_in_front(window)
-    }
-
-    pub fn front_is_ours() -> bool {
-        linkunbound_mac::front_is_ours()
-    }
-
-    pub fn front_window() -> isize {
-        linkunbound_mac::front_application()
-    }
-
-    pub fn takes_the_front_back() -> bool {
-        false
-    }
-
     pub fn never_activates(_window: isize) {}
-
-    pub fn shift_is_down() -> bool {
-        linkunbound_mac::shift_is_down()
-    }
-
-    pub fn let_whoever_opens_next_come_forward() {
-        linkunbound_mac::let_whoever_opens_next_come_forward();
-    }
-
-    pub fn copy_text(text: &str) -> bool {
-        linkunbound_mac::copy_text(text)
-    }
-
-    pub fn digit_behind(typed: char) -> Option<u32> {
-        linkunbound_mac::digit_behind(typed)
-    }
 
     pub fn is_bundled() -> bool {
         linkunbound_mac::is_bundled()
@@ -198,57 +103,13 @@ mod host {
         None
     }
 
-    pub fn clicked_in() -> Option<linkunbound_core::Origin> {
-        None
-    }
-
     pub fn light_windows() -> bool {
         false
     }
 
-    pub fn cursor() -> Option<(i32, i32)> {
-        None
-    }
-
-    pub fn work_area_at(_x: i32, _y: i32) -> Option<(i32, i32, i32, i32)> {
-        None
-    }
-
     pub fn keep_off_the_taskbar(_window: isize, _corner: f64) {}
 
-    pub fn take_the_keyboard(_window: isize) {}
-
-    pub fn is_in_front(_window: isize) -> bool {
-        true
-    }
-
-    pub fn front_is_ours() -> bool {
-        true
-    }
-
-    pub fn front_window() -> isize {
-        0
-    }
-
-    pub fn takes_the_front_back() -> bool {
-        false
-    }
-
     pub fn never_activates(_window: isize) {}
-
-    pub fn shift_is_down() -> bool {
-        false
-    }
-
-    pub fn let_whoever_opens_next_come_forward() {}
-
-    pub fn copy_text(_text: &str) -> bool {
-        false
-    }
-
-    pub fn digit_behind(typed: char) -> Option<u32> {
-        typed.to_digit(10).filter(|d| (1..=9).contains(d))
-    }
 }
 
 fn with_icons(
@@ -304,7 +165,7 @@ fn answered_by_rule(url: &str, source: Option<&Origin>) -> Option<Fired> {
     let rule = rules.resolve_from(url, &host, source)?;
     let browsers = catalogue();
     let browser = opener::called(&browsers, &rule.target.browser_id, url);
-    host::let_whoever_opens_next_come_forward();
+    Current.let_whoever_opens_next_come_forward();
     opener::launch(
         &browsers,
         &rule.target.browser_id,
@@ -417,7 +278,8 @@ const WAITING_ROOM: usize = 12;
 /// Only a picker that holds the front is being looked at; one that is up without it is being
 /// clicked past. Shown means Slint's flag, which a window behind another still carries.
 fn attended(picker: &Picker) -> bool {
-    picker.window().is_visible() && native_handle(picker.window()).is_some_and(host::is_in_front)
+    picker.window().is_visible()
+        && native_handle(picker.window()).is_some_and(|ours| Current.is_in_front(ours))
 }
 
 /// Whether the link went on screen, rather than behind one already being answered.
@@ -654,7 +516,7 @@ impl Ui {
         self.held_focus.set(false);
         self.shown_over.set(None);
         self.put_up
-            .set(host::takes_the_front_back().then(std::time::Instant::now));
+            .set(<Current as Focus>::TAKES_THE_FRONT_BACK.then(std::time::Instant::now));
         let weak = Rc::downgrade(self);
         self.watch.start(
             slint::TimerMode::Repeated,
@@ -674,24 +536,24 @@ impl Ui {
                 // The icon has to say what a click would do, and a modifier held while the
                 // pointer works may produce no key event to learn it from.
                 ui.picker
-                    .set_private_on(ui.picker.get_pinned_private() || host::shift_is_down());
-                if host::is_in_front(ours) {
+                    .set_private_on(ui.picker.get_pinned_private() || Current.shift_is_down());
+                if Current.is_in_front(ours) {
                     ui.held_focus.set(true);
                 } else if still_settling(ui.put_up.get())
-                    && host::clicked_in() == ui.shown.borrow().source
+                    && Current.clicked_in() == ui.shown.borrow().source
                 {
                     ui.held_focus.set(false);
-                    host::take_the_keyboard(ours);
+                    Current.take_the_keyboard(ours);
                 } else if !ui.held_focus.get() {
                     // An elevated window in front keeps a plain process out of its input, so
                     // the picker sits there unfocused; the window the person was in is
                     // remembered, and their leaving it is what dismisses.
-                    let front = host::front_window();
+                    let front = Current.front_window();
                     match ui.shown_over.get() {
                         None => ui.shown_over.set(Some(front)),
-                        Some(over) if over != front && !host::front_is_ours() => {
+                        Some(over) if over != front && !Current.front_is_ours() => {
                             look::put_away(&ui.picker);
-                            host::let_whoever_opens_next_come_forward();
+                            Current.let_whoever_opens_next_come_forward();
                             ui.watch.stop();
                             next_in_line(&ui.picker, &ui.words.get(), &ui.shown);
                         }
@@ -699,7 +561,7 @@ impl Ui {
                     }
                 } else {
                     // The notice is ours and took nothing the person meant to give away.
-                    if host::front_is_ours() {
+                    if Current.front_is_ours() {
                         return;
                     }
                     // A browser just sent a link is arriving, by a choice or by a rule: the picker
@@ -709,11 +571,11 @@ impl Ui {
                         .get()
                         .is_some_and(|at| at.elapsed() < BROWSER_ARRIVES_WITHIN)
                     {
-                        host::take_the_keyboard(ours);
+                        Current.take_the_keyboard(ours);
                         return;
                     }
                     look::put_away(&ui.picker);
-                    host::let_whoever_opens_next_come_forward();
+                    Current.let_whoever_opens_next_come_forward();
                     ui.watch.stop();
                     // Whatever queued behind this link is still a click the user
                     // made; dropping it here loses it without a word.
@@ -759,7 +621,7 @@ fn announce(ui: &Rc<Ui>, fired: &Fired) {
     if ui.picker.window().is_visible()
         && let Some(handle) = native_handle(ui.picker.window())
     {
-        host::take_the_keyboard(handle);
+        Current.take_the_keyboard(handle);
     }
 }
 
@@ -778,7 +640,7 @@ fn arrived(raw: String) {
     // normalised and this has to be too, or the scheme guard is walked around.
     let Some(url) = normalise(&raw) else { return };
 
-    let source = linkunbound_shell::apps_seen::noted(&store(), host::clicked_in());
+    let source = linkunbound_shell::apps_seen::noted(&Current, &store(), Current.clicked_in());
     if let Some(fired) = answered_by_rule(&url, source.as_ref()) {
         announce(&ui, &fired);
         return;
@@ -905,8 +767,7 @@ fn main() -> Result<(), slint::PlatformError> {
     // Nothing was running, so this copy stays as the resident — and a person who started it by
     // hand, with no link and no tray icon to click, would otherwise see nothing happen at all.
     let plain_launch = incoming.is_none() && !hushed;
-    #[cfg(target_os = "macos")]
-    let _origins = linkunbound_mac::watch_activations();
+    let _origins = (Current.watch(),);
     #[cfg(target_os = "macos")]
     let _events = linkunbound_mac::listen({
         let quiet = !plain_launch || !host::is_bundled();
@@ -921,7 +782,7 @@ fn main() -> Result<(), slint::PlatformError> {
     #[cfg(target_os = "macos")]
     without_taking_the_front()?;
     let picker = Picker::new()?;
-    picker.set_on_mac(cfg!(target_os = "macos"));
+    picker.set_on_mac(<Current as Keyboard>::COMMAND_IS_META);
     mascot::listen(&picker);
     let shown = Rc::new(RefCell::new(Shown::default()));
 
@@ -944,7 +805,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 return;
             };
             look::put_away(&window);
-            host::let_whoever_opens_next_come_forward();
+            Current.let_whoever_opens_next_come_forward();
             if let Some(ui) = ui() {
                 next_in_line(&window, &ui.words.get(), &shown);
             }
@@ -957,9 +818,11 @@ fn main() -> Result<(), slint::PlatformError> {
                 return false;
             };
             let shown: Vec<_> = window.get_rows().iter().map(|row| row.key).collect();
-            linkunbound_shell::row_typed(&shown, &typed, chorded, host::digit_behind)
-                .map(|index| window.invoke_open(index, private))
-                .is_some()
+            linkunbound_shell::row_typed(&shown, &typed, chorded, |typed| {
+                Current.digit_behind(typed)
+            })
+            .map(|index| window.invoke_open(index, private))
+            .is_some()
         });
     }
     {
@@ -997,8 +860,8 @@ fn main() -> Result<(), slint::PlatformError> {
             };
             // The pointer can do the whole errand with Shift held and never produce a key event,
             // so the modifier is read now rather than recalled from one.
-            let private = private || host::shift_is_down();
-            host::let_whoever_opens_next_come_forward();
+            let private = private || Current.shift_is_down();
+            Current.let_whoever_opens_next_come_forward();
             match opener::launch(
                 &catalogue(),
                 &chosen.browser_id,
@@ -1043,7 +906,7 @@ fn main() -> Result<(), slint::PlatformError> {
             let url = shown.borrow().url.clone();
             // The tick only ever animated: nothing had reached the clipboard.
             if let Some(url) = url {
-                window.set_copied(host::copy_text(&url));
+                window.set_copied(Current.copy_text(&url));
             }
         });
     }
@@ -1181,9 +1044,9 @@ fn main() -> Result<(), slint::PlatformError> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Arrival, FRONT_SETTLES_WITHIN, INPUT_SETTLES_WITHIN, Listed, Shown, UI, Ui, WAITING_ROOM,
-        claims_the_window, host, link_from, next_in_line, physical, present, still_settling,
-        too_soon, wants_no_window, with_icons,
+        Arrival, Current, FRONT_SETTLES_WITHIN, Focus, INPUT_SETTLES_WITHIN, Listed, Shown, UI, Ui,
+        WAITING_ROOM, claims_the_window, link_from, next_in_line, physical, present,
+        still_settling, too_soon, wants_no_window, with_icons,
     };
     use linkunbound_core::{Language, normalise};
     use linkunbound_shell::{Notice, Picker, Reaches};
@@ -1193,7 +1056,7 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     mod launch_services {
-        use super::super::{Reaction, host, reaction_to};
+        use super::super::{Current, Keyboard, Reaction, reaction_to};
         use linkunbound_mac::Event;
 
         #[test]
@@ -1258,7 +1121,7 @@ mod tests {
                 ('a', None),
                 ('!', None),
             ] {
-                assert_eq!(host::digit_behind(typed), digit, "{typed}");
+                assert_eq!(Current.digit_behind(typed), digit, "{typed}");
             }
         }
     }
@@ -1333,7 +1196,10 @@ mod tests {
         ui.watch_focus();
         assert!(ui.picker.window().is_visible());
         assert_eq!(ui.shown.borrow().url.as_deref(), Some("https://one.test/"));
-        assert_eq!(ui.put_up.get().is_some(), host::takes_the_front_back());
+        assert_eq!(
+            ui.put_up.get().is_some(),
+            <Current as Focus>::TAKES_THE_FRONT_BACK
+        );
 
         assert!(present(
             &ui.picker,

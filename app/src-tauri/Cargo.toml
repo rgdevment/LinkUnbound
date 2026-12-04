@@ -39,6 +39,7 @@ tauri-build = { workspace = true }
 base64.workspace = true
 
 linkunbound-core.workspace = true
+linkunbound-platform.workspace = true
 linkunbound-shell.workspace = true
 
 tauri.workspace = true
@@ -72,3 +73,7 @@ windows = { version = "0.62", features = [
 
 [target."cfg(target_os = \"macos\")".dependencies]
 linkunbound-mac.workspace = true
+
+[dev-dependencies]
+linkunbound-platform = { workspace = true, features = ["testing"] }
+linkunbound-shell = { workspace = true, features = ["testing"] }
