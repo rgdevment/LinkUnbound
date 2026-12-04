@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
 use linkunbound_shell::hotkey::Hotkey;
-use linkunbound_shell::platform::{Clipboard, Current, Focus, Keyboard, LinkSource};
+use linkunbound_shell::platform::{Clipboard, Current, Focus, Icons, Keyboard, LinkSource};
 use linkunbound_shell::tray::{Asked, Tray};
 use linkunbound_shell::waking::{comes_back_after_updates, wants_no_window};
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
@@ -37,18 +37,6 @@ fn link_from(args: &[String]) -> Option<String> {
 
 #[cfg(windows)]
 mod host {
-    use linkunbound_core::Browser;
-
-    pub fn browsers() -> Vec<Browser> {
-        linkunbound_win::installed_browsers()
-    }
-
-    pub fn icon(browser: &Browser, side: u32) -> Option<String> {
-        let dir = super::data_dir().join("icons");
-        linkunbound_win::icon_for(browser.icon_source(), &browser.id, &dir, side)
-            .map(|p| p.to_string_lossy().into_owned())
-    }
-
     pub fn light_windows() -> bool {
         linkunbound_win::windows_are_light()
     }
@@ -64,18 +52,6 @@ mod host {
 
 #[cfg(target_os = "macos")]
 mod host {
-    use linkunbound_core::Browser;
-
-    pub fn browsers() -> Vec<Browser> {
-        linkunbound_mac::installed_browsers()
-    }
-
-    pub fn icon(browser: &Browser, side: u32) -> Option<String> {
-        let dir = super::data_dir().join("icons");
-        linkunbound_mac::icon_for(browser.icon_source(), &browser.id, &dir, side)
-            .map(|p| p.to_string_lossy().into_owned())
-    }
-
     pub fn light_windows() -> bool {
         linkunbound_mac::windows_are_light()
     }
@@ -93,16 +69,6 @@ mod host {
 
 #[cfg(not(any(windows, target_os = "macos")))]
 mod host {
-    use linkunbound_core::Browser;
-
-    pub fn browsers() -> Vec<Browser> {
-        Vec::new()
-    }
-
-    pub fn icon(_browser: &Browser, _side: u32) -> Option<String> {
-        None
-    }
-
     pub fn light_windows() -> bool {
         false
     }
@@ -135,10 +101,15 @@ fn physical_icon_side(picker: &Picker) -> u32 {
 
 fn rows(icon_side: u32, url: &str) -> Vec<Listed> {
     let browsers = catalogue();
+    let icons = data_dir().join("icons");
     with_icons(
         opener::listed(&browsers, url, icon_side),
         &browsers,
-        |browser| host::icon(browser, icon_side),
+        |browser| {
+            Current
+                .icon(browser.icon_source(), &browser.id, &icons, icon_side)
+                .map(|p| p.to_string_lossy().into_owned())
+        },
     )
 }
 
