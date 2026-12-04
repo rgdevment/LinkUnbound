@@ -140,12 +140,12 @@ nothing_that_takes_the_picker_down() {
 
 unsafe_stays_where_it_was_audited() {
   # native.rs is the Win32 surface the picker needs; fonts.rs asks DirectWrite and CoreText for
-  # the installed families; shop.rs talks to the Store and reaches unsafe only to hand it a window
+  # the installed families; platform/windows/shop.rs talks to the Store and reaches unsafe only to hand it a window
   # handle and to join the process apartment. The Mac crate reaches it for framework statics,
   # blocks, a class of its own and the window behind a raw handle; its own audit test lists the
   # same files.
   local audited found
-  audited="app/src-tauri/src/shop.rs
+  audited="app/src-tauri/src/platform/windows/shop.rs
 crates/linkunbound-mac/src/events.rs
 crates/linkunbound-mac/src/fonts.rs
 crates/linkunbound-mac/src/glass.rs
