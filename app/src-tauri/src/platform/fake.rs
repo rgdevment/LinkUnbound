@@ -366,6 +366,20 @@ pub fn updates_like_its_double<P: Profile, U: Updates>(system: &U) {
     assert_eq!(system.translated(), system.translated());
 }
 
+/// What a system that names apps by their file answers, held against the double told nothing.
+pub fn names_nothing_like_its_untold_double<P>(system: &impl AppNames) {
+    let double = System::<P>::new();
+    assert_eq!(system.key_named("Mail"), None);
+    assert_eq!(system.key_named("Mail"), double.key_named("Mail"));
+    assert_eq!(system.name_of("mail"), None);
+    assert_eq!(system.name_of("mail"), double.name_of("mail"));
+    assert_eq!(system.path_of("mail"), None);
+    assert_eq!(system.path_of("mail"), double.path_of("mail"));
+    let bundle = Path::new("Mail.app");
+    assert!(!system.is_bundle(bundle));
+    assert_eq!(system.is_bundle(bundle), double.is_bundle(bundle));
+}
+
 #[cfg(test)]
 mod tests {
     use super::{MacLike, OtherLike, System, WindowsLike};
