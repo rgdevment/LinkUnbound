@@ -931,18 +931,18 @@ pub fn run() {
             // The uninstaller hands the registration back before taking the binary away, so this
             // runs instead of the reconcile, never after it.
             if args.iter().any(|a| a == "--unregister") {
-                let _ = system::set_registered(false);
+                let _ = platform::Registration::set_registered(&platform::Current, false);
                 app.handle().exit(0);
                 return Ok(());
             }
 
             if args.iter().any(|a| a == "--register") {
-                app.handle()
-                    .exit(i32::from(!system::register_for_the_installer()));
+                let done = platform::Registration::register_for_the_installer(&platform::Current);
+                app.handle().exit(i32::from(!done));
                 return Ok(());
             }
 
-            system::reconcile();
+            platform::Registration::reconcile(&platform::Current);
             let welcoming = welcome::due();
             news::raise(app.handle(), welcoming);
             #[cfg(target_os = "macos")]

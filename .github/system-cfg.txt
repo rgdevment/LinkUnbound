@@ -7,7 +7,7 @@
 4 2 app/src-tauri/src/rules.rs
 4 0 app/src-tauri/src/shell.rs
 3 1 app/src-tauri/src/shop.rs
-3 2 app/src-tauri/src/system.rs
+2 0 app/src-tauri/src/system.rs
 1 2 app/src-tauri/src/update.rs
 1 5 crates/linkunbound-core/src/binaries.rs
 2 0 crates/linkunbound-core/src/fonts.rs
