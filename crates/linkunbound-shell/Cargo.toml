@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 linkunbound-core.workspace = true
+linkunbound-platform.workspace = true
 slint.workspace = true
 interprocess.workspace = true
 tray-icon.workspace = true
@@ -31,6 +32,8 @@ fontique = "0.11.1"
 [features]
 # Lets the end-to-end tests give the resident a socket of its own. Off in every build but theirs.
 e2e-seam = []
+# The resident's double, for the app's tests.
+testing = ["linkunbound-platform/testing"]
 
 # The browser the end-to-end tests point a rule at. Without the feature it is not built, so it
 # never reaches a release.
@@ -45,6 +48,7 @@ i-slint-backend-testing = "1.17"
 # The tests run the real binary, which has to be built with the seam: a package may name itself
 # here, and Cargo then turns the feature on for its tests and for nothing else.
 linkunbound-shell = { path = ".", features = ["e2e-seam"] }
+linkunbound-platform = { workspace = true, features = ["testing"] }
 
 [build-dependencies]
 slint-build.workspace = true

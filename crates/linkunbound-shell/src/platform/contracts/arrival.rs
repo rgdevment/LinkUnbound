@@ -1,0 +1,24 @@
+use std::path::PathBuf;
+
+/// The macOS crate keeps its own; `macos/` turns it into this one variant by variant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Event {
+    Link(String),
+    Document(PathBuf),
+    Launched { as_login_item: bool },
+    Reopened,
+}
+
+pub trait Arrival {
+    type Listening;
+
+    const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool;
+
+    fn listen(&self, on: impl Fn(Event) + 'static) -> Option<Self::Listening>;
+
+    fn is_bundled(&self) -> bool;
+
+    fn before_the_first_window(&self) -> Result<(), slint::PlatformError>;
+
+    fn comes_back_after_updates(&self);
+}
