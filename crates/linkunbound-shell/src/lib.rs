@@ -8,17 +8,17 @@ pub mod hotkey;
 pub mod measure;
 pub mod opener;
 pub mod place;
+mod reach;
 pub mod single;
 pub mod tray;
 pub mod waking;
 
 use std::rc::Rc;
 
+pub use reach::{IN_THE_ROW, Reaches, Said, in_the_row, next_live, reaches};
+
 use linkunbound_core::update::{Looked, Progress, ShopSaid};
-use linkunbound_core::{
-    Browser, Scope, Strings, host_of, is_public_suffix, local_file_parts, local_file_type,
-    looks_unresolved, site_of,
-};
+use linkunbound_core::{Browser, Strings, host_of, local_file_parts, looks_unresolved, site_of};
 
 /// Both windows read the same palette, so the choice is applied once per window
 /// rather than threaded through every component that draws.
@@ -38,51 +38,6 @@ pub const HALO: f32 = if cfg!(target_os = "macos") { 0.0 } else { 18.0 };
 
 /// Logical side the list draws the icon at; the resident asks for it in screen pixels.
 pub const ICON_SIDE: u32 = 24;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Reaches {
-    Once,
-    Url,
-    Host,
-    /// For a document on this machine, which has no site, every document of its type.
-    Site,
-    /// Every link from the app the click came from, whatever the address. What
-    /// the user means by ticking it on a link that arrived from Slack.
-    FromApp,
-}
-
-impl Reaches {
-    #[must_use]
-    pub fn scope(self, url: &str, host: &str) -> Option<Scope> {
-        match self {
-            Self::Once => None,
-            Self::Url => Some(Scope::Url(url.to_owned())),
-            Self::Host => Some(Scope::Host(host.to_owned())),
-            Self::Site => Some(
-                local_file_type(url).map_or_else(|| Scope::Site(site_of(host)), Scope::FileType),
-            ),
-            Self::FromApp => Some(Scope::Any),
-        }
-    }
-
-    /// Only this reach binds the rule to where the click came from; the others
-    /// answer the same whatever app produced the link.
-    #[must_use]
-    pub const fn binds_to_the_source(self) -> bool {
-        matches!(self, Self::FromApp)
-    }
-
-    #[must_use]
-    pub fn at(index: i32) -> Self {
-        match index {
-            1 => Self::Url,
-            2 => Self::Host,
-            3 => Self::Site,
-            4 => Self::FromApp,
-            _ => Self::Once,
-        }
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Listed {
@@ -126,103 +81,6 @@ pub fn destinations(browsers: &[Browser]) -> Vec<Listed> {
                 .collect::<Vec<_>>()
         })
         .collect()
-}
-
-/// A wrapper left unwrapped must not be remembered: the rule would key off
-/// Microsoft's redirector and answer for every link it ever carries.
-///
-/// Each reach comes with the short word the menu lists and the whole sentence the pill says
-/// once it is chosen: «Todo el sitio» in a list reads as an option, «Recordar todo el sitio» on
-/// its own says what the click is about to do.
-#[must_use]
-pub fn reaches(
-    words: &Strings,
-    url: &str,
-    host: &str,
-    site: &str,
-    source: Option<&str>,
-) -> Vec<Said> {
-    let wrapped = looks_unresolved(url) || local_file_parts(url).is_some();
-    let mut offered = vec![
-        Said::new(words.reach_once, words.reach_once, false, false),
-        Said::new(words.reach_url, words.remember_url, true, wrapped),
-        Said::new(
-            words.reach_subdomain,
-            words.remember_subdomain,
-            true,
-            wrapped || host.is_empty() || (host == site && !is_public_suffix(site)),
-        ),
-        match local_file_type(url) {
-            Some(kind) => Said {
-                label: words.reach_file_type(&kind),
-                full: words.remember_file_type(&kind),
-                keeps: true,
-                dead: false,
-            },
-            None => Said::new(
-                words.reach_site,
-                words.remember_site,
-                true,
-                wrapped || is_public_suffix(site),
-            ),
-        },
-    ];
-    // Left out rather than greyed when there is no origin: a dead label would cost the live
-    // ones their space.
-    if let Some(source) = source {
-        offered.push(Said {
-            label: words.reach_from_app(source),
-            full: words.remember_from_app(source),
-            keeps: true,
-            dead: false,
-        });
-    }
-    offered
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Said {
-    pub label: String,
-    pub full: String,
-    pub keeps: bool,
-    pub dead: bool,
-}
-
-impl Said {
-    fn new(label: &str, full: &str, keeps: bool, dead: bool) -> Self {
-        Self {
-            label: label.to_owned(),
-            full: full.to_owned(),
-            keeps,
-            dead,
-        }
-    }
-}
-
-/// The four the track shows, in the order it shows them. Only the app the link came from goes
-/// behind «More»: its label carries a name no fixed width can be drawn for.
-pub const IN_THE_ROW: [i32; 4] = [0, 3, 1, 2];
-
-#[must_use]
-pub fn in_the_row(index: i32) -> bool {
-    IN_THE_ROW.contains(&index)
-}
-
-/// Where the keys land next, stepping over the reaches that are dead for this link: only the
-/// pointer was kept off them, and a rule written on one covered every site the wrapper serves.
-/// Stays put when nothing live lies that way.
-#[must_use]
-pub fn next_live(dead: &[bool], from: i32, delta: i32) -> i32 {
-    let mut at = from;
-    loop {
-        at += delta;
-        let Some(is_dead) = usize::try_from(at).ok().and_then(|i| dead.get(i)) else {
-            return from;
-        };
-        if !is_dead {
-            return at;
-        }
-    }
 }
 
 /// The strip atop the picker, worded. `None` is no strip: the copy is current, the offer was
@@ -533,7 +391,9 @@ mod short {
 mod tests {
     use super::ShopSaid;
     use super::dress;
-    use super::{Listed, Palette, Reaches, destinations, image_for, paint, reaches, split};
+    use super::{
+        Listed, Palette, Reaches, destinations, image_for, in_the_row, paint, reaches, split,
+    };
     use linkunbound_core::{Browser, Language, Profile, Scope, Strings, looks_unresolved};
     use slint::ComponentHandle;
     use std::sync::LazyLock;
@@ -808,7 +668,7 @@ mod tests {
         window.set_reach_index(3);
         assert_eq!(window.get_reach_said(), words.remember_site);
 
-        window.set_reach_index(4);
+        window.set_reach_index(7);
         assert_eq!(window.get_reach_said(), "Recordar desde Slack");
     }
 
@@ -1071,12 +931,12 @@ mod tests {
         );
         assert_eq!(
             window.get_reach_labels().row_count(),
-            5,
-            "the arrows walk all five, not the two on show"
+            8,
+            "the arrows walk all eight, not the two on show"
         );
 
         dress(&window, &words, "https://docs.google.com/a", None, &rows);
-        assert_eq!(window.get_reach_labels().row_count(), 4);
+        assert_eq!(window.get_reach_labels().row_count(), 7);
     }
 
     /// The index is the whole contract between the window and the rule that gets written: the row
@@ -1102,7 +962,7 @@ mod tests {
         let row = window.get_reaches();
         let menu = window.get_reaches_more();
         assert_eq!(row.row_count(), 4);
-        assert_eq!(menu.row_count(), 1);
+        assert_eq!(menu.row_count(), 4);
         let order: Vec<i32> = row.iter().map(|one| one.index).collect();
         assert_eq!(
             order,
@@ -1124,7 +984,10 @@ mod tests {
                 (1, words.reach_url.to_owned()),
                 (2, words.reach_subdomain.to_owned()),
                 (3, words.reach_site.to_owned()),
-                (4, "Desde ms-teams".to_owned()),
+                (4, words.reach_prefix("docs.google.com/a")),
+                (5, words.reach_suffix("")),
+                (6, words.reach_contains("")),
+                (7, "Desde ms-teams".to_owned()),
             ],
             "every reach kept the number Reaches::at reads"
         );
@@ -1208,8 +1071,8 @@ mod tests {
         assert_eq!(offered.row_data(0).expect("first").label, words.reach_once);
         assert_eq!(
             window.get_reaches_more().row_count(),
-            0,
-            "no origin, so no origin reach"
+            3,
+            "the prefix, ending and piece reaches, but no origin reach without an origin"
         );
         assert_eq!(window.get_problem(), "", "an ordinary link raises nothing");
         assert_eq!(window.get_source_line(), "");
@@ -1222,7 +1085,7 @@ mod tests {
         );
         assert_eq!(
             window.get_reaches().row_count() + window.get_reaches_more().row_count(),
-            5,
+            8,
             "the origin reach joins the ones behind the opener"
         );
 
@@ -1313,11 +1176,11 @@ mod tests {
     #[test]
     fn the_origin_reach_covers_any_address_and_only_that_app() {
         assert_eq!(
-            Reaches::at(4).scope("https://github.com/a", "github.com"),
+            Reaches::at(7).scope("https://github.com/a", "github.com"),
             Some(Scope::Any)
         );
-        assert!(Reaches::at(4).binds_to_the_source());
-        for other in [0, 1, 2, 3] {
+        assert!(Reaches::at(7).binds_to_the_source());
+        for other in [0, 1, 2, 3, 4, 5, 6] {
             assert!(
                 !Reaches::at(other).binds_to_the_source(),
                 "reach {other} must answer whatever app produced the link"
@@ -1337,22 +1200,22 @@ mod tests {
             "outlook.com",
             Some("teams"),
         );
-        assert_eq!(known.len(), 5);
+        assert_eq!(known.len(), 8);
         assert!(
-            !known[4].dead,
+            !known[7].dead,
             "a wrapper does not disable the origin reach"
         );
         assert!(
-            known[4].label.contains("teams"),
+            known[7].label.contains("teams"),
             "it names the app: {}",
-            known[4].label
+            known[7].label
         );
 
         let unknown = reaches(&SPOKEN, PLAIN, "github.com", "github.com", None);
         assert_eq!(
             unknown.len(),
-            4,
-            "five labels do not fit the row, so with no origin it is left out"
+            7,
+            "with no origin the origin reach is left out"
         );
     }
 
@@ -1413,8 +1276,10 @@ mod tests {
             ("My Page.HTML".to_owned(), "…/Documents".to_owned())
         );
         let offered = reaches(&SPOKEN, document, "", "", Some("finder"));
-        assert!(!offered[0].dead && !offered[3].dead && !offered[4].dead);
-        assert!(offered[1].dead && offered[2].dead);
+        assert!(!offered[0].dead && !offered[3].dead && !offered[7].dead);
+        for dead in [1, 2, 4, 5, 6] {
+            assert!(offered[dead].dead, "reach {dead} has no address to keep");
+        }
         assert_eq!(offered[3].full, "Recordar todos los .html");
         let kept = Reaches::Site.scope(document, "");
         assert_eq!(kept, Some(Scope::FileType("html".to_owned())));
@@ -1446,6 +1311,118 @@ mod tests {
         assert_eq!(
             Reaches::at(3).scope(url, "docs.google.com"),
             Some(Scope::Site("google.com".to_owned()))
+        );
+    }
+
+    #[test]
+    fn the_prefix_reach_names_the_first_folder_without_its_scheme() {
+        let offered = reaches(
+            &SPOKEN,
+            "https://github.com/enterprise1/repo",
+            "github.com",
+            "github.com",
+            None,
+        );
+        assert!(!offered[4].dead);
+        assert_eq!(
+            offered[4].label,
+            SPOKEN.reach_prefix("github.com/enterprise1")
+        );
+        assert_eq!(
+            offered[4].full,
+            SPOKEN.remember_prefix("github.com/enterprise1")
+        );
+    }
+
+    #[test]
+    fn the_prefix_reach_is_dead_for_a_root_link_a_document_and_a_wrapper() {
+        let root = reaches(
+            &SPOKEN,
+            "https://github.com/",
+            "github.com",
+            "github.com",
+            None,
+        );
+        assert!(root[4].dead);
+        let document = reaches(&SPOKEN, "file:///Users/ana/a.html", "", "", None);
+        assert!(document[4].dead);
+        let wrapped = "https://eu01.safelinks.protection.outlook.com/x/y";
+        let offered = reaches(&SPOKEN, wrapped, "outlook.com", "outlook.com", None);
+        assert!(offered[4].dead);
+    }
+
+    #[test]
+    fn the_prefix_reach_sits_behind_more_and_the_origin_follows_it() {
+        assert_eq!(Reaches::at(4), Reaches::Prefix);
+        assert_eq!(Reaches::at(5), Reaches::Suffix);
+        assert_eq!(Reaches::at(6), Reaches::Contains);
+        assert_eq!(Reaches::at(7), Reaches::FromApp);
+        for behind in 4..=7 {
+            assert!(!in_the_row(behind));
+        }
+        assert!(!Reaches::Prefix.binds_to_the_source());
+    }
+
+    #[test]
+    fn the_prefix_reach_saves_the_canonical_first_folder() {
+        assert_eq!(
+            Reaches::Prefix.scope("https://GitHub.com/enterprise1/repo?x#y", "github.com"),
+            Some(Scope::Prefix("https://github.com/enterprise1".to_owned()))
+        );
+        assert_eq!(
+            Reaches::Prefix.scope("https://github.com/", "github.com"),
+            None
+        );
+    }
+
+    #[test]
+    fn the_suffix_and_contains_reaches_offer_the_extension_and_the_first_folder_name() {
+        let url = "https://github.com/Enterprise1/Report.PDF?dl=1";
+        let offered = reaches(&SPOKEN, url, "github.com", "github.com", None);
+        assert_eq!(offered[5].label, "Termina con .pdf");
+        assert_eq!(offered[6].label, "Contiene enterprise1");
+        assert!(!offered[5].dead && !offered[6].dead);
+        assert_eq!(
+            Reaches::Suffix.scope(url, "github.com"),
+            Some(Scope::Suffix(".pdf".to_owned()))
+        );
+        assert_eq!(
+            Reaches::Contains.scope(url, "github.com"),
+            Some(Scope::Contains("enterprise1".to_owned()))
+        );
+    }
+
+    #[test]
+    fn the_suffix_and_contains_reaches_are_dead_without_something_to_offer() {
+        let root = reaches(
+            &SPOKEN,
+            "https://github.com/",
+            "github.com",
+            "github.com",
+            None,
+        );
+        assert!(root[5].dead && root[6].dead);
+        let plain = reaches(
+            &SPOKEN,
+            "https://github.com/enterprise1/repo",
+            "github.com",
+            "github.com",
+            None,
+        );
+        assert!(plain[5].dead, "no extension to end with");
+        assert!(!plain[6].dead);
+        let document = reaches(&SPOKEN, "file:///Users/ana/a.html", "", "", None);
+        assert!(document[4].dead && document[5].dead && document[6].dead);
+        let wrapped = "https://eu01.safelinks.protection.outlook.com/x/y.pdf";
+        let offered = reaches(&SPOKEN, wrapped, "outlook.com", "outlook.com", None);
+        assert!(offered[4].dead && offered[5].dead && offered[6].dead);
+        assert_eq!(
+            Reaches::Suffix.scope("https://github.com/", "github.com"),
+            None
+        );
+        assert_eq!(
+            Reaches::Contains.scope("https://github.com/", "github.com"),
+            None
         );
     }
 

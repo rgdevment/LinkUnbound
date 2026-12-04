@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Rules from "./Rules";
 
 const invoke = vi.fn();
-vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (...a: unknown[]) => invoke(...a),
+}));
 
 const SITE = {
   id: "site:github.com",
@@ -78,8 +80,20 @@ const BROWSERS = [
     hidden: false,
     icon: null,
   },
-  { id: "firefox", name: "Mozilla Firefox", profile_names: [], private: true, hidden: false },
-  { id: "plain", name: "Plain Viewer", profile_names: [], private: false, hidden: false },
+  {
+    id: "firefox",
+    name: "Mozilla Firefox",
+    profile_names: [],
+    private: true,
+    hidden: false,
+  },
+  {
+    id: "plain",
+    name: "Plain Viewer",
+    profile_names: [],
+    private: false,
+    hidden: false,
+  },
   {
     id: "edge",
     name: "Microsoft Edge",
@@ -112,7 +126,9 @@ function theList() {
 }
 
 async function destination(of: string) {
-  return await screen.findByRole("button", { name: `Navegador para la regla de ${of}` });
+  return await screen.findByRole("button", {
+    name: `Navegador para la regla de ${of}`,
+  });
 }
 
 describe("rules", () => {
@@ -287,7 +303,14 @@ describe("rules", () => {
   /// Offering a hidden browser would put it back in the picker; not naming one
   /// a rule already points at shows somebody else's destination instead.
   it("names a destination it does not offer, rather than showing another one", async () => {
-    answers([{ ...SITE, browser_id: "edge", profile_id: null, browser: "Microsoft Edge" }]);
+    answers([
+      {
+        ...SITE,
+        browser_id: "edge",
+        profile_id: null,
+        browser: "Microsoft Edge",
+      },
+    ]);
     render(<Rules />);
     const picker = await destination("github.com");
     expect(picker).toHaveTextContent("Microsoft Edge");
@@ -323,20 +346,28 @@ describe("rules", () => {
   it("asks before removing a rule, and says what is lost", async () => {
     render(<Rules />);
     await userEvent.click(
-      await screen.findByRole("button", { name: "Eliminar la regla de github.com" }),
+      await screen.findByRole("button", {
+        name: "Eliminar la regla de github.com",
+      }),
     );
     expect(invoke).not.toHaveBeenCalledWith("rules_remove", expect.anything());
     expect(await screen.findByText(/volverán a preguntarte/)).toBeInTheDocument();
 
-    const ask = screen.getByRole("alertdialog", { name: "Eliminar la regla de github.com" });
+    const ask = screen.getByRole("alertdialog", {
+      name: "Eliminar la regla de github.com",
+    });
     await userEvent.click(within(ask).getByRole("button", { name: "Eliminar" }));
-    expect(invoke).toHaveBeenCalledWith("rules_remove", { id: "site:github.com" });
+    expect(invoke).toHaveBeenCalledWith("rules_remove", {
+      id: "site:github.com",
+    });
   });
 
   it("keeps the rule when the question is dismissed", async () => {
     render(<Rules />);
     await userEvent.click(
-      await screen.findByRole("button", { name: "Eliminar la regla de github.com" }),
+      await screen.findByRole("button", {
+        name: "Eliminar la regla de github.com",
+      }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(invoke).not.toHaveBeenCalledWith("rules_remove", expect.anything());
@@ -366,8 +397,28 @@ describe("rules", () => {
     expect(screen.getByText(/solo desempata/)).toBeInTheDocument();
   });
 
+  it("ranks the kinds from the app down to the site, the text kinds after the exact URL", async () => {
+    render(<Rules />);
+    const line = (await screen.findByText(/Gana la más específica/)).closest("p");
+    const said = line?.textContent ?? "";
+    const order = [
+      "Desde",
+      "Esta URL",
+      "Empieza con",
+      "Termina con",
+      "Contiene",
+      "Subdominio",
+      "Sitio",
+    ];
+    const at = order.map((word) => said.indexOf(word));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
+  });
+
   it("surfaces a broken store instead of showing no rules at all", async () => {
-    answers([], { rules_list: () => Promise.reject("rules.json could not be read") });
+    answers([], {
+      rules_list: () => Promise.reject("rules.json could not be read"),
+    });
     render(<Rules />);
     expect(await screen.findByText(/could not be read/)).toBeInTheDocument();
   });
@@ -416,6 +467,9 @@ describe("rules", () => {
       expect(await chip(/^Esta URL/)).toHaveTextContent("Esta URL1");
       expect(await chip(/^Subdominio/)).toHaveTextContent("Subdominio0");
       expect(await chip(/^Sitio/)).toHaveTextContent("Sitio2");
+      expect(await chip(/^Empieza con/)).toHaveTextContent("Empieza con0");
+      expect(await chip(/^Termina con/)).toHaveTextContent("Termina con0");
+      expect(await chip(/^Contiene/)).toHaveTextContent("Contiene0");
 
       await userEvent.click(await chip(/^Sitio/));
       expect(await chip(/^Sitio/)).toHaveAttribute("aria-pressed", "true");
@@ -440,7 +494,9 @@ describe("rules", () => {
 
     it("colours the filter chips by token: ink-2 when idle, caution for the broken one", async () => {
       render(<Rules />);
-      const broken = await screen.findByRole("button", { name: /^Sin navegador/ });
+      const broken = await screen.findByRole("button", {
+        name: /^Sin navegador/,
+      });
       expect(broken).toHaveClass("text-caution");
       expect(await screen.findByRole("button", { name: /^Sitio/ })).toHaveClass("text-ink-2");
       await userEvent.click(broken);
@@ -461,7 +517,9 @@ describe("rules", () => {
 
     it("keeps only the rules whose browser is gone when asked", async () => {
       render(<Rules />);
-      const chip = await screen.findByRole("button", { name: /^Sin navegador/ });
+      const chip = await screen.findByRole("button", {
+        name: /^Sin navegador/,
+      });
       expect(chip).toHaveTextContent("Sin navegador1");
       await userEvent.click(chip);
       const rows = within(theList()).getAllByRole("listitem");
@@ -523,7 +581,9 @@ describe("rules", () => {
       await userEvent.click(
         await screen.findByRole("button", { name: `Editar la regla de ${of}` }),
       );
-      return await screen.findByRole("form", { name: `Editar la regla de ${of}` });
+      return await screen.findByRole("form", {
+        name: `Editar la regla de ${of}`,
+      });
     }
 
     it("opens the form with what the rule says", async () => {
@@ -539,7 +599,9 @@ describe("rules", () => {
     it("starts an app rule on the app kind, with the app typed", async () => {
       const form = await edit("teams");
       expect(
-        within(form).getByRole("radio", { name: "Los enlaces de una aplicación" }),
+        within(form).getByRole("radio", {
+          name: "Los enlaces de una aplicación",
+        }),
       ).toBeChecked();
       expect(within(form).getByRole("combobox", { name: APP_BOX })).toHaveValue("teams");
     });
@@ -574,7 +636,9 @@ describe("rules", () => {
       });
       render(<Rules />);
       await userEvent.click(
-        await screen.findByRole("button", { name: "Editar la regla de github.com" }),
+        await screen.findByRole("button", {
+          name: "Editar la regla de github.com",
+        }),
       );
       await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
       expect(await screen.findByTitle("example.org")).toBeInTheDocument();
@@ -589,9 +653,13 @@ describe("rules", () => {
       });
       render(<Rules />);
       await userEvent.click(
-        await screen.findByRole("button", { name: "Editar la regla de github.com" }),
+        await screen.findByRole("button", {
+          name: "Editar la regla de github.com",
+        }),
       );
-      const form = screen.getByRole("form", { name: "Editar la regla de github.com" });
+      const form = screen.getByRole("form", {
+        name: "Editar la regla de github.com",
+      });
       const value = within(form).getByRole("textbox", { name: "google.com" });
       await userEvent.clear(value);
       await userEvent.type(value, "gitlab.com");
@@ -611,7 +679,9 @@ describe("rules", () => {
 
     it("greys the private box once the new browser has no private window", async () => {
       const form = await edit("https://mail.proton.me/inbox");
-      const box = within(form).getByRole("checkbox", { name: "En ventana privada" });
+      const box = within(form).getByRole("checkbox", {
+        name: "En ventana privada",
+      });
       expect(box).toBeChecked();
       await userEvent.click(within(form).getByRole("button", { name: "Abrir en" }));
       await userEvent.click(within(form).getByRole("option", { name: /Plain Viewer/ }));
@@ -624,7 +694,14 @@ describe("rules", () => {
     const WINNER_PROBE = {
       winner: SITE,
       why: "narrower",
-      also: [{ ...GONE, id: "host:github.com", covers: "github.com", kind: "host" as const }],
+      also: [
+        {
+          ...GONE,
+          id: "host:github.com",
+          covers: "github.com",
+          kind: "host" as const,
+        },
+      ],
       site: "github.com",
     };
 
@@ -682,7 +759,12 @@ describe("rules", () => {
         invoke.mockReset();
         answers([SITE, GONE], {
           rules_probe: () =>
-            Promise.resolve({ winner: SITE, why, also: why === "alone" ? [] : [GONE], site: "x" }),
+            Promise.resolve({
+              winner: SITE,
+              why,
+              also: why === "alone" ? [] : [GONE],
+              site: "x",
+            }),
         });
         const { unmount } = render(<Rules />);
         await userEvent.click(await screen.findByRole("button", { name: "Probar un enlace" }));
@@ -708,14 +790,18 @@ describe("rules", () => {
       expect(row.className).toContain("bg-(--accent-soft)");
       expect(within(theList()).getAllByText("Gana")).toHaveLength(1);
 
-      const matches = screen.getByRole("list", { name: "Reglas que coinciden" });
+      const matches = screen.getByRole("list", {
+        name: "Reglas que coinciden",
+      });
       expect(within(matches).getAllByRole("listitem")).toHaveLength(2);
       expect(within(matches).getByText("Gana")).toBeInTheDocument();
       expect(within(matches).getByText("También coincide")).toBeInTheDocument();
     });
 
     it("sends the application the link is said to come from", async () => {
-      answers([SITE, FROM_TEAMS], { rules_probe: () => Promise.resolve(WINNER_PROBE) });
+      answers([SITE, FROM_TEAMS], {
+        rules_probe: () => Promise.resolve(WINNER_PROBE),
+      });
       const box = await open();
       await userEvent.type(box, "github.com");
       await userEvent.selectOptions(screen.getByRole("combobox", { name: "Desde" }), "teams");
@@ -736,7 +822,12 @@ describe("rules", () => {
     it("offers to create a rule for the site when nothing matches", async () => {
       answers([SITE], {
         rules_probe: () =>
-          Promise.resolve({ winner: null, why: null, also: [], site: "example.org" }),
+          Promise.resolve({
+            winner: null,
+            why: null,
+            also: [],
+            site: "example.org",
+          }),
       });
       const box = await open();
       await userEvent.type(box, "https://docs.example.org/a");
@@ -746,7 +837,9 @@ describe("rules", () => {
       expect(screen.queryByRole("list", { name: "Reglas que coinciden" })).toBeNull();
 
       await userEvent.click(
-        screen.getByRole("button", { name: "Crear una regla para example.org" }),
+        screen.getByRole("button", {
+          name: "Crear una regla para example.org",
+        }),
       );
       const form = screen.getByRole("form", { name: "Nueva regla" });
       expect(within(form).getByRole("textbox", { name: "google.com" })).toHaveValue("example.org");
@@ -756,7 +849,12 @@ describe("rules", () => {
     it("warns that the winning rule can no longer open where it points", async () => {
       answers([GONE], {
         rules_probe: () =>
-          Promise.resolve({ winner: GONE, why: "alone", also: [], site: "gitlab.com" }),
+          Promise.resolve({
+            winner: GONE,
+            why: "alone",
+            also: [],
+            site: "gitlab.com",
+          }),
       });
       const box = await open();
       await userEvent.type(box, "gitlab.com");

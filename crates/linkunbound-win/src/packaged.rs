@@ -1,12 +1,61 @@
 //! A packaged app's picture is a PNG in its package, not an icon in its program: the program of a
 //! Store app often carries a placeholder, and the shell has no file to read for an app with none.
 //! Both ways in end here: the `@{Package?ms-resource://…/Files/…}` that «Open with» names, and a
-//! program under `WindowsApps`, whose manifest names the logo.
+//! program under `WindowsApps`, whose manifest names the logo, or the alias a package leaves under
+//! the user's own `WindowsApps`, which names only its family.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use winreg::RegKey;
+use winreg::enums::HKEY_CURRENT_USER;
+
 const WINDOWS_APPS: &str = r"\windowsapps\";
+const MANIFEST: &str = "AppxManifest.xml";
+
+/// Where Windows keeps, for each user, the packages it installed: their folder and their names.
+pub(crate) const REPOSITORY: &str = r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+
+/// `Name_Version_Arch_Resource_Publisher` as its family, `Name_Publisher`, which an update keeps.
+pub(crate) fn family_of(full_name: &str) -> Option<String> {
+    let (name, rest) = full_name.split_once('_')?;
+    let (_, publisher) = rest.rsplit_once('_')?;
+    (!name.is_empty() && !publisher.is_empty() && rest.matches('_').count() == 3)
+        .then(|| format!("{name}_{publisher}"))
+}
+
+fn version_of(full_name: &str) -> Vec<u32> {
+    full_name
+        .split('_')
+        .nth(1)
+        .unwrap_or_default()
+        .split('.')
+        .map(|part| part.parse().unwrap_or(0))
+        .collect()
+}
+
+/// The folder of this version, while it still holds its manifest: an update or a removal leaves
+/// the old version's keys behind for a while, pointing at a folder that is gone.
+pub(crate) fn root_of(repository: &RegKey, full_name: &str) -> Option<PathBuf> {
+    let root: String = repository
+        .open_subkey(full_name)
+        .ok()?
+        .get_value("PackageRootFolder")
+        .ok()?;
+    let root = PathBuf::from(root);
+    root.join(MANIFEST).is_file().then_some(root)
+}
+
+/// The folder of the newest version of a family that is still installed.
+pub(crate) fn installed_root(repository: &RegKey, family: &str) -> Option<PathBuf> {
+    repository
+        .enum_keys()
+        .flatten()
+        .filter(|full| family_of(full).is_some_and(|f| f.eq_ignore_ascii_case(family)))
+        .filter_map(|full| Some((version_of(&full), root_of(repository, &full)?)))
+        .max_by(|a, b| a.0.cmp(&b.0))
+        .map(|(_, root)| root)
+}
 
 /// The folders a package can be installed in, by its full name.
 fn package_roots(full_name: &str) -> Vec<PathBuf> {
@@ -40,17 +89,42 @@ fn attribute<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     Some(&rest[..rest.find('"')?])
 }
 
-/// The logo the manifest gives the application that runs this program, or its first one.
-fn manifest_logo(manifest: &str, program: &str) -> Option<String> {
-    let applications: Vec<&str> = manifest
+fn applications(manifest: &str) -> Vec<&str> {
+    manifest
         .split("<Application ")
         .skip(1)
         .map(|part| part.split("</Application>").next().unwrap_or(part))
-        .collect();
+        .collect()
+}
+
+/// The names an application can be started by from the user's `WindowsApps`.
+fn aliases(application: &str) -> impl Iterator<Item = &str> {
+    application
+        .split("ExecutionAlias")
+        .skip(1)
+        .filter_map(|part| attribute(part.split('>').next().unwrap_or_default(), "Alias"))
+}
+
+/// The alias that starts the application with this id, when its package declares one.
+pub(crate) fn alias_of(manifest: &str, application_id: &str) -> Option<String> {
+    let chosen = applications(manifest).into_iter().find(|app| {
+        let head = app.split('>').next().unwrap_or_default();
+        attribute(&format!(" {head}"), "Id")
+            .is_some_and(|id| id.eq_ignore_ascii_case(application_id))
+    })?;
+    let alias = aliases(chosen).next()?;
+    (!alias.is_empty() && !alias.contains(['\\', '/']) && alias != "..").then(|| alias.to_owned())
+}
+
+/// The logo the manifest gives the application that runs this program, or is started by it as an
+/// alias, or its first one.
+fn manifest_logo(manifest: &str, program: &str) -> Option<String> {
+    let applications = applications(manifest);
     let runs = |app: &&&str| {
         let head = app.split('>').next().unwrap_or_default();
         attribute(head, "Executable")
             .is_some_and(|exe| exe.replace('/', "\\").eq_ignore_ascii_case(program))
+            || aliases(app).any(|alias| alias.eq_ignore_ascii_case(program))
     };
     let chosen = applications
         .iter()
@@ -122,8 +196,14 @@ fn from_program(program: &str, side: u32) -> Option<PathBuf> {
     let lower = program.to_ascii_lowercase();
     let at = lower.find(WINDOWS_APPS)? + WINDOWS_APPS.len();
     let (package, inside) = program[at..].split_once('\\')?;
-    let root = Path::new(&program[..at]).join(package);
-    let manifest = fs::read_to_string(root.join("AppxManifest.xml")).ok()?;
+    let mut root = Path::new(&program[..at]).join(package);
+    if !root.join(MANIFEST).is_file() {
+        let repository = RegKey::predef(HKEY_CURRENT_USER)
+            .open_subkey(REPOSITORY)
+            .ok()?;
+        root = installed_root(&repository, package)?;
+    }
+    let manifest = fs::read_to_string(root.join(MANIFEST)).ok()?;
     let logo = manifest_logo(&manifest, inside)?;
     best_variant(&root.join(logo.replace('/', "\\")), side)
 }
@@ -140,7 +220,7 @@ pub fn logo(source: &str, side: u32) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::{best_variant, drawn_side, manifest_logo, reference_parts};
+    use super::*;
 
     #[test]
     fn a_reference_names_its_package_and_the_asset_inside() {
@@ -213,5 +293,122 @@ mod tests {
             Some("AppList.targetsize-256_altform-unplated.png")
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    const FIREFOX: &str = r#"<Package><Applications>
+        <Application Id="Other" Executable="VFS\other.exe"><uap:VisualElements Square44x44Logo="Assets\Other.png" /></Application>
+        <Application Id="App" Executable="VFS\ProgramFiles\MozillaFirefox Package Root\firefox.exe" EntryPoint="Windows.FullTrustApplication"><uap:VisualElements DisplayName="MozillaFirefox" Square44x44Logo="Assets\Square44x44Logo.png" />
+        <Extensions><uap3:Extension Category="windows.appExecutionAlias" Executable="VFS\ProgramFiles\MozillaFirefox Package Root\firefox.exe"><uap3:AppExecutionAlias><desktop:ExecutionAlias Alias="firefox.exe" /></uap3:AppExecutionAlias></uap3:Extension></Extensions>
+        </Application></Applications></Package>"#;
+
+    #[test]
+    fn a_full_name_gives_its_family() {
+        assert_eq!(
+            family_of("Mozilla.MozillaFirefox_161.0.1.0_x64__jag0gd4e3s9p2").as_deref(),
+            Some("Mozilla.MozillaFirefox_jag0gd4e3s9p2")
+        );
+        assert_eq!(
+            family_of("Microsoft.Photos_1.0_neutral_~_8wekyb3d8bbwe").as_deref(),
+            Some("Microsoft.Photos_8wekyb3d8bbwe")
+        );
+    }
+
+    #[test]
+    fn a_malformed_full_name_has_no_family() {
+        for name in [
+            "",
+            "NoUnderscores",
+            "Name_Publisher",
+            "Name_1.0_x64_pub",
+            "Name_1.0_x64__pub_extra",
+            "_1.0_x64__pub",
+            "Name_1.0_x64__",
+        ] {
+            assert_eq!(family_of(name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_alias_is_found_by_the_application_id_in_any_case() {
+        assert_eq!(alias_of(FIREFOX, "App").as_deref(), Some("firefox.exe"));
+        assert_eq!(alias_of(FIREFOX, "APP").as_deref(), Some("firefox.exe"));
+        assert_eq!(alias_of(FIREFOX, "app").as_deref(), Some("firefox.exe"));
+    }
+
+    #[test]
+    fn an_unknown_application_or_one_without_an_alias_has_none() {
+        assert_eq!(alias_of(FIREFOX, "Missing"), None);
+        assert_eq!(alias_of(FIREFOX, "Other"), None);
+        assert_eq!(alias_of("<Package />", "App"), None);
+    }
+
+    #[test]
+    fn an_alias_that_could_leave_its_folder_is_refused() {
+        for alias in [r"..\evil.exe", "a/b.exe", "..", ""] {
+            let manifest = format!(
+                r#"<Application Id="App" Executable="x.exe"><desktop:ExecutionAlias Alias="{alias}" /></Application>"#
+            );
+            assert_eq!(alias_of(&manifest, "App"), None, "{alias:?}");
+        }
+    }
+
+    #[test]
+    fn the_logo_follows_the_alias_when_the_executable_is_a_vfs_path() {
+        assert_eq!(
+            manifest_logo(FIREFOX, "firefox.exe").as_deref(),
+            Some(r"Assets\Square44x44Logo.png"),
+            "the first application would give Other.png"
+        );
+        assert_eq!(
+            manifest_logo(FIREFOX, "FireFox.exe").as_deref(),
+            Some(r"Assets\Square44x44Logo.png")
+        );
+    }
+
+    #[test]
+    fn the_newest_installed_version_of_a_family_is_its_root() {
+        let path = r"Software\LinkUnbound-test\installed-root";
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let _ = hkcu.delete_subkey_all(path);
+        let (repository, _) = hkcu.create_subkey(path).expect("a place to write");
+        let dir = std::env::temp_dir().join(format!("lu-installed-root-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+
+        let install = |full: &str, manifest: bool| {
+            let folder = dir.join(full);
+            fs::create_dir_all(&folder).unwrap();
+            if manifest {
+                fs::write(folder.join(MANIFEST), "<Package />").unwrap();
+            }
+            let (key, _) = repository.create_subkey(full).expect("the package");
+            key.set_value("PackageRootFolder", &folder.to_str().unwrap())
+                .expect("its folder");
+            folder
+        };
+        let nine = install("Pkg.App_9.0.0.0_x64__abc", true);
+        let ten = install("Pkg.App_10.0.0.0_x64__abc", true);
+        install("Pkg.App_11.0.0.0_x64__abc", false);
+        install("Pkg.Other_99.0.0.0_x64__abc", true);
+
+        assert_eq!(
+            installed_root(&repository, "Pkg.App_abc"),
+            Some(ten.clone())
+        );
+        assert_eq!(installed_root(&repository, "pkg.app_ABC"), Some(ten));
+        assert_eq!(
+            root_of(&repository, "Pkg.App_9.0.0.0_x64__abc"),
+            Some(nine),
+            "an older version is still a root of its own"
+        );
+        assert_eq!(
+            root_of(&repository, "Pkg.App_11.0.0.0_x64__abc"),
+            None,
+            "a folder without its manifest is gone"
+        );
+        assert_eq!(root_of(&repository, "Pkg.App_8.0.0.0_x64__abc"), None);
+        assert_eq!(installed_root(&repository, "Pkg.Missing_abc"), None);
+
+        let _ = fs::remove_dir_all(&dir);
+        let _ = hkcu.delete_subkey_all(path);
     }
 }

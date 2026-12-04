@@ -7,11 +7,22 @@ import DestinationPicker from "./DestinationPicker";
 import Glyph, { BrowserIcon } from "./Glyph";
 import { covers, type Destination, isApp, named, type RuleView, unnamed } from "./types";
 
-export type FormKind = "site" | "host" | "url" | "app" | "file_type";
+export type FormKind =
+  | "site"
+  | "host"
+  | "prefix"
+  | "suffix"
+  | "contains"
+  | "url"
+  | "app"
+  | "file_type";
 
 const KINDS: { id: FormKind; label: Key; hint: Key }[] = [
   { id: "site", label: "ruleNewKindSite", hint: "ruleNewValueSite" },
   { id: "host", label: "ruleNewKindHost", hint: "ruleNewValueHost" },
+  { id: "prefix", label: "ruleNewKindPrefix", hint: "ruleNewValuePrefix" },
+  { id: "suffix", label: "ruleNewKindSuffix", hint: "ruleNewValueSuffix" },
+  { id: "contains", label: "ruleNewKindContains", hint: "ruleNewValueContains" },
   { id: "url", label: "ruleNewKindUrl", hint: "ruleNewValueUrl" },
   { id: "app", label: "ruleNewKindApp", hint: "ruleNewValueApp" },
   { id: "file_type", label: "ruleNewKindFileType", hint: "ruleNewValueFileType" },

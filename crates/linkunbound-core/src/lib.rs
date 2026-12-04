@@ -14,6 +14,7 @@ mod prefs;
 mod private;
 mod report;
 mod rule;
+mod scope;
 mod seen;
 mod star;
 mod store;
@@ -73,10 +74,11 @@ pub use seen::{APPS_SEEN, SeenApp};
 pub use star::{Asking, asking};
 pub use store::{Store, StoreError, data_dir, seconds_now, unmarked};
 pub use url::{
-    OWN_SCHEME, document_named, host_for_rules, host_of, is_launchable, is_own_scheme,
+    OWN_SCHEME, contains_address, document_named, ends_with_address, extension_of,
+    first_folder_name_of, first_folder_of, host_for_rules, host_of, is_launchable, is_own_scheme,
     local_document_path, local_file_parts, local_file_type, local_web_file,
-    local_web_file_extensions, looks_unresolved, normalise, unwrap_edge_protocol,
-    unwrap_own_scheme, unwrap_safe_link,
+    local_web_file_extensions, looks_unresolved, normalise, piece_named, prefix_named,
+    starts_with_address, unwrap_edge_protocol, unwrap_own_scheme, unwrap_safe_link,
 };
 
 #[cfg(test)]

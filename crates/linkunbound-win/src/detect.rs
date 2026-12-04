@@ -1,10 +1,15 @@
+use std::path::{Path, PathBuf};
+
 use linkunbound_core::{
     Browser, Profile, chromium_home_on_windows, id_for, private_flag_for, profiles_in,
 };
 use winreg::RegKey;
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
 
+use crate::packaged;
+
 const START_MENU: &str = r"Software\Clients\StartMenuInternet";
+const REGISTERED: &str = r"Software\RegisteredApplications";
 
 /// Internet Explorer still lists itself on Windows 11 but only redirects to
 /// Edge, and we register under this same key: neither is a destination.
@@ -75,6 +80,122 @@ fn read_entry(root: &RegKey, key_name: &str) -> Option<Browser> {
     })
 }
 
+/// A package names itself in the user's language through a reference only the shell can read.
+fn readable(name: &str) -> Option<String> {
+    if name.starts_with("@{") {
+        crate::native::indirect_string(name)
+    } else {
+        (!name.is_empty() && !name.starts_with("ms-resource:")).then(|| name.to_owned())
+    }
+}
+
+/// A browser from the Store writes no `StartMenuInternet` key: the capabilities its package
+/// registered say it opens web links, and the alias it declares is what starts it, since its
+/// program cannot be run from its own folder. Returned with the package's folder.
+fn packaged_entry(hive: &RegKey, capabilities: &str, aliases: &Path) -> Option<(Browser, PathBuf)> {
+    let prefix = format!("{}\\", packaged::REPOSITORY).to_ascii_lowercase();
+    if !capabilities.to_ascii_lowercase().starts_with(&prefix) {
+        return None;
+    }
+    let mut parts = capabilities[prefix.len()..].split('\\');
+    let (full_name, application) = (parts.next()?, parts.next()?);
+    if !parts.next()?.eq_ignore_ascii_case("Capabilities") || parts.next().is_some() {
+        return None;
+    }
+    let declared = hive.open_subkey(capabilities).ok()?;
+    let schemes = declared.open_subkey("URLAssociations").ok()?;
+    if !["http", "https"]
+        .iter()
+        .all(|scheme| schemes.get_raw_value(scheme).is_ok())
+    {
+        return None;
+    }
+    let repository = hive.open_subkey(packaged::REPOSITORY).ok()?;
+    let root = packaged::root_of(&repository, full_name)?;
+    let manifest = std::fs::read_to_string(root.join("AppxManifest.xml")).ok()?;
+    let family = packaged::family_of(full_name)?;
+    let started_as = packaged::alias_of(&manifest, application)?;
+    // The folder above the package is the user's, and its name must not hide a browser.
+    if !is_destination(&family, &format!("{family}\\{started_as}")) {
+        return None;
+    }
+    let alias = aliases.join(&family).join(&started_as);
+    std::fs::symlink_metadata(&alias).ok()?;
+    let exe = alias.to_str()?.to_owned();
+    let package = repository.open_subkey(full_name).ok()?;
+    let name = [
+        package.get_value::<String, _>("DisplayName"),
+        declared.get_value::<String, _>("ApplicationName"),
+    ]
+    .into_iter()
+    .flatten()
+    .find_map(|name| readable(&name))
+    .unwrap_or_else(|| full_name.split('_').next().unwrap_or(full_name).to_owned());
+
+    Some((
+        Browser {
+            id: id_for(&family),
+            name,
+            private_flag: private_flag_for(&exe).map(str::to_owned),
+            // Its own copy of the user's folders lives inside the package, so the desktop
+            // install's profiles would be someone else's.
+            profiles: Vec::new(),
+            exe,
+            extra_args: Vec::new(),
+            icon_path: None,
+            custom: false,
+            hidden: false,
+            keys: Default::default(),
+            hidden_profiles: Default::default(),
+            profile_order: Default::default(),
+        },
+        root,
+    ))
+}
+
+/// A desktop entry that starts the package already offers it, under the id the user knows it by.
+fn already_listed(found: &[Browser], root: &Path, family: &str) -> bool {
+    let root = format!("{}\\", root.to_string_lossy().trim_end_matches('\\')).to_ascii_lowercase();
+    let alias = format!("\\{}\\", family.to_ascii_lowercase());
+    found.iter().any(|browser| {
+        let exe = browser.exe.to_ascii_lowercase();
+        exe.starts_with(&root) || exe.contains(&alias)
+    })
+}
+
+/// The packaged apps the user has that open `http` and `https`, ours aside.
+fn packaged_browsers(found: &mut Vec<Browser>) {
+    let hive = RegKey::predef(HKEY_CURRENT_USER);
+    let (Ok(registered), Some(local)) = (
+        hive.open_subkey(REGISTERED),
+        std::env::var_os("LOCALAPPDATA"),
+    ) else {
+        return;
+    };
+    let aliases = Path::new(&local).join(r"Microsoft\WindowsApps");
+    let ours = crate::registration::package_family();
+    for (value, _) in registered.enum_values().flatten() {
+        let Ok(capabilities) = registered.get_value::<String, _>(&value) else {
+            continue;
+        };
+        let Some((browser, root)) = packaged_entry(&hive, &capabilities, &aliases) else {
+            continue;
+        };
+        let family = browser
+            .exe
+            .rsplit('\\')
+            .nth(1)
+            .unwrap_or_default()
+            .to_owned();
+        let is_ours = ours
+            .as_deref()
+            .is_some_and(|own| own.eq_ignore_ascii_case(&family));
+        if !is_ours && !already_listed(found, &root, &family) {
+            add_unseen(found, browser);
+        }
+    }
+}
+
 /// Both hives list browsers, and a machine-wide install and a per-user one can
 /// name the same browser: the first entry seen wins.
 #[must_use]
@@ -91,6 +212,7 @@ pub fn installed_browsers() -> Vec<Browser> {
             add_unseen(&mut found, browser);
         }
     }
+    packaged_browsers(&mut found);
     found.sort_by_key(|b| b.name.to_lowercase());
     found
 }
@@ -228,6 +350,253 @@ mod tests {
             hidden_profiles: Default::default(),
             profile_order: Default::default(),
         }
+    }
+
+    const FIREFOX_FULL: &str = "Mozilla.MozillaFirefox_161.0.1.0_x64__jag0gd4e3s9p2";
+    const FIREFOX_FAMILY: &str = "Mozilla.MozillaFirefox_jag0gd4e3s9p2";
+    const FIREFOX_MANIFEST: &str = r#"<Package><Applications><Application Id="App" Executable="VFS\ProgramFiles\MozillaFirefox Package Root\firefox.exe"><uap:VisualElements DisplayName="MozillaFirefox" /><Extensions><uap3:Extension Category="windows.appExecutionAlias"><uap3:AppExecutionAlias><desktop:ExecutionAlias Alias="firefox.exe" /></uap3:AppExecutionAlias></uap3:Extension></Extensions></Application></Applications></Package>"#;
+
+    /// A machine-shaped setup of one packaged app under a throwaway hive and folder.
+    struct Store {
+        hive_path: String,
+        hive: RegKey,
+        dir: PathBuf,
+    }
+
+    impl Store {
+        fn new(unique: &str) -> Self {
+            let hive_path = format!(r"Software\LinkUnbound-test\{unique}");
+            let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+            let _ = hkcu.delete_subkey_all(&hive_path);
+            let (hive, _) = hkcu.create_subkey(&hive_path).expect("a place to write");
+            let dir = std::env::temp_dir().join(format!("lu-{unique}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            Self {
+                hive_path,
+                hive,
+                dir,
+            }
+        }
+
+        fn aliases(&self) -> PathBuf {
+            self.dir.join("aliases")
+        }
+
+        fn capabilities(&self, full: &str) -> String {
+            format!(r"{}\{full}\App\Capabilities", packaged::REPOSITORY)
+        }
+
+        /// The package key, its capabilities and, as asked, its folder, manifest and alias.
+        fn install(&self, full: &str, display: Option<&str>, manifest: bool, alias: bool) {
+            let folder = self.dir.join("root").join(full);
+            std::fs::create_dir_all(&folder).unwrap();
+            if manifest {
+                std::fs::write(folder.join("AppxManifest.xml"), FIREFOX_MANIFEST).unwrap();
+            }
+            let (package, _) = self
+                .hive
+                .create_subkey(format!(r"{}\{full}", packaged::REPOSITORY))
+                .unwrap();
+            package
+                .set_value("PackageRootFolder", &folder.to_str().unwrap())
+                .unwrap();
+            if let Some(display) = display {
+                package.set_value("DisplayName", &display).unwrap();
+            }
+            let (declared, _) = self.hive.create_subkey(self.capabilities(full)).unwrap();
+            declared
+                .set_value("ApplicationName", &"MozillaFirefox")
+                .unwrap();
+            let (schemes, _) = declared.create_subkey("URLAssociations").unwrap();
+            for scheme in ["http", "https", "mailto"] {
+                schemes.set_value(scheme, &"AppXprogid").unwrap();
+            }
+            if alias {
+                let family = packaged::family_of(full).unwrap();
+                let folder = self.aliases().join(family);
+                std::fs::create_dir_all(&folder).unwrap();
+                std::fs::write(folder.join("firefox.exe"), "").unwrap();
+            }
+        }
+
+        fn entry(&self, full: &str) -> Option<(Browser, PathBuf)> {
+            packaged_entry(&self.hive, &self.capabilities(full), &self.aliases())
+        }
+    }
+
+    impl Drop for Store {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+            let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey_all(&self.hive_path);
+        }
+    }
+
+    #[test]
+    fn a_store_browser_becomes_an_entry_started_by_its_alias() {
+        let store = Store::new("packaged-entry");
+        store.install(FIREFOX_FULL, Some("Mozilla Firefox"), true, true);
+
+        let (browser, root) = store.entry(FIREFOX_FULL).expect("a browser");
+        assert_eq!(browser.id, "mozilla-mozillafirefox-jag0gd4e3s9p2");
+        assert_eq!(browser.name, "Mozilla Firefox");
+        assert_eq!(
+            browser.exe,
+            store
+                .aliases()
+                .join(FIREFOX_FAMILY)
+                .join("firefox.exe")
+                .to_str()
+                .unwrap()
+        );
+        assert_eq!(browser.private_flag.as_deref(), Some("-private-window"));
+        assert!(browser.profiles.is_empty());
+        assert_eq!(root, store.dir.join("root").join(FIREFOX_FULL));
+    }
+
+    #[test]
+    fn a_folder_above_the_package_that_says_linkunbound_hides_no_browser() {
+        let store = Store::new("packaged-under-LinkUnbound");
+        store.install(FIREFOX_FULL, Some("Mozilla Firefox"), true, true);
+
+        assert!(store.dir.to_string_lossy().contains("LinkUnbound"));
+        assert!(store.entry(FIREFOX_FULL).is_some());
+    }
+
+    #[test]
+    fn a_package_that_does_not_open_both_web_schemes_is_left_out() {
+        let store = Store::new("packaged-schemes");
+        store.install(FIREFOX_FULL, Some("Mozilla Firefox"), true, true);
+        let (declared, _) = store
+            .hive
+            .create_subkey(store.capabilities(FIREFOX_FULL))
+            .unwrap();
+        let schemes = declared
+            .open_subkey_with_flags("URLAssociations", winreg::enums::KEY_ALL_ACCESS)
+            .unwrap();
+        schemes.delete_value("https").unwrap();
+
+        assert!(store.entry(FIREFOX_FULL).is_none());
+    }
+
+    #[test]
+    fn capabilities_outside_the_repository_or_with_extra_segments_are_left_out() {
+        let store = Store::new("packaged-paths");
+        store.install(FIREFOX_FULL, Some("Mozilla Firefox"), true, true);
+        let good = store.capabilities(FIREFOX_FULL);
+        let aliases = store.aliases();
+
+        let outside = r"Software\Clients\StartMenuInternet\X\Capabilities";
+        assert!(packaged_entry(&store.hive, outside, &aliases).is_none());
+        let longer = format!(r"{good}\More");
+        assert!(packaged_entry(&store.hive, &longer, &aliases).is_none());
+        let renamed = good.replace("Capabilities", "Other");
+        assert!(packaged_entry(&store.hive, &renamed, &aliases).is_none());
+        assert!(packaged_entry(&store.hive, &good, &aliases).is_some());
+    }
+
+    #[test]
+    fn a_stale_package_or_one_without_its_alias_is_left_out() {
+        let stale = Store::new("packaged-stale");
+        stale.install(FIREFOX_FULL, Some("Mozilla Firefox"), false, true);
+        assert!(
+            stale.entry(FIREFOX_FULL).is_none(),
+            "no manifest in its folder"
+        );
+
+        let missing = Store::new("packaged-no-alias");
+        missing.install(FIREFOX_FULL, Some("Mozilla Firefox"), true, false);
+        assert!(
+            missing.entry(FIREFOX_FULL).is_none(),
+            "no alias file to start it by"
+        );
+    }
+
+    #[test]
+    fn our_own_package_is_not_a_destination() {
+        let store = Store::new("packaged-ours");
+        let ours = "LinkUnbound.Picker_1.0.0.0_x64__abc123";
+        store.install(ours, Some("LinkUnbound"), true, true);
+        assert!(store.entry(ours).is_none());
+    }
+
+    #[test]
+    fn the_name_falls_back_from_the_package_to_the_capabilities_to_the_full_name() {
+        let store = Store::new("packaged-names");
+        store.install(FIREFOX_FULL, None, true, true);
+        assert_eq!(store.entry(FIREFOX_FULL).unwrap().0.name, "MozillaFirefox");
+
+        let package = store
+            .hive
+            .open_subkey_with_flags(
+                format!(r"{}\{FIREFOX_FULL}", packaged::REPOSITORY),
+                winreg::enums::KEY_ALL_ACCESS,
+            )
+            .unwrap();
+        package
+            .set_value("DisplayName", &"ms-resource:AppName")
+            .unwrap();
+        assert_eq!(
+            store.entry(FIREFOX_FULL).unwrap().0.name,
+            "MozillaFirefox",
+            "an unresolved resource is no name"
+        );
+
+        let declared = store
+            .hive
+            .open_subkey_with_flags(
+                store.capabilities(FIREFOX_FULL),
+                winreg::enums::KEY_ALL_ACCESS,
+            )
+            .unwrap();
+        declared.delete_value("ApplicationName").unwrap();
+        assert_eq!(
+            store.entry(FIREFOX_FULL).unwrap().0.name,
+            "Mozilla.MozillaFirefox"
+        );
+    }
+
+    #[test]
+    fn a_desktop_entry_that_starts_the_package_makes_it_already_listed() {
+        let root = Path::new(r"C:\Program Files\WindowsApps\Pkg_1.0_x64__abc");
+        let listed = |exe: &str, root: &Path| {
+            let mut browser = named("x", "X");
+            browser.exe = exe.to_owned();
+            already_listed(&[browser], root, "Pkg_abc")
+        };
+        let inside = r"c:\program files\windowsapps\PKG_1.0_X64__ABC\app\x.exe";
+        assert!(listed(inside, root));
+        assert!(listed(
+            inside,
+            Path::new(r"C:\Program Files\WindowsApps\Pkg_1.0_x64__abc\")
+        ));
+        assert!(listed(
+            r"C:\Users\a\AppData\Local\Microsoft\WindowsApps\PKG_abc\x.exe",
+            Path::new(r"D:\elsewhere")
+        ));
+        assert!(!listed(r"C:\Program Files\Other\x.exe", root));
+        assert!(!already_listed(&[], root, "Pkg_abc"));
+    }
+
+    #[test]
+    fn a_root_that_only_prefixes_another_folder_is_not_a_match() {
+        let mut browser = named("x", "X");
+        browser.exe = r"C:\Apps\Pkg_10\x.exe".to_owned();
+        assert!(!already_listed(
+            &[browser],
+            Path::new(r"C:\Apps\Pkg_1"),
+            "Zzz_abc"
+        ));
+    }
+
+    #[test]
+    fn a_package_name_is_read_only_when_it_is_a_name() {
+        assert_eq!(
+            readable("Mozilla Firefox").as_deref(),
+            Some("Mozilla Firefox")
+        );
+        assert_eq!(readable(""), None);
+        assert_eq!(readable("ms-resource:x"), None);
     }
 
     #[test]

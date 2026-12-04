@@ -332,7 +332,7 @@ pub fn prog_id_is_ours(prog_id: &str) -> bool {
     prog_id.eq_ignore_ascii_case(PROG_ID) || names_this_package(prog_id)
 }
 
-fn package_family() -> Option<String> {
+pub(crate) fn package_family() -> Option<String> {
     windows::ApplicationModel::Package::Current()
         .and_then(|package| package.Id())
         .and_then(|id| id.FamilyName())

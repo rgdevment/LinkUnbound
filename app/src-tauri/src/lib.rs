@@ -230,13 +230,14 @@ fn rescanned(detected: Vec<Browser>, saved: &[Browser]) -> Found {
         .iter()
         .filter(|b| !b.custom && !detected.iter().any(|d| d.id == b.id))
         .count();
+    let mut browsers = merge(detected.clone(), saved);
     // With no detected browser saved, the list on screen was detection itself: nothing is new.
+    // Counted on what the list shows: a browser already added by hand is folded in, not new.
     let added = if saved.iter().any(|b| !b.custom) {
-        detected.iter().filter(|d| !known(&d.id)).count()
+        browsers.iter().filter(|b| !known(&b.id)).count()
     } else {
         0
     };
-    let mut browsers = merge(detected.clone(), saved);
     for browser in browsers.iter_mut().filter(|b| !b.custom) {
         browser.hidden = false;
         browser.hidden_profiles.clear();
@@ -1297,6 +1298,15 @@ mod tests {
             (0, 0),
             "nothing saved, nothing new"
         );
+        let (mut mine, mut store) = (custom("custom-1"), detected("store"));
+        (mine.exe, store.exe) = ("C:/Apps/s.exe".to_owned(), r"C:\Apps\s.exe".to_owned());
+        let folded = rescanned(vec![detected("chrome"), store], &[detected("chrome"), mine]);
+        assert_eq!(
+            (folded.browsers.len(), folded.added),
+            (2, 0),
+            "added by hand"
+        );
+
         let only_mine = rescanned(vec![detected("chrome")], &[custom("custom-1")]);
         assert_eq!(
             only_mine.added, 0,

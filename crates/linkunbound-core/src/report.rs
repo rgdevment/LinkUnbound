@@ -31,6 +31,9 @@ fn describe(scope: &Scope, words: &Strings) -> String {
     match scope {
         Scope::Any => words.report_any_link.to_owned(),
         Scope::Url(u) => words.report_the_link(&redact(u, words.report_redacted)),
+        Scope::Prefix(p) => words.report_the_prefix(&redact(p, words.report_redacted)),
+        Scope::Suffix(_) => words.report_the_suffix(words.report_redacted),
+        Scope::Contains(_) => words.report_the_contains(words.report_redacted),
         Scope::Host(h) => words.report_the_host(h),
         Scope::Site(d) => words.report_the_site(d),
         Scope::FileType(kind) => words.report_the_file_type(kind),
@@ -336,5 +339,55 @@ mod tests {
             );
             assert!(!out.contains("Dark") && !out.contains("true"));
         }
+    }
+
+    #[test]
+    fn a_prefix_rule_in_the_report_keeps_its_host_and_loses_its_folder() {
+        let rules = RuleSet {
+            schema_version: 2,
+            rules: vec![Rule {
+                id: String::new(),
+                scope: Scope::Prefix("https://intranet.corp/sueldos/2026".to_owned()),
+                source_app: None,
+                target: Target {
+                    browser_id: "firefox".to_owned(),
+                    profile_id: None,
+                },
+                private: false,
+            }],
+        };
+        let words = Language::of_code("en").expect("en is embedded").strings();
+        let out = diagnostics("2.0.0", &[], &rules, &Preferences::default(), &words, &[]);
+        assert!(out.contains("intranet.corp"), "{out}");
+        assert!(!out.contains("sueldos") && !out.contains("2026"), "{out}");
+    }
+
+    #[test]
+    fn an_ending_or_a_piece_in_the_report_is_never_shown() {
+        let rule = |scope: Scope| Rule {
+            id: String::new(),
+            scope,
+            source_app: None,
+            target: Target {
+                browser_id: "firefox".to_owned(),
+                profile_id: None,
+            },
+            private: false,
+        };
+        let rules = RuleSet {
+            schema_version: 2,
+            rules: vec![
+                rule(Scope::Suffix("secreto.pdf".to_owned())),
+                rule(Scope::Contains("sueldos".to_owned())),
+            ],
+        };
+        let words = Language::of_code("en").expect("en is embedded").strings();
+        let out = diagnostics("2.0.0", &[], &rules, &Preferences::default(), &words, &[]);
+        assert!(out.contains("the links ending with [redacted]"), "{out}");
+        assert!(out.contains("the links containing [redacted]"), "{out}");
+        assert!(
+            !out.contains("secreto") && !out.contains("sueldos"),
+            "{out}"
+        );
     }
 }

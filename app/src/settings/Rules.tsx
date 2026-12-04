@@ -24,6 +24,9 @@ const FILTERS: { id: Filter; label: Key }[] = [
   { id: "all", label: "rulesAll" },
   { id: "app", label: "kindFrom" },
   { id: "url", label: "kindUrl" },
+  { id: "prefix", label: "kindPrefix" },
+  { id: "suffix", label: "kindSuffix" },
+  { id: "contains", label: "kindContains" },
   { id: "host", label: "kindHost" },
   { id: "site", label: "kindSite" },
   { id: "file_type", label: "kindFileType" },
@@ -46,15 +49,24 @@ function kept(rule: RuleView, filter: Filter): boolean {
 
 function RankLine() {
   const t = useWords();
-  const order: Family[] = ["app", "url", "host", "site"];
+  // The three text kinds share a step: among them the longer text wins.
+  const order: Family[][] = [
+    ["app"],
+    ["url"],
+    ["prefix", "suffix", "contains"],
+    ["host"],
+    ["site"],
+  ];
   return (
     <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
       <Glyph name="info" />
       <span>{t("rulesRank")}</span>
-      {order.map((family, at) => (
-        <span key={family} className="flex items-center gap-1.5">
+      {order.map((step, at) => (
+        <span key={step.join()} className="flex items-center gap-1.5">
           {at > 0 && <span aria-hidden="true">›</span>}
-          <KindChip family={family} />
+          {step.map((family) => (
+            <KindChip key={family} family={family} />
+          ))}
         </span>
       ))}
       <span>{t("rulesRankTie")}</span>
