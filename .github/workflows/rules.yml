@@ -90,6 +90,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/winget-manifests.test.mjs
 
+      - name: The winget steps the release and a resend share do what their tests say
+        if: ${{ !cancelled() }}
+        run: |
+          shellcheck --severity=warning scripts/winget.sh scripts/winget.test.sh
+          bash scripts/winget.test.sh
+
       # Nothing else looks at a subject that reached main without a pull request, and one push
       # can carry several: every commit it brought is weighed, not only the last.
       - name: The subjects that landed
