@@ -242,6 +242,7 @@ fn user_data_dir(local: Option<&Path>, exe: &str) -> Option<PathBuf> {
     Some(local?.join(home).join("User Data"))
 }
 
+#[cfg(test)]
 #[must_use]
 pub fn chromium_profiles(exe: &str) -> Vec<Profile> {
     let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);

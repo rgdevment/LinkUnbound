@@ -225,6 +225,7 @@ fn spoken_name(bundle: &NSBundle) -> Option<String> {
         })
 }
 
+#[cfg(test)]
 fn read_bundle(found: &NSURL) -> Option<Browser> {
     read_bundle_with(found, &chromium_profiles)
 }
