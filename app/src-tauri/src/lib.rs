@@ -843,8 +843,7 @@ pub fn run() {
 
     // Before anything is claimed, so a copy that hands over to the renamed bundle leaves no
     // single-instance lock behind. An errand is mid-task and leaves the bundle where it is.
-    #[cfg(target_os = "macos")]
-    if errand.is_none() && bundle::settle() {
+    if errand.is_none() && platform::Legacy::settle(&platform::Current) {
         return;
     }
 
