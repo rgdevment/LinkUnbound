@@ -107,11 +107,11 @@ written_in_english() {
 }
 
 nothing_the_core_prints() {
-  grep -rn 'println!\|eprintln!\|print!\|dbg!' crates/linkunbound-core/src --include='*.rs'
+  grep -rn 'println!\|eprintln!\|print!\|dbg!' crates/linkunbound-core/src crates/linkunbound-platform/src --include='*.rs'
   looked_through \
-    "linkunbound-core must not print: the picker inherits it as garbage" $? \
-    "linkunbound-core could not be looked through for what it prints" \
-    && went_well "the core produces no terminal output"
+    "linkunbound-core and linkunbound-platform must not print: the picker inherits it as garbage" $? \
+    "linkunbound-core and linkunbound-platform could not be looked through for what they print" \
+    && went_well "the core and the platform crate produce no terminal output"
 }
 
 nothing_the_core_knows_of_a_platform() {
@@ -125,7 +125,7 @@ nothing_the_core_knows_of_a_platform() {
 # Tests live inline, below `#[cfg(test)]`; only what is above it ships.
 nothing_that_takes_the_picker_down() {
   local found
-  found=$(find crates/linkunbound-core/src -name '*.rs' -print0 \
+  found=$(find crates/linkunbound-core/src crates/linkunbound-platform/src -name '*.rs' -print0 \
     | xargs -0 awk '
         FNR == 1 { testing = 0 }
         /^#\[cfg\(test\)\]/ { testing = 1 }
@@ -134,7 +134,7 @@ nothing_that_takes_the_picker_down() {
     printf '%s\n' "$found"
     amiss "the core answers, it never stops: a panic reaches the person as a picker that never came"
   else
-    went_well "nothing in the core panics"
+    went_well "nothing in the core or the platform crate panics"
   fi
 }
 

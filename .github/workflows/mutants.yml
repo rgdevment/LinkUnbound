@@ -12,8 +12,8 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  NOT_ON_LINUX: "mac::|local_web_file|launchable_file|host::|reaction_to|sent_by_launch_services|platform::|dress_natively|replace is_bundle|relaunch_resident|relay_links|hand_to_the_resident|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room|replace forget with"
-  MAC_BRANCHES: "mac::|host::|local_web_file|launchable_file|reaction_to|sent_by_launch_services|replace drawing|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room"
+  NOT_ON_LINUX: "linkunbound-platform/src/(windows|macos)/|mac::|local_web_file|launchable_file|host::|reaction_to|sent_by_launch_services|platform::|dress_natively|replace is_bundle|relaunch_resident|relay_links|hand_to_the_resident|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room|replace forget with"
+  MAC_BRANCHES: "linkunbound-platform/src/macos/|mac::|host::|local_web_file|launchable_file|reaction_to|sent_by_launch_services|replace drawing|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room"
 
 jobs:
   # `paths` on the trigger leaves a required check unreported for good; a skipped job counts as met.
@@ -60,7 +60,7 @@ jobs:
       - name: What the branch changed in the crates
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: git diff "$(git merge-base "$BASE" HEAD)" -- crates/linkunbound-core crates/linkunbound-shell > branch.diff
+        run: git diff "$(git merge-base "$BASE" HEAD)" -- crates/linkunbound-platform crates/linkunbound-core crates/linkunbound-shell > branch.diff
 
       - uses: ./.github/actions/toolchain
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
@@ -76,7 +76,7 @@ jobs:
         id: run
         run: |
           set +e
-          bash scripts/mutants-branch.sh -p linkunbound-core -p linkunbound-shell -j 2 --exclude-re "$NOT_ON_LINUX"
+          bash scripts/mutants-branch.sh -p linkunbound-platform -p linkunbound-core -p linkunbound-shell -j 2 --exclude-re "$NOT_ON_LINUX"
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
@@ -110,7 +110,7 @@ jobs:
       - name: What the branch changed in the crates, read with a Mac's eyes
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: git diff "$(git merge-base "$BASE" HEAD)" -- crates/linkunbound-mac crates/linkunbound-core crates/linkunbound-shell > branch.diff
+        run: git diff "$(git merge-base "$BASE" HEAD)" -- crates/linkunbound-mac crates/linkunbound-platform crates/linkunbound-core crates/linkunbound-shell > branch.diff
 
       - uses: ./.github/actions/toolchain
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
@@ -121,7 +121,7 @@ jobs:
         id: run
         run: |
           set +e
-          bash scripts/mutants-branch.sh -p linkunbound-mac -p linkunbound-core -p linkunbound-shell -j 2 \
+          bash scripts/mutants-branch.sh -p linkunbound-mac -p linkunbound-platform -p linkunbound-core -p linkunbound-shell -j 2 \
             --re "^crates/linkunbound-mac/|$MAC_BRANCHES" --exclude-re 'replace forget with'
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
