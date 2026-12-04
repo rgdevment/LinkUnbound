@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use linkunbound_core::Strings;
 use linkunbound_shell::Notice;
+use linkunbound_shell::platform::{Current, Focus};
 use slint::ComponentHandle;
 
 use crate::{Ui, host, native_handle, physical, store, ui};
@@ -22,9 +23,10 @@ pub fn flash(notice: &Notice, headline: String, reason: String, undo: Option<&st
         host::never_activates(handle);
     }
     in_the_corner(notice);
-    #[cfg(target_os = "macos")]
-    if !ui().is_some_and(|ui| ui.picker.window().is_visible()) {
-        host::let_whoever_opens_next_come_forward();
+    if <Current as Focus>::YIELDS_AFTER_A_NOTICE
+        && !ui().is_some_and(|ui| ui.picker.window().is_visible())
+    {
+        Current.let_whoever_opens_next_come_forward();
     }
 }
 
@@ -60,7 +62,7 @@ pub fn troubled(area: &'static str, what: &str, said: impl FnOnce(&Strings) -> (
     if ui.picker.window().is_visible()
         && let Some(handle) = native_handle(ui.picker.window())
     {
-        host::take_the_keyboard(handle);
+        Current.take_the_keyboard(handle);
     }
 }
 

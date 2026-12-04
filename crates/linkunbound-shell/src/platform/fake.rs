@@ -323,6 +323,12 @@ impl<P> System<P> {
         self.yielded.get()
     }
 
+    /// The person clicks another window while the test runs.
+    pub fn brings_forward(&self, window: isize, ours: bool) {
+        self.front.set(Some(window));
+        self.front_is_ours.set(Some(ours));
+    }
+
     #[must_use]
     pub fn worn(&self) -> Vec<(isize, Worn)> {
         self.worn.borrow().clone()
@@ -637,7 +643,7 @@ impl<P: Profile> Tray for System<P> {
 
 #[cfg(test)]
 mod tests {
-    use super::{MacLike, OtherLike, System, WindowsLike, Worn};
+    use super::{MacLike, OtherLike, Profile, System, WindowsLike, Worn};
     use crate::opener::Offered;
     use crate::platform::{
         Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Event, Focus, Fonts, Icons,
@@ -867,6 +873,48 @@ mod tests {
         system.let_whoever_opens_next_come_forward();
         system.let_whoever_opens_next_come_forward();
         assert_eq!(system.yielded(), 2);
+    }
+
+    fn a_picker_takes_the_keyboard_keeps_it_past_a_notice_and_yields_when_left<P: Profile>() {
+        let (picker, notice) = (9, 11);
+        let system = System::<P>::new().with_front(5, false);
+        let shown_over = system.front_window();
+        assert!(!system.is_in_front(picker));
+
+        system.take_the_keyboard(picker);
+        assert!(system.is_in_front(picker));
+        assert!(system.front_is_ours());
+
+        system.brings_forward(notice, true);
+        assert!(!system.is_in_front(picker));
+        assert!(system.front_is_ours());
+        system.take_the_keyboard(picker);
+        assert!(system.is_in_front(picker));
+        assert_eq!(system.yielded(), 0);
+
+        system.brings_forward(6, false);
+        assert!(!system.is_in_front(picker));
+        assert!(!system.front_is_ours());
+        assert_ne!(system.front_window(), shown_over);
+        system.let_whoever_opens_next_come_forward();
+        assert_eq!(system.yielded(), 1);
+    }
+
+    #[test]
+    fn a_picker_s_focus_runs_the_same_round_on_every_system() {
+        a_picker_takes_the_keyboard_keeps_it_past_a_notice_and_yields_when_left::<WindowsLike>();
+        a_picker_takes_the_keyboard_keeps_it_past_a_notice_and_yields_when_left::<MacLike>();
+        a_picker_takes_the_keyboard_keeps_it_past_a_notice_and_yields_when_left::<OtherLike>();
+        const {
+            assert!(
+                !(<System<WindowsLike> as Focus>::TAKES_THE_FRONT_BACK
+                    && <System<WindowsLike> as Focus>::YIELDS_AFTER_A_NOTICE)
+            );
+            assert!(
+                !(<System<MacLike> as Focus>::TAKES_THE_FRONT_BACK
+                    && <System<MacLike> as Focus>::YIELDS_AFTER_A_NOTICE)
+            );
+        };
     }
 
     #[test]
