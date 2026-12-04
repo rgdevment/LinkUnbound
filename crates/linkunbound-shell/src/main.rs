@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
 use linkunbound_shell::hotkey::Hotkey;
-use linkunbound_shell::platform::{Clipboard, Current, Focus, Keyboard, LinkSource};
+use linkunbound_shell::platform::{Appearance, Clipboard, Current, Focus, Keyboard, LinkSource};
 use linkunbound_shell::tray::{Asked, Tray};
 use linkunbound_shell::waking::{comes_back_after_updates, wants_no_window};
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
@@ -49,10 +49,6 @@ mod host {
             .map(|p| p.to_string_lossy().into_owned())
     }
 
-    pub fn light_windows() -> bool {
-        linkunbound_win::windows_are_light()
-    }
-
     pub fn keep_off_the_taskbar(window: isize, _corner: f64) {
         linkunbound_win::keep_off_the_taskbar(window);
     }
@@ -76,10 +72,6 @@ mod host {
             .map(|p| p.to_string_lossy().into_owned())
     }
 
-    pub fn light_windows() -> bool {
-        linkunbound_mac::windows_are_light()
-    }
-
     pub fn keep_off_the_taskbar(window: isize, corner: f64) {
         linkunbound_mac::keep_off_the_taskbar(window, corner);
     }
@@ -101,10 +93,6 @@ mod host {
 
     pub fn icon(_browser: &Browser, _side: u32) -> Option<String> {
         None
-    }
-
-    pub fn light_windows() -> bool {
-        false
     }
 
     pub fn keep_off_the_taskbar(_window: isize, _corner: f64) {}
@@ -716,7 +704,7 @@ fn wants_light(theme: linkunbound_core::Theme) -> bool {
     match theme {
         linkunbound_core::Theme::Light => true,
         linkunbound_core::Theme::Dark => false,
-        linkunbound_core::Theme::System => host::light_windows(),
+        linkunbound_core::Theme::System => Current.light_windows(),
     }
 }
 

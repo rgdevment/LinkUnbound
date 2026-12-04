@@ -18,10 +18,10 @@
 2 0 crates/linkunbound-shell/src/baselines.rs
 8 4 crates/linkunbound-shell/src/font.rs
 1 0 crates/linkunbound-shell/src/lib.rs
-26 4 crates/linkunbound-shell/src/look.rs
+3 0 crates/linkunbound-shell/src/look.rs
 1 0 crates/linkunbound-shell/src/look/host_baselines.rs
 15 2 crates/linkunbound-shell/src/main.rs
-8 0 crates/linkunbound-shell/src/mascot.rs
+5 0 crates/linkunbound-shell/src/mascot.rs
 3 0 crates/linkunbound-shell/src/notice.rs
 0 1 crates/linkunbound-shell/src/preview.rs
 28 16 crates/linkunbound-shell/src/single.rs

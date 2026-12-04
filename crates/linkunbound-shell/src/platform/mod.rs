@@ -37,6 +37,18 @@ mod conformance_tests {
     }
 
     #[test]
+    fn the_system_and_the_double_keep_the_appearance_and_dressing_contracts() {
+        conformance::appearance(&Current);
+        conformance::dressing(&Current);
+        conformance::appearance(&fake::System::<fake::WindowsLike>::new());
+        conformance::appearance(&fake::System::<fake::MacLike>::new());
+        conformance::appearance(&fake::System::<fake::OtherLike>::new());
+        conformance::dressing(&fake::System::<fake::WindowsLike>::new().with_glass(true, true));
+        conformance::dressing(&fake::System::<fake::MacLike>::new().with_glass(true, false));
+        conformance::dressing(&fake::System::<fake::OtherLike>::new());
+    }
+
+    #[test]
     fn the_system_and_the_double_keep_the_open_with_contract() {
         conformance::open_with(&Current);
         conformance::open_with(&fake::System::<fake::WindowsLike>::new());
