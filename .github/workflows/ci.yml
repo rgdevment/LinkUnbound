@@ -96,9 +96,10 @@ jobs:
       - name: Each crate builds on its own, without the features its neighbours bring along
         shell: bash
         run: |
-          for one in linkunbound-core linkunbound-win linkunbound-mac linkunbound-shell linkunbound-settings; do
+          for one in linkunbound-platform linkunbound-core linkunbound-win linkunbound-mac linkunbound-shell linkunbound-settings; do
             cargo check -p "$one" --all-targets
           done
+          cargo check -p linkunbound-platform --all-targets --features testing
       - run: cargo nextest run --workspace --no-tests=pass
       # Compiling the doc tests is most of what they cost, and macOS is the job with time to spare.
       - if: runner.os == 'macOS'
@@ -259,7 +260,7 @@ jobs:
           # that need a window ask Slint's testing backend for one instead of the screen.
           sudo apt-get update -qq
           sudo apt-get install -y -qq libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev
-          cargo llvm-cov nextest -p linkunbound-core -p linkunbound-shell --lcov --output-path lcov-rust.info
+          cargo llvm-cov nextest -p linkunbound-platform -p linkunbound-core -p linkunbound-shell --lcov --output-path lcov-rust.info
 
       - name: No picker lines to measure on this branch
         if: needs.changes.outputs.picker != 'true'
@@ -313,7 +314,7 @@ jobs:
         with:
           tool: cargo-llvm-cov,nextest
       - name: The Mac crate, and the Mac branches of the core and the picker
-        run: cargo llvm-cov nextest -p linkunbound-mac -p linkunbound-core -p linkunbound-shell --lcov --output-path lcov-mac.info
+        run: cargo llvm-cov nextest -p linkunbound-mac -p linkunbound-platform -p linkunbound-core -p linkunbound-shell --lcov --output-path lcov-mac.info
       - name: Every path is relative to the repository, which is what Sonar reads
         run: sed -i '' "s|^SF:$PWD/|SF:|" lcov-mac.info
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
