@@ -259,10 +259,6 @@ mod platform {
         Ok(state())
     }
 
-    pub fn browsers() -> Vec<linkunbound_core::Browser> {
-        installed_browsers()
-    }
-
     #[cfg(test)]
     mod tests {
         use super::super::Health;
@@ -472,10 +468,6 @@ mod platform {
         Ok(state())
     }
 
-    pub fn browsers() -> Vec<linkunbound_core::Browser> {
-        linkunbound_mac::installed_browsers()
-    }
-
     #[cfg(test)]
     mod tests {
         use super::super::Health;
@@ -583,18 +575,15 @@ mod platform {
         Err("notOnThisPlatform".to_owned())
     }
 
-    pub fn browsers() -> Vec<linkunbound_core::Browser> {
-        Vec::new()
-    }
-
     pub fn open_default_apps() -> Result<(), String> {
         Err("notOnThisPlatform".to_owned())
     }
 }
 
+pub use crate::platform::browsers;
 pub use platform::{
-    browsers, is_default, open_default_apps, reconcile, register_anyway,
-    register_for_the_installer, set_registered, set_starts_with_system, state,
+    is_default, open_default_apps, reconcile, register_anyway, register_for_the_installer,
+    set_registered, set_starts_with_system, state,
 };
 
 #[tauri::command]
