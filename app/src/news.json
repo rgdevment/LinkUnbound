@@ -1,5 +1,48 @@
 [
   {
+    "version": "2.16.0",
+    "headline": {
+      "es": "Reglas por partes de la URL y navegadores de la Store",
+      "en": "Rules by part of the URL, and browsers from the Store"
+    },
+    "es": [
+      {
+        "title": "Reglas por partes de la URL",
+        "said": "una regla ahora puede mirar cómo empieza, cómo termina o qué contiene un enlace. Así github.com/tu-empresa se abre en un navegador y el resto de github.com en otro, o todo lo que termina en .pdf va a donde tú quieras. Si dos reglas coinciden, gana la más precisa."
+      },
+      {
+        "title": "Navegadores de la Microsoft Store",
+        "said": "los navegadores instalados desde la Microsoft Store, como Firefox, aparecen solos entre los detectados, con su ícono y su ventana privada. Si ya lo habías agregado a mano, no se duplica."
+      },
+      {
+        "title": "Una sola lista de navegadores",
+        "said": "los navegadores detectados y los que agregas tú están ahora en una misma lista, en el orden en que salen en el selector. Puedes llevar uno tuyo al primer lugar con las flechas o arrastrándolo."
+      },
+      {
+        "title": "El ícono nuevo, también en el Dock",
+        "said": "en macOS, el Dock y el Finder ya muestran el ícono nuevo de tabear."
+      }
+    ],
+    "en": [
+      {
+        "title": "Rules by part of the URL",
+        "said": "A rule can now look at how a link starts, how it ends or what it contains. That way github.com/your-company opens in one browser and the rest of github.com in another, or everything ending in .pdf goes wherever you like. When two rules match, the more precise one wins."
+      },
+      {
+        "title": "Browsers from the Microsoft Store",
+        "said": "Browsers installed from the Microsoft Store, such as Firefox, now show up on their own among the detected ones, with their icon and private window. If you had already added one by hand, it does not appear twice."
+      },
+      {
+        "title": "One list of browsers",
+        "said": "Detected browsers and the ones you add are now in a single list, in the order the picker shows them. You can move one of yours to the top with the arrows or by dragging it."
+      },
+      {
+        "title": "The new icon, in the Dock too",
+        "said": "On macOS, the Dock and Finder now show tabear's new icon."
+      }
+    ]
+  },
+  {
     "version": "2.15.0",
     "headline": {
       "es": "LinkUnbound ahora es tabear",
