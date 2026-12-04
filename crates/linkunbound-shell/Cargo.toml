@@ -28,8 +28,23 @@ linkunbound-mac.workspace = true
 # The version Slint draws with, so the font list offers only the families the picker finds.
 fontique = "0.11.1"
 
+[features]
+# Lets the end-to-end tests give the resident a socket of its own. Off in every build but theirs.
+e2e-seam = []
+
+# The browser the end-to-end tests point a rule at. Without the feature it is not built, so it
+# never reaches a release.
+[[bin]]
+name = "fake-browser"
+path = "tests/support/fake_browser.rs"
+required-features = ["e2e-seam"]
+test = false
+
 [dev-dependencies]
 i-slint-backend-testing = "1.17"
+# The tests run the real binary, which has to be built with the seam: a package may name itself
+# here, and Cargo then turns the feature on for its tests and for nothing else.
+linkunbound-shell = { path = ".", features = ["e2e-seam"] }
 
 [build-dependencies]
 slint-build.workspace = true
