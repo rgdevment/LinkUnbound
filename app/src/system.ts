@@ -26,7 +26,7 @@ export type SystemState = {
 
 /// Windows only lets the person pick it in Settings; macOS asks in its own prompt.
 export async function chooseUs(state: SystemState | null): Promise<SystemState> {
-  if (platform() === "macos") {
+  if (platform().choosing === "by-its-own-prompt") {
     return invoke<SystemState>("system_set_registered", { enabled: true });
   }
   const known = state ?? (await invoke<SystemState>("system_state"));
