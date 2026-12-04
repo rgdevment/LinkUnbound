@@ -101,8 +101,9 @@ mod tests {
     use linkunbound_platform::System;
 
     #[test]
-    fn the_system_is_asked_for_what_was_left_behind_without_failing() {
-        let system = System;
-        assert_eq!(system.found().is_some(), system.found().is_some());
+    fn what_was_left_behind_carries_a_path_when_there_is_something() {
+        if let Some(found) = System.found() {
+            assert!(!found.path.is_empty());
+        }
     }
 }
