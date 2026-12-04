@@ -21,4 +21,7 @@ mod other;
 mod unix;
 
 #[cfg(any(test, feature = "testing"))]
+pub mod conformance;
+
+#[cfg(any(test, feature = "testing"))]
 pub mod fake;
