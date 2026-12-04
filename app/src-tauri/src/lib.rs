@@ -8,6 +8,7 @@ mod fonts;
 #[cfg(test)]
 mod ipc_contract;
 mod news;
+pub mod platform;
 mod rules;
 mod shell;
 mod shop;
