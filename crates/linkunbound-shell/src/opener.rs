@@ -276,4 +276,93 @@ mod tests {
             .is_err()
         );
     }
+
+    fn row(id: &str) -> crate::Listed {
+        crate::Listed {
+            browser_id: id.to_owned(),
+            profile_id: None,
+            name: id.to_owned(),
+            profile: String::new(),
+            can_private: false,
+            icon: None,
+            key: None,
+        }
+    }
+
+    fn chosen(kind: &str, key: &str) -> std::collections::BTreeMap<String, Vec<String>> {
+        [(kind.to_owned(), vec![key.to_owned()])].into()
+    }
+
+    const NO_SUCH_APP: &str = "linkunbound-test-no-such-app";
+    const A_DOCUMENT: &str = "file:///C:/Users/ana/Report.pdf";
+
+    fn ids(listed: &[crate::Listed]) -> Vec<&str> {
+        listed.iter().map(|one| one.browser_id.as_str()).collect()
+    }
+
+    #[test]
+    fn a_web_link_keeps_the_browsers_alone() {
+        let listed = super::with_apps(
+            vec![row("vivaldi")],
+            &[],
+            &chosen("pdf", NO_SUCH_APP),
+            "https://a.test/x.pdf",
+            32,
+        );
+        assert_eq!(ids(&listed), ["vivaldi"]);
+    }
+
+    #[test]
+    fn a_document_with_no_app_chosen_keeps_the_browsers_alone() {
+        let nothing = super::with_apps(
+            vec![row("vivaldi")],
+            &[],
+            &std::collections::BTreeMap::new(),
+            A_DOCUMENT,
+            32,
+        );
+        let empty = super::with_apps(
+            vec![row("vivaldi")],
+            &[],
+            &[("pdf".to_owned(), Vec::new())].into(),
+            A_DOCUMENT,
+            32,
+        );
+        assert_eq!(ids(&nothing), ["vivaldi"]);
+        assert_eq!(ids(&empty), ["vivaldi"]);
+    }
+
+    #[test]
+    fn an_app_chosen_that_the_system_no_longer_offers_gets_no_row() {
+        let listed = super::with_apps(
+            vec![row("vivaldi")],
+            &[],
+            &chosen("pdf", NO_SUCH_APP),
+            A_DOCUMENT,
+            32,
+        );
+        assert_eq!(ids(&listed), ["vivaldi"]);
+    }
+
+    #[test]
+    fn a_destination_is_called_by_its_browser_then_its_app_then_its_id() {
+        let browsers = [browser("Vivaldi", "vivaldi.exe")];
+        assert_eq!(super::called(&browsers, "vivaldi", A_DOCUMENT), "Vivaldi");
+        let app_id = format!("app:{NO_SUCH_APP}");
+        assert_eq!(super::called(&browsers, &app_id, A_DOCUMENT), app_id);
+        assert_eq!(super::named("gone", "https://a.test"), "gone");
+        assert_eq!(super::named(&app_id, "https://a.test"), app_id);
+    }
+
+    #[test]
+    fn an_app_is_found_only_by_an_app_id_the_system_still_offers() {
+        assert!(super::app_found("vivaldi", &["pdf"]).is_none());
+        assert!(super::app_found(&format!("app:{NO_SUCH_APP}"), &["pdf", "txt"]).is_none());
+        assert!(super::app_found(&format!("app:{NO_SUCH_APP}"), &[]).is_none());
+    }
+
+    #[test]
+    fn a_browser_is_launched_as_before_and_an_unknown_one_is_refused() {
+        assert!(super::launch(&[], "nobody", None, false, "https://a.test").is_err());
+    }
 }
