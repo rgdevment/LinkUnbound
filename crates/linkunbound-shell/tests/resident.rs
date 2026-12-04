@@ -6,6 +6,10 @@
 //! resident binds has a name of its own, so a resident already running is never reached.
 //! Only the paths with nobody to answer are covered: the picker on screen is not.
 
+// Linux has no resident yet (its `host` is the empty one), so there is nothing to run there.
+// Taken out rather than deleted: it comes back with the Linux host.
+#![cfg(any(windows, target_os = "macos"))]
+
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -16,7 +20,9 @@ use linkunbound_core::{
 };
 
 const FAKE: &str = "fake";
-const GIVE_UP_AFTER: Duration = Duration::from_secs(30);
+// Far above what any run needs: under coverage and mutation a start takes many seconds, and
+// the wait ends the moment the condition holds, so a generous bound costs nothing.
+const GIVE_UP_AFTER: Duration = Duration::from_secs(120);
 
 /// A world of its own: a data folder, a folder for what the browser writes down, and a socket.
 struct Sandbox {
@@ -103,7 +109,17 @@ impl Sandbox {
         }
     }
 
-    /// The first copy with this link: nothing runs, so it stays as the resident.
+    /// Where the resident listens: a pipe on Windows, a socket file elsewhere.
+    fn bound(&self) -> bool {
+        if cfg!(windows) {
+            std::path::Path::new(&format!(r"\\.\pipe\{}", self.socket())).exists()
+        } else {
+            std::path::Path::new(&self.socket()).exists()
+        }
+    }
+
+    /// The first copy with this link: nothing runs, so it stays as the resident. Returns once it
+    /// listens, because a second copy started before that would take its place.
     fn start_resident(&mut self, args: &[&str]) {
         let child = self
             .command()
@@ -111,6 +127,14 @@ impl Sandbox {
             .spawn()
             .expect("the resident starts");
         self.residents.push(child);
+        let deadline = Instant::now() + GIVE_UP_AFTER;
+        while !self.bound() {
+            assert!(
+                Instant::now() < deadline,
+                "the resident never started listening"
+            );
+            std::thread::sleep(Duration::from_millis(50));
+        }
     }
 
     /// What the browser has been started with so far, oldest first, once there are `count` of them.
