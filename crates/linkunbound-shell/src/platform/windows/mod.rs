@@ -5,6 +5,7 @@ mod browsers;
 pub(super) mod channel;
 mod clipboard;
 mod focus;
+mod fonts;
 mod icons;
 mod keyboard;
 mod link_source;
