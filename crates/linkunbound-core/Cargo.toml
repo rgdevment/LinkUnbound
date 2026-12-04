@@ -19,6 +19,10 @@ semver.workspace = true
 thiserror.workspace = true
 url.workspace = true
 percent-encoding.workspace = true
+linkunbound-platform.workspace = true
+
+[dev-dependencies]
+linkunbound-platform = { workspace = true, features = ["testing"] }
 
 [build-dependencies]
 serde_json.workspace = true

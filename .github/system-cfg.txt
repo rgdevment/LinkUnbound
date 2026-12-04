@@ -12,7 +12,6 @@
 1 2 app/src-tauri/src/update.rs
 1 5 crates/linkunbound-core/src/binaries.rs
 2 0 crates/linkunbound-core/src/fonts.rs
-5 2 crates/linkunbound-core/src/launch.rs
 4 1 crates/linkunbound-core/src/store.rs
 10 10 crates/linkunbound-core/src/url.rs
 0 2 crates/linkunbound-mac/examples/where.rs
