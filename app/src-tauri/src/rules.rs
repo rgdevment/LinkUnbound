@@ -2,6 +2,7 @@
 
 use std::cmp::Reverse;
 
+use crate::platform::{AppNames, Current};
 use linkunbound_core::{
     Browser, Origin, Replaced, Rule, RuleSet, Scope, SeenApp, Store, Target, Why, document_named,
     file_type_named, host_of, is_public_suffix, local_file_type, local_web_file_extensions,
@@ -42,11 +43,9 @@ fn is_scheme(said: &str) -> bool {
 /// What the picker would have saved for the app typed: on a Mac its bundle id when one is
 /// installed by that name, so the rule outlives a change of language; otherwise the name.
 fn app_key(said: &str) -> String {
-    #[cfg(target_os = "macos")]
-    if let Some(id) = linkunbound_mac::bundle_id_named(said) {
-        return id;
-    }
-    said.to_lowercase().trim_end_matches(".exe").to_owned()
+    Current
+        .key_named(said)
+        .unwrap_or_else(|| said.to_lowercase().trim_end_matches(".exe").to_owned())
 }
 
 /// An app typed by its name is the app a rule already saved by bundle id, when that id goes by
@@ -69,11 +68,7 @@ fn named_alike<'a>(rules: impl IntoIterator<Item = &'a Rule>, rule: &Rule) -> bo
 
 /// A Mac picker saves the bundle id, which no language changes; the person reads the app's name.
 pub(crate) fn shown_origin(saved: &str) -> String {
-    #[cfg(target_os = "macos")]
-    if let Some(name) = linkunbound_mac::app_named(saved) {
-        return name;
-    }
-    saved.to_owned()
+    Current.name_of(saved).unwrap_or_else(|| saved.to_owned())
 }
 
 fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
@@ -583,14 +578,10 @@ fn offered(seen: Vec<SeenApp>, rules: &[Rule], shown: impl Fn(&str) -> String) -
     all
 }
 
-#[cfg(target_os = "macos")]
 fn program_of(app: &Offered) -> Option<String> {
-    linkunbound_mac::app_path(&app.origin.key).or_else(|| app.program.clone())
-}
-
-#[cfg(not(target_os = "macos"))]
-fn program_of(app: &Offered) -> Option<String> {
-    app.program.clone()
+    Current
+        .path_of(&app.origin.key)
+        .or_else(|| app.program.clone())
 }
 
 // On the main thread like the browser list: two at once would share one icon staging file.
