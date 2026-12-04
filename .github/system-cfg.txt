@@ -26,7 +26,7 @@
 1 0 crates/linkunbound-shell/src/lib.rs
 26 4 crates/linkunbound-shell/src/look.rs
 1 0 crates/linkunbound-shell/src/look/host_baselines.rs
-17 2 crates/linkunbound-shell/src/main.rs
+16 2 crates/linkunbound-shell/src/main.rs
 8 0 crates/linkunbound-shell/src/mascot.rs
 3 0 crates/linkunbound-shell/src/notice.rs
 2 0 crates/linkunbound-shell/src/opener.rs
