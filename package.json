@@ -13,7 +13,8 @@
     "notices": "node scripts/third-party.mjs",
     "lockfiles": "node scripts/lockfiles.mjs",
     "locales": "node scripts/locales.mjs",
-    "test:locales": "node --test scripts/locales.test.mjs scripts/package-texts.test.mjs",
+    "translate": "node scripts/translate.mjs",
+    "test:locales": "node --test scripts/locales.test.mjs scripts/translate.test.mjs scripts/package-texts.test.mjs",
     "bundle-texts": "node scripts/bundle-texts.mjs",
     "test:bundle-texts": "node --test scripts/bundle-texts.test.mjs"
   },

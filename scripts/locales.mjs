@@ -212,6 +212,14 @@ const suggestCode = (code) =>
     return `${language.toLowerCase()}-${fixed}`;
   });
 
+// Null when the code names a language folder, or what is wrong with it, with a suggestion when one fits.
+export const codeProblem = (code) => {
+  if (CODE.test(code)) return null;
+  const fixed = suggestCode(code);
+  const hint = CODE.test(fixed) && fixed !== code ? ` Did you mean “${fixed}”?` : "";
+  return `The folder name “${code}” is not a language code. Name it like “es”, “fr” or “pt-BR” (language in lowercase, region in capitals after a dash).${hint}`;
+};
+
 
 const SIDES = ["app", "shell"];
 const PLATFORMS = ["macos", "windows", "linux"];
@@ -327,11 +335,8 @@ const checkLanguage = ({ root, code, reference, found }) => {
   const fail = (file, line, message) => errors.push({ file, line, message });
   const result = { code, dir, errors, notes, name: null, sides: {}, missing: [], keys: new Set(), parent: null };
 
-  if (!CODE.test(code)) {
-    const fixed = suggestCode(code);
-    const hint = CODE.test(fixed) && fixed !== code ? ` Did you mean “${fixed}”?` : "";
-    fail(dir, 1, `The folder name “${code}” is not a language code. Name it like “es”, “fr” or “pt-BR” (language in lowercase, region in capitals after a dash).${hint}`);
-  }
+  const wrong = codeProblem(code);
+  if (wrong) fail(dir, 1, wrong);
   result.name = checkMeta(dir, errors, code);
 
   for (const e of entriesOf(dir)) {
