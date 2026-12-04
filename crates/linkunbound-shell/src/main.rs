@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
 use linkunbound_shell::hotkey::Hotkey;
-use linkunbound_shell::platform::{Clipboard, Current, Focus, Keyboard};
+use linkunbound_shell::platform::{Clipboard, Current, Focus, Keyboard, LinkSource};
 use linkunbound_shell::tray::{Asked, Tray};
 use linkunbound_shell::waking::{comes_back_after_updates, wants_no_window};
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
@@ -49,10 +49,6 @@ mod host {
             .map(|p| p.to_string_lossy().into_owned())
     }
 
-    pub fn clicked_in() -> Option<linkunbound_core::Origin> {
-        linkunbound_win::source_app()
-    }
-
     pub fn light_windows() -> bool {
         linkunbound_win::windows_are_light()
     }
@@ -80,10 +76,6 @@ mod host {
             .map(|p| p.to_string_lossy().into_owned())
     }
 
-    pub fn clicked_in() -> Option<linkunbound_core::Origin> {
-        linkunbound_mac::source_app()
-    }
-
     pub fn light_windows() -> bool {
         linkunbound_mac::windows_are_light()
     }
@@ -108,10 +100,6 @@ mod host {
     }
 
     pub fn icon(_browser: &Browser, _side: u32) -> Option<String> {
-        None
-    }
-
-    pub fn clicked_in() -> Option<linkunbound_core::Origin> {
         None
     }
 
@@ -552,7 +540,7 @@ impl Ui {
                 if Current.is_in_front(ours) {
                     ui.held_focus.set(true);
                 } else if still_settling(ui.put_up.get())
-                    && host::clicked_in() == ui.shown.borrow().source
+                    && Current.clicked_in() == ui.shown.borrow().source
                 {
                     ui.held_focus.set(false);
                     Current.take_the_keyboard(ours);
@@ -652,7 +640,7 @@ fn arrived(raw: String) {
     // normalised and this has to be too, or the scheme guard is walked around.
     let Some(url) = normalise(&raw) else { return };
 
-    let source = linkunbound_shell::apps_seen::noted(&store(), host::clicked_in());
+    let source = linkunbound_shell::apps_seen::noted(&Current, &store(), Current.clicked_in());
     if let Some(fired) = answered_by_rule(&url, source.as_ref()) {
         announce(&ui, &fired);
         return;
@@ -779,8 +767,7 @@ fn main() -> Result<(), slint::PlatformError> {
     // Nothing was running, so this copy stays as the resident — and a person who started it by
     // hand, with no link and no tray icon to click, would otherwise see nothing happen at all.
     let plain_launch = incoming.is_none() && !hushed;
-    #[cfg(target_os = "macos")]
-    let _origins = linkunbound_mac::watch_activations();
+    let _origins = (Current.watch(),);
     #[cfg(target_os = "macos")]
     let _events = linkunbound_mac::listen({
         let quiet = !plain_launch || !host::is_bundled();
