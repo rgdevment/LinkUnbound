@@ -1,6 +1,7 @@
 //! How the picker is drawn: which look, and the material behind it where the system lends one.
 
 use linkunbound_core::{PickerPosition, PickerStyle, Preferences};
+use linkunbound_shell::platform::{Current, Focus, Placing};
 use linkunbound_shell::{
     CLASSIC_CORNER, CORNER, HALO, Look, Notice, Palette, Picker, font, measure, place,
 };
@@ -113,16 +114,16 @@ pub fn dress_the_window(picker: &Picker) {
         put_in_place(picker);
     }
     follow(picker);
-    crate::host::take_the_keyboard(handle);
+    Current.take_the_keyboard(handle);
 }
 
 /// Centered or not, the picker opens on the pointer's screen, the one the person is looking at.
 pub fn put_in_place(picker: &Picker) {
-    let Some(pointer) = crate::host::cursor() else {
+    let Some(pointer) = Current.cursor() else {
         fit(picker);
         return;
     };
-    let Some(area) = crate::host::work_area_at(pointer.0, pointer.1) else {
+    let Some(area) = Current.work_area_at(pointer.0, pointer.1) else {
         fit(picker);
         return;
     };
