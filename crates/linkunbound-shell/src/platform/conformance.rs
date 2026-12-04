@@ -1,6 +1,7 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
-use super::{Browsers, Clipboard, Icons, Keyboard, LinkSource, OpenWith, Placing};
+use super::{Browsers, Channel, Clipboard, Icons, Keyboard, LinkSource, OpenWith, Placing};
+use interprocess::local_socket::ListenerOptions;
 use linkunbound_core::Origin;
 use std::path::Path;
 
@@ -17,6 +18,16 @@ pub fn icons<S: Icons>(system: &S, dir: &Path) {
         let drawn = system.icon(source, "nobody", dir, 24);
         assert!(drawn.is_none_or(|at| at.starts_with(dir)), "{source:?}");
     }
+}
+
+pub fn channel<S: Channel>(system: &S, nobody: &str) {
+    let address = system.address();
+    assert!(address.ends_with(".sock"), "{address}");
+    assert_eq!(system.address(), address);
+    assert!(!system.hand_over_at(nobody, "https://example.test/"));
+    assert!(system.room(nobody).is_some(), "{nobody}");
+    assert!(system.only_this_user(ListenerOptions::new()).is_some());
+    system.opened(nobody);
 }
 
 pub fn link_source<S: LinkSource>(system: &S) {

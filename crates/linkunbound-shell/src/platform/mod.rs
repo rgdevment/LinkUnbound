@@ -20,6 +20,12 @@ mod other;
 #[cfg(unix)]
 mod unix;
 
+#[cfg(all(test, windows))]
+pub(crate) use windows::channel::scratch;
+
+#[cfg(all(test, unix))]
+pub(crate) use unix::channel::scratch;
+
 #[cfg(any(test, feature = "testing"))]
 pub mod fake;
 
@@ -61,6 +67,13 @@ mod conformance_tests {
             &dir,
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_system_and_the_double_keep_the_channel_contract() {
+        conformance::channel(&Current, &super::scratch("conformance"));
+        let double = fake::System::<fake::OtherLike>::new().at_address("tabear.sock", true);
+        conformance::channel(&double, "nobody.sock");
     }
 
     #[test]
