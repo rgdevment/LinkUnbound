@@ -908,6 +908,35 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn without_a_list_of_registered_packages_or_a_local_folder_nothing_packaged_is_offered() {
+        let machine = Machine::new("detected-no-registered");
+        assert!(machine.detected(None).is_empty());
+
+        machine.package("Other.App_1.0.0.0_x64__zzz", "Another Browser");
+        assert_eq!(machine.detected(None).len(), 1);
+
+        let mut found = Vec::new();
+        packaged_browsers(&mut found, &machine.store.hive, "Registered", None, None);
+        assert!(found.is_empty(), "no local folder, no alias to start it by");
+    }
+
+    #[test]
+    fn a_registered_value_that_is_not_text_is_skipped_and_the_rest_still_count() {
+        let machine = Machine::new("detected-not-text");
+        machine.package("Other.App_1.0.0.0_x64__zzz", "Another Browser");
+        let registered = machine
+            .store
+            .hive
+            .open_subkey_with_flags("Registered", winreg::enums::KEY_ALL_ACCESS)
+            .unwrap();
+        registered
+            .set_value("Broken.App_1.0.0.0_x64__yyy", &7u32)
+            .unwrap();
+
+        assert_eq!(machine.detected(None).len(), 1);
+    }
 }
 
 #[cfg(test)]
