@@ -42,10 +42,13 @@ jobs:
     if: needs.changes.outputs.rust == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    # Ubuntu is new here and nothing has been ported to it yet: whatever it fails today is read from its log and
+    # fixed by the per-system split, not here. It stops being advisory once its first green run lands on main.
+    continue-on-error: ${{ matrix.os == 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-latest, ubuntu-24.04]
     env:
       # A failing test needs a file and a line, not the whole debug info, which is most of what a build writes.
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
@@ -73,6 +76,12 @@ jobs:
         run: |
           mkdir -p "$TEMP" "$CARGO_TARGET_DIR"
           test -d ../dev-drive/target
+      # The picker pulls in a tray (GTK), a window (winit, Slint) and the settings app (Tauri on WebKitGTK); all of
+      # it has to link, none of it has to run, because the window tests ask Slint's testing backend for a window.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
       - uses: ./.github/actions/toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
