@@ -6,7 +6,7 @@ use crate::config::{
     BrowserConfig, ConfigError, read_browsers, read_rules, write_browsers, write_rules,
 };
 use crate::rule::RuleSet;
-use linkunbound_platform::{Current, Facts};
+use linkunbound_platform::{Current, Facts, Folders};
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -207,32 +207,15 @@ pub fn seconds_now() -> Option<u64> {
 /// Where the 1.x line kept its files, so an upgrade finds them where they are.
 #[must_use]
 pub fn data_dir() -> PathBuf {
-    under(base())
+    data_dir_on(&Current)
+}
+
+fn data_dir_on(system: &impl Folders) -> PathBuf {
+    under(system.data_base())
 }
 
 fn under(base: Option<PathBuf>) -> PathBuf {
     base.unwrap_or_else(std::env::temp_dir).join("LinkUnbound")
-}
-
-#[cfg(windows)]
-fn base() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .or_else(|| std::env::var_os("APPDATA"))
-        .map(PathBuf::from)
-}
-
-#[cfg(target_os = "macos")]
-fn base() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(|home| {
-        PathBuf::from(home)
-            .join("Library")
-            .join("Application Support")
-    })
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn base() -> Option<PathBuf> {
-    None
 }
 
 #[derive(Debug, Clone)]
@@ -547,13 +530,18 @@ mod tests {
         let dir = data_dir();
         assert!(dir.is_absolute());
         assert!(dir.ends_with("LinkUnbound"));
-        if cfg!(target_os = "macos") {
-            assert!(dir.starts_with(std::env::var_os("HOME").expect("a home")));
-            assert!(
-                dir.to_string_lossy()
-                    .contains("Library/Application Support")
-            );
-        }
+    }
+
+    #[test]
+    fn the_data_goes_under_the_base_the_system_names() {
+        let named =
+            fake::System::<MacLike>::new().with_data_base("/Users/ana/Library/Application Support");
+        assert_eq!(
+            data_dir_on(&named),
+            Path::new("/Users/ana/Library/Application Support").join("LinkUnbound")
+        );
+        let none = fake::System::<WindowsLike>::new();
+        assert_eq!(data_dir_on(&none), std::env::temp_dir().join("LinkUnbound"));
     }
 
     #[test]
