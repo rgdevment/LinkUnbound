@@ -14,7 +14,7 @@
 1 0 crates/linkunbound-mac/src/lib.rs
 0 1 crates/linkunbound-mac/tests/live.rs
 0 3 crates/linkunbound-mac/tests/main_thread.rs
-0 5 crates/linkunbound-shell/examples/preview.rs
+0 2 crates/linkunbound-shell/examples/preview.rs
 2 0 crates/linkunbound-shell/src/baselines.rs
 8 4 crates/linkunbound-shell/src/font.rs
 1 0 crates/linkunbound-shell/src/lib.rs

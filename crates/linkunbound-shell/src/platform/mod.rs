@@ -28,11 +28,38 @@ pub mod conformance;
 
 #[cfg(test)]
 mod conformance_tests {
-    use super::{Current, conformance, fake};
+    use super::{Browsers, Current, conformance, fake};
 
     #[test]
     fn the_system_and_the_double_keep_the_link_source_contract() {
         conformance::link_source(&Current);
         conformance::link_source(&fake::System::<fake::OtherLike>::new());
+    }
+
+    #[test]
+    fn the_system_and_the_double_keep_the_browsers_contract() {
+        conformance::browsers(&Current);
+        conformance::browsers(&fake::System::<fake::WindowsLike>::new());
+        let told = Current.installed().into_iter().fold(
+            fake::System::<fake::MacLike>::new(),
+            fake::System::with_browser,
+        );
+        conformance::browsers(&told);
+    }
+
+    #[test]
+    fn the_system_and_the_double_keep_the_icons_contract() {
+        let dir = std::env::temp_dir().join(format!(
+            "linkunbound-conformance-icons-{}",
+            std::process::id()
+        ));
+        conformance::icons(&Current, &dir);
+        conformance::icons(&fake::System::<fake::WindowsLike>::new(), &dir);
+        conformance::icons(&fake::System::<fake::MacLike>::new(), &dir);
+        conformance::icons(
+            &fake::System::<fake::OtherLike>::new().with_icon_for("nobody"),
+            &dir,
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

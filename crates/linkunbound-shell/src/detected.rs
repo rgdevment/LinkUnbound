@@ -2,6 +2,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use linkunbound_core::Browser;
+use linkunbound_shell::platform::{Browsers, Current};
 
 const FRESH: Duration = Duration::from_secs(30);
 
@@ -27,8 +28,8 @@ impl Remembered {
 pub fn catalogue() -> Vec<Browser> {
     let installed = LAST
         .lock()
-        .map(|mut last| last.take(Instant::now(), crate::host::browsers))
-        .unwrap_or_else(|_| crate::host::browsers());
+        .map(|mut last| last.take(Instant::now(), || Current.installed()))
+        .unwrap_or_else(|_| Current.installed());
     let saved = crate::store()
         .browsers()
         .map(|c| c.browsers)
