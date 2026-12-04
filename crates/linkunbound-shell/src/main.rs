@@ -57,14 +57,6 @@ mod host {
         linkunbound_win::windows_are_light()
     }
 
-    pub fn cursor() -> Option<(i32, i32)> {
-        linkunbound_win::cursor()
-    }
-
-    pub fn work_area_at(x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
-        linkunbound_win::work_area_at(x, y)
-    }
-
     pub fn keep_off_the_taskbar(window: isize, _corner: f64) {
         linkunbound_win::keep_off_the_taskbar(window);
     }
@@ -108,14 +100,6 @@ mod host {
         linkunbound_mac::windows_are_light()
     }
 
-    pub fn cursor() -> Option<(i32, i32)> {
-        linkunbound_mac::cursor()
-    }
-
-    pub fn work_area_at(x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
-        linkunbound_mac::work_area_at(x, y)
-    }
-
     pub fn keep_off_the_taskbar(window: isize, corner: f64) {
         linkunbound_mac::keep_off_the_taskbar(window, corner);
     }
@@ -157,14 +141,6 @@ mod host {
 
     pub fn light_windows() -> bool {
         false
-    }
-
-    pub fn cursor() -> Option<(i32, i32)> {
-        None
-    }
-
-    pub fn work_area_at(_x: i32, _y: i32) -> Option<(i32, i32, i32, i32)> {
-        None
     }
 
     pub fn keep_off_the_taskbar(_window: isize, _corner: f64) {}
