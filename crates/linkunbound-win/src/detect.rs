@@ -846,16 +846,15 @@ mod tests {
     #[test]
     fn a_package_the_desktop_list_already_starts_is_not_offered_twice() {
         let machine = Machine::new("detected-listed");
-        let alias = machine
-            .local
-            .join(r"Microsoft\WindowsApps")
-            .join(FIREFOX_FAMILY)
-            .join("firefox.exe");
+        // Not under the scratch folder: a runner's temp path can name LinkUnbound, which is never offered.
+        let alias = format!(
+            r"C:\Users\Me\AppData\Local\Microsoft\WindowsApps\{FIREFOX_FAMILY}\firefox.exe"
+        );
         machine.list(
             "user",
             "Firefox",
             "Mozilla Firefox",
-            &format!("\"{}\"", alias.display()),
+            &format!("\"{alias}\""),
         );
         machine.package(FIREFOX_FULL, "Firefox (Store)");
 
