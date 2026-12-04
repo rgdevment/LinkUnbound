@@ -45,7 +45,9 @@ mod tests {
 
     #[test]
     fn a_plain_launch_waits_for_launch_services_like_its_double() {
-        conformance::arrival(&Current, &fake::System::<MacLike>::new());
+        std::thread::spawn(|| conformance::arrival(&Current, &fake::System::<MacLike>::new()))
+            .join()
+            .expect("off the main thread nothing listens");
         const { assert!(<Current as Arrival>::DECIDES_LATER_ON_A_PLAIN_LAUNCH) };
         Current.comes_back_after_updates();
     }
