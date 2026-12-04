@@ -44,6 +44,20 @@ pub fn fonts_list() -> Fonts {
 }
 
 #[cfg(test)]
+impl Fonts {
+    /// A filled-in value for the IPC contract test, which pins what the page receives.
+    pub(crate) fn sample() -> Self {
+        Self {
+            system: "Segoe UI".to_owned(),
+            families: vec![Offered {
+                name: "Inter".to_owned(),
+                label: "Inter".to_owned(),
+            }],
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::{Offered, listed};
     use linkunbound_core::fonts::Family;
