@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
 use linkunbound_shell::hotkey::Hotkey;
+use linkunbound_shell::platform::{Clipboard, Current, Keyboard};
 use linkunbound_shell::tray::{Asked, Tray};
 use linkunbound_shell::waking::{comes_back_after_updates, wants_no_window};
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
@@ -92,20 +93,8 @@ mod host {
         linkunbound_win::never_activates(window);
     }
 
-    pub fn shift_is_down() -> bool {
-        linkunbound_win::shift_is_down()
-    }
-
     pub fn let_whoever_opens_next_come_forward() {
         linkunbound_win::let_whoever_opens_next_come_forward();
-    }
-
-    pub fn copy_text(text: &str) -> bool {
-        linkunbound_win::copy_text(text)
-    }
-
-    pub fn digit_behind(typed: char) -> Option<u32> {
-        linkunbound_win::digit_behind(typed)
     }
 }
 
@@ -165,20 +154,8 @@ mod host {
 
     pub fn never_activates(_window: isize) {}
 
-    pub fn shift_is_down() -> bool {
-        linkunbound_mac::shift_is_down()
-    }
-
     pub fn let_whoever_opens_next_come_forward() {
         linkunbound_mac::let_whoever_opens_next_come_forward();
-    }
-
-    pub fn copy_text(text: &str) -> bool {
-        linkunbound_mac::copy_text(text)
-    }
-
-    pub fn digit_behind(typed: char) -> Option<u32> {
-        linkunbound_mac::digit_behind(typed)
     }
 
     pub fn is_bundled() -> bool {
@@ -236,19 +213,7 @@ mod host {
 
     pub fn never_activates(_window: isize) {}
 
-    pub fn shift_is_down() -> bool {
-        false
-    }
-
     pub fn let_whoever_opens_next_come_forward() {}
-
-    pub fn copy_text(_text: &str) -> bool {
-        false
-    }
-
-    pub fn digit_behind(typed: char) -> Option<u32> {
-        typed.to_digit(10).filter(|d| (1..=9).contains(d))
-    }
 }
 
 fn with_icons(
@@ -674,7 +639,7 @@ impl Ui {
                 // The icon has to say what a click would do, and a modifier held while the
                 // pointer works may produce no key event to learn it from.
                 ui.picker
-                    .set_private_on(ui.picker.get_pinned_private() || host::shift_is_down());
+                    .set_private_on(ui.picker.get_pinned_private() || Current.shift_is_down());
                 if host::is_in_front(ours) {
                     ui.held_focus.set(true);
                 } else if still_settling(ui.put_up.get())
@@ -921,7 +886,7 @@ fn main() -> Result<(), slint::PlatformError> {
     #[cfg(target_os = "macos")]
     without_taking_the_front()?;
     let picker = Picker::new()?;
-    picker.set_on_mac(cfg!(target_os = "macos"));
+    picker.set_on_mac(<Current as Keyboard>::COMMAND_IS_META);
     mascot::listen(&picker);
     let shown = Rc::new(RefCell::new(Shown::default()));
 
@@ -957,9 +922,11 @@ fn main() -> Result<(), slint::PlatformError> {
                 return false;
             };
             let shown: Vec<_> = window.get_rows().iter().map(|row| row.key).collect();
-            linkunbound_shell::row_typed(&shown, &typed, chorded, host::digit_behind)
-                .map(|index| window.invoke_open(index, private))
-                .is_some()
+            linkunbound_shell::row_typed(&shown, &typed, chorded, |typed| {
+                Current.digit_behind(typed)
+            })
+            .map(|index| window.invoke_open(index, private))
+            .is_some()
         });
     }
     {
@@ -997,7 +964,7 @@ fn main() -> Result<(), slint::PlatformError> {
             };
             // The pointer can do the whole errand with Shift held and never produce a key event,
             // so the modifier is read now rather than recalled from one.
-            let private = private || host::shift_is_down();
+            let private = private || Current.shift_is_down();
             host::let_whoever_opens_next_come_forward();
             match opener::launch(
                 &catalogue(),
@@ -1043,7 +1010,7 @@ fn main() -> Result<(), slint::PlatformError> {
             let url = shown.borrow().url.clone();
             // The tick only ever animated: nothing had reached the clipboard.
             if let Some(url) = url {
-                window.set_copied(host::copy_text(&url));
+                window.set_copied(Current.copy_text(&url));
             }
         });
     }
@@ -1258,7 +1225,7 @@ mod tests {
                 ('a', None),
                 ('!', None),
             ] {
-                assert_eq!(host::digit_behind(typed), digit, "{typed}");
+                assert_eq!(Current.digit_behind(typed), digit, "{typed}");
             }
         }
     }

@@ -680,6 +680,15 @@ mod tests {
     }
 
     #[test]
+    fn the_double_keeps_the_contracts_of_the_keyboard_and_the_clipboard() {
+        use crate::platform::conformance;
+        conformance::keyboard(&System::<WindowsLike>::new());
+        conformance::keyboard(&System::<MacLike>::new().with_shift_down());
+        conformance::keyboard(&System::<OtherLike>::new());
+        conformance::clipboard_refuses(&System::<OtherLike>::new());
+    }
+
+    #[test]
     fn it_answers_what_it_was_told_and_nothing_else() {
         let browser = Browser {
             id: "firefox".into(),
