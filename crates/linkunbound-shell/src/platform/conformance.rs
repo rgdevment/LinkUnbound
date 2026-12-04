@@ -1,6 +1,14 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
-use super::{Clipboard, Keyboard, Placing};
+use super::{Clipboard, Keyboard, LinkSource, Placing};
+use linkunbound_core::Origin;
+
+pub fn link_source<S: LinkSource>(system: &S) {
+    let _watching = system.watch();
+    let nobody = Origin::named("linkunbound-conformance-no-such-app");
+    assert_eq!(system.program_of(&nobody), None);
+    let _ = system.clicked_in();
+}
 
 pub fn keyboard<S: Keyboard>(system: &S) {
     let _ = system.shift_is_down();
