@@ -167,6 +167,14 @@ manifests_skips_a_version_already_published() {
   expect_not_in "manifests for a published version never updates" "$T/komac.log" "komac update"
 }
 
+retire_keeps_what_sorts_above_the_new_version_as_text() {
+  run_case retire KOMAC_JSON='["2.8.0","2.9.0","2.10.0","2.11.0","2.12.0","2.13.0","2.14.0","2.16.0"]'
+  expect_rc "retire exits 0" 0
+  expect_in "retire removes the oldest version" "$T/komac.log" "komac remove rgdevment.LinkUnbound --version 2.8.0"
+  expect_not_in "retire never removes one that sorts above as text" "$T/komac.log" "--version 2.9.0"
+  expect_in "retire says why it kept it" "$T/out" "2.9.0 stays"
+}
+
 unknown_subcommand_is_usage() {
   run_case nonsense
   expect_rc "an unknown subcommand exits 2" 2
@@ -180,6 +188,7 @@ submit_sends_a_complete_preview
 submit_refuses_a_bad_preview
 manifests_without_an_installer_stops
 manifests_skips_a_version_already_published
+retire_keeps_what_sorts_above_the_new_version_as_text
 unknown_subcommand_is_usage
 
 exit "$status"

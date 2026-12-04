@@ -119,6 +119,12 @@ retire() {
   [ "${#old[@]}" -eq 0 ] || komac sync-fork
   for one in "${old[@]}"; do
     [ -n "$one" ] || continue
+    # winget-pkgs compares versions as text and holds the removal of the one that sorts last.
+    if [ "$one" = "$(printf '%s\n' "${published[@]}" | LC_ALL=C sort | tail -n 1)" ]; then
+      echo "::notice::$PKG $one stays: winget-pkgs would read its removal as the highest version leaving"
+      continue
+    fi
+    mapfile -t published < <(printf '%s\n' "${published[@]}" | grep -vxF "$one")
     komac remove "$PKG" --version "$one" \
       --reason "This version is older than the $KEEP the publisher keeps in winget." --submit \
       || echo "::warning::could not open the removal of $PKG $one; the next release tries again"
