@@ -1,7 +1,18 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
-use super::{Appearance, Clipboard, Dressing, Keyboard, LinkSource, OpenWith, Placing};
+use super::{Appearance, Channel, Clipboard, Dressing, Keyboard, LinkSource, OpenWith, Placing};
+use interprocess::local_socket::ListenerOptions;
 use linkunbound_core::Origin;
+
+pub fn channel<S: Channel>(system: &S, nobody: &str) {
+    let address = system.address();
+    assert!(address.ends_with(".sock"), "{address}");
+    assert_eq!(system.address(), address);
+    assert!(!system.hand_over_at(nobody, "https://example.test/"));
+    assert!(system.room(nobody).is_some(), "{nobody}");
+    assert!(system.only_this_user(ListenerOptions::new()).is_some());
+    system.opened(nobody);
+}
 
 pub fn link_source<S: LinkSource>(system: &S) {
     let _watching = system.watch();
