@@ -2,6 +2,7 @@
 
 mod clipboard;
 mod focus;
+mod fonts;
 mod keyboard;
 mod link_source;
 mod placing;
