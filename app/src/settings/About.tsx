@@ -169,12 +169,17 @@ function Offer({
   const [looking, setLooking] = useState(false);
   const [asked, setAsked] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [unheard, setUnheard] = useState(false);
 
   const lookAgain = () => {
     setLooking(true);
+    setUnheard(false);
     onProblem(null);
     onLook(true)
-      .catch((e: unknown) => onProblem(saidPlainly(language, e)))
+      .catch((e: unknown) => {
+        setUnheard(true);
+        onProblem(saidPlainly(language, e));
+      })
       .finally(() => setLooking(false));
   };
 
@@ -188,11 +193,13 @@ function Offer({
           <b>
             {looking
               ? t("lookingNow")
-              : t(
-                  nothingNewer || !build?.keptByTheStore || build.notSold
-                    ? nothingFound(build)
-                    : "lookStoreKeeps",
-                )}
+              : unheard
+                ? null
+                : t(
+                    nothingNewer || !build?.keptByTheStore || build.notSold
+                      ? nothingFound(build)
+                      : "lookStoreKeeps",
+                  )}
           </b>
         </span>
         <button type="button" disabled={looking} onClick={lookAgain} className="mild">

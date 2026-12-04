@@ -271,6 +271,14 @@ describe("about", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Microsoft Store no respondió");
   });
 
+  it("says there is no connection, not the latest version, when a press cannot reach the feed", async () => {
+    answers({ update_ready: () => Promise.reject("updateOffline") });
+    show();
+    await userEvent.click(screen.getByRole("button", { name: "Buscar ahora" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sin conexión");
+    expect(screen.queryByText("Estás en la última versión")).not.toBeInTheDocument();
+  });
+
   it("looks again when the offer it pressed is off the feed, and shows what is out now", async () => {
     answers({
       update_install: () => Promise.reject("updateMoved:2.1.1"),

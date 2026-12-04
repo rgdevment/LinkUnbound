@@ -411,12 +411,13 @@ async fn update_ready(
     // A look that never answered says nothing about whether an update is owed, so what was found
     // before stays where it is.
     let Some(manifest) = manifest else {
-        return Ok(update::remembered(
+        return update::unreached(
+            asked,
             HERE,
             looked.found_version.as_deref(),
             kept,
             looked.candidates,
-        ));
+        );
     };
 
     let seen = update::newer(HERE, &manifest, kept, looked.candidates);

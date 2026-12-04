@@ -217,6 +217,22 @@ pub fn remembered(now: &str, said: Option<&str>, kept: Kept, wants: Option<bool>
         .then(|| offered(found.to_string(), kept))
 }
 
+/// What a look that got no manifest answers. A press has to say the look failed, or the page reads
+/// the silence as "nothing newer"; the quiet look on a timer keeps what was found before, since
+/// it says nothing about whether an update is owed.
+pub fn unreached(
+    asked: bool,
+    now: &str,
+    said: Option<&str>,
+    kept: Kept,
+    wants: Option<bool>,
+) -> Result<Option<Ready>, String> {
+    if asked {
+        return Err("updateOffline".to_owned());
+    }
+    Ok(remembered(now, said, kept, wants))
+}
+
 /// A clock put back leaves the last look in the future, and a copy that only counts forward from
 /// it would wait out the difference before ever looking again.
 #[must_use]
@@ -412,6 +428,24 @@ pub use linkunbound_core::update::{Progress, keep, looked, progress, settle, tel
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_press_with_no_manifest_is_an_error_and_a_quiet_look_keeps_what_it_knew() {
+        let kept = Kept::plain(Route::Download);
+
+        assert_eq!(
+            unreached(true, "2.0.0", Some("2.1.0"), kept, None),
+            Err("updateOffline".to_owned())
+        );
+        assert_eq!(
+            unreached(true, "2.0.0", None, kept, None),
+            Err("updateOffline".to_owned())
+        );
+        assert!(
+            unreached(false, "2.0.0", Some("2.1.0"), kept, None)
+                .is_ok_and(|one| one.is_some_and(|ready| ready.version == "2.1.0"))
+        );
+        assert_eq!(unreached(false, "2.0.0", None, kept, None), Ok(None));
+    }
 
     #[test]
     fn a_copy_under_rosetta_asks_for_the_native_build_and_no_other_copy_chooses() {
