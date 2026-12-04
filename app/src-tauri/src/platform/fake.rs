@@ -357,6 +357,15 @@ pub fn sells_nothing_like_its_untold_double<P>(system: &impl Shop) {
     assert_eq!(system.take(1, |_, _| {}), double.take(1, |_, _| {}));
 }
 
+/// Whether a mount is looked for is the double's to say; being translated is the machine's.
+pub fn updates_like_its_double<P: Profile, U: Updates>(system: &U) {
+    assert_eq!(
+        U::CHECKS_FOR_A_MOUNT,
+        <System<P> as Updates>::CHECKS_FOR_A_MOUNT
+    );
+    assert_eq!(system.translated(), system.translated());
+}
+
 #[cfg(test)]
 mod tests {
     use super::{MacLike, OtherLike, System, WindowsLike};
