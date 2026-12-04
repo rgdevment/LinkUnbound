@@ -984,7 +984,7 @@ fn what_is_not_a_web_address_never_reaches_the_browser_and_does_not_stop_the_nex
 }
 
 #[test]
-fn the_host_of_a_link_is_matched_whatever_its_case_and_its_port() {
+fn the_host_of_a_link_is_matched_whatever_its_case_and_the_link_reaches_the_browser_as_written() {
     let mut world = Sandbox::new();
     world.configure(
         browser(Vec::new(), Vec::new()),
@@ -994,12 +994,8 @@ fn the_host_of_a_link_is_matched_whatever_its_case_and_its_port() {
     world.start_resident(&["https://EXAMPLE.com:8443/Path?Q=1"]);
     let seen = world.launches(1);
 
-    assert_eq!(seen.len(), 1);
-    assert!(
-        seen[0]
-            .last()
-            .unwrap()
-            .to_ascii_lowercase()
-            .contains("example.com:8443/path")
+    assert_eq!(
+        seen,
+        vec![vec!["https://EXAMPLE.com:8443/Path?Q=1".to_owned()]]
     );
 }
