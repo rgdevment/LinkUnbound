@@ -1,1 +1,3 @@
-//! Shared by `macos/` and `other/`, not a system: the socket and its lock arrive here from `single.rs`.
+//! Shared by `macos/` and `other/`, not a system: the socket and its lock.
+
+pub(super) mod channel;

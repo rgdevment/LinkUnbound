@@ -28,7 +28,6 @@
 3 0 crates/linkunbound-shell/src/notice.rs
 2 0 crates/linkunbound-shell/src/opener.rs
 0 1 crates/linkunbound-shell/src/preview.rs
-28 16 crates/linkunbound-shell/src/single.rs
 2 1 crates/linkunbound-shell/src/tray.rs
 1 0 crates/linkunbound-shell/src/waking.rs
 0 5 crates/linkunbound-shell/tests/resident.rs
