@@ -280,4 +280,17 @@ mod tests {
             .join("browser");
         assert!(spawn_and_forget(&mut std::process::Command::new(nowhere)).is_err());
     }
+
+    #[test]
+    fn a_program_that_is_not_there_is_an_error_and_one_that_is_runs_and_is_let_go() {
+        let missing = spawn_and_forget(&mut std::process::Command::new(
+            "definitely-not-a-real-binary",
+        ));
+        assert!(missing.is_err());
+        let me = std::env::current_exe().expect("this test binary");
+        let mut quick = std::process::Command::new(me);
+        quick.arg("--list");
+        quick.stdout(std::process::Stdio::null());
+        assert!(spawn_and_forget(&mut quick).is_ok());
+    }
 }
