@@ -3,8 +3,8 @@
 mod contracts;
 
 pub use contracts::{
-    Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Event, Focus, Fonts, Icons,
-    Keyboard, LinkSource, OpenWith, Placing, Tray,
+    Appearance, Arrival, Browsers, COLOUR, Channel, Clipboard, Dressing, Event, Focus, Fonts,
+    Icons, Keyboard, LinkSource, MENU_BAR_TEMPLATE, OpenWith, Placing, Tray,
 };
 pub use linkunbound_platform::Current;
 
@@ -42,5 +42,13 @@ mod conformance_tests {
         conformance::open_with(&fake::System::<fake::WindowsLike>::new());
         conformance::open_with(&fake::System::<fake::MacLike>::new());
         conformance::open_with(&fake::System::<fake::OtherLike>::new());
+    }
+
+    #[test]
+    fn the_system_and_the_double_keep_the_tray_contract() {
+        conformance::tray(&Current);
+        conformance::tray(&fake::System::<fake::MacLike>::new().drawn_as(super::MENU_BAR_TEMPLATE));
+        conformance::tray(&fake::System::<fake::WindowsLike>::new().drawn_as(super::COLOUR));
+        conformance::tray(&fake::System::<fake::OtherLike>::new().drawn_as(super::COLOUR));
     }
 }

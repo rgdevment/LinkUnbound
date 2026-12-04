@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use linkunbound_core::Strings;
-use linkunbound_shell::Notice;
 use linkunbound_shell::platform::{Current, Focus, Placing};
+use linkunbound_shell::{Notice, units};
 use slint::ComponentHandle;
 
 use crate::{Ui, host, native_handle, physical, store, ui};
@@ -76,22 +76,11 @@ fn in_the_corner(notice: &Notice) {
     let Some((x, y, width, height)) = Current.work_area_at(cx, cy) else {
         return;
     };
-    let scale = if cfg!(target_os = "macos") {
-        1.0
-    } else {
-        f64::from(notice.window().scale_factor())
-    };
+    let scale = f64::from(units::scale::<Current>(notice.window().scale_factor()));
     let size = |logical: f32| physical(logical, scale);
     let at_x = x + width - size(notice.get_wanted_width()) - size(NOTICE_MARGIN);
     let at_y = y + height - size(notice.get_wanted_height()) - size(NOTICE_MARGIN);
-    #[cfg(target_os = "macos")]
-    notice
-        .window()
-        .set_position(slint::LogicalPosition::new(at_x as f32, at_y as f32));
-    #[cfg(not(target_os = "macos"))]
-    notice
-        .window()
-        .set_position(slint::PhysicalPosition::new(at_x, at_y));
+    units::put::<Current>(notice.window(), (at_x, at_y), None);
 }
 
 #[cfg(test)]

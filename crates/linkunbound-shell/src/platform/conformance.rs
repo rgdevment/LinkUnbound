@@ -1,6 +1,6 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
-use super::{Clipboard, Keyboard, LinkSource, OpenWith, Placing};
+use super::{Clipboard, Keyboard, LinkSource, OpenWith, Placing, Tray};
 use linkunbound_core::Origin;
 
 pub fn link_source<S: LinkSource>(system: &S) {
@@ -52,6 +52,16 @@ pub fn placing(system: &impl Placing) {
             assert!(width > 0 && height > 0, "{width}x{height} at {x},{y}");
         }
     }
+}
+
+const PNG_SIGNATURE: &[u8] = &[0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n'];
+
+/// Whichever picture a system hands its tray, it is a PNG the tray can decode.
+pub fn tray(system: &impl Tray) {
+    assert!(
+        system.drawing().starts_with(PNG_SIGNATURE),
+        "the tray is handed something that is not a PNG"
+    );
 }
 
 #[cfg(test)]

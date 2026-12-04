@@ -12,6 +12,7 @@ pub mod platform;
 mod reach;
 pub mod single;
 pub mod tray;
+pub mod units;
 pub mod waking;
 
 use std::rc::Rc;
@@ -35,7 +36,7 @@ pub const CORNER: f64 = 14.0;
 pub const CLASSIC_CORNER: f64 = 10.0;
 
 /// The sheet draws its own shadow where the system draws none for a frameless window.
-pub const HALO: f32 = if cfg!(target_os = "macos") { 0.0 } else { 18.0 };
+pub const HALO: f32 = <platform::Current as platform::Placing>::HALO;
 
 /// Logical side the list draws the icon at; the resident asks for it in screen pixels.
 pub const ICON_SIDE: u32 = 24;
