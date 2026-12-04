@@ -1408,4 +1408,26 @@ mod tests {
             "https://a.test/caf%C3%A9"
         ));
     }
+
+    /// What the resident never gets to rule on: only web addresses and web documents on this
+    /// machine are links; a mail address or a program on a share is dropped before any rule.
+    #[test]
+    fn a_mail_address_or_a_file_that_is_not_a_web_page_is_no_link_at_all() {
+        for dropped in [
+            "mailto:ana@example.com",
+            "mailto:ana@example.com?subject=hi there",
+            "file:///C:/Users/ana/notes.txt",
+            "file://server/share/page.html",
+            "tel:+56912345678",
+            "ftp://example.com/a",
+        ] {
+            assert_eq!(normalise(dropped), None, "{dropped}");
+        }
+        assert_eq!(host_of("mailto:ana@example.com"), None);
+        assert_eq!(
+            normalise("https://example.com/a b?q=ñ").as_deref(),
+            Some("https://example.com/a b?q=ñ"),
+            "spaces and accents stay as written"
+        );
+    }
 }
