@@ -45,7 +45,7 @@ fn add_unseen(found: &mut Vec<Browser>, browser: Browser) {
     }
 }
 
-fn read_entry(root: &RegKey, key_name: &str) -> Option<Browser> {
+fn read_entry(root: &RegKey, key_name: &str, local: Option<&Path>) -> Option<Browser> {
     let key = root.open_subkey(key_name).ok()?;
     let exe = key
         .open_subkey(r"shell\open\command")
@@ -68,7 +68,7 @@ fn read_entry(root: &RegKey, key_name: &str) -> Option<Browser> {
         id: id_for(key_name),
         name,
         private_flag: private_flag_for(&exe).map(str::to_owned),
-        profiles: chromium_profiles(&exe),
+        profiles: chromium_profiles_in(local, &exe),
         exe,
         extra_args: Vec::new(),
         icon_path: None,
@@ -164,21 +164,22 @@ fn already_listed(found: &[Browser], root: &Path, family: &str) -> bool {
 }
 
 /// The packaged apps the user has that open `http` and `https`, ours aside.
-fn packaged_browsers(found: &mut Vec<Browser>) {
-    let hive = RegKey::predef(HKEY_CURRENT_USER);
-    let (Ok(registered), Some(local)) = (
-        hive.open_subkey(REGISTERED),
-        std::env::var_os("LOCALAPPDATA"),
-    ) else {
+fn packaged_browsers(
+    found: &mut Vec<Browser>,
+    hive: &RegKey,
+    registered: &str,
+    local: Option<&Path>,
+    ours: Option<&str>,
+) {
+    let (Ok(registered), Some(local)) = (hive.open_subkey(registered), local) else {
         return;
     };
-    let aliases = Path::new(&local).join(r"Microsoft\WindowsApps");
-    let ours = crate::registration::package_family();
+    let aliases = local.join(r"Microsoft\WindowsApps");
     for (value, _) in registered.enum_values().flatten() {
         let Ok(capabilities) = registered.get_value::<String, _>(&value) else {
             continue;
         };
-        let Some((browser, root)) = packaged_entry(&hive, &capabilities, &aliases) else {
+        let Some((browser, root)) = packaged_entry(hive, &capabilities, &aliases) else {
             continue;
         };
         let family = browser
@@ -187,9 +188,7 @@ fn packaged_browsers(found: &mut Vec<Browser>) {
             .nth(1)
             .unwrap_or_default()
             .to_owned();
-        let is_ours = ours
-            .as_deref()
-            .is_some_and(|own| own.eq_ignore_ascii_case(&family));
+        let is_ours = ours.is_some_and(|own| own.eq_ignore_ascii_case(&family));
         if !is_ours && !already_listed(found, &root, &family) {
             add_unseen(found, browser);
         }
@@ -200,32 +199,58 @@ fn packaged_browsers(found: &mut Vec<Browser>) {
 /// name the same browser: the first entry seen wins.
 #[must_use]
 pub fn installed_browsers() -> Vec<Browser> {
+    let roots: Vec<RegKey> = [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE]
+        .into_iter()
+        .filter_map(|hive| RegKey::predef(hive).open_subkey(START_MENU).ok())
+        .collect();
+    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    detected_in(
+        &roots,
+        &RegKey::predef(HKEY_CURRENT_USER),
+        REGISTERED,
+        local.as_deref(),
+        crate::registration::package_family().as_deref(),
+    )
+}
+
+/// What `installed_browsers` reads, given where to read it: the `StartMenuInternet` keys in the
+/// order they are looked at, the user's hive and the key under it that lists the registered
+/// applications, the user's local data folder and the package family that is this app.
+fn detected_in(
+    start_menus: &[RegKey],
+    user: &RegKey,
+    registered: &str,
+    local: Option<&Path>,
+    ours: Option<&str>,
+) -> Vec<Browser> {
     let mut found: Vec<Browser> = Vec::new();
-    for hive in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
-        let Ok(root) = RegKey::predef(hive).open_subkey(START_MENU) else {
-            continue;
-        };
+    for root in start_menus {
         for key_name in root.enum_keys().flatten() {
-            let Some(browser) = read_entry(&root, &key_name) else {
+            let Some(browser) = read_entry(root, &key_name, local) else {
                 continue;
             };
             add_unseen(&mut found, browser);
         }
     }
-    packaged_browsers(&mut found);
+    packaged_browsers(&mut found, user, registered, local, ours);
     found.sort_by_key(|b| b.name.to_lowercase());
     found
 }
 
-fn user_data_dir(exe: &str) -> Option<std::path::PathBuf> {
-    let local = std::env::var_os("LOCALAPPDATA")?;
+fn user_data_dir(local: Option<&Path>, exe: &str) -> Option<PathBuf> {
     let home = chromium_home_on_windows(exe)?;
-    Some(std::path::Path::new(&local).join(home).join("User Data"))
+    Some(local?.join(home).join("User Data"))
 }
 
+#[cfg(test)]
 #[must_use]
 pub fn chromium_profiles(exe: &str) -> Vec<Profile> {
-    let Some(dir) = user_data_dir(exe) else {
+    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    chromium_profiles_in(local.as_deref(), exe)
+}
+
+fn chromium_profiles_in(local: Option<&Path>, exe: &str) -> Vec<Profile> {
+    let Some(dir) = user_data_dir(local, exe) else {
         return Vec::new();
     };
     let Ok(raw) = std::fs::read_to_string(dir.join("Local State")) else {
@@ -308,7 +333,7 @@ mod tests {
         write("IEXPLORE.EXE", "Internet Explorer", r#""C:\Apps\ie.exe""#);
         write("Broken", "No Command At All", "");
 
-        let firefox = read_entry(&root, "Firefox").expect("a browser");
+        let firefox = read_entry(&root, "Firefox", None).expect("a browser");
         assert_eq!(firefox.name, "Mozilla Firefox");
         assert_eq!(firefox.id, "firefox");
         assert_eq!(
@@ -318,19 +343,21 @@ mod tests {
         );
 
         assert_eq!(
-            read_entry(&root, "Nameless").expect("still a browser").name,
+            read_entry(&root, "Nameless", None)
+                .expect("still a browser")
+                .name,
             "Nameless",
             "an entry with no display name is read by its key"
         );
         assert!(
-            read_entry(&root, "IEXPLORE.EXE").is_none(),
+            read_entry(&root, "IEXPLORE.EXE", None).is_none(),
             "not a destination"
         );
         assert!(
-            read_entry(&root, "Broken").is_none(),
+            read_entry(&root, "Broken", None).is_none(),
             "an entry with no command cannot open anything"
         );
-        assert!(read_entry(&root, "NotThere").is_none());
+        assert!(read_entry(&root, "NotThere", None).is_none());
 
         let _ = hkcu.delete_subkey_all(root_path);
     }
@@ -617,6 +644,254 @@ mod tests {
         assert!(chromium_profiles(r"C:\Program Files\Mozilla Firefox\firefox.exe").is_empty());
     }
 
+    /// A machine set up by hand under throwaway keys and folders: two `StartMenuInternet` lists
+    /// (the user's, then the machine's), the registered applications, a data folder with a
+    /// Chrome `Local State`, and the Store packages as asked.
+    struct Machine {
+        store: Store,
+        local: PathBuf,
+    }
+
+    impl Machine {
+        fn new(unique: &str) -> Self {
+            let store = Store::new(unique);
+            let local = store.dir.join("local");
+            let state = local.join(r"Google\Chrome\User Data");
+            std::fs::create_dir_all(&state).unwrap();
+            std::fs::write(
+                state.join("Local State"),
+                r#"{"profile":{"info_cache":{"Profile 1":{"name":"Work"},"Default":{"name":"Personal"}}}}"#,
+            )
+            .unwrap();
+            Self { store, local }
+        }
+
+        fn list(&self, name: &str, key: &str, display: &str, command: &str) {
+            let (list, _) = self.store.hive.create_subkey(name).unwrap();
+            let (entry, _) = list.create_subkey(key).unwrap();
+            entry.set_value("", &display).unwrap();
+            let (cmd, _) = entry.create_subkey(r"shell\open\command").unwrap();
+            cmd.set_value("", &command).unwrap();
+        }
+
+        /// A package registered for the user, started by the alias it leaves in the user's folder.
+        fn package(&self, full: &str, display: &str) {
+            self.store.install(full, Some(display), true, false);
+            let family = packaged::family_of(full).unwrap();
+            let folder = self.local.join(r"Microsoft\WindowsApps").join(family);
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(folder.join("firefox.exe"), "").unwrap();
+            let (registered, _) = self.store.hive.create_subkey("Registered").unwrap();
+            registered
+                .set_value(full, &self.store.capabilities(full))
+                .unwrap();
+        }
+
+        fn detected(&self, ours: Option<&str>) -> Vec<Browser> {
+            let roots: Vec<RegKey> = ["user", "machine"]
+                .iter()
+                .filter_map(|name| self.store.hive.open_subkey(name).ok())
+                .collect();
+            detected_in(
+                &roots,
+                &self.store.hive,
+                "Registered",
+                Some(&self.local),
+                ours,
+            )
+        }
+    }
+
+    const CHROME: &str = r"C:\Apps\Google\Chrome\Application\chrome.exe";
+    const EDGE: &str = r"C:\Apps\Microsoft\Edge\Application\msedge.exe";
+
+    fn set_up_a_busy_machine(machine: &Machine) {
+        machine.list(
+            "user",
+            "Google Chrome",
+            "Google Chrome",
+            &format!(r#""{CHROME}" --single-argument %1"#),
+        );
+        machine.list(
+            "user",
+            "Firefox",
+            "Mozilla Firefox",
+            r#""C:\Apps\Mozilla Firefox\firefox.exe" -osint -url "%1""#,
+        );
+        machine.list(
+            "user",
+            "IEXPLORE.EXE",
+            "Internet Explorer",
+            r#""C:\Apps\ie.exe""#,
+        );
+        machine.list(
+            "user",
+            "LinkUnbound",
+            "LinkUnbound",
+            r#""C:\Apps\LinkUnbound\linkunbound-shell.exe""#,
+        );
+        machine.list(
+            "machine",
+            "Firefox",
+            "Firefox (machine copy)",
+            r#""C:\Other\firefox.exe""#,
+        );
+        machine.list(
+            "machine",
+            "Microsoft Edge",
+            "Microsoft Edge",
+            &format!(r#""{EDGE}" --single-argument %1"#),
+        );
+        machine.list("machine", "Zeta", "Zeta Browser", r"C:\Apps\Zeta\zeta.exe");
+        machine.package(FIREFOX_FULL, "Firefox (Store)");
+    }
+
+    /// What a person's machine shows, end to end: which browsers, under what names and ids,
+    /// started by what, with which private switch and which profiles, and in what order.
+    #[test]
+    fn a_machine_is_read_into_the_browsers_it_lists_with_their_names_programs_and_profiles() {
+        let machine = Machine::new("detected-all");
+        set_up_a_busy_machine(&machine);
+
+        let found = machine.detected(None);
+
+        let alias = machine
+            .local
+            .join(r"Microsoft\WindowsApps")
+            .join(FIREFOX_FAMILY)
+            .join("firefox.exe")
+            .to_str()
+            .unwrap()
+            .to_owned();
+        let seen: Vec<(&str, &str, &str, Option<&str>)> = found
+            .iter()
+            .map(|b| {
+                (
+                    b.id.as_str(),
+                    b.name.as_str(),
+                    b.exe.as_str(),
+                    b.private_flag.as_deref(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                (
+                    "mozilla-mozillafirefox-jag0gd4e3s9p2",
+                    "Firefox (Store)",
+                    alias.as_str(),
+                    Some("-private-window")
+                ),
+                (
+                    "google-chrome",
+                    "Google Chrome",
+                    CHROME,
+                    Some("--incognito")
+                ),
+                ("microsoft-edge", "Microsoft Edge", EDGE, Some("-inprivate")),
+                (
+                    "firefox",
+                    "Mozilla Firefox",
+                    r"C:\Apps\Mozilla Firefox\firefox.exe",
+                    Some("-private-window")
+                ),
+                ("zeta", "Zeta Browser", r"C:\Apps\Zeta\zeta.exe", None),
+            ],
+            "sorted by name without case; the user's list before the machine's; the Store one sorted with the rest"
+        );
+        let chrome = &found[1];
+        let profiles: Vec<(&str, &str, &[String])> = chrome
+            .profiles
+            .iter()
+            .map(|p| (p.id.as_str(), p.name.as_str(), p.args.as_slice()))
+            .collect();
+        assert_eq!(
+            profiles,
+            [
+                (
+                    "Default",
+                    "Personal",
+                    &["--profile-directory=Default".to_owned()][..]
+                ),
+                (
+                    "Profile 1",
+                    "Work",
+                    &["--profile-directory=Profile 1".to_owned()][..]
+                ),
+            ]
+        );
+        assert!(
+            found
+                .iter()
+                .filter(|b| b.id != "google-chrome")
+                .all(|b| b.profiles.is_empty())
+        );
+        assert!(
+            found
+                .iter()
+                .all(|b| !b.custom && !b.hidden && b.extra_args.is_empty())
+        );
+    }
+
+    #[test]
+    fn the_package_that_is_this_app_is_left_out_by_its_family() {
+        let machine = Machine::new("detected-ours");
+        machine.package("Other.App_1.0.0.0_x64__zzz", "Another Browser");
+
+        assert_eq!(machine.detected(None).len(), 1);
+        assert!(machine.detected(Some("other.app_zzz")).is_empty());
+    }
+
+    #[test]
+    fn a_package_the_desktop_list_already_starts_is_not_offered_twice() {
+        let machine = Machine::new("detected-listed");
+        // Not under the scratch folder: a runner's temp path can name LinkUnbound, which is never offered.
+        let alias = format!(
+            r"C:\Users\Me\AppData\Local\Microsoft\WindowsApps\{FIREFOX_FAMILY}\firefox.exe"
+        );
+        machine.list(
+            "user",
+            "Firefox",
+            "Mozilla Firefox",
+            &format!("\"{alias}\""),
+        );
+        machine.package(FIREFOX_FULL, "Firefox (Store)");
+
+        let found = machine.detected(None);
+
+        assert_eq!(found.len(), 1);
+        assert_eq!(
+            found[0].name, "Mozilla Firefox",
+            "the desktop entry keeps its place"
+        );
+    }
+
+    /// The ones added by hand come first in what the picker offers, then what was detected.
+    #[test]
+    fn what_was_added_by_hand_comes_before_what_was_detected() {
+        let machine = Machine::new("detected-added");
+        set_up_a_busy_machine(&machine);
+        let mut mine = named("custom-1", "Zzz mine");
+        mine.exe = r"C:\Mine\mine.exe".to_owned();
+        mine.custom = true;
+
+        let all = linkunbound_core::merge(machine.detected(None), &[mine]);
+
+        let ids: Vec<&str> = all.iter().map(|b| b.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            [
+                "custom-1",
+                "mozilla-mozillafirefox-jag0gd4e3s9p2",
+                "google-chrome",
+                "microsoft-edge",
+                "firefox",
+                "zeta"
+            ]
+        );
+    }
+
     #[test]
     fn whatever_is_installed_carries_a_launchable_path() {
         for browser in installed_browsers() {
@@ -632,6 +907,35 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn without_a_list_of_registered_packages_or_a_local_folder_nothing_packaged_is_offered() {
+        let machine = Machine::new("detected-no-registered");
+        assert!(machine.detected(None).is_empty());
+
+        machine.package("Other.App_1.0.0.0_x64__zzz", "Another Browser");
+        assert_eq!(machine.detected(None).len(), 1);
+
+        let mut found = Vec::new();
+        packaged_browsers(&mut found, &machine.store.hive, "Registered", None, None);
+        assert!(found.is_empty(), "no local folder, no alias to start it by");
+    }
+
+    #[test]
+    fn a_registered_value_that_is_not_text_is_skipped_and_the_rest_still_count() {
+        let machine = Machine::new("detected-not-text");
+        machine.package("Other.App_1.0.0.0_x64__zzz", "Another Browser");
+        let registered = machine
+            .store
+            .hive
+            .open_subkey_with_flags("Registered", winreg::enums::KEY_ALL_ACCESS)
+            .unwrap();
+        registered
+            .set_value("Broken.App_1.0.0.0_x64__yyy", &7u32)
+            .unwrap();
+
+        assert_eq!(machine.detected(None).len(), 1);
     }
 }
 

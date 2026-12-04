@@ -3,7 +3,7 @@
 use std::cmp::Reverse;
 
 use linkunbound_core::{
-    Browser, Origin, Replaced, Rule, RuleSet, Scope, SeenApp, Target, Why, document_named,
+    Browser, Origin, Replaced, Rule, RuleSet, Scope, SeenApp, Store, Target, Why, document_named,
     file_type_named, host_of, is_public_suffix, local_file_type, local_web_file_extensions,
     normalise, piece_named, prefix_named, same_name, site_of, why_first,
 };
@@ -322,11 +322,24 @@ pub fn rules_add(
         browser_id,
         profile_id,
     };
-    let rule = rule_from(&kind, &value, target, private, &catalogue()).map_err(str::to_owned)?;
+    add_in(&store(), &catalogue(), &kind, &value, target, private)?;
+    rules_list()
+}
+
+/// What the form's add does to the rules on disk, given the store and the browsers it reads.
+pub(crate) fn add_in(
+    store: &Store,
+    browsers: &[Browser],
+    kind: &str,
+    value: &str,
+    target: Target,
+    private: bool,
+) -> Result<(), String> {
+    let rule = rule_from(kind, value, target, private, browsers).map_err(str::to_owned)?;
     // The picker replaces on purpose — «always here» again is a change of mind — but a form
     // that overwrote a rule the person forgot they had would do it without a word.
     let mut standing = false;
-    store()
+    store
         .edit_rules(|rules| {
             if rules.standing_in_for(&rule).is_some() || named_alike(&rules.rules, &rule) {
                 standing = true;
@@ -339,7 +352,7 @@ pub fn rules_add(
     if standing {
         return Err("ruleExists".to_owned());
     }
-    rules_list()
+    Ok(())
 }
 
 /// In place: remaking the rule would send it to the end of the order.
@@ -353,7 +366,17 @@ pub fn rules_retarget(
         browser_id,
         profile_id,
     };
-    let browsers = catalogue();
+    retarget_in(&store(), &catalogue(), &id, target)?;
+    rules_list()
+}
+
+/// What pointing a rule elsewhere does to the rules on disk, given the store and the browsers.
+pub(crate) fn retarget_in(
+    store: &Store,
+    browsers: &[Browser],
+    id: &str,
+    target: Target,
+) -> Result<(), String> {
     // As the form checks it: a stale screen could otherwise aim a rule at a browser that is gone.
     let Some(browser) = browsers.iter().find(|b| b.id == target.browser_id) else {
         return Err("browserGone".to_owned());
@@ -365,7 +388,7 @@ pub fn rules_retarget(
     }
     let opens_privately = browser.supports_private();
     let mut refused = false;
-    let changed = store()
+    let changed = store
         .edit_rules(|rules| {
             if rules
                 .rules
@@ -375,7 +398,7 @@ pub fn rules_retarget(
                 refused = true;
                 return false;
             }
-            rules.retarget(&id, target.clone())
+            rules.retarget(id, target.clone())
         })
         .map_err(|e| e.to_string())?;
     if refused {
@@ -384,7 +407,7 @@ pub fn rules_retarget(
     if !changed {
         return Err("ruleGone".to_owned());
     }
-    rules_list()
+    Ok(())
 }
 
 /// A rule the picker bound to an app and a site keeps its app: the form has no way to say both.
@@ -414,16 +437,30 @@ pub fn rules_edit(
         browser_id,
         profile_id,
     };
-    let rule = rule_from(&kind, &value, target, private, &catalogue()).map_err(str::to_owned)?;
+    edit_in(&store(), &catalogue(), &id, &kind, &value, target, private)?;
+    rules_list()
+}
+
+/// What the form's edit does to the rules on disk, given the store and the browsers it reads.
+pub(crate) fn edit_in(
+    store: &Store,
+    browsers: &[Browser],
+    id: &str,
+    kind: &str,
+    value: &str,
+    target: Target,
+    private: bool,
+) -> Result<(), String> {
+    let rule = rule_from(kind, value, target, private, browsers).map_err(str::to_owned)?;
     let mut outcome = Replaced::Gone;
-    store()
+    store
         .edit_rules(|rules| {
-            outcome = edited_in(rules, &id, rule);
+            outcome = edited_in(rules, id, rule);
             outcome == Replaced::Done
         })
         .map_err(|e| e.to_string())?;
     match outcome {
-        Replaced::Done => rules_list(),
+        Replaced::Done => Ok(()),
         Replaced::Gone => Err("ruleGone".to_owned()),
         Replaced::Taken => Err("ruleExists".to_owned()),
     }
@@ -1440,3 +1477,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "tests/snapshot.rs"]
+mod snapshot;

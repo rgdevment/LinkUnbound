@@ -574,6 +574,10 @@ impl<P> OpenWith for System<P> {
     fn is_this_package(&self, key: &str) -> bool {
         self.package.as_deref() == Some(key)
     }
+
+    fn app_icon(&self, _source: &str, _id: &str, _side: u32) -> Option<String> {
+        None
+    }
 }
 
 impl<P> Channel for System<P> {

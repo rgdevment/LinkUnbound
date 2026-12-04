@@ -225,7 +225,14 @@ fn spoken_name(bundle: &NSBundle) -> Option<String> {
         })
 }
 
+#[cfg(test)]
 fn read_bundle(found: &NSURL) -> Option<Browser> {
+    read_bundle_with(found, &chromium_profiles)
+}
+
+/// `profiles` answers for the bundle at the path it is given: the real ones read the user's
+/// home, and a check may point them at another.
+fn read_bundle_with(found: &NSURL, profiles: &dyn Fn(&str) -> Vec<Profile>) -> Option<Browser> {
     let bundle_id = text(NSBundle::bundleWithURL(found)?.bundleIdentifier())?;
     let url = preferred(&bundle_id).unwrap_or_else(|| found.retain());
     let path = text(url.path())?;
@@ -238,7 +245,7 @@ fn read_bundle(found: &NSURL) -> Option<Browser> {
         id: id_for(&bundle_id),
         name: name_of(&bundle, app)?,
         private_flag: private_flag_for(&bundle_name(app)).map(str::to_owned),
-        profiles: chromium_profiles(&path),
+        profiles: profiles(&path),
         exe: path,
         extra_args: Vec::new(),
         icon_path: None,
@@ -262,15 +269,27 @@ pub fn installed_browsers() -> Vec<Browser> {
         let Some(probe) = NSURL::URLWithString(&NSString::from_str(PROBE)) else {
             return Vec::new();
         };
-        let mut found: Vec<Browser> = Vec::new();
-        for url in NSWorkspace::sharedWorkspace().URLsForApplicationsToOpenURL(&probe) {
-            if let Some(browser) = read_bundle(&url) {
-                add_unseen(&mut found, browser);
-            }
-        }
-        found.sort_by_key(|b| b.name.to_lowercase());
-        found
+        browsers_among(
+            NSWorkspace::sharedWorkspace().URLsForApplicationsToOpenURL(&probe),
+            &chromium_profiles,
+        )
     })
+}
+
+/// What `installed_browsers` makes of the apps Launch Services lists, in the order it lists
+/// them: the first copy of a browser stays, and what is left is sorted by name.
+fn browsers_among(
+    urls: impl IntoIterator<Item = objc2::rc::Retained<NSURL>>,
+    profiles: &dyn Fn(&str) -> Vec<Profile>,
+) -> Vec<Browser> {
+    let mut found: Vec<Browser> = Vec::new();
+    for url in urls {
+        if let Some(browser) = read_bundle_with(&url, profiles) {
+            add_unseen(&mut found, browser);
+        }
+    }
+    found.sort_by_key(|b| b.name.to_lowercase());
+    found
 }
 
 #[cfg(test)]
@@ -684,6 +703,189 @@ mod tests {
         add_unseen(&mut found, one("org-mozilla-firefox"));
         let ids: Vec<&str> = found.iter().map(|b| b.id.as_str()).collect();
         assert_eq!(ids, ["com-apple-safari", "org-mozilla-firefox"]);
+    }
+
+    fn id_and_name(id: &str, name: &str) -> String {
+        format!(
+            r#"<key>CFBundleIdentifier</key><string>{id}</string><key>CFBundleDisplayName</key><string>{name}</string>"#
+        )
+    }
+
+    /// The apps Launch Services lists, as bundles in a folder of their own: which become
+    /// browsers, under what name, id, program, private switch and profiles, and in what order.
+    #[test]
+    fn the_apps_launch_services_lists_become_the_browsers_a_machine_has() {
+        let dir = scratch("listed");
+        let home = scratch("listed-home");
+        let support = home.join("Library").join("Application Support");
+        for (folder, state) in [
+            (
+                "Google/Chrome",
+                r#"{"profile":{"info_cache":{"Profile 1":{"name":"Work"},"Default":{"name":"Personal"}}}}"#,
+            ),
+            (
+                "Microsoft Edge",
+                r#"{"profile":{"info_cache":{"Default":{"name":"Me"}}}}"#,
+            ),
+        ] {
+            std::fs::create_dir_all(support.join(folder)).expect("a support folder");
+            std::fs::write(support.join(folder).join("Local State"), state).expect("a state");
+        }
+        let web_default = web("");
+        let urls = vec![
+            fake_bundle(
+                &dir,
+                "Zeta.app",
+                &format!(
+                    r#"{}<key>CFBundleName</key><string>Zeta Name</string>{web_default}"#,
+                    id_and_name("dev.linkunbound.test.zeta", "Zeta Display")
+                ),
+            ),
+            fake_bundle(
+                &dir,
+                "Firefox.app",
+                &format!(
+                    r#"<key>CFBundleIdentifier</key><string>dev.linkunbound.test.firefox</string>{web_default}"#
+                ),
+            ),
+            fake_bundle(
+                &dir,
+                "Editor.app",
+                &format!(
+                    r#"{}{}"#,
+                    id_and_name("dev.linkunbound.test.editor", "Editor"),
+                    web("<key>LSHandlerRank</key><string>Alternate</string>")
+                ),
+            ),
+            fake_bundle(
+                &dir,
+                "Microsoft Edge.app",
+                &format!(
+                    r#"<key>CFBundleIdentifier</key><string>dev.linkunbound.test.edge</string>{web_default}"#
+                ),
+            ),
+            fake_bundle(
+                &dir,
+                "LinkUnbound.app",
+                &format!(
+                    r#"<key>CFBundleIdentifier</key><string>{}</string>{web_default}"#,
+                    crate::OWN_BUNDLE_IDS[0]
+                ),
+            ),
+            fake_bundle(
+                &dir,
+                "Google Chrome.app",
+                &format!(
+                    r#"<key>CFBundleIdentifier</key><string>dev.linkunbound.test.chrome</string>{web_default}"#
+                ),
+            ),
+            fake_bundle(
+                &dir,
+                "Firefox Copy.app",
+                &format!(
+                    r#"<key>CFBundleIdentifier</key><string>dev.linkunbound.test.firefox</string>{web_default}"#
+                ),
+            ),
+        ];
+
+        let found = super::browsers_among(urls, &|app| {
+            super::chromium_profiles_under(Path::new(app), &home)
+        });
+
+        let seen: Vec<(&str, &str, Option<&str>)> = found
+            .iter()
+            .map(|b| (b.id.as_str(), b.name.as_str(), b.private_flag.as_deref()))
+            .collect();
+        assert_eq!(
+            seen,
+            [
+                (
+                    "dev-linkunbound-test-firefox",
+                    "Firefox",
+                    Some("-private-window")
+                ),
+                (
+                    "dev-linkunbound-test-chrome",
+                    "Google Chrome",
+                    Some("--incognito")
+                ),
+                (
+                    "dev-linkunbound-test-edge",
+                    "Microsoft Edge",
+                    Some("-inprivate")
+                ),
+                ("dev-linkunbound-test-zeta", "Zeta Display", None),
+            ],
+            "sorted by name; the display name over the bundle name; the first copy stays; an editor and this app are left out"
+        );
+        assert!(found[0].exe.ends_with("/Firefox.app"), "{}", found[0].exe);
+        let profiles = |browser: &Browser| -> Vec<(String, String)> {
+            browser
+                .profiles
+                .iter()
+                .map(|p| (p.id.clone(), p.name.clone()))
+                .collect()
+        };
+        assert_eq!(
+            profiles(&found[1]),
+            [
+                ("Default".to_owned(), "Personal".to_owned()),
+                ("Profile 1".to_owned(), "Work".to_owned())
+            ]
+        );
+        assert_eq!(
+            profiles(&found[2]),
+            [("Default".to_owned(), "Me".to_owned())]
+        );
+        assert!(found[0].profiles.is_empty() && found[3].profiles.is_empty());
+        assert!(
+            found
+                .iter()
+                .all(|b| !b.custom && !b.hidden && b.extra_args.is_empty())
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    /// The ones added by hand come first in what the picker offers, then what was detected.
+    #[test]
+    fn what_was_added_by_hand_comes_before_what_was_detected() {
+        let dir = scratch("added");
+        let urls = vec![
+            fake_bundle(
+                &dir,
+                "Beta.app",
+                &format!(
+                    r#"{}{}"#,
+                    id_and_name("dev.linkunbound.test.beta", "Beta"),
+                    web("")
+                ),
+            ),
+            fake_bundle(
+                &dir,
+                "Alpha.app",
+                &format!(
+                    r#"{}{}"#,
+                    id_and_name("dev.linkunbound.test.alpha", "Alpha"),
+                    web("")
+                ),
+            ),
+        ];
+        let mut mine = one("custom-1");
+        mine.custom = true;
+
+        let all = linkunbound_core::merge(super::browsers_among(urls, &|_| Vec::new()), &[mine]);
+
+        let ids: Vec<&str> = all.iter().map(|b| b.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            [
+                "custom-1",
+                "dev-linkunbound-test-alpha",
+                "dev-linkunbound-test-beta"
+            ]
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

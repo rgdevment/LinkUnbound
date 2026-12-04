@@ -372,4 +372,24 @@ mod tests {
         );
         assert_eq!(fill("open {{url", &[("url", "x")]), "open {{url");
     }
+
+    #[test]
+    fn every_failure_has_its_own_words_in_both_languages() {
+        let unknown = LaunchError::UnknownBrowser("x".to_owned());
+        let private = LaunchError::Refused(LaunchRefused::PrivateImpossible);
+        let spawn = LaunchError::Spawn(std::io::Error::from(std::io::ErrorKind::NotFound));
+        for words in [spanish(), english()] {
+            let all = [
+                words.on_failure(&unknown),
+                words.on_failure(&private),
+                words.on_failure(&spawn),
+            ];
+            assert!(all.iter().all(|line| !line.is_empty()));
+            assert_eq!(all[0], words.fail_unknown_browser);
+            assert_eq!(all[1], words.fail_private_impossible);
+            assert_eq!(all[2], words.fail_spawn);
+            assert_ne!(all[0], all[1]);
+            assert_ne!(all[1], all[2]);
+        }
+    }
 }

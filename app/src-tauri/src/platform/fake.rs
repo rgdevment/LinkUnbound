@@ -344,6 +344,19 @@ impl<P> AppLifecycle for System<P> {
     }
 }
 
+/// What a system with no store answers, held against the double that was told nothing.
+pub fn sells_nothing_like_its_untold_double<P>(system: &impl Shop) {
+    let double = System::<P>::new();
+    assert_eq!(system.settled(), None);
+    assert_eq!(system.settled(), double.settled());
+    assert!(!system.sold_here());
+    assert_eq!(system.sold_here(), double.sold_here());
+    assert_eq!(system.asked(1, true), Shelf::Silent);
+    assert_eq!(system.asked(1, true), double.asked(1, true));
+    assert_eq!(system.take(1, |_, _| {}), Err(Trouble::Gone));
+    assert_eq!(system.take(1, |_, _| {}), double.take(1, |_, _| {}));
+}
+
 #[cfg(test)]
 mod tests {
     use super::{MacLike, OtherLike, System, WindowsLike};
