@@ -8,6 +8,7 @@ pub mod hotkey;
 pub mod measure;
 pub mod opener;
 pub mod place;
+pub mod platform;
 mod reach;
 pub mod single;
 pub mod tray;
