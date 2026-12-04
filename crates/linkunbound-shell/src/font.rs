@@ -2,60 +2,23 @@
 
 use linkunbound_core::fonts::{FALLBACK, Family, worn};
 
+use crate::platform::{Current, Fonts};
 use crate::{Notice, Picker};
-
-#[cfg(windows)]
-use linkunbound_win::fonts as here;
-
-#[cfg(target_os = "macos")]
-use linkunbound_mac::fonts as here;
 
 /// The family the system writes its own dialogs in, the one the picker always drew with.
 #[must_use]
 pub fn system() -> String {
-    #[cfg(windows)]
-    if let Some(family) = here::system() {
-        return family;
-    }
-    FALLBACK.to_owned()
+    Current.system().unwrap_or_else(|| FALLBACK.to_owned())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
 #[must_use]
 pub fn installed(name: &str) -> bool {
-    here::installed(name)
+    Current.installed(name)
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
-#[must_use]
-pub const fn installed(_name: &str) -> bool {
-    false
-}
-
-#[cfg(windows)]
 #[must_use]
 pub fn families() -> Vec<Family> {
-    here::families()
-}
-
-/// CoreText also lists families Slint never finds (PingFang): the picker would write in another.
-#[cfg(target_os = "macos")]
-#[must_use]
-pub fn families() -> Vec<Family> {
-    let mut drawn = fontique::Collection::new(fontique::CollectionOptions {
-        shared: false,
-        system_fonts: true,
-    });
-    here::families()
-        .into_iter()
-        .filter(|one| drawn.family_by_name(&one.name).is_some())
-        .collect()
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-#[must_use]
-pub const fn families() -> Vec<Family> {
-    Vec::new()
+    Current.families()
 }
 
 /// Both windows get the family asked for, or the system's when it was uninstalled since.

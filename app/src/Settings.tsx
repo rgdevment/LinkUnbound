@@ -146,7 +146,7 @@ function Legacy1x({ onRetired }: { onRetired: () => void }) {
   const [away, setAway] = useState(false);
 
   useEffect(() => {
-    if (platform() !== "macos") return;
+    if (!platform().findsLeftovers) return;
     void invoke<Legacy | null>("system_legacy")
       .then((said) => setFound(said?.path ? said : null))
       .catch(noop);
@@ -218,7 +218,7 @@ function BrewRename() {
   const [cask, setCask] = useState<string | null>(null);
 
   useEffect(() => {
-    if (platform() !== "macos") return;
+    if (!platform().findsLeftovers) return;
     void invoke<string | null>("bundle_reinstall")
       .then((said) => setCask(said && CASKS.includes(said) ? said : null))
       .catch(noop);
@@ -306,7 +306,9 @@ function Links({
   };
   // Launch Services registers bundles, not binaries: a build tree on a Mac has no way in.
   const remedy =
-    ailment && !(state?.health === "build_tree" && platform() === "macos") ? ailment.remedy : null;
+    ailment && !(state?.health === "build_tree" && !platform().buildTreeRegisters)
+      ? ailment.remedy
+      : null;
   // With nothing broken, all that is missing is the person's choice: asked for up front.
   const pending = state !== null && !ok && !ailment;
 
@@ -346,7 +348,7 @@ function Links({
           <span className="flex-1">{ok ? t("defaultYes") : t("defaultNo")}</span>
           <span className="text-muted">{t("associations", { held, total })}</span>
         </div>
-        {platform() === "macos" ? (
+        {platform().choosing === "by-its-own-prompt" ? (
           !ok &&
           !pending && (
             <Card>
@@ -372,7 +374,7 @@ function Links({
             </Line>
           </Card>
         )}
-        {!ok && (!pending || platform() === "macos") && (
+        {!ok && (!pending || platform().choosing === "by-its-own-prompt") && (
           <Card>
             <Line title={t("chooseTitle")} note={t("chooseNote")}>
               <button

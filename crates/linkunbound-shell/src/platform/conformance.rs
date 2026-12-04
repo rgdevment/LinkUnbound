@@ -1,8 +1,26 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
-use super::{Channel, Clipboard, Keyboard, LinkSource, OpenWith, Placing, Tray};
+use super::{
+    Browsers, Channel, Clipboard, Fonts, Icons, Keyboard, LinkSource, OpenWith, Placing, Tray,
+};
 use interprocess::local_socket::ListenerOptions;
 use linkunbound_core::Origin;
+use std::path::Path;
+
+pub fn browsers(system: &impl Browsers) {
+    for browser in system.installed() {
+        assert!(!browser.name.is_empty(), "{browser:?}");
+    }
+}
+
+/// `dir` is the caller's to make and to sweep: whatever comes back lies inside it.
+pub fn icons<S: Icons>(system: &S, dir: &Path) {
+    assert!(S::SETTINGS_SCALE >= 1);
+    for source in ["", "linkunbound-conformance-no-such-program"] {
+        let drawn = system.icon(source, "nobody", dir, 24);
+        assert!(drawn.is_none_or(|at| at.starts_with(dir)), "{source:?}");
+    }
+}
 
 pub fn channel<S: Channel>(system: &S, nobody: &str) {
     let address = system.address();
@@ -55,6 +73,16 @@ pub fn open_with(system: &impl OpenWith) {
     assert_eq!(system.key_of(""), system.key_of(""));
 }
 
+pub fn fonts(system: &impl Fonts) {
+    assert!(system.system().is_none_or(|name| !name.is_empty()));
+    assert!(!system.installed(""));
+    assert!(!system.installed("linkunbound-conformance-no-such-family"));
+    for family in system.families() {
+        assert!(!family.name.is_empty());
+        assert!(system.installed(&family.name), "{}", family.name);
+    }
+}
+
 pub fn placing(system: &impl Placing) {
     let mut points = vec![(0, 0), (10, 10), (-10, -10), (i32::MAX, i32::MAX)];
     points.extend(system.cursor());
@@ -79,6 +107,28 @@ pub fn tray(system: &impl Tray) {
 mod tests {
     use crate::platform::fake::{MacLike, OtherLike, Profile, System, WindowsLike};
     use crate::platform::{Current, Placing};
+    use linkunbound_core::fonts::Family;
+
+    #[test]
+    fn this_system_lists_only_families_it_has_installed() {
+        super::fonts(&Current);
+    }
+
+    #[test]
+    fn the_double_keeps_the_fonts_contract_as_each_system() {
+        let family = Family {
+            name: "Inter".into(),
+            local: "Inter".into(),
+            symbol: false,
+        };
+        super::fonts(&System::<WindowsLike>::new());
+        super::fonts(&System::<MacLike>::new().with_family(family.clone()));
+        super::fonts(
+            &System::<OtherLike>::new()
+                .with_system_font("Inter")
+                .with_family(family),
+        );
+    }
 
     #[test]
     fn this_system_places_what_it_finds() {
