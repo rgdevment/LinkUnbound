@@ -913,3 +913,93 @@ fn the_pieces_of_a_link_split_across_arguments_are_joined_with_a_space() {
         vec![vec!["https://split.test/a b".to_owned()]]
     );
 }
+
+/// The wrapper is opened and the rule is read against what is inside, so a link a mail scanner
+/// rewrote still reaches the browser its real destination is ruled to.
+#[test]
+fn a_link_wrapped_by_a_mail_scanner_is_opened_for_what_is_inside() {
+    let mut world = Sandbox::new();
+    world.configure(
+        browser(Vec::new(), Vec::new()),
+        vec![rule_for("example.com", None, false)],
+    );
+
+    world.start_resident(&[
+        "https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1&data=x&reserved=0",
+    ]);
+
+    assert_eq!(
+        world.launches(1),
+        vec![vec!["https://example.com/a?b=1".to_owned()]]
+    );
+}
+
+#[test]
+fn a_link_handed_over_by_edge_or_by_our_own_scheme_is_opened_as_the_web_address_it_carries() {
+    let mut world = Sandbox::new();
+    world.configure(
+        browser(Vec::new(), Vec::new()),
+        vec![rule_for("example.com", None, false)],
+    );
+
+    world.start_resident(&["microsoft-edge:https://example.com/one"]);
+    world.launches(1);
+    world.send_and_wait("microsoft-edge-https://example.com/two", 1);
+    let seen = world.send_and_wait("linkunbound://open?url=https://example.com/three", 2);
+
+    let opened: Vec<&str> = seen
+        .iter()
+        .map(|start| start.last().unwrap().as_str())
+        .collect();
+    assert_eq!(
+        opened,
+        [
+            "https://example.com/one",
+            "https://example.com/two",
+            "https://example.com/three"
+        ]
+    );
+}
+
+#[test]
+fn what_is_not_a_web_address_never_reaches_the_browser_and_does_not_stop_the_next_link() {
+    let mut world = Sandbox::new();
+    world.configure(
+        browser(Vec::new(), Vec::new()),
+        vec![rule(Scope::Any, FAKE, None, false)],
+    );
+
+    world.start_resident(&["javascript:alert(1)"]);
+    for refused in [
+        "ftp://example.com/file",
+        "--remote-debugging-port=1",
+        "linkunbound://open?url=ftp://example.com/",
+    ] {
+        world.send(refused);
+    }
+    let seen = world.send_and_wait("https://example.com/after", 0);
+
+    assert_eq!(seen, vec![vec!["https://example.com/after".to_owned()]]);
+    assert!(world.resident_is_alive());
+}
+
+#[test]
+fn the_host_of_a_link_is_matched_whatever_its_case_and_its_port() {
+    let mut world = Sandbox::new();
+    world.configure(
+        browser(Vec::new(), Vec::new()),
+        vec![rule_for("example.com", None, false)],
+    );
+
+    world.start_resident(&["https://EXAMPLE.com:8443/Path?Q=1"]);
+    let seen = world.launches(1);
+
+    assert_eq!(seen.len(), 1);
+    assert!(
+        seen[0]
+            .last()
+            .unwrap()
+            .to_ascii_lowercase()
+            .contains("example.com:8443/path")
+    );
+}
