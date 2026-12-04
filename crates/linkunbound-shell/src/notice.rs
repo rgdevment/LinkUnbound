@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use linkunbound_core::Strings;
 use linkunbound_shell::Notice;
-use linkunbound_shell::platform::{Current, Focus};
+use linkunbound_shell::platform::{Current, Focus, Placing};
 use slint::ComponentHandle;
 
 use crate::{Ui, host, native_handle, physical, store, ui};
@@ -70,10 +70,10 @@ pub fn troubled(area: &'static str, what: &str, said: impl FnOnce(&Strings) -> (
 /// window manager it opened wherever the last one did, usually another screen, and the six
 /// seconds passed unseen.
 fn in_the_corner(notice: &Notice) {
-    let Some((cx, cy)) = host::cursor() else {
+    let Some((cx, cy)) = Current.cursor() else {
         return;
     };
-    let Some((x, y, width, height)) = host::work_area_at(cx, cy) else {
+    let Some((x, y, width, height)) = Current.work_area_at(cx, cy) else {
         return;
     };
     let scale = if cfg!(target_os = "macos") {
