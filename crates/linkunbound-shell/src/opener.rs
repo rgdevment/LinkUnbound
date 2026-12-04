@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use linkunbound_core::{Browser, LaunchError, Store, data_dir, local_file_type};
 
 use crate::Listed;
+use crate::platform::{Current, OpenWith};
 
 pub const APP: &str = "app:";
 
@@ -26,72 +27,14 @@ pub struct Offered {
     pub icon: String,
 }
 
-#[cfg(windows)]
-mod platform {
-    use super::Offered;
-
-    pub fn offered(kind: &str) -> Vec<Offered> {
-        linkunbound_win::apps_for(&format!(".{kind}"))
-            .into_iter()
-            .map(|app| Offered {
-                key: app.key,
-                name: app.name,
-                icon: app.icon,
-            })
-            .collect()
-    }
-
-    pub fn open(key: &str, kind: &str, path: &std::path::Path) -> bool {
-        linkunbound_win::open_with(key, &format!(".{kind}"), path)
-    }
-
-    pub fn key_of(exe: &str) -> String {
-        linkunbound_win::app_key(exe)
-    }
-
-    pub fn is_this_package(key: &str) -> bool {
-        linkunbound_win::is_this_package(key)
-    }
-
-    pub fn icon(source: &str, id: &str, side: u32) -> Option<String> {
-        let dir = linkunbound_core::data_dir().join("icons");
-        linkunbound_win::icon_for(source, id, &dir, side).map(|p| p.to_string_lossy().into_owned())
-    }
-}
-
-#[cfg(not(windows))]
-mod platform {
-    use super::Offered;
-
-    pub fn offered(_kind: &str) -> Vec<Offered> {
-        Vec::new()
-    }
-
-    pub fn open(_key: &str, _kind: &str, _path: &std::path::Path) -> bool {
-        false
-    }
-
-    pub fn key_of(exe: &str) -> String {
-        exe.to_owned()
-    }
-
-    pub fn is_this_package(_key: &str) -> bool {
-        false
-    }
-
-    pub fn icon(_source: &str, _id: &str, _side: u32) -> Option<String> {
-        None
-    }
-}
-
 fn is_this_app(key: &str) -> bool {
-    key.to_ascii_lowercase().ends_with("linkunbound-shell.exe") || platform::is_this_package(key)
+    key.to_ascii_lowercase().ends_with("linkunbound-shell.exe") || Current.is_this_package(key)
 }
 
 /// The apps worth a row: not one of the browsers already listed, under its program or its name,
 /// and not this app, which would only hand the document back to itself.
 fn worth_a_row(offered: Vec<Offered>, browsers: &[Browser]) -> Vec<Offered> {
-    let programs: Vec<String> = browsers.iter().map(|b| platform::key_of(&b.exe)).collect();
+    let programs: Vec<String> = browsers.iter().map(|b| Current.key_of(&b.exe)).collect();
     offered
         .into_iter()
         .filter(|app| {
@@ -109,7 +52,7 @@ fn worth_a_row(offered: Vec<Offered>, browsers: &[Browser]) -> Vec<Offered> {
 /// The apps that can be chosen for this type, in settings or by a rule.
 #[must_use]
 pub fn apps_of_type(kind: &str, browsers: &[Browser]) -> Vec<Offered> {
-    worth_a_row(platform::offered(kind), browsers)
+    worth_a_row(Current.offered(kind), browsers)
 }
 
 /// Of what is offered, the apps chosen, in the order they were chosen: one chosen that Windows
@@ -141,7 +84,7 @@ pub fn with_apps(
     for app in chosen {
         let id = format!("{APP}{}", app.key);
         listed.push(Listed {
-            icon: platform::icon(&app.icon, &id, icon_side),
+            icon: Current.app_icon(&app.icon, &id, icon_side),
             browser_id: id,
             profile_id: None,
             name: app.name,
@@ -182,11 +125,9 @@ pub fn called(browsers: &[Browser], id: &str, url: &str) -> String {
 #[must_use]
 pub fn app_found(id: &str, kinds: &[&str]) -> Option<Offered> {
     let key = id.strip_prefix(APP)?;
-    kinds.iter().find_map(|kind| {
-        platform::offered(kind)
-            .into_iter()
-            .find(|app| app.key == key)
-    })
+    kinds
+        .iter()
+        .find_map(|kind| Current.offered(kind).into_iter().find(|app| app.key == key))
 }
 
 /// What a notice calls the destination: the app's own name when it is one.
@@ -195,7 +136,8 @@ pub fn named(id: &str, url: &str) -> String {
     id.strip_prefix(APP)
         .and_then(|key| {
             let kind = local_file_type(url)?;
-            platform::offered(&kind)
+            Current
+                .offered(&kind)
                 .into_iter()
                 .find(|app| app.key == key)
         })
@@ -217,7 +159,7 @@ pub fn launch(
     let opened = !is_this_app(key)
         && local_file_type(url)
             .zip(linkunbound_core::local_document_path(url))
-            .is_some_and(|(kind, path)| platform::open(key, &kind, &path));
+            .is_some_and(|(kind, path)| Current.open(key, &kind, &path));
     if opened {
         Ok(())
     } else {
@@ -228,6 +170,7 @@ pub fn launch(
 #[cfg(test)]
 mod tests {
     use super::{Offered, is_app, is_this_app, launch, worth_a_row};
+    use crate::platform::OpenWith;
     use linkunbound_core::Browser;
 
     fn browser(name: &str, exe: &str) -> Browser {
@@ -263,7 +206,7 @@ mod tests {
         )];
         let kept = worth_a_row(
             vec![
-                app(&super::platform::key_of(&browsers[0].exe), "Vivaldi"),
+                app(&super::Current.key_of(&browsers[0].exe), "Vivaldi"),
                 app("DuckDuckGo", "vivaldi"),
                 app("programs/linkunbound-shell.exe", "LinkUnbound"),
                 app("irfanview/i_view64.exe", "IrfanView"),

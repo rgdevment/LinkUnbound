@@ -4,4 +4,5 @@ mod clipboard;
 mod focus;
 mod keyboard;
 mod link_source;
+mod open_with;
 mod placing;
