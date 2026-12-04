@@ -1,6 +1,6 @@
 use std::sync::Mutex;
 
-use crate::{shell, store, system};
+use crate::{platform, shell, store};
 
 /// The page the third step opens: any link would do, as long as it goes through the system.
 const TRY_ME: &str = "https://rgdevment.dev";
@@ -14,7 +14,7 @@ pub fn due() -> bool {
     if store().prefs().welcomed {
         return false;
     }
-    if system::is_default() {
+    if platform::Registration::is_default(&platform::Current) {
         mark();
         return false;
     }
