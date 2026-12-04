@@ -1,13 +1,9 @@
 //! «System» is the family the platform writes its own dialogs in.
 
+use linkunbound_platform::{Current, Facts};
+
 /// What each platform drew with before a font could be chosen, and still does when asking fails.
-pub const FALLBACK: &str = if cfg!(windows) {
-    "Segoe UI"
-} else if cfg!(target_os = "macos") {
-    ".SF NS"
-} else {
-    ""
-};
+pub const FALLBACK: &str = <Current as Facts>::FALLBACK_FONT;
 
 /// Icon fonts that do not always say so: their letters are pictures.
 const SYMBOLS: [&str; 5] = [

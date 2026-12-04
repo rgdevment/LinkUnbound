@@ -6,6 +6,7 @@ use crate::config::{
     BrowserConfig, ConfigError, read_browsers, read_rules, write_browsers, write_rules,
 };
 use crate::rule::RuleSet;
+use linkunbound_platform::{Current, Facts, Folders};
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -75,7 +76,7 @@ pub(crate) fn renamed_with_patience(from: &Path, to: &Path) -> std::io::Result<(
     loop {
         match fs::rename(from, to) {
             Ok(()) => return Ok(()),
-            Err(why) if tries < 20 && held_open(&why) => {
+            Err(why) if tries < 20 && held_open::<Current>(&why) => {
                 tries += 1;
                 std::thread::sleep(Duration::from_millis(25));
             }
@@ -86,8 +87,8 @@ pub(crate) fn renamed_with_patience(from: &Path, to: &Path) -> std::io::Result<(
 
 /// Access denied or a sharing violation: what a handle someone else holds looks like. Anything
 /// else will not clear by waiting, and the person would wait half a second to be told so.
-fn held_open(why: &std::io::Error) -> bool {
-    cfg!(windows)
+fn held_open<F: Facts>(why: &std::io::Error) -> bool {
+    F::LOCKS_OPEN_FILES
         && (why.kind() == std::io::ErrorKind::PermissionDenied || why.raw_os_error() == Some(32))
 }
 
@@ -206,32 +207,15 @@ pub fn seconds_now() -> Option<u64> {
 /// Where the 1.x line kept its files, so an upgrade finds them where they are.
 #[must_use]
 pub fn data_dir() -> PathBuf {
-    under(base())
+    data_dir_on(&Current)
+}
+
+fn data_dir_on(system: &impl Folders) -> PathBuf {
+    under(system.data_base())
 }
 
 fn under(base: Option<PathBuf>) -> PathBuf {
     base.unwrap_or_else(std::env::temp_dir).join("LinkUnbound")
-}
-
-#[cfg(windows)]
-fn base() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .or_else(|| std::env::var_os("APPDATA"))
-        .map(PathBuf::from)
-}
-
-#[cfg(target_os = "macos")]
-fn base() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(|home| {
-        PathBuf::from(home)
-            .join("Library")
-            .join("Application Support")
-    })
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn base() -> Option<PathBuf> {
-    None
 }
 
 #[derive(Debug, Clone)]
@@ -396,6 +380,19 @@ impl Store {
 mod tests {
     use super::*;
     use crate::config::SCHEMA_VERSION;
+    use linkunbound_platform::fake::{self, MacLike, OtherLike, WindowsLike};
+
+    #[test]
+    fn a_handle_someone_else_holds_is_waited_for_only_where_the_system_locks_open_files() {
+        let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+        let sharing = std::io::Error::from_raw_os_error(32);
+        let missing = std::io::Error::from(std::io::ErrorKind::NotFound);
+        assert!(held_open::<fake::System<WindowsLike>>(&denied));
+        assert!(held_open::<fake::System<WindowsLike>>(&sharing));
+        assert!(!held_open::<fake::System<WindowsLike>>(&missing));
+        assert!(!held_open::<fake::System<MacLike>>(&denied));
+        assert!(!held_open::<fake::System<OtherLike>>(&sharing));
+    }
 
     fn place(name: &str) -> PathBuf {
         let dir = scratch(name);
@@ -533,13 +530,18 @@ mod tests {
         let dir = data_dir();
         assert!(dir.is_absolute());
         assert!(dir.ends_with("LinkUnbound"));
-        if cfg!(target_os = "macos") {
-            assert!(dir.starts_with(std::env::var_os("HOME").expect("a home")));
-            assert!(
-                dir.to_string_lossy()
-                    .contains("Library/Application Support")
-            );
-        }
+    }
+
+    #[test]
+    fn the_data_goes_under_the_base_the_system_names() {
+        let named =
+            fake::System::<MacLike>::new().with_data_base("/Users/ana/Library/Application Support");
+        assert_eq!(
+            data_dir_on(&named),
+            Path::new("/Users/ana/Library/Application Support").join("LinkUnbound")
+        );
+        let none = fake::System::<WindowsLike>::new();
+        assert_eq!(data_dir_on(&none), std::env::temp_dir().join("LinkUnbound"));
     }
 
     #[test]
