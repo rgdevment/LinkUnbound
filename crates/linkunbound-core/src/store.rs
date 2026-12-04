@@ -6,6 +6,7 @@ use crate::config::{
     BrowserConfig, ConfigError, read_browsers, read_rules, write_browsers, write_rules,
 };
 use crate::rule::RuleSet;
+use linkunbound_platform::{Current, Facts};
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -75,7 +76,7 @@ pub(crate) fn renamed_with_patience(from: &Path, to: &Path) -> std::io::Result<(
     loop {
         match fs::rename(from, to) {
             Ok(()) => return Ok(()),
-            Err(why) if tries < 20 && held_open(&why) => {
+            Err(why) if tries < 20 && held_open::<Current>(&why) => {
                 tries += 1;
                 std::thread::sleep(Duration::from_millis(25));
             }
@@ -86,8 +87,8 @@ pub(crate) fn renamed_with_patience(from: &Path, to: &Path) -> std::io::Result<(
 
 /// Access denied or a sharing violation: what a handle someone else holds looks like. Anything
 /// else will not clear by waiting, and the person would wait half a second to be told so.
-fn held_open(why: &std::io::Error) -> bool {
-    cfg!(windows)
+fn held_open<F: Facts>(why: &std::io::Error) -> bool {
+    F::LOCKS_OPEN_FILES
         && (why.kind() == std::io::ErrorKind::PermissionDenied || why.raw_os_error() == Some(32))
 }
 
@@ -396,6 +397,19 @@ impl Store {
 mod tests {
     use super::*;
     use crate::config::SCHEMA_VERSION;
+    use linkunbound_platform::fake::{self, MacLike, OtherLike, WindowsLike};
+
+    #[test]
+    fn a_handle_someone_else_holds_is_waited_for_only_where_the_system_locks_open_files() {
+        let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+        let sharing = std::io::Error::from_raw_os_error(32);
+        let missing = std::io::Error::from(std::io::ErrorKind::NotFound);
+        assert!(held_open::<fake::System<WindowsLike>>(&denied));
+        assert!(held_open::<fake::System<WindowsLike>>(&sharing));
+        assert!(!held_open::<fake::System<WindowsLike>>(&missing));
+        assert!(!held_open::<fake::System<MacLike>>(&denied));
+        assert!(!held_open::<fake::System<OtherLike>>(&sharing));
+    }
 
     fn place(name: &str) -> PathBuf {
         let dir = scratch(name);
