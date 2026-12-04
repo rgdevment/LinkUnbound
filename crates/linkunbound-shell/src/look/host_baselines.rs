@@ -23,10 +23,9 @@ fn browser_named(id: &str) -> Browser {
 }
 
 /// What the host answers with no machine behind it, the same on every run of a system:
-/// only Windows takes the front back, and a digit is a digit under any key.
+/// a digit is a digit under any key.
 #[test]
 fn the_host_answers_what_it_always_has_where_no_machine_is_asked() {
-    assert_eq!(host::takes_the_front_back(), cfg!(windows));
     for digit in 1..=9u32 {
         let typed = char::from_digit(digit, 10).expect("a digit");
         assert_eq!(host::digit_behind(typed), Some(digit), "{typed}");
@@ -48,13 +47,8 @@ fn a_system_with_no_host_answers_nothing_and_never_blocks_the_picker() {
     assert_eq!(host::icon(&browser, 24), None);
     assert_eq!(host::clicked_in(), None);
     assert!(!host::light_windows());
-    assert!(host::is_in_front(7));
-    assert!(host::front_is_ours());
-    assert_eq!(host::front_window(), 0);
     assert!(!host::shift_is_down());
     assert!(!host::copy_text("a"));
     host::keep_off_the_taskbar(1, 14.0);
-    host::take_the_keyboard(1);
-    host::let_whoever_opens_next_come_forward();
     assert_eq!(host::digit_behind('!'), None);
 }
