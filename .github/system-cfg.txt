@@ -13,7 +13,7 @@
 1 5 crates/linkunbound-core/src/binaries.rs
 2 0 crates/linkunbound-core/src/fonts.rs
 4 1 crates/linkunbound-core/src/store.rs
-10 10 crates/linkunbound-core/src/url.rs
+0 4 crates/linkunbound-core/src/url.rs
 0 2 crates/linkunbound-mac/examples/where.rs
 1 0 crates/linkunbound-mac/src/lib.rs
 0 1 crates/linkunbound-mac/tests/live.rs
