@@ -9,12 +9,18 @@ pub use linkunbound_platform::Current;
 
 #[cfg(windows)]
 mod windows;
+#[cfg(windows)]
+pub use windows::browsers;
 
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(target_os = "macos")]
+pub use macos::browsers;
 
 #[cfg(all(unix, not(target_os = "macos")))]
 mod other;
+#[cfg(all(unix, not(target_os = "macos")))]
+pub use other::browsers;
 
 #[cfg(test)]
 pub mod fake;
