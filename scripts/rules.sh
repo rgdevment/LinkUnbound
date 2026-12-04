@@ -183,6 +183,74 @@ workflows_github_will_load() {
   fi
 }
 
+# The ledger is per file, code and tests apart, and only goes down; platform folders are where a new cfg belongs.
+system_cfg_stays_where_it_was_counted() {
+  local measured verdict base ref kept=.github/system-cfg.txt
+  if [ ! -f "$kept" ]; then
+    amiss "$kept is not here, so the system cfg were never counted"
+    return
+  fi
+  measured=$(find crates app/src-tauri -name '*.rs' -not -path '*/target/*' -not -path '*/node_modules/*' -print0 \
+    | sort -z | xargs -0 awk '
+        FNR == 1 { testing = FILENAME ~ /\/(tests|examples)\// }
+        /^[[:space:]]*#\[cfg\(test\)\]/ { testing = 1 }
+        /cfg(_attr)?!?\(.*(windows|macos|unix|target_os|target_family|linux)/ {
+          if (testing) tests[FILENAME]++; else code[FILENAME]++
+          seen[FILENAME] = 1
+        }
+        END { for (at in seen) print code[at] + 0, tests[at] + 0, at }')
+  if [ -z "$measured" ]; then
+    amiss "no system cfg was found to count, so the ledger was never looked at"
+    return
+  fi
+  base=
+  for ref in "${GITHUB_BASE_REF:-}" "origin/${GITHUB_BASE_REF:-}" origin/refactor/platform-contracts \
+    refactor/platform-contracts origin/main main; do
+    case $ref in '' | origin/) continue ;; esac
+    if ref=$(git merge-base HEAD "$ref" 2> /dev/null); then
+      base=$(git show "$ref:$kept" 2> /dev/null)
+      break
+    fi
+  done
+  verdict=$(awk -v has_base="$([ -n "$base" ] && echo 1 || echo 0)" '
+      function allowed(at) {
+        return at ~ /^crates\/linkunbound-platform\// || at ~ /^crates\/linkunbound-shell\/src\/platform\// \
+          || at ~ /^app\/src-tauri\/src\/platform\// || at == "crates/linkunbound-shell/build.rs"
+      }
+      function ceiling(kind, at, was, now,   line) {
+        line = (kind == "code" ? now " " kept_t[at] : kept_c[at] " " now) " " at
+        if (was > now) printf "%s is down to %d %s cfg from %d. Write `%s` into .github/system-cfg.txt so it cannot grow back\n", at, now, kind, was, line
+        else if (was < now) printf "%s has %d system cfg in its %s and %d is the ceiling. Put the knowledge in a platform folder; the ceiling only goes down\n", at, now, kind, was
+      }
+      FILENAME == ARGV[1] { sub(/\r$/, ""); if ($3 != "" && $1 !~ /^#/) { kept_c[$3] = $1; kept_t[$3] = $2 } next }
+      FILENAME == ARGV[2] { sub(/\r$/, ""); if ($3 != "" && $1 !~ /^#/) { base_c[$3] = $1; base_t[$3] = $2 } next }
+      {
+        if (allowed($3)) next
+        seen[$3] = 1
+        if (!($3 in kept_c)) {
+          printf "%s has %d system cfg and was never counted. A new one belongs in a platform folder; it does not go into .github/system-cfg.txt\n", $3, $1 + $2
+        } else {
+          ceiling("code", $3, kept_c[$3], $1)
+          ceiling("tests", $3, kept_t[$3], $2)
+        }
+      }
+      END {
+        for (at in kept_c) {
+          if (!(at in seen)) printf "%s is in .github/system-cfg.txt and has no system cfg left; take the line out\n", at
+          if (has_base == 1) {
+            if (kept_c[at] > base_c[at] + 0) printf "%s: the code ceiling went up from %d to %d. It only goes down\n", at, base_c[at] + 0, kept_c[at]
+            if (kept_t[at] > base_t[at] + 0) printf "%s: the tests ceiling went up from %d to %d. It only goes down\n", at, base_t[at] + 0, kept_t[at]
+          }
+        }
+      }
+    ' "$kept" <(printf '%s\n' "$base") <(printf '%s\n' "$measured") | sort)
+  if [ -n "$verdict" ]; then
+    while IFS= read -r said; do amiss "$said"; done <<< "$verdict"
+  else
+    went_well "no system cfg beyond what was counted"
+  fi
+}
+
 cd "$(dirname "$0")/.." || exit 2
 no_prose_blocks
 nothing_past_what_a_person_holds
@@ -193,4 +261,5 @@ nothing_the_core_knows_of_a_platform
 nothing_that_takes_the_picker_down
 unsafe_stays_where_it_was_audited
 workflows_github_will_load
+system_cfg_stays_where_it_was_counted
 exit $status
