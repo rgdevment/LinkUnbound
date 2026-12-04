@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use linkunbound_core::update::{asks_about_automatic, takes_by_itself};
 use linkunbound_core::{Strings, data_dir};
+use linkunbound_shell::platform::{Current, Focus};
 use linkunbound_shell::{HERE, Strip, takes_it_here};
 use slint::ComponentHandle;
 
@@ -52,7 +53,7 @@ fn download_from_the_web() {
     else {
         return;
     };
-    super::host::let_whoever_opens_next_come_forward();
+    Current.let_whoever_opens_next_come_forward();
     let _ = linkunbound_core::launch(
         &browsers,
         &to.browser_id,

@@ -1,4 +1,6 @@
-use super::{Clipboard, Keyboard};
+//! What every system folder and the double answer alike, so neither drifts from the contract.
+
+use super::{Clipboard, Keyboard, Placing};
 
 pub fn keyboard<S: Keyboard>(system: &S) {
     let _ = system.shift_is_down();
@@ -18,4 +20,45 @@ pub fn keyboard<S: Keyboard>(system: &S) {
 pub fn clipboard_refuses(system: &impl Clipboard) {
     assert!(!system.copy_text("a link"));
     assert!(!system.copy_text(""));
+}
+
+pub fn placing(system: &impl Placing) {
+    let mut points = vec![(0, 0), (10, 10), (-10, -10), (i32::MAX, i32::MAX)];
+    points.extend(system.cursor());
+    for (x, y) in points {
+        if let Some((_, _, width, height)) = system.work_area_at(x, y) {
+            assert!(width > 0 && height > 0, "{width}x{height} at {x},{y}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::platform::fake::{MacLike, OtherLike, Profile, System, WindowsLike};
+    use crate::platform::{Current, Placing};
+
+    #[test]
+    fn this_system_places_what_it_finds() {
+        super::placing(&Current);
+    }
+
+    fn the_double_keeps_the_contract<P: Profile>() {
+        let silent = System::<P>::new();
+        super::placing(&silent);
+        assert_eq!(silent.cursor(), None);
+        assert_eq!(silent.work_area_at(1, 1), None);
+        let told = System::<P>::new()
+            .with_cursor(10, 20)
+            .with_work_area(0, 0, 800, 600);
+        super::placing(&told);
+        assert_eq!(told.cursor(), Some((10, 20)));
+        assert_eq!(told.work_area_at(10, 20), Some((0, 0, 800, 600)));
+    }
+
+    #[test]
+    fn the_double_keeps_the_contract_as_each_system() {
+        the_double_keeps_the_contract::<WindowsLike>();
+        the_double_keeps_the_contract::<MacLike>();
+        the_double_keeps_the_contract::<OtherLike>();
+    }
 }
