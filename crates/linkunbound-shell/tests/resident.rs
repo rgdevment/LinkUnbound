@@ -796,9 +796,16 @@ fn browsers_that_cannot_be_read_leave_a_rule_with_nowhere_to_go() {
     world.send("https://example.com/second");
     assert!(world.resident_is_alive());
 
+    // The repair names a browser of its own: the resident handles the first link on its own time,
+    // and one that reads the repaired browsers beside the old rule must still find nowhere to go.
     world.configure(
-        browser(Vec::new(), Vec::new()),
-        vec![rule_for("repaired.test", None, false)],
+        browser_named("repaired", Vec::new(), Vec::new()),
+        vec![rule(
+            Scope::Host("repaired.test".to_owned()),
+            "repaired",
+            None,
+            false,
+        )],
     );
     world.send_and_wait("https://repaired.test/third", 0);
 
