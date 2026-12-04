@@ -2,3 +2,4 @@
 
 mod legacy;
 mod shop;
+mod window_chrome;

@@ -30,6 +30,8 @@ enum How {
 }
 
 /// `open` drops what follows `--args` when the app already runs; an instance of its own does not.
+/// Either way Launch Services starts the browser, so it answers for its own permissions rather
+/// than for ours, and Safari's launch constraints are never tripped by running its executable.
 fn how(app: &Path, args: &[String]) -> How {
     if !app.is_dir() {
         return How::Itself;
