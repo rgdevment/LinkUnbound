@@ -1,3 +1,4 @@
+use crate::platform::{Channel, Current};
 use interprocess::local_socket::traits::Stream as _;
 use interprocess::local_socket::{GenericFilePath, ListenerOptions, Name, Stream, ToFsName};
 use std::io::Write;
@@ -146,6 +147,34 @@ pub fn hand_over_at(socket: &str, url: &str) -> bool {
 
 pub fn only_this_user(options: ListenerOptions<'_>) -> Option<ListenerOptions<'_>> {
     Some(options)
+}
+
+impl Channel for Current {
+    type Room = Option<Holding>;
+
+    fn address(&self) -> String {
+        address()
+    }
+
+    fn named<'a>(&self, socket: &'a str) -> Option<Name<'a>> {
+        named(socket)
+    }
+
+    fn room(&self, socket: &str) -> Option<Self::Room> {
+        room(socket)
+    }
+
+    fn only_this_user<'a>(&self, options: ListenerOptions<'a>) -> Option<ListenerOptions<'a>> {
+        only_this_user(options)
+    }
+
+    fn opened(&self, socket: &str) {
+        opened(socket);
+    }
+
+    fn hand_over_at(&self, socket: &str, url: &str) -> bool {
+        hand_over_at(socket, url)
+    }
 }
 
 #[cfg(test)]
