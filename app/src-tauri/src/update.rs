@@ -1,3 +1,4 @@
+use crate::platform::{Current, Updates};
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -248,8 +249,8 @@ pub fn route() -> Kept {
 /// A copy running from the mounted disk image cannot replace itself: the volume is read only, and
 /// the plugin only finds that out after the whole download.
 #[must_use]
-pub fn mounted(running: Option<&Path>) -> bool {
-    cfg!(target_os = "macos") && running.is_some_and(on_a_mount)
+pub fn mounted<U: Updates>(running: Option<&Path>) -> bool {
+    U::CHECKS_FOR_A_MOUNT && running.is_some_and(on_a_mount)
 }
 
 /// A quarantined copy run straight from Downloads is translocated to a
@@ -265,7 +266,7 @@ fn on_a_mount(at: &Path) -> bool {
 
 #[must_use]
 pub fn from_a_mount() -> bool {
-    mounted(std::env::current_exe().ok().as_deref())
+    mounted::<Current>(std::env::current_exe().ok().as_deref())
 }
 
 /// The plugin asks for the chip it was built for, and under Rosetta that is not the machine's.
@@ -464,6 +465,7 @@ mod tests {
         assert!(said < 4_000_000_000, "a clock past 2096: {said}");
     }
     use super::*;
+    use crate::platform::fake::{self, MacLike, OtherLike, WindowsLike};
 
     const FEED: &str = r#"{"schema":1,"latest":"2.1.0","latestPrerelease":"2.2.0-rc1"}"#;
 
@@ -962,21 +964,20 @@ mod tests {
     }
 
     #[test]
-    #[cfg(target_os = "macos")]
     fn a_copy_still_inside_its_disk_image_knows_it_cannot_replace_itself() {
         let at = Path::new("/Volumes/LinkUnbound/LinkUnbound.app/Contents/MacOS/linkunbound");
 
-        assert!(mounted(Some(at)));
-        assert!(!mounted(Some(Path::new(APP))));
-        assert!(!mounted(None));
+        assert!(mounted::<fake::System<MacLike>>(Some(at)));
+        assert!(!mounted::<fake::System<MacLike>>(Some(Path::new(APP))));
+        assert!(!mounted::<fake::System<MacLike>>(None));
     }
 
     #[test]
-    #[cfg(not(target_os = "macos"))]
     fn nothing_is_mounted_anywhere_but_a_mac() {
-        assert!(!mounted(Some(Path::new(
-            "/Volumes/LinkUnbound/LinkUnbound.app"
-        ))));
+        let at = Path::new("/Volumes/LinkUnbound/LinkUnbound.app");
+
+        assert!(!mounted::<fake::System<WindowsLike>>(Some(at)));
+        assert!(!mounted::<fake::System<OtherLike>>(Some(at)));
     }
 
     fn nowhere(_: &Path) -> bool {
