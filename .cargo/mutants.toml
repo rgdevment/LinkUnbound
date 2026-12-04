@@ -1,1 +1,3 @@
 test_tool = "nextest"
+# The checks every system answers to; a mutant there only asks who tests the test.
+exclude_globs = ["crates/linkunbound-platform/src/conformance.rs"]
