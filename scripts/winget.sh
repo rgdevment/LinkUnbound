@@ -9,8 +9,6 @@ export NO_COLOR=1
 readonly MANIFESTS=manifests/r/rgdevment/LinkUnbound
 readonly KOMAC=2.16.0
 readonly KOMAC_SHA256=7d2707fa6210f2789a3702de49fbd150b736dbf426ee0b9bc8e098736f9fd82d
-readonly KEEP=5
-readonly MOST_PER_RELEASE=2
 
 fail() {
   echo "::error::$1"
@@ -100,46 +98,13 @@ submit() {
   komac submit "$OUT" --yes
 }
 
-retire() {
-  local removals_open published old keep one
-  if ! removals_open=$(gh api -X GET search/issues \
-    -f q="repo:microsoft/winget-pkgs is:pr is:open in:title \"Remove version\" $PKG" \
-    --jq '.items[].title | select(startswith("Remove version: ")) | split(" ")
-      | select(any(. == env.PKG)) | last'); then
-    echo "::warning::GitHub search did not answer, so no version is retired this time"
-    return 0
-  fi
-
-  mapfile -t published < <(komac list-versions "$PKG" --json | jq -r '.[]')
-  keep=$((KEEP - 1))
-  printf '%s\n' "${published[@]}" | grep -qxF "$VERSION" && keep=$KEEP
-  mapfile -t old < <(printf '%s\n' "${published[@]}" | head -n "-$keep" \
-    | grep -vxF -f <(printf '%s\n' "$removals_open") | head -n "$MOST_PER_RELEASE" || true)
-
-  [ "${#old[@]}" -eq 0 ] || komac sync-fork
-  for one in "${old[@]}"; do
-    [ -n "$one" ] || continue
-    # winget-pkgs compares versions as text and holds the removal of the one that sorts last.
-    if [ "$one" = "$(printf '%s\n' "${published[@]}" | LC_ALL=C sort | tail -n 1)" ]; then
-      echo "::notice::$PKG $one stays: winget-pkgs would read its removal as the highest version leaving"
-      continue
-    fi
-    mapfile -t published < <(printf '%s\n' "${published[@]}" | grep -vxF "$one")
-    komac remove "$PKG" --version "$one" \
-      --reason "This version is older than the $KEEP the publisher keeps in winget." --submit \
-      || echo "::warning::could not open the removal of $PKG $one; the next release tries again"
-  done
-  komac cleanup --only-merged || echo "::warning::komac could not clean up the merged branches of the fork"
-}
-
 case "${1:-}" in
   gate) gate ;;
   komac) komac_at_its_pin ;;
   manifests) manifests ;;
   submit) submit ;;
-  retire) retire ;;
   *)
-    echo "usage: bash scripts/winget.sh gate|komac|manifests|submit|retire" >&2
+    echo "usage: bash scripts/winget.sh gate|komac|manifests|submit" >&2
     exit 2
     ;;
 esac

@@ -1877,12 +1877,3 @@ jobs:
           OUT: ${{ steps.komac.outputs.out }}
           VERSION_DIR: ${{ steps.komac.outputs.dir }}
         run: bash scripts/winget.sh submit
-
-      - name: Retire the versions past the ones the publisher keeps
-        if: >-
-          !cancelled() && (steps.submit.outcome == 'success' || steps.komac.outputs.send == 'no')
-        env:
-          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.gate.outputs.version }}
-        run: bash scripts/winget.sh retire
