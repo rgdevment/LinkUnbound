@@ -22,6 +22,7 @@ use editing::{
     readable, views, without,
 };
 use linkunbound_core::{Browser, Language, Preferences, Store, Strings, merge};
+use platform::{Current, Shop};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -358,19 +359,6 @@ fn system_open_elsewhere(url: String) -> Result<(), String> {
 
 const HERE: &str = env!("CARGO_PKG_VERSION");
 
-#[cfg(windows)]
-fn owner(app: &AppHandle) -> Option<isize> {
-    app.get_webview_window("settings")
-        .or_else(|| app.webview_windows().into_values().next())
-        .and_then(|window| window.hwnd().ok())
-        .map(|window| window.0 as isize)
-}
-
-#[cfg(not(windows))]
-const fn owner(_app: &AppHandle) -> Option<isize> {
-    None
-}
-
 #[tauri::command]
 async fn update_ready(
     app: AppHandle,
@@ -385,7 +373,9 @@ async fn update_ready(
     // A release is out for everyone else while certification still has it from the Store.
     if kept.route == update::Route::Store {
         let was = shop::Memory::of(&looked);
-        let window = owner(&app).filter(|_| asked || update::shop_due(looked.checked_at, now));
+        let window = Current
+            .owner(&app)
+            .filter(|_| asked || update::shop_due(looked.checked_at, now));
         let Some(window) = window else {
             return Ok(shop::last_said(HERE, &was));
         };
@@ -724,7 +714,9 @@ async fn moved_on(dir: &std::path::Path, kept: update::Kept, wants: Option<bool>
 /// Windows ends the process to put the new package in place, so the progress left behind is the
 /// last thing anyone sees.
 async fn take_from_the_shop(app: AppHandle) -> Result<(), String> {
-    let window = owner(&app).ok_or_else(|| "updateNotHere".to_owned())?;
+    let window = Current
+        .owner(&app)
+        .ok_or_else(|| "updateNotHere".to_owned())?;
     let telling = app.clone();
     let taken = tauri::async_runtime::spawn_blocking(move || {
         let mut said: (&'static str, u64) = ("", 0);

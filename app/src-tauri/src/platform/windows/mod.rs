@@ -3,6 +3,8 @@
 mod autostart;
 mod legacy;
 mod registration;
+mod shop;
+mod window_chrome;
 
 /// The installed browsers, until the resident's `Browsers` contract takes them.
 pub fn browsers() -> Vec<linkunbound_core::Browser> {

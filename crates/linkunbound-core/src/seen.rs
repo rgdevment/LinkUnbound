@@ -233,4 +233,17 @@ mod tests {
         assert!(Store::at(&dir).apps_seen().is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn a_file_that_cannot_be_replaced_costs_a_line_and_leaves_nothing_staged() {
+        let dir = std::env::temp_dir().join(format!("linkunbound-seen-dir-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(APPS_SEEN)).expect("a folder in the way");
+        let store = Store::at(&dir);
+        store.note_app_seen(&Origin::named("slack"), None);
+        assert!(store.apps_seen().is_empty());
+        assert_eq!(std::fs::read_dir(&dir).expect("a directory").count(), 1);
+        store.forget_apps_seen();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

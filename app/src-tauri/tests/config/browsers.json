@@ -1,0 +1,66 @@
+{
+  "schema_version": 2,
+  "browsers": [
+    {
+      "id": "custom-2",
+      "name": "Second renamed",
+      "exe": "C:\\Apps\\second2.exe",
+      "profiles": [],
+      "extra_args": [
+        "-x"
+      ],
+      "private_flag": null,
+      "icon_path": null,
+      "custom": true,
+      "hidden": false
+    },
+    {
+      "id": "chrome",
+      "name": "Google Chrome",
+      "exe": "chrome.exe",
+      "profiles": [
+        {
+          "id": "Profile 1",
+          "name": "Work",
+          "args": []
+        },
+        {
+          "id": "Default",
+          "name": "Personal",
+          "args": []
+        }
+      ],
+      "extra_args": [],
+      "private_flag": "--incognito",
+      "icon_path": null,
+      "custom": false,
+      "hidden": false,
+      "hidden_profiles": [
+        "Default"
+      ],
+      "profile_order": [
+        "Profile 1",
+        "Default"
+      ]
+    },
+    {
+      "id": "firefox",
+      "name": "Fox",
+      "exe": "chrome.exe",
+      "profiles": [
+        {
+          "id": "Default",
+          "name": "Personal",
+          "args": []
+        }
+      ],
+      "extra_args": [
+        "--kiosk"
+      ],
+      "private_flag": "--incognito",
+      "icon_path": null,
+      "custom": false,
+      "hidden": true
+    }
+  ]
+}

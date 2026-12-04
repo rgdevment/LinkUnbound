@@ -1,9 +1,12 @@
 use std::path::{Path, PathBuf};
 
+/// What Windows is registered for, and no more: a type the shell offers to open and then refuses
+/// is a double click that ends in the settings window.
 pub const WINDOWS_WEB_FILE_EXTENSIONS: &[&str] = &[
     "htm", "html", "xhtml", "xht", "pdf", "svg", "mhtml", "mht", "shtml", "webp", "avif",
 ];
 
+/// What the bundle declares in `Info.plist`, both lists apart so either can be checked anywhere.
 pub const MAC_WEB_FILE_EXTENSIONS: &[&str] = &["html", "htm", "xhtml", "svg", "pdf", "webp"];
 
 pub trait LocalFiles {

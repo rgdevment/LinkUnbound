@@ -1,4 +1,5 @@
 use crate::{Browser, LaunchRefused, RuleSet, host_of};
+use linkunbound_platform::{Current, Launching};
 
 #[derive(Debug, thiserror::Error)]
 pub enum LaunchError {
@@ -19,13 +20,24 @@ pub fn open(
     private: bool,
     url: &str,
 ) -> Result<(), LaunchError> {
+    open_on(&Current, browsers, browser_id, profile_id, private, url)
+}
+
+fn open_on(
+    system: &impl Launching,
+    browsers: &[Browser],
+    browser_id: &str,
+    profile_id: Option<&str>,
+    private: bool,
+    url: &str,
+) -> Result<(), LaunchError> {
     let browser = browsers
         .iter()
         .find(|b| b.id == browser_id)
         .ok_or_else(|| LaunchError::UnknownBrowser(browser_id.to_owned()))?;
 
     let args = browser.launch(profile_id, private, url)?;
-    spawn(&browser.exe, &args)?;
+    system.spawn(&browser.exe, &args)?;
     Ok(())
 }
 
@@ -62,95 +74,15 @@ pub fn where_ours_opens(
 
 pub fn spawn_and_forget(command: &mut std::process::Command) -> Result<(), std::io::Error> {
     let child = command.spawn()?;
-    forget(child);
+    Current.forget(child);
     Ok(())
-}
-
-#[cfg(unix)]
-fn forget(mut child: std::process::Child) {
-    std::thread::spawn(move || {
-        let _ = child.wait();
-    });
-}
-
-#[cfg(not(unix))]
-fn forget(child: std::process::Child) {
-    drop(child);
-}
-
-#[cfg(not(target_os = "macos"))]
-fn spawn(exe: &str, args: &[String]) -> Result<(), std::io::Error> {
-    spawn_and_forget(std::process::Command::new(exe).args(args))
-}
-
-#[cfg(target_os = "macos")]
-use mac::spawn;
-
-#[cfg(target_os = "macos")]
-mod mac {
-    use std::io;
-    use std::path::Path;
-    use std::process::Command;
-
-    #[derive(Debug, PartialEq, Eq)]
-    pub enum How {
-        Itself,
-        Bundle,
-        Instance,
-    }
-
-    /// `open` drops everything after `--args` when the app is already running,
-    /// but asked for an instance of its own it hands the whole command line to
-    /// the running copy, which Chromium and Firefox both take and then leave.
-    /// Either way the browser is started by Launch Services, so it answers for
-    /// its own permissions rather than for ours, and Safari's launch
-    /// constraints are never tripped by running its executable by hand.
-    pub fn how(app: &Path, args: &[String]) -> How {
-        if !app.is_dir() {
-            return How::Itself;
-        }
-        if args.len() > 1 {
-            How::Instance
-        } else {
-            How::Bundle
-        }
-    }
-
-    pub fn command_for(app: &Path, args: &[String]) -> Command {
-        match how(app, args) {
-            How::Itself => {
-                let mut run = Command::new(app);
-                run.args(args);
-                run
-            }
-            How::Bundle => {
-                let mut run = Command::new("/usr/bin/open");
-                run.arg("-a").arg(app).args(args);
-                run
-            }
-            How::Instance => {
-                let mut run = Command::new("/usr/bin/open");
-                run.arg("-n").arg("-a").arg(app).arg("--args").args(args);
-                run
-            }
-        }
-    }
-
-    pub fn spawn(exe: &str, args: &[String]) -> Result<(), io::Error> {
-        let app = Path::new(exe);
-        // `open` reports a missing app on its own exit code, which nothing here
-        // waits for: the failure would reach the picker as success.
-        if !app.exists() {
-            return Err(io::Error::new(io::ErrorKind::NotFound, exe.to_owned()));
-        }
-        super::spawn_and_forget(&mut command_for(app, args))
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{Profile, Rule, Scope, Target};
+    use linkunbound_platform::fake::{self, WindowsLike};
 
     fn catalogue() -> Vec<Browser> {
         vec![Browser {
@@ -289,122 +221,76 @@ mod tests {
         assert!(matches!(err, LaunchError::Spawn(_)));
     }
 
-    #[cfg(unix)]
+    /// What the browser is asked to start is its own path and the arguments the core settled.
     #[test]
-    fn a_child_that_has_exited_is_not_left_as_a_zombie() {
-        use std::process::Command;
-        use std::time::{Duration, Instant};
-
-        fn zombies_of(me: &str) -> usize {
-            let listed = Command::new("ps")
-                .args(["-e", "-o", "ppid=,stat="])
-                .output()
-                .expect("ps runs");
-            String::from_utf8_lossy(&listed.stdout)
-                .lines()
-                .filter(|line| {
-                    let mut parts = line.split_whitespace();
-                    parts.next() == Some(me) && parts.next().is_some_and(|s| s.contains('Z'))
-                })
-                .count()
-        }
-
-        fn settles(patience: Duration, done: impl Fn() -> bool) -> bool {
-            let started = Instant::now();
-            while started.elapsed() < patience {
-                if done() {
-                    return true;
-                }
-                std::thread::sleep(Duration::from_millis(25));
-            }
-            done()
-        }
-
-        let mark = std::env::temp_dir().join(format!("linkunbound-ran-{}", std::process::id()));
-        let _ = std::fs::remove_file(&mark);
-        spawn_and_forget(Command::new("/usr/bin/touch").arg(&mark)).expect("touch runs");
-        for _ in 0..3 {
-            spawn_and_forget(&mut Command::new("/usr/bin/true")).expect("true runs");
-        }
-        assert!(
-            settles(Duration::from_secs(10), || mark.is_file()),
-            "the child never ran"
-        );
-        let _ = std::fs::remove_file(&mark);
-
-        let me = std::process::id().to_string();
-        assert!(
-            settles(Duration::from_secs(10), || zombies_of(&me) == 0),
-            "{} children left as zombies",
-            zombies_of(&me)
+    fn the_browser_is_handed_its_path_and_the_settled_arguments_once() {
+        let system =
+            fake::System::<WindowsLike>::new().with_installed("definitely-not-a-real-binary");
+        open_on(
+            &system,
+            &catalogue(),
+            "chrome",
+            Some("Profile 2"),
+            true,
+            "https://a.test",
+        )
+        .expect("an installed browser starts");
+        let expected = catalogue()[0]
+            .launch(Some("Profile 2"), true, "https://a.test")
+            .expect("a kept promise");
+        assert_eq!(
+            system.spawned(),
+            [("definitely-not-a-real-binary".to_owned(), expected)]
         );
     }
 
-    #[cfg(target_os = "macos")]
-    mod macos {
-        use super::super::mac::{How, command_for, how};
-        use std::path::Path;
+    #[test]
+    fn a_refused_launch_never_asks_the_system_for_a_process() {
+        let system =
+            fake::System::<WindowsLike>::new().with_installed("definitely-not-a-real-binary");
+        assert!(
+            open_on(
+                &system,
+                &catalogue(),
+                "ghost",
+                None,
+                false,
+                "https://a.test"
+            )
+            .is_err()
+        );
+        assert!(
+            open_on(
+                &system,
+                &catalogue(),
+                "chrome",
+                Some("gone"),
+                false,
+                "https://a.test"
+            )
+            .is_err()
+        );
+        assert!(system.spawned().is_empty());
+    }
 
-        fn args(list: &[&str]) -> Vec<String> {
-            list.iter().map(|a| (*a).to_owned()).collect()
-        }
+    #[test]
+    fn a_program_that_is_not_there_is_reported_rather_than_forgotten() {
+        let nowhere = std::env::temp_dir()
+            .join("linkunbound-launch-nowhere")
+            .join("browser");
+        assert!(spawn_and_forget(&mut std::process::Command::new(nowhere)).is_err());
+    }
 
-        fn spelled(command: &std::process::Command) -> Vec<String> {
-            std::iter::once(command.get_program())
-                .chain(command.get_args())
-                .map(|a| a.to_string_lossy().into_owned())
-                .collect()
-        }
-
-        /// The bundle is a directory, so handing it to a process is handing over a directory.
-        /// A link with nothing but the URL goes through `open`, which is the only way Safari
-        /// receives one at all and what brings the browser to the front.
-        #[test]
-        fn a_bundle_with_nothing_but_a_link_is_opened_the_way_the_system_opens_one() {
-            let app = Path::new("/Applications");
-            assert_eq!(how(app, &args(&["https://a.test"])), How::Bundle);
-            assert_eq!(
-                spelled(&command_for(app, &args(&["https://a.test"]))),
-                ["/usr/bin/open", "-a", "/Applications", "https://a.test"]
-            );
-        }
-
-        /// `open` drops everything past `--args` when the app is already running; an instance
-        /// of its own hands the command line to the running copy, and the browser is still
-        /// started by Launch Services rather than as a child answering for our permissions.
-        #[test]
-        fn a_link_carrying_a_switch_is_opened_as_an_instance_with_the_link_last() {
-            let app = Path::new("/Applications");
-            let carried = args(&[
-                "--profile-directory=Work",
-                "--incognito",
-                "https://a.test/--x",
-            ]);
-            assert_eq!(how(app, &carried), How::Instance);
-            assert_eq!(
-                spelled(&command_for(app, &carried)),
-                [
-                    "/usr/bin/open",
-                    "-n",
-                    "-a",
-                    "/Applications",
-                    "--args",
-                    "--profile-directory=Work",
-                    "--incognito",
-                    "https://a.test/--x"
-                ]
-            );
-        }
-
-        /// Somebody who added a browser by hand named a program, not a bundle.
-        #[test]
-        fn a_path_that_is_already_a_program_is_run_as_one() {
-            let echo = Path::new("/bin/echo");
-            assert_eq!(how(echo, &args(&["https://a.test"])), How::Itself);
-            assert_eq!(
-                spelled(&command_for(echo, &args(&["--x", "https://a.test"]))),
-                ["/bin/echo", "--x", "https://a.test"]
-            );
-        }
+    #[test]
+    fn a_program_that_is_not_there_is_an_error_and_one_that_is_runs_and_is_let_go() {
+        let missing = spawn_and_forget(&mut std::process::Command::new(
+            "definitely-not-a-real-binary",
+        ));
+        assert!(missing.is_err());
+        let me = std::env::current_exe().expect("this test binary");
+        let mut quick = std::process::Command::new(me);
+        quick.arg("--list");
+        quick.stdout(std::process::Stdio::null());
+        assert!(spawn_and_forget(&mut quick).is_ok());
     }
 }
