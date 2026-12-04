@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::platform::{AppNames, Current};
 use linkunbound_core::{Browser, usable_key};
 
 #[derive(serde::Serialize)]
@@ -83,19 +84,7 @@ pub fn readable(path: &str) -> bool {
         return false;
     }
     let path = std::path::Path::new(path);
-    path.is_file() || is_bundle(path)
-}
-
-#[cfg(target_os = "macos")]
-fn is_bundle(path: &std::path::Path) -> bool {
-    path.extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("app"))
-        && path.join("Contents").join("Info.plist").is_file()
-}
-
-#[cfg(not(target_os = "macos"))]
-fn is_bundle(_path: &std::path::Path) -> bool {
-    false
+    path.is_file() || Current.is_bundle(path)
 }
 
 pub fn hidden_in(mut all: Vec<Browser>, id: &str, hidden: bool) -> Result<Vec<Browser>, String> {

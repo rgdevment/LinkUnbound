@@ -1,10 +1,9 @@
 1 0 app/src-tauri/src/about.rs
-2 0 app/src-tauri/src/editing.rs
 0 2 app/src-tauri/src/fonts.rs
 1 0 app/src-tauri/src/ipc_contract.rs
 1 18 app/src-tauri/src/lib.rs
 1 0 app/src-tauri/src/main.rs
-4 2 app/src-tauri/src/rules.rs
+0 2 app/src-tauri/src/rules.rs
 1 0 app/src-tauri/src/shop.rs
 2 0 app/src-tauri/src/system.rs
 1 2 app/src-tauri/src/update.rs
@@ -24,7 +23,6 @@
 8 0 crates/linkunbound-shell/src/mascot.rs
 3 0 crates/linkunbound-shell/src/notice.rs
 0 1 crates/linkunbound-shell/src/preview.rs
-28 16 crates/linkunbound-shell/src/single.rs
 2 1 crates/linkunbound-shell/src/tray.rs
 1 0 crates/linkunbound-shell/src/waking.rs
 0 5 crates/linkunbound-shell/tests/resident.rs
