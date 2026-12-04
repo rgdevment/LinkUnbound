@@ -2,10 +2,10 @@
 2 0 app/src-tauri/src/editing.rs
 0 2 app/src-tauri/src/fonts.rs
 1 0 app/src-tauri/src/ipc_contract.rs
-1 20 app/src-tauri/src/lib.rs
+1 18 app/src-tauri/src/lib.rs
 1 0 app/src-tauri/src/main.rs
 4 2 app/src-tauri/src/rules.rs
-3 1 app/src-tauri/src/shop.rs
+1 0 app/src-tauri/src/shop.rs
 3 2 app/src-tauri/src/system.rs
 1 2 app/src-tauri/src/update.rs
 0 4 crates/linkunbound-core/src/binaries.rs
