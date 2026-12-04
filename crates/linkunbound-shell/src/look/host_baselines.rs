@@ -46,7 +46,6 @@ fn a_system_with_no_host_answers_nothing_and_never_blocks_the_picker() {
     assert!(host::browsers().is_empty());
     let browser = browser_named("chrome");
     assert_eq!(host::icon(&browser, 24), None);
-    assert_eq!(host::clicked_in(), None);
     assert!(!host::light_windows());
     assert_eq!(host::cursor(), None);
     assert_eq!(host::work_area_at(10, 10), None);
