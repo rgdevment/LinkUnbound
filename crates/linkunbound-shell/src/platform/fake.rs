@@ -24,6 +24,8 @@ pub trait Profile {
     const COMMAND_IS_META: bool;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool;
     const TEMPLATE: bool;
+    const IN_FRONT_UNTIL_TOLD: bool;
+    const TINT: f32;
 }
 
 impl Profile for WindowsLike {
@@ -36,6 +38,8 @@ impl Profile for WindowsLike {
     const COMMAND_IS_META: bool = false;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = false;
     const TEMPLATE: bool = false;
+    const IN_FRONT_UNTIL_TOLD: bool = false;
+    const TINT: f32 = 0.77;
 }
 
 impl Profile for MacLike {
@@ -48,6 +52,8 @@ impl Profile for MacLike {
     const COMMAND_IS_META: bool = true;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = true;
     const TEMPLATE: bool = true;
+    const IN_FRONT_UNTIL_TOLD: bool = false;
+    const TINT: f32 = 0.5;
 }
 
 impl Profile for OtherLike {
@@ -60,6 +66,8 @@ impl Profile for OtherLike {
     const COMMAND_IS_META: bool = false;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = false;
     const TEMPLATE: bool = false;
+    const IN_FRONT_UNTIL_TOLD: bool = true;
+    const TINT: f32 = 0.77;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -82,13 +90,13 @@ pub struct System<P = OtherLike> {
     watched: Cell<usize>,
     cursor: Option<(i32, i32)>,
     work_area: Option<(i32, i32, i32, i32)>,
-    front: Cell<isize>,
-    front_is_ours: Cell<bool>,
+    front: Cell<Option<isize>>,
+    front_is_ours: Cell<Option<bool>>,
     yielded: Cell<usize>,
     light: bool,
     blends: bool,
     see_through: bool,
-    tint: f32,
+    tint: Option<f32>,
     native_glass: bool,
     system_rounds: bool,
     worn: RefCell<Vec<(isize, Worn)>>,
@@ -126,13 +134,13 @@ impl<P> Default for System<P> {
             watched: Cell::new(0),
             cursor: None,
             work_area: None,
-            front: Cell::new(0),
-            front_is_ours: Cell::new(false),
+            front: Cell::new(None),
+            front_is_ours: Cell::new(None),
             yielded: Cell::new(0),
             light: false,
             blends: false,
             see_through: false,
-            tint: 0.0,
+            tint: None,
             native_glass: false,
             system_rounds: false,
             worn: RefCell::new(Vec::new()),
@@ -205,8 +213,8 @@ impl<P> System<P> {
 
     #[must_use]
     pub fn with_front(self, window: isize, ours: bool) -> Self {
-        self.front.set(window);
-        self.front_is_ours.set(ours);
+        self.front.set(Some(window));
+        self.front_is_ours.set(Some(ours));
         self
     }
 
@@ -215,7 +223,7 @@ impl<P> System<P> {
         self.light = light;
         self.blends = blends;
         self.see_through = see_through;
-        self.tint = tint;
+        self.tint = Some(tint);
         self
     }
 
@@ -412,20 +420,22 @@ impl<P: Profile> Focus for System<P> {
     const YIELDS_AFTER_A_NOTICE: bool = P::YIELDS_AFTER_A_NOTICE;
 
     fn take_the_keyboard(&self, window: isize) {
-        self.front.set(window);
-        self.front_is_ours.set(true);
+        self.front.set(Some(window));
+        self.front_is_ours.set(Some(true));
     }
 
     fn is_in_front(&self, window: isize) -> bool {
-        self.front.get() == window
+        self.front
+            .get()
+            .map_or(P::IN_FRONT_UNTIL_TOLD, |front| front == window)
     }
 
     fn front_is_ours(&self) -> bool {
-        self.front_is_ours.get()
+        self.front_is_ours.get().unwrap_or(P::IN_FRONT_UNTIL_TOLD)
     }
 
     fn front_window(&self) -> isize {
-        self.front.get()
+        self.front.get().unwrap_or(0)
     }
 
     fn let_whoever_opens_next_come_forward(&self) {
@@ -433,7 +443,7 @@ impl<P: Profile> Focus for System<P> {
     }
 }
 
-impl<P> Appearance for System<P> {
+impl<P: Profile> Appearance for System<P> {
     fn light_windows(&self) -> bool {
         self.light
     }
@@ -447,7 +457,7 @@ impl<P> Appearance for System<P> {
     }
 
     fn tint(&self) -> f32 {
-        self.tint
+        self.tint.unwrap_or(P::TINT)
     }
 }
 
@@ -800,13 +810,12 @@ mod tests {
         assert!(!plain.light_windows());
         assert!(!plain.blends());
         assert!(!plain.see_through());
-        assert!(plain.tint().abs() < f32::EPSILON);
 
-        let system = System::<OtherLike>::new().with_look(true, true, true, 0.77);
+        let system = System::<OtherLike>::new().with_look(true, true, true, 0.55);
         assert!(system.light_windows());
         assert!(system.blends());
         assert!(system.see_through());
-        assert!((system.tint() - 0.77).abs() < f32::EPSILON);
+        assert!((system.tint() - 0.55).abs() < f32::EPSILON);
     }
 
     #[test]
@@ -816,6 +825,32 @@ mod tests {
         assert!(ours.only_this_user(ListenerOptions::new()).is_some());
         let theirs = System::<OtherLike>::new().at_address("tabear.sock", false);
         assert!(theirs.only_this_user(ListenerOptions::new()).is_none());
+    }
+
+    /// The empty host's answers, as `look/host_baselines.rs` pins them where no host is asked.
+    #[test]
+    fn untold_it_starts_as_each_system_does_today() {
+        let other = System::<OtherLike>::new();
+        assert!(other.is_in_front(7));
+        assert!(other.front_is_ours());
+        assert_eq!(other.front_window(), 0);
+        assert!((other.tint() - 0.77).abs() < f32::EPSILON);
+
+        let windows = System::<WindowsLike>::new();
+        assert!(!windows.is_in_front(7));
+        assert!(!windows.front_is_ours());
+        assert_eq!(windows.front_window(), 0);
+        assert!((windows.tint() - 0.77).abs() < f32::EPSILON);
+
+        let mac = System::<MacLike>::new();
+        assert!(!mac.is_in_front(7));
+        assert!(!mac.front_is_ours());
+        assert!((mac.tint() - 0.5).abs() < f32::EPSILON);
+
+        let told = System::<OtherLike>::new().with_front(5, false);
+        assert!(!told.is_in_front(7));
+        assert!(!told.front_is_ours());
+        assert_eq!(told.front_window(), 5);
     }
 
     #[test]
