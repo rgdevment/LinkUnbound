@@ -1,8 +1,26 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
-use super::{Arrival, Channel, Clipboard, Keyboard, LinkSource, OpenWith, Placing};
+use super::{
+    Arrival, Browsers, Channel, Clipboard, Icons, Keyboard, LinkSource, OpenWith, Placing,
+};
 use interprocess::local_socket::ListenerOptions;
 use linkunbound_core::Origin;
+use std::path::Path;
+
+pub fn browsers(system: &impl Browsers) {
+    for browser in system.installed() {
+        assert!(!browser.name.is_empty(), "{browser:?}");
+    }
+}
+
+/// `dir` is the caller's to make and to sweep: whatever comes back lies inside it.
+pub fn icons<S: Icons>(system: &S, dir: &Path) {
+    assert!(S::SETTINGS_SCALE >= 1);
+    for source in ["", "linkunbound-conformance-no-such-program"] {
+        let drawn = system.icon(source, "nobody", dir, 24);
+        assert!(drawn.is_none_or(|at| at.starts_with(dir)), "{source:?}");
+    }
+}
 
 /// A test runs off the main thread and outside a bundle, so nothing is heard there.
 pub fn arrival<S: Arrival, D: Arrival>(system: &S, double: &D) {
