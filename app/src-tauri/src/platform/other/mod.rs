@@ -1,5 +1,6 @@
 //! What every Unix but macOS gets today, branch by branch, arrives here with each capability.
 
+mod app_lifecycle;
 mod app_names;
 mod autostart;
 mod legacy;
