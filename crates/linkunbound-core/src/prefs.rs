@@ -730,4 +730,11 @@ mod tests {
             assert_eq!(read_as, old, "{file}");
         }
     }
+
+    #[test]
+    fn a_locale_reads_as_system_or_as_its_code() {
+        assert_eq!(Locale::System.to_string(), "system");
+        assert_eq!(Locale::Code("es".to_owned()).to_string(), "es");
+        assert_eq!(Locale::Code("pt-BR".to_owned()).to_string(), "pt-BR");
+    }
 }

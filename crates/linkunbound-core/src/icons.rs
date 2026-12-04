@@ -202,4 +202,23 @@ mod tests {
         .expect("a picture");
         assert!(made.starts_with(&dir), "{made:?}");
     }
+
+    #[test]
+    fn a_picture_that_cannot_be_staged_is_not_cached() {
+        let source = scratch("blocked.bin");
+        std::fs::write(&source, b"x").expect("a source");
+        let dir = scratch("icons-blocked");
+        let named = crate::as_file_name("b");
+        let target = dir.join(format!(
+            "{named}-{:016x}-24.png",
+            fingerprint(&source.to_string_lossy())
+        ));
+        let staging = target.with_extension(format!("{}.tmp", std::process::id()));
+        std::fs::create_dir_all(&staging).expect("a folder where the picture is staged");
+        let drawn = cached_icon(&source.to_string_lossy(), "b", &dir, 24, |_, _| {
+            Some(vec![1, 2, 3])
+        });
+        assert!(drawn.is_none());
+        assert!(!target.exists());
+    }
 }
