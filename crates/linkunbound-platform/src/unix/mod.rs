@@ -18,7 +18,7 @@ pub fn settled(path: &Path) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::on_this_machine;
+    use super::{on_this_machine, settled};
     use crate::{Current, Launching};
     use std::path::Path;
     use std::process::Command;
@@ -30,6 +30,15 @@ mod tests {
         assert!(on_this_machine(Path::new("/Users/ana/Desktop/page.html")));
         assert!(!on_this_machine(Path::new("//host/share/page.html")));
         assert!(!on_this_machine(Path::new("page.html")));
+    }
+
+    #[test]
+    fn a_path_is_settled_only_when_it_names_something_and_then_as_the_system_spells_it() {
+        assert_eq!(settled(Path::new("/linkunbound-no-such-file")), None);
+        assert_eq!(
+            settled(&std::env::temp_dir()),
+            std::fs::canonicalize(std::env::temp_dir()).ok()
+        );
     }
 
     #[test]
