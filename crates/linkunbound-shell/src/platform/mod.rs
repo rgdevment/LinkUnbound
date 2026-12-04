@@ -21,7 +21,18 @@ mod other;
 mod unix;
 
 #[cfg(any(test, feature = "testing"))]
-pub mod conformance;
+pub mod fake;
 
 #[cfg(any(test, feature = "testing"))]
-pub mod fake;
+pub mod conformance;
+
+#[cfg(test)]
+mod conformance_tests {
+    use super::{Current, conformance, fake};
+
+    #[test]
+    fn the_system_and_the_double_keep_the_link_source_contract() {
+        conformance::link_source(&Current);
+        conformance::link_source(&fake::System::<fake::OtherLike>::new());
+    }
+}
