@@ -33,27 +33,42 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A tag can name any commit: it has to be on main, its CI run green, and that run must have
+      # really tested the code and the window, not skipped them on a scope it read wrong.
       - name: This commit was tested when it landed
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::${GITHUB_SHA:0:8} is not on main, so this tag is not a release"
+            exit 1
+          fi
+
+          run=""
           for attempt in $(seq 1 120); do
             if ! said=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push \
-              --limit 1 --json status,conclusion \
-              --jq 'if length == 0 then "" else .[0] | "\(.status) \(.conclusion)" end' \
+              --limit 1 --json databaseId,status,conclusion \
+              --jq 'if length == 0 then "" else .[0] | "\(.databaseId) \(.status) \(.conclusion)" end' \
               2>"$RUNNER_TEMP/gh.err"); then
               echo "::error::the run history could not be read: $(cat "$RUNNER_TEMP/gh.err")"
               exit 1
             fi
             case "$said" in
-              "completed success")
-                echo "the commit this tag names passed CI on main"
-                exit 0
+              *" completed success")
+                run=${said%% *}
+                break
                 ;;
-              "completed "*)
-                echo "::error::CI on ${GITHUB_SHA:0:8} ended ${said#completed }, so this tag is \
-                  not a release"
+              *" completed "*)
+                echo "::error::CI on ${GITHUB_SHA:0:8} ended ${said##*completed }, so this tag is not a release"
                 exit 1
                 ;;
               "")
@@ -66,9 +81,27 @@ jobs:
                 ;;
             esac
           done
-          echo "::error::an hour and CI on ${GITHUB_SHA:0:8} has not finished, or never \
-            ran: a tag belongs on a commit that reached main and was tested there"
-          exit 1
+          if [ -z "$run" ]; then
+            echo "::error::an hour and CI on ${GITHUB_SHA:0:8} has not finished, or never \
+              ran: a tag belongs on a commit that reached main and was tested there"
+            exit 1
+          fi
+          echo "the commit this tag names passed CI on main (run $run)"
+
+          # gh refuses --slurp beside --jq, so the filter runs on each page and the last line wins.
+          for job in "test / windows-latest" "test / macos-latest" "frontend"; do
+            if ! ended=$(gh api --paginate "repos/$GH_REPO/actions/runs/$run/jobs?per_page=100" \
+              --jq ".jobs[] | select(.name == \"$job\") | .conclusion // \"\"" 2>"$RUNNER_TEMP/gh.err"); then
+              echo "::error::the jobs of run $run could not be read: $(cat "$RUNNER_TEMP/gh.err")"
+              exit 1
+            fi
+            ended=$(printf '%s\n' "$ended" | tail -n 1)
+            if [ "$ended" != success ]; then
+              echo "::error::'$job' on run $run ended as '${ended:-missing}', and a release needs it to have run and passed"
+              exit 1
+            fi
+            echo "'$job' ran and passed on run $run"
+          done
 
   # Markdown and the picker's style are CI's on main, which the tested job waits for; the notices are read here.
   version:
