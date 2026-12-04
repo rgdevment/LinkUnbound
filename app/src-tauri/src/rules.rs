@@ -1477,3 +1477,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "tests/snapshot.rs"]
+mod snapshot;

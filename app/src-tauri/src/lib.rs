@@ -995,7 +995,6 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    mod snapshot;
     use super::{
         Edit, Errand, Store, added, duplicated_in, edited, errand_in, far_along, free_id,
         hidden_in, keep_in, ordered, readable, rescanned, spoken, without,
