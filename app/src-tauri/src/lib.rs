@@ -22,7 +22,7 @@ use editing::{
     readable, views, without,
 };
 use linkunbound_core::{Browser, Language, Preferences, Store, Strings, merge};
-use platform::{Current, Shop};
+use platform::{Current, Shop, Updates};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -68,16 +68,6 @@ fn icon_data_in(dir: &std::path::Path, app: &str, id: &str) -> Option<String> {
 #[cfg(not(any(windows, target_os = "macos")))]
 fn icon_data_in(_dir: &std::path::Path, _exe: &str, _id: &str) -> Option<String> {
     None
-}
-
-#[cfg(target_os = "macos")]
-fn translated() -> bool {
-    linkunbound_mac::translated()
-}
-
-#[cfg(not(target_os = "macos"))]
-fn translated() -> bool {
-    false
 }
 
 /// Where the 1.x line kept its files, so an upgrade finds them in place.
@@ -604,17 +594,7 @@ async fn install_from(
 
     // Only a platform whose installer leaves this process standing reaches here. Windows does
     // not: the plugin hands over to the installer and ends the process itself.
-    #[cfg(target_os = "macos")]
-    relaunch_resident();
-    #[cfg(not(windows))]
-    if from_the_window {
-        let handle = app.clone();
-        app.run_on_main_thread(move || handle.restart())
-            .map_err(|why| update_failed(&why))?;
-    }
-    #[cfg(windows)]
-    let _ = from_the_window;
-    Ok(())
+    Current.installed(&app, from_the_window)
 }
 
 #[cfg(target_os = "macos")]
@@ -646,18 +626,6 @@ fn hand_to_the_resident(url: String) {
     );
 }
 
-#[cfg(target_os = "macos")]
-fn relaunch_resident() {
-    let Ok(here) = std::env::current_exe() else {
-        return;
-    };
-    let resident = linkunbound_core::link_handler(&here);
-    let _ = linkunbound_mac::retire(linkunbound_core::RESIDENT);
-    let _ = linkunbound_core::spawn_and_forget(
-        std::process::Command::new(resident).arg(linkunbound_core::HUSHED),
-    );
-}
-
 async fn offered(
     app: &AppHandle,
     want: &str,
@@ -667,7 +635,7 @@ async fn offered(
 
     let asked = want.to_owned();
     let mut building = app.updater_builder();
-    if let Some(platform) = update::platform(translated()) {
+    if let Some(platform) = update::platform(Current.translated()) {
         building = building.target(platform);
     }
     if let Some(key) = key {
