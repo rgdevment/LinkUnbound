@@ -1,6 +1,6 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
-use super::{Clipboard, Keyboard, LinkSource, Placing};
+use super::{Clipboard, Keyboard, LinkSource, OpenWith, Placing};
 use linkunbound_core::Origin;
 
 pub fn link_source<S: LinkSource>(system: &S) {
@@ -28,6 +28,20 @@ pub fn keyboard<S: Keyboard>(system: &S) {
 pub fn clipboard_refuses(system: &impl Clipboard) {
     assert!(!system.copy_text("a link"));
     assert!(!system.copy_text(""));
+}
+
+pub fn open_with(system: &impl OpenWith) {
+    let page = std::path::Path::new("linkunbound-conformance-no-such-file.pdf");
+    for kind in ["pdf", "linkunbound-conformance-no-such-type"] {
+        let offered = system.offered(kind);
+        assert!(offered.iter().all(|app| !app.key.is_empty()), "{kind}");
+        assert!(
+            !system.open("linkunbound-conformance-no-such-app", kind, page),
+            "{kind}"
+        );
+    }
+    assert!(!system.is_this_package("linkunbound-conformance-no-such-package"));
+    assert_eq!(system.key_of(""), system.key_of(""));
 }
 
 pub fn placing(system: &impl Placing) {

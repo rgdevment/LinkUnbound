@@ -35,4 +35,12 @@ mod conformance_tests {
         conformance::link_source(&Current);
         conformance::link_source(&fake::System::<fake::OtherLike>::new());
     }
+
+    #[test]
+    fn the_system_and_the_double_keep_the_open_with_contract() {
+        conformance::open_with(&Current);
+        conformance::open_with(&fake::System::<fake::WindowsLike>::new());
+        conformance::open_with(&fake::System::<fake::MacLike>::new());
+        conformance::open_with(&fake::System::<fake::OtherLike>::new());
+    }
 }
