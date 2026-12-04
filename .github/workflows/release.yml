@@ -1812,7 +1812,7 @@ jobs:
           echo "::error::could not push the tap after 5 attempts"
           exit 1
 
-  # The steps live in winget.yml, so a failed submission can be sent again from its tag.
+  # Inline, because a called workflow sees no environment secret its caller does not pass, and WINGET_TOKEN is one.
   winget:
     name: Windows Package Manager
     needs: [version, publish, verify]
@@ -1822,4 +1822,67 @@ jobs:
       && needs.verify.result == 'success'
       && needs.version.outputs.prerelease == 'false'
       && vars.WINGET_PUBLISH == 'true'
-    uses: ./.github/workflows/winget.yml
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: release-winget-${{ github.ref }}
+      cancel-in-progress: false
+    environment: channels
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Is there anything to add a version to
+        id: gate
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/winget.sh gate
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.gate.outputs.go == 'yes'
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: The YAML reader the manifest script uses
+        if: steps.gate.outputs.go == 'yes'
+        run: npm ci --ignore-scripts
+
+      - name: Komac, at the version and checksum the script pins
+        if: steps.gate.outputs.go == 'yes'
+        run: bash scripts/winget.sh komac
+
+      - name: Komac writes this version's manifests without sending them
+        id: komac
+        if: steps.gate.outputs.go == 'yes'
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.gate.outputs.version }}
+        run: bash scripts/winget.sh manifests
+
+      - name: What winget shows comes from packaging/winget
+        if: steps.komac.outputs.send == 'yes'
+        env:
+          VERSION_DIR: ${{ steps.komac.outputs.dir }}
+        run: node scripts/winget-manifests.mjs packaging/winget "$VERSION_DIR"
+
+      - name: Open the pull request that adds this version
+        id: submit
+        if: steps.komac.outputs.send == 'yes'
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          OUT: ${{ steps.komac.outputs.out }}
+          VERSION_DIR: ${{ steps.komac.outputs.dir }}
+        run: bash scripts/winget.sh submit
+
+      - name: Retire the versions past the ones the publisher keeps
+        if: >-
+          !cancelled() && (steps.submit.outcome == 'success' || steps.komac.outputs.send == 'no')
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.gate.outputs.version }}
+        run: bash scripts/winget.sh retire
