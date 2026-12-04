@@ -1160,7 +1160,7 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     mod launch_services {
-        use super::super::{Reaction, host, reaction_to};
+        use super::super::{Current, Keyboard, Reaction, reaction_to};
         use linkunbound_mac::Event;
 
         #[test]
