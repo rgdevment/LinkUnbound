@@ -1,8 +1,22 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
-use super::{Channel, Clipboard, Keyboard, LinkSource, OpenWith, Placing};
+use super::{Arrival, Channel, Clipboard, Keyboard, LinkSource, OpenWith, Placing};
 use interprocess::local_socket::ListenerOptions;
 use linkunbound_core::Origin;
+
+/// A test runs off the main thread and outside a bundle, so nothing is heard there.
+pub fn arrival<S: Arrival, D: Arrival>(system: &S, double: &D) {
+    for (listening, bundled) in [
+        (system.listen(|_| {}).is_some(), system.is_bundled()),
+        (double.listen(|_| {}).is_some(), double.is_bundled()),
+    ] {
+        assert!(!listening && !bundled);
+    }
+    assert_eq!(
+        S::DECIDES_LATER_ON_A_PLAIN_LAUNCH,
+        D::DECIDES_LATER_ON_A_PLAIN_LAUNCH
+    );
+}
 
 pub fn channel<S: Channel>(system: &S, nobody: &str) {
     let address = system.address();

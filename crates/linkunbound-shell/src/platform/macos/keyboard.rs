@@ -23,4 +23,18 @@ mod tests {
         conformance::keyboard(&System);
         const { assert!(<System as Keyboard>::COMMAND_IS_META) };
     }
+
+    /// With no key event in flight only a plain digit maps; a shifted one is left to the key code.
+    #[test]
+    fn a_digit_typed_without_a_key_event_is_still_a_digit() {
+        for (typed, digit) in [
+            ('1', Some(1)),
+            ('9', Some(9)),
+            ('0', None),
+            ('a', None),
+            ('!', None),
+        ] {
+            assert_eq!(System.digit_behind(typed), digit, "{typed}");
+        }
+    }
 }

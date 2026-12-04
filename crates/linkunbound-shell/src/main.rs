@@ -7,9 +7,11 @@ use std::time::Duration;
 
 use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
 use linkunbound_shell::hotkey::Hotkey;
-use linkunbound_shell::platform::{Clipboard, Current, Focus, Keyboard, LinkSource};
+use linkunbound_shell::platform::{
+    Arrival as _, Clipboard, Current, Event, Focus, Keyboard, LinkSource,
+};
 use linkunbound_shell::tray::{Asked, Tray};
-use linkunbound_shell::waking::{comes_back_after_updates, wants_no_window};
+use linkunbound_shell::waking::wants_no_window;
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
 use slint::{ComponentHandle, Model};
 
@@ -85,10 +87,6 @@ mod host {
     }
 
     pub fn never_activates(_window: isize) {}
-
-    pub fn is_bundled() -> bool {
-        linkunbound_mac::is_bundled()
-    }
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
@@ -427,7 +425,6 @@ struct Ui {
     /// When the picker last came up: input in the moment after is aimed at whatever was under the
     /// pointer before it, not at the row that just appeared there.
     appeared: Cell<Option<std::time::Instant>>,
-    #[cfg(target_os = "macos")]
     launch_decided: Cell<bool>,
 }
 
@@ -657,7 +654,6 @@ fn arrived(raw: String) {
     }
 }
 
-#[cfg(target_os = "macos")]
 #[derive(Debug, PartialEq, Eq)]
 enum Reaction {
     Open(String),
@@ -667,9 +663,7 @@ enum Reaction {
 
 /// A login item says nothing on screen; a plain launch by hand shows the
 /// settings unless told to keep quiet; reopening from the Dock always does.
-#[cfg(target_os = "macos")]
-fn reaction_to(event: linkunbound_mac::Event, quiet: bool) -> Reaction {
-    use linkunbound_mac::Event;
+fn reaction_to(event: Event, quiet: bool) -> Reaction {
     match event {
         Event::Link(url) => Reaction::Open(url),
         Event::Document(path) => {
@@ -686,8 +680,7 @@ fn reaction_to(event: linkunbound_mac::Event, quiet: bool) -> Reaction {
     }
 }
 
-#[cfg(target_os = "macos")]
-fn sent_by_launch_services(event: linkunbound_mac::Event, quiet: bool) {
+fn sent_by_launch_services(event: Event, quiet: bool) {
     if let Some(ui) = ui() {
         ui.launch_decided.set(true);
     }
@@ -698,19 +691,8 @@ fn sent_by_launch_services(event: linkunbound_mac::Event, quiet: bool) {
     }
 }
 
-/// winit activates the application as its loop starts, whether or not it has a window: a
-/// resident relaunched after an update, or started at sign-in, took the keyboard from whatever
-/// the person was typing into. The backend is chosen here, before the first window, without that.
-#[cfg(target_os = "macos")]
-fn without_taking_the_front() -> Result<(), slint::PlatformError> {
-    use slint::winit_030::winit::event_loop::EventLoop;
-    use slint::winit_030::winit::platform::macos::EventLoopBuilderExtMacOS;
-    let mut builder = EventLoop::<slint::winit_030::SlintEvent>::with_user_event();
-    builder.with_activate_ignoring_other_apps(false);
-    slint::BackendSelector::new()
-        .with_winit_event_loop_builder(builder)
-        .select()
-}
+const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool =
+    <Current as linkunbound_shell::platform::Arrival>::DECIDES_LATER_ON_A_PLAIN_LAUNCH;
 
 fn wants_light(theme: linkunbound_core::Theme) -> bool {
     match theme {
@@ -762,25 +744,23 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         }
     };
-    comes_back_after_updates();
+    Current.comes_back_after_updates();
 
     // Nothing was running, so this copy stays as the resident — and a person who started it by
     // hand, with no link and no tray icon to click, would otherwise see nothing happen at all.
     let plain_launch = incoming.is_none() && !hushed;
     let _origins = (Current.watch(),);
-    #[cfg(target_os = "macos")]
-    let _events = linkunbound_mac::listen({
-        let quiet = !plain_launch || !host::is_bundled();
+    let _events = Current.listen({
+        let quiet = !plain_launch || !Current.is_bundled();
         move |event| {
             let _ = slint::invoke_from_event_loop(move || sent_by_launch_services(event, quiet));
         }
     });
-    if plain_launch && !cfg!(target_os = "macos") {
+    if plain_launch && !DECIDES_LATER_ON_A_PLAIN_LAUNCH {
         open_settings();
     }
 
-    #[cfg(target_os = "macos")]
-    without_taking_the_front()?;
+    Current.before_the_first_window()?;
     let picker = Picker::new()?;
     picker.set_on_mac(<Current as Keyboard>::COMMAND_IS_META);
     mascot::listen(&picker);
@@ -973,7 +953,6 @@ fn main() -> Result<(), slint::PlatformError> {
         put_up: Cell::new(None),
         appeared: Cell::new(None),
         hotkey: RefCell::new(Hotkey::new()),
-        #[cfg(target_os = "macos")]
         launch_decided: Cell::new(false),
     });
     // Applied here rather than only on a later change: the tray was built
@@ -990,8 +969,7 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     held::release_to_the_loop();
 
-    #[cfg(target_os = "macos")]
-    if plain_launch {
+    if plain_launch && DECIDES_LATER_ON_A_PLAIN_LAUNCH {
         slint::Timer::single_shot(Duration::from_secs(2), || {
             if let Some(ui) = ui()
                 && !ui.launch_decided.get()
@@ -1054,10 +1032,8 @@ mod tests {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
-    #[cfg(target_os = "macos")]
     mod launch_services {
-        use super::super::{Current, Keyboard, Reaction, reaction_to};
-        use linkunbound_mac::Event;
+        use super::super::{Event, Reaction, reaction_to};
 
         #[test]
         fn a_link_and_a_web_document_are_opened_and_anything_else_is_not() {
@@ -1072,10 +1048,15 @@ mod tests {
             std::fs::write(&page, "<p>x</p>").expect("a page");
             let notes = dir.join("notes.txt");
             std::fs::write(&notes, "x").expect("a note");
-            assert!(matches!(
-                reaction_to(Event::Document(page.clone()), true),
-                Reaction::Open(url) if url.starts_with("file://") && url.ends_with("/page.html")
-            ));
+            let page_opens = reaction_to(Event::Document(page.clone()), true);
+            if linkunbound_core::local_web_file_extensions().is_empty() {
+                assert_eq!(page_opens, Reaction::Nothing);
+            } else {
+                assert!(matches!(
+                    page_opens,
+                    Reaction::Open(url) if url.starts_with("file://") && url.ends_with("/page.html")
+                ));
+            }
             assert_eq!(
                 reaction_to(Event::Document(notes), false),
                 Reaction::Nothing
@@ -1109,21 +1090,6 @@ mod tests {
             assert_eq!(reaction_to(at_login, false), Reaction::Nothing);
             assert_eq!(reaction_to(Event::Reopened, true), Reaction::Settings);
         }
-
-        /// The Mac reads the key rather than the glyph, so with no key event in flight only a
-        /// plain digit maps; a shifted one is left to the key code.
-        #[test]
-        fn a_digit_typed_without_a_key_event_is_still_a_digit() {
-            for (typed, digit) in [
-                ('1', Some(1)),
-                ('9', Some(9)),
-                ('0', None),
-                ('a', None),
-                ('!', None),
-            ] {
-                assert_eq!(Current.digit_behind(typed), digit, "{typed}");
-            }
-        }
     }
 
     pub(crate) fn headless_ui() -> Rc<Ui> {
@@ -1150,7 +1116,6 @@ mod tests {
             put_up: Cell::new(None),
             appeared: Cell::new(None),
             hotkey: RefCell::new(None),
-            #[cfg(target_os = "macos")]
             launch_decided: Cell::new(false),
         });
         UI.with_borrow_mut(|slot| *slot = Some(Rc::clone(&ui)));
