@@ -1,7 +1,6 @@
 mod about;
 mod appearance;
 mod apps;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod bundle;
 mod editing;
 mod fonts;
@@ -43,31 +42,17 @@ fn app_icon_data(program: &str, key: &str) -> Option<String> {
     icon_data_in(&app_icons_dir(), program, key)
 }
 
-#[cfg(windows)]
-fn icon_data_in(dir: &std::path::Path, exe: &str, id: &str) -> Option<String> {
+/// The resident's own picture of the program, at the scale the settings window draws it.
+fn icon_data_in(dir: &std::path::Path, source: &str, id: &str) -> Option<String> {
     use base64::Engine;
-    let path = linkunbound_win::icon_for(exe, id, dir, linkunbound_shell::ICON_SIDE)?;
+    use linkunbound_shell::platform::Icons;
+    let side = linkunbound_shell::ICON_SIDE * <Current as Icons>::SETTINGS_SCALE;
+    let path = Current.icon(source, id, dir, side)?;
     let bytes = std::fs::read(path).ok()?;
     Some(format!(
         "data:image/png;base64,{}",
         base64::engine::general_purpose::STANDARD.encode(bytes)
     ))
-}
-
-#[cfg(target_os = "macos")]
-fn icon_data_in(dir: &std::path::Path, app: &str, id: &str) -> Option<String> {
-    use base64::Engine;
-    let path = linkunbound_mac::icon_for(app, id, dir, linkunbound_shell::ICON_SIDE * 2)?;
-    let bytes = std::fs::read(path).ok()?;
-    Some(format!(
-        "data:image/png;base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(bytes)
-    ))
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn icon_data_in(_dir: &std::path::Path, _exe: &str, _id: &str) -> Option<String> {
-    None
 }
 
 /// Where the 1.x line kept its files, so an upgrade finds them in place.

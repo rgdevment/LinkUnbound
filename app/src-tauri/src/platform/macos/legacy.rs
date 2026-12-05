@@ -18,7 +18,7 @@ impl Legacy for System {
         {
             return false;
         }
-        match bundle::plan(&bundle) {
+        match self.plan(&bundle) {
             Plan::Rename { from, to } => rename(&from, &to),
             Plan::Bin(former) => {
                 bin(&former);
@@ -61,7 +61,7 @@ fn rename(from: &Path, to: &Path) -> bool {
     // The resident still runs from the old path; the new name brings it back.
     linkunbound_mac::retire(linkunbound_core::RESIDENT);
     let reopened = std::process::Command::new("/bin/sh")
-        .args(bundle::reopening(to))
+        .args(System.reopening(to))
         .spawn()
         .is_ok();
     if reopened {
