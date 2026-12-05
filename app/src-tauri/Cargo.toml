@@ -74,6 +74,9 @@ windows = { version = "0.62", features = [
 [target."cfg(target_os = \"macos\")".dependencies]
 linkunbound-mac.workspace = true
 
+[target."cfg(target_os = \"linux\")".dependencies]
+linkunbound-linux.workspace = true
+
 [dev-dependencies]
 linkunbound-platform = { workspace = true, features = ["testing"] }
 linkunbound-shell = { workspace = true, features = ["testing"] }
