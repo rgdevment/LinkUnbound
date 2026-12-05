@@ -2,4 +2,9 @@ test_tool = "nextest"
 timeout_multiplier = 2.5
 minimum_test_timeout = 15.0
 # The checks every system answers to; a mutant there only asks who tests the test.
-exclude_globs = ["crates/linkunbound-platform/src/conformance.rs"]
+exclude_globs = [
+    "crates/linkunbound-platform/src/conformance.rs",
+    "crates/linkunbound-shell/src/platform/conformance.rs",
+    "crates/linkunbound-shell/src/platform/fake.rs",
+    "app/src-tauri/src/platform/fake.rs",
+]
