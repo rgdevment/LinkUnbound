@@ -1,5 +1,40 @@
 [
   {
+    "version": "2.17.0",
+    "headline": {
+      "es": "Avisos más claros e íconos que no fallan",
+      "en": "Clearer update checks and icons that show up"
+    },
+    "es": [
+      {
+        "title": "Sin conexión, te lo dice",
+        "said": "si pulsas «Buscar ahora» en Acerca de y no hay conexión, tabear te avisa que no pudo comprobar si hay una versión nueva, en vez de decir que ya tienes la última."
+      },
+      {
+        "title": "Íconos que ya no salen en blanco",
+        "said": "en Windows, el ícono de un programa ya no aparece en blanco de vez en cuando."
+      },
+      {
+        "title": "Ordenado por dentro",
+        "said": "tabear se reorganizó por dentro, una parte por sistema, sin cambiar lo que hace. Es la base para llevarlo a más sistemas."
+      }
+    ],
+    "en": [
+      {
+        "title": "No connection, and it tells you",
+        "said": "If you press Check now in About and there is no connection, tabear tells you it could not check for a new version, instead of saying you already have the latest."
+      },
+      {
+        "title": "Icons no longer come up blank",
+        "said": "On Windows, a program's icon no longer shows up blank now and then."
+      },
+      {
+        "title": "Tidied up inside",
+        "said": "tabear was reorganized inside, one part per system, without changing what it does. It is the groundwork for bringing it to more systems."
+      }
+    ]
+  },
+  {
     "version": "2.16.0",
     "headline": {
       "es": "Reglas por partes de la URL y navegadores de la Store",
