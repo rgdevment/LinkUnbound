@@ -1,8 +1,7 @@
 //! What the host answers where no machine is asked, per system. It lives beside the look
 //! so the resident's own file does not grow while the host moves out of it.
 
-use crate::host;
-use linkunbound_shell::platform::{Current, Keyboard};
+use linkunbound_shell::platform::{Current, Dressing, Keyboard};
 
 /// What the host answers with no machine behind it, the same on every run of a system:
 /// a digit is a digit under any key.
@@ -15,7 +14,7 @@ fn the_host_answers_what_it_always_has_where_no_machine_is_asked() {
     for typed in ['0', 'a', 'Z', ' '] {
         assert_eq!(Current.digit_behind(typed), None, "{typed}");
     }
-    host::never_activates(0);
+    Current.never_activates(0);
 }
 
 /// A system with no host of its own answers «nothing found, nothing in front, nothing held»,
@@ -27,6 +26,6 @@ fn a_system_with_no_host_answers_nothing_and_never_blocks_the_picker() {
     use linkunbound_shell::platform::Clipboard;
     assert!(!Current.shift_is_down());
     assert!(!Current.copy_text("a"));
-    host::keep_off_the_taskbar(1, 14.0);
+    Current.keep_off_the_taskbar(1, 14.0);
     assert_eq!(Current.digit_behind('!'), None);
 }

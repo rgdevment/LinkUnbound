@@ -13,3 +13,23 @@ impl Placing for System {
         linkunbound_win::work_area_at(x, y)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::platform::fake::{self, WindowsLike};
+    use crate::platform::{Current, Placing};
+
+    #[test]
+    fn windows_places_in_pixels_and_paints_its_own_shadow_like_its_double() {
+        const { assert!(!<Current as Placing>::IN_POINTS) };
+        assert!((<Current as Placing>::HALO - 18.0).abs() < f32::EPSILON);
+        assert_eq!(
+            <Current as Placing>::IN_POINTS,
+            <fake::System<WindowsLike> as Placing>::IN_POINTS
+        );
+        assert!(
+            (<Current as Placing>::HALO - <fake::System<WindowsLike> as Placing>::HALO).abs()
+                < f32::EPSILON
+        );
+    }
+}

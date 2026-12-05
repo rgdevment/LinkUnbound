@@ -1,5 +1,6 @@
 use std::sync::mpsc::Sender;
 
+use crate::platform::{Current, Tray as Drawing};
 use linkunbound_core::Strings;
 use muda::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder, TrayIconEvent};
@@ -13,16 +14,8 @@ pub enum Asked {
 /// The taskbar shows what it is handed, so it gets the app icon in colour, the same on a light
 /// taskbar as on a dark one. The menu bar recolours a template from its alpha alone, so it gets
 /// the glyph drawn in one ink and paints it like every other icon beside it.
-fn drawing() -> &'static [u8] {
-    if cfg!(target_os = "macos") {
-        include_bytes!("../../../app/src-tauri/icons/menubar-template-32.png")
-    } else {
-        include_bytes!("../../../app/src-tauri/icons/32x32.png")
-    }
-}
-
 fn artwork() -> Option<Icon> {
-    let decoded = image_from_png(drawing())?;
+    let decoded = image_from_png(Current.drawing())?;
     Icon::from_rgba(decoded.2, decoded.0, decoded.1).ok()
 }
 
@@ -63,7 +56,7 @@ impl Tray {
             .with_menu(Box::new(menu))
             .with_tooltip(linkunbound_core::APP_NAME)
             .with_icon(artwork()?)
-            .with_icon_as_template(cfg!(target_os = "macos"))
+            .with_icon_as_template(<Current as Drawing>::TEMPLATE)
             .with_menu_on_left_click(false)
             .build()
             .ok()?;
@@ -111,10 +104,11 @@ impl Tray {
 #[cfg(test)]
 mod tests {
     use super::image_from_png;
+    use crate::platform::{Current, Tray};
 
     #[test]
     fn the_tray_picture_decodes_to_something_the_shell_can_show() {
-        let (width, height, pixels) = image_from_png(super::drawing()).expect("should decode");
+        let (width, height, pixels) = image_from_png(Current.drawing()).expect("should decode");
         assert_eq!((width, height), (32, 32));
         assert_eq!(pixels.len(), (width * height * 4) as usize);
     }
@@ -179,10 +173,11 @@ mod tests {
         let template =
             include_bytes!("../../../app/src-tauri/icons/menubar-template-32.png").as_slice();
         assert_ne!(colour, template);
-        if cfg!(target_os = "macos") {
-            assert_eq!(super::drawing(), template);
+        let handed = if <Current as Tray>::TEMPLATE {
+            template
         } else {
-            assert_eq!(super::drawing(), colour);
-        }
+            colour
+        };
+        assert_eq!(Current.drawing(), handed);
     }
 }

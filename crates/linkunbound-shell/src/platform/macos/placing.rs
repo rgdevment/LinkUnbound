@@ -13,3 +13,23 @@ impl Placing for System {
         linkunbound_mac::work_area_at(x, y)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::platform::fake::{self, MacLike};
+    use crate::platform::{Current, Placing};
+
+    #[test]
+    fn macos_places_in_points_and_leaves_the_shadow_to_the_system_like_its_double() {
+        const { assert!(<Current as Placing>::IN_POINTS) };
+        assert!((<Current as Placing>::HALO - 0.0).abs() < f32::EPSILON);
+        assert_eq!(
+            <Current as Placing>::IN_POINTS,
+            <fake::System<MacLike> as Placing>::IN_POINTS
+        );
+        assert!(
+            (<Current as Placing>::HALO - <fake::System<MacLike> as Placing>::HALO).abs()
+                < f32::EPSILON
+        );
+    }
+}
