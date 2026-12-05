@@ -134,3 +134,55 @@ test("cfg that name no system are not counted", () => {
   };
   assert.equal(judged(files).status, 0);
 });
+
+const spread = '#[cfg(any(\n    target_os = "windows",\n    target_os = "macos"\n))]\nfn a() {}\n';
+
+test("a system cfg written over several lines is still counted", () => {
+  for (const shape of [
+    spread,
+    '#[cfg(all(\n    unix,\n    not(target_os = "macos")\n))]\nfn a() {}\n',
+    '#[cfg(not(\n    windows\n))]\nfn a() {}\n',
+    '#[cfg_attr(\n    windows,\n    path = "w.rs"\n)]\nmod a;\n',
+    'fn a() -> bool {\n    cfg!(any(\n        windows,\n        unix\n    ))\n}\n',
+  ]) {
+    const said = judged({ "crates/linkunbound-core/src/a.rs": shape });
+    assert.match(said.stdout, /a\.rs has 1 system cfg in its code/, shape);
+  }
+  assert.equal(judged({ "crates/linkunbound-platform/src/a.rs": spread }).status, 0);
+});
+
+test("a system cfg over several lines inside tests counts as one test, and the module stays a test", () => {
+  const stacked = `#[cfg(test)]\n${spread.replace("fn a() {}", "mod tests {\n    #[cfg(windows)]\n    fn b() {}\n}")}`;
+  assert.equal(judged({ "crates/linkunbound-core/src/a.rs": stacked }, "2 crates/linkunbound-core/src/a.rs\n").status, 0);
+  const inside = `#[cfg(test)]\nmod tests {\n    ${spread.replaceAll("\n", "\n    ")}}\n`;
+  assert.equal(judged({ "crates/linkunbound-core/src/a.rs": inside }, "1 crates/linkunbound-core/src/a.rs\n").status, 0);
+});
+
+test("a gate over several lines atop a native crate passes, and a cfg over several lines naming no system is not counted", () => {
+  const gate = '#![cfg(any(\n    windows,\n    target_os = "macos"\n))]\nmod native;\n';
+  const counted = { "crates/linkunbound-platform/src/lib.rs": "#[cfg(windows)]\nmod windows;\n" };
+  assert.equal(judged({ ...counted, "crates/linkunbound-win/src/lib.rs": gate }).status, 0);
+  const plain = '#[cfg(all(\n    feature = "x",\n    debug_assertions\n))]\nfn a() {}\nfn windows_name() {}\n';
+  assert.equal(judged({ ...counted, "crates/linkunbound-core/src/a.rs": plain }).status, 0);
+});
+
+test("a cfg! over several lines with a brace on its closing line stays in the test module, which still closes", () => {
+  const module = '#[cfg(test)]\nmod tests {\n    fn a() {\n        if cfg!(\n            windows\n        ) {\n            let _ = 1;\n        }\n    }\n}\n';
+  const path = "crates/linkunbound-core/src/a.rs";
+  assert.equal(judged({ [path]: module }, `1 ${path}\n`).status, 0);
+  const said = judged({ [path]: `${module}#[cfg(windows)]\nfn b() {}\n` }, `1 ${path}\n`);
+  assert.match(said.stdout, /a\.rs has 1 system cfg in its code/);
+});
+
+test("vendored crates stay outside the rule, however their cfg are written", () => {
+  const files = {
+    "crates/linkunbound-platform/src/lib.rs": "#[cfg(windows)]\nmod windows;\n",
+    "vendor/softbuffer/src/backends/mod.rs": spread,
+  };
+  assert.equal(judged(files).status, 0);
+});
+
+test("a cfg( that never closes does not hide the cfg after it", () => {
+  const unclosed = "/* see cfg( */\n#[cfg(windows)]\nfn shipped() {}\n";
+  assert.match(judged({ "crates/linkunbound-core/src/a.rs": unclosed }).stdout, /a\.rs has 1 system cfg in its code/);
+});
