@@ -260,7 +260,8 @@ from its first push and stays in its pull request after that.
 lines of comment in a row, a file grown past what anybody reads through, Spanish
 where the code should be English or Spanish that is not neutral, the core
 printing to a terminal the picker inherits or panicking where it should answer,
-and unsafe outside the files audited for it. `scripts/commits.sh` holds the
+unsafe outside the files audited for it, and a system `cfg` in code outside the
+platform folders. `scripts/commits.sh` holds the
 shape and the length of a subject, and the shape of a branch name. Run either whenever you like; the `npm ci`
 at the root of a fresh clone also points git at `hooks/`, which is the same as:
 
