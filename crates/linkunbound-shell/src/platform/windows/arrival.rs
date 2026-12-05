@@ -1,0 +1,38 @@
+use crate::platform::{Arrival, Current, Event};
+use linkunbound_core::HUSHED;
+
+/// Every link comes on the command line, so nothing is listened to.
+impl Arrival for Current {
+    type Listening = ();
+
+    const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = false;
+
+    fn listen(&self, _on: impl Fn(Event) + 'static) -> Option<()> {
+        None
+    }
+
+    fn is_bundled(&self) -> bool {
+        false
+    }
+
+    fn before_the_first_window(&self) -> Result<(), slint::PlatformError> {
+        Ok(())
+    }
+
+    fn comes_back_after_updates(&self) {
+        let _ = linkunbound_win::reopened_with(HUSHED);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::platform::fake::{self, WindowsLike};
+    use crate::platform::{Arrival, Current, conformance};
+
+    #[test]
+    fn a_link_comes_on_the_command_line_and_a_plain_launch_decides_at_once() {
+        conformance::arrival(&Current, &fake::System::<WindowsLike>::new());
+        const { assert!(!<Current as Arrival>::DECIDES_LATER_ON_A_PLAIN_LAUNCH) };
+        assert!(Current.before_the_first_window().is_ok());
+    }
+}
