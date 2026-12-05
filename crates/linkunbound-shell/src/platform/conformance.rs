@@ -2,7 +2,7 @@
 
 use super::{
     Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Fonts, Icons, Keyboard,
-    LinkSource, OpenWith, Placing,
+    LinkSource, OpenWith, Placing, Tray,
 };
 use interprocess::local_socket::ListenerOptions;
 use linkunbound_core::Origin;
@@ -106,6 +106,16 @@ pub fn placing(system: &impl Placing) {
             assert!(width > 0 && height > 0, "{width}x{height} at {x},{y}");
         }
     }
+}
+
+const PNG_SIGNATURE: &[u8] = &[0x89, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n'];
+
+/// Whichever picture a system hands its tray, it is a PNG the tray can decode.
+pub fn tray(system: &impl Tray) {
+    assert!(
+        system.drawing().starts_with(PNG_SIGNATURE),
+        "the tray is handed something that is not a PNG"
+    );
 }
 
 /// A tone that still lets the material through, and a system that blends nothing has nothing

@@ -11,3 +11,4 @@ mod icons;
 mod keyboard;
 mod link_source;
 mod placing;
+mod tray;

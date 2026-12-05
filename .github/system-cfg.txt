@@ -12,15 +12,11 @@
 0 1 crates/linkunbound-mac/tests/live.rs
 0 3 crates/linkunbound-mac/tests/main_thread.rs
 0 2 crates/linkunbound-shell/examples/preview.rs
-2 0 crates/linkunbound-shell/src/baselines.rs
 0 4 crates/linkunbound-shell/src/font.rs
-1 0 crates/linkunbound-shell/src/lib.rs
 3 0 crates/linkunbound-shell/src/look.rs
 1 0 crates/linkunbound-shell/src/look/host_baselines.rs
-5 0 crates/linkunbound-shell/src/main.rs
-5 0 crates/linkunbound-shell/src/mascot.rs
-3 0 crates/linkunbound-shell/src/notice.rs
+2 0 crates/linkunbound-shell/src/main.rs
+1 0 crates/linkunbound-shell/src/mascot.rs
 0 1 crates/linkunbound-shell/src/preview.rs
-2 1 crates/linkunbound-shell/src/tray.rs
 0 5 crates/linkunbound-shell/tests/resident.rs
 1 0 crates/linkunbound-win/src/lib.rs
