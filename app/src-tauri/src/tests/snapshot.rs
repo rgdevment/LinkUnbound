@@ -30,9 +30,11 @@ fn matches_snapshot(written: &Path, snapshot: &str, kept: &str) {
         std::fs::write(at, &now).expect("a snapshot");
         return;
     }
+    // An editor that keeps a final newline (`.editorconfig`) must not move a snapshot.
+    let plain = |text: &str| text.replace("\r\n", "\n").trim_end_matches('\n').to_owned();
     assert_eq!(
-        now.replace("\r\n", "\n"),
-        snapshot.replace("\r\n", "\n"),
+        plain(&now),
+        plain(snapshot),
         "{kept} changed: what settings writes is not what it wrote"
     );
 }
