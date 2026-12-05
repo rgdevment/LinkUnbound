@@ -53,7 +53,8 @@ while read -r ref mine where theirs; do
     echo "!  $main is not here, so the subjects were not looked at"
     continue
   fi
-  bash scripts/commits.sh "$range" || status=1
+  # A merge from main brings commits main already judged when they landed; they are not this push's to answer for.
+  bash scripts/commits.sh "$range" --not "$main" || status=1
 done
 
 exit $status

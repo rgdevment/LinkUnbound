@@ -113,13 +113,16 @@ if [ "${1:-}" = "--landed" ]; then
 fi
 range=${1:-}
 [ -n "$range" ] || {
-  echo "usage: commits.sh [--landed] <range> | --subject <text> | --title <text> | --message <file> | --branch <name>..."
+  echo "usage: commits.sh [--landed] <range> [--not <rev>...] | --subject <text> | --title <text> | --message <file> | --branch <name>..."
   exit 2
 }
+shift
+# What follows the range narrows it, as `--not origin/main` leaves out what main already holds.
+narrowed=("$@")
 
 listed=$(mktemp) || { amiss "no temporary file could be made, so no subject was looked at"; exit 1; }
 trap 'rm -f "$listed"' EXIT
-said=$(git log -z --no-merges --format='%H%x1f%an%x1f%s%x1f%b' "$range" 2>&1 > "$listed") || {
+said=$(git log -z --no-merges --format='%H%x1f%an%x1f%s%x1f%b' "$range" ${narrowed[@]+"${narrowed[@]}"} 2>&1 > "$listed") || {
   printf '%s\n' "$said"
   amiss "the commits between $range could not be listed, so no subject was looked at"
   exit 1
