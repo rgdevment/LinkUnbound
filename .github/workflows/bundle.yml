@@ -20,6 +20,18 @@ on:
       - ".github/workflows/bundle.yml"
       - ".github/workflows/release.yml"
       - ".github/actions/bundler/**"
+      # The code the installer and the bundle carry, which a pull request now builds them for as well.
+      - "crates/**"
+      - "app/src/**"
+      - "app/src-tauri/**"
+      - "app/package.json"
+      - "app/index.html"
+      - "app/vite.config.ts"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/actions/toolchain/**"
+      - ".github/actions/sidecar/**"
+      - "THIRD-PARTY-*.md"
   pull_request:
   workflow_dispatch:
 
@@ -27,7 +39,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # One group per pull request, so its runs only ever cancel each other.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -284,3 +297,36 @@ jobs:
         run: |
           product=$(jq -er '.productName' app/src-tauri/tauri.conf.json)
           du -sh "target/$TARGET/release/bundle/macos/$product.app"
+
+  # The one check the ruleset asks of this workflow: a skip passes only when the branch touched nothing packaged.
+  gate:
+    name: Bundle / gate
+    if: always()
+    needs: [changes, frontend, nsis, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every build the branch needed passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          NEEDED: ${{ needs.changes.outputs.packaging }}
+          FRONTEND: ${{ needs.frontend.result }}
+          NSIS: ${{ needs.nsis.result }}
+          MACOS: ${{ needs.macos.result }}
+        run: |
+          set -euo pipefail
+          if [ "$CHANGES" != success ]; then
+            echo "::error::what the branch touched could not be read ($CHANGES), so no skip below can be trusted"
+            exit 1
+          fi
+          status=0
+          for pair in "the settings window builds on its own=$FRONTEND" "the installer builds=$NSIS" "the bundle builds=$MACOS"; do
+            label=${pair%=*}
+            result=${pair##*=}
+            if [ "$result" = success ] || { [ "$result" = skipped ] && [ "$NEEDED" != true ]; }; then
+              continue
+            fi
+            echo "::error::$label ended as $result, and the branch touched what it builds ($NEEDED)"
+            status=1
+          done
+          exit $status
