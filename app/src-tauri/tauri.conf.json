@@ -53,6 +53,21 @@
     "externalBin": [
       "binaries/linkunbound-shell"
     ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0 (>= 2.44.0)",
+          "libxdo3",
+          "libayatana-appindicator3-1"
+        ]
+      },
+      "rpm": {
+        "depends": [
+          "libxdo.so.4()(64bit)",
+          "libayatana-appindicator3.so.1()(64bit)"
+        ]
+      }
+    },
     "macOS": {
       "minimumSystemVersion": "13.0",
       "files": {

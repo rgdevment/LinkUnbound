@@ -185,6 +185,11 @@ test("editing the bundle workflow raises packaging", () => {
   assert.equal(flags.rust, false);
 });
 
+test("editing the Linux package check raises packaging", () => {
+  const flags = flagsOf({ write: ["scripts/check-linux-packages.sh"] });
+  assert.equal(flags.packaging, true);
+});
+
 test("touching the script itself runs everything", () => {
   const { cwd, sha } = scenario();
   appendFileSync(join(cwd, "scripts", "touched.sh"), "\n# changed\n");
