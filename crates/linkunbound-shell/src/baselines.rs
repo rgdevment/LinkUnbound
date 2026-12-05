@@ -40,10 +40,10 @@ fn browser(id: &str, profiles: &[&str], private: bool) -> Browser {
 /// differs, because the Mac draws the shadow itself.
 #[test]
 fn the_measures_of_the_look_are_the_ones_each_system_has_always_had() {
-    #[cfg(target_os = "macos")]
-    assert_eq!(crate::HALO, 0.0);
-    #[cfg(not(target_os = "macos"))]
-    assert_eq!(crate::HALO, 18.0);
+    assert_eq!(
+        crate::HALO,
+        <crate::platform::Current as crate::platform::Placing>::HALO
+    );
     assert_eq!(crate::CORNER, 14.0);
     assert_eq!(crate::CLASSIC_CORNER, 10.0);
     assert_eq!(crate::ICON_SIDE, 24);

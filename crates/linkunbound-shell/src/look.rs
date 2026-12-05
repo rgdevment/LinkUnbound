@@ -1,6 +1,7 @@
 //! How the picker is drawn: which look, and the material behind it where the system lends one.
 
 use linkunbound_core::{PickerPosition, PickerStyle, Preferences};
+use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Placing};
 use linkunbound_shell::{
     CLASSIC_CORNER, CORNER, HALO, Look, Notice, Palette, Picker, font, measure, place,
 };
@@ -26,48 +27,32 @@ pub fn style(picker: &Picker, chosen: PickerStyle) {
 
 /// The system can change between two links, and a refused material must be asked for again.
 pub fn settle(picker: &Picker) {
-    dress_for(picker, !blends());
+    dress_for(picker, &Current, !Current.blends());
 }
 
 /// Unblended, the shadow and the bear would come out as black boxes.
 /// Contrast paints the sheet opaque without `solid`, which would also send the bear away.
-fn dress_for(picker: &Picker, solid: bool) {
+fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool) {
     let look = picker.get_look();
     let palette = picker.global::<Palette>();
     let contrast = palette.get_contrast();
-    let clear = !solid && !contrast && native_glass();
+    let clear = !solid && !contrast && system.native_glass();
     palette.set_solid(solid);
     palette.set_clear(clear);
-    palette.set_tint(tint());
-    palette.set_glass_corner(if cfg!(target_os = "macos") {
+    palette.set_tint(system.tint());
+    palette.set_glass_corner(if S::ROUNDS_ITS_OWN_CORNER {
         corner_of(picker) as f32
-    } else if solid && !dwm_rounds() {
+    } else if solid && !system.system_rounds() {
         0.0
     } else {
         DWM_CORNER
     });
-    palette.set_see_through(!solid && !contrast && see_through());
+    palette.set_see_through(!solid && !contrast && system.see_through());
     picker.set_halo(if look == Look::List || clear || solid {
         0.0
     } else {
         HALO
     });
-}
-
-/// How much of the picker's tone is laid over the material: Acrylic comes milky, Liquid Glass
-/// and menu vibrancy let far more of the desktop through.
-#[cfg(target_os = "macos")]
-fn tint() -> f32 {
-    if linkunbound_mac::liquid_glass() {
-        0.55
-    } else {
-        0.5
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn tint() -> f32 {
-    0.77
 }
 
 const DWM_CORNER: f32 = 8.0;
@@ -82,18 +67,18 @@ pub fn corner_of(picker: &Picker) -> f64 {
 
 /// Refused, the material would leave the clear sheet showing the desktop through it, so the
 /// painted sheet and its shadow come back. Returns whether the window changed size.
-pub fn wear_backdrop(picker: &Picker, handle: isize) -> bool {
-    keep_see_through(handle);
+pub fn wear_backdrop(picker: &Picker, system: &impl Dressing, handle: isize) -> bool {
+    system.keep_see_through(handle);
     let palette = picker.global::<Palette>();
     if palette.get_solid() {
-        wear_solid(handle, !palette.get_light());
+        system.wear_solid(handle, !palette.get_light());
         return false;
     }
     if !palette.get_clear() {
-        take_off_glass(handle);
+        system.take_off_glass(handle);
         return false;
     }
-    if wear_glass(handle, !palette.get_light(), corner_of(picker)) {
+    if system.wear_glass(handle, !palette.get_light(), corner_of(picker)) {
         return false;
     }
     palette.set_clear(false);
@@ -108,21 +93,21 @@ pub fn dress_the_window(picker: &Picker) {
     let Some(handle) = crate::native_handle(picker.window()) else {
         return;
     };
-    crate::host::keep_off_the_taskbar(handle, corner_of(picker));
-    if wear_backdrop(picker, handle) {
+    Current.keep_off_the_taskbar(handle, corner_of(picker));
+    if wear_backdrop(picker, &Current, handle) {
         put_in_place(picker);
     }
     follow(picker);
-    crate::host::take_the_keyboard(handle);
+    Current.take_the_keyboard(handle);
 }
 
 /// Centered or not, the picker opens on the pointer's screen, the one the person is looking at.
 pub fn put_in_place(picker: &Picker) {
-    let Some(pointer) = crate::host::cursor() else {
+    let Some(pointer) = Current.cursor() else {
         fit(picker);
         return;
     };
-    let Some(area) = crate::host::work_area_at(pointer.0, pointer.1) else {
+    let Some(area) = Current.work_area_at(pointer.0, pointer.1) else {
         fit(picker);
         return;
     };
@@ -146,11 +131,9 @@ fn place_for(
     (cx, cy): (i32, i32),
     (x, y, width, height): (i32, i32, i32, i32),
 ) -> (i32, i32) {
-    let scale = if cfg!(target_os = "macos") {
-        1.0
-    } else {
-        f64::from(picker.window().scale_factor())
-    };
+    let scale = f64::from(linkunbound_shell::units::scale::<Current>(
+        picker.window().scale_factor(),
+    ));
     let size = |logical: f32| crate::physical(logical, scale);
 
     // The bear rises over the sheet, so the screen it may use starts that much lower.
@@ -180,14 +163,7 @@ fn place_for(
         ui.mascot.anchor(at_x, at_y);
     }
     fit(picker);
-    #[cfg(target_os = "macos")]
-    picker
-        .window()
-        .set_position(slint::LogicalPosition::new(at_x as f32, at_y as f32));
-    #[cfg(not(target_os = "macos"))]
-    picker
-        .window()
-        .set_position(slint::PhysicalPosition::new(at_x, at_y));
+    linkunbound_shell::units::put::<Current>(picker.window(), (at_x, at_y), None);
     if picker.window().is_visible() {
         follow(picker);
     }
@@ -208,118 +184,15 @@ pub fn put_away(picker: &Picker) {
     }
 }
 
-#[cfg(windows)]
-fn blends() -> bool {
-    linkunbound_win::transparency_is_on() && linkunbound_win::blends_windows()
-}
-
-/// macOS blends every window; only the material can go.
-#[cfg(not(windows))]
-fn blends() -> bool {
-    true
-}
-
-#[cfg(windows)]
-fn keep_see_through(window: isize) {
-    linkunbound_win::keep_see_through(window);
-}
-
-#[cfg(not(windows))]
-fn keep_see_through(_window: isize) {}
-
-#[cfg(windows)]
-fn dwm_rounds() -> bool {
-    linkunbound_win::dwm_rounds_corners()
-}
-
-#[cfg(not(windows))]
-fn dwm_rounds() -> bool {
-    false
-}
-
-#[cfg(windows)]
-fn wear_solid(window: isize, dark: bool) {
-    if dwm_rounds() {
-        linkunbound_win::wear_solid(window, dark);
-    }
-}
-
-#[cfg(not(windows))]
-fn wear_solid(_window: isize, _dark: bool) {}
-
-#[cfg(windows)]
-fn see_through() -> bool {
-    linkunbound_win::transparency_is_on()
-}
-
-#[cfg(target_os = "macos")]
-fn see_through() -> bool {
-    !linkunbound_mac::reduces_transparency()
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn see_through() -> bool {
-    true
-}
-
-#[cfg(windows)]
-fn native_glass() -> bool {
-    // A debug build can be told to paint, to see on Windows 11 what Windows 10 shows.
-    let painted = linkunbound_core::debug_switch("NO_ACRYLIC");
-    linkunbound_win::acrylic_is_available() && !painted
-}
-
-#[cfg(windows)]
-fn wear_glass(window: isize, dark: bool, _corner: f64) -> bool {
-    linkunbound_win::wear_acrylic(window, dark)
-}
-
-/// Vibrancy is there on every macOS the app runs on, Liquid Glass from 26; only the person asking
-/// for less transparency sends the picker back to its painted sheet.
-#[cfg(target_os = "macos")]
-fn native_glass() -> bool {
-    !linkunbound_mac::reduces_transparency()
-}
-
-#[cfg(target_os = "macos")]
-fn wear_glass(view: isize, dark: bool, corner: f64) -> bool {
-    linkunbound_mac::wear_glass(view, dark, corner)
-}
-
-#[cfg(target_os = "macos")]
-fn take_off_glass(view: isize) {
-    linkunbound_mac::take_off_glass(view);
-}
-
-#[cfg(windows)]
-fn take_off_glass(window: isize) {
-    if native_glass() {
-        linkunbound_win::take_off_acrylic(window);
-    }
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn take_off_glass(_window: isize) {}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn native_glass() -> bool {
-    false
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn wear_glass(_window: isize, _dark: bool, _corner: f64) -> bool {
-    false
-}
-
 #[cfg(test)]
 mod host_baselines;
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        corner_of, dress_for, native_glass, obey, place_for, settle, style, wear_backdrop,
-    };
+    use super::{corner_of, dress_for, obey, place_for, settle, style, wear_backdrop};
     use linkunbound_core::PickerStyle;
+    use linkunbound_shell::platform::fake::{MacLike, OtherLike, System, WindowsLike, Worn};
+    use linkunbound_shell::platform::{Appearance, Current, Dressing};
     use linkunbound_shell::{CLASSIC_CORNER, CORNER, HALO, Palette, Picker};
     use slint::ComponentHandle;
 
@@ -328,30 +201,10 @@ mod tests {
         Picker::new().expect("a window")
     }
 
-    /// What the look says about the system with no machine asked: the corner DWM rounds to, the
-    /// milkiness of the material, and on a system with no material the answers that keep the
-    /// painted sheet.
+    /// The corner DWM rounds to; what each system answers is pinned in its own folder.
     #[test]
-    fn the_look_constants_of_each_system_stay_where_they_were() {
+    fn the_corner_dwm_rounds_to_stays_where_it_was() {
         assert_eq!(super::DWM_CORNER, 8.0);
-        #[cfg(not(target_os = "macos"))]
-        assert_eq!(super::tint(), 0.77);
-        #[cfg(target_os = "macos")]
-        assert!([0.5, 0.55].contains(&super::tint()));
-        #[cfg(not(windows))]
-        {
-            assert!(super::blends());
-            assert!(!super::dwm_rounds());
-            super::keep_see_through(0);
-            super::wear_solid(0, true);
-        }
-        #[cfg(not(any(windows, target_os = "macos")))]
-        {
-            assert!(super::see_through());
-            assert!(!super::native_glass());
-            assert!(!super::wear_glass(0, true, 14.0));
-            super::take_off_glass(0);
-        }
     }
 
     /// The sheet draws its own shadow only where the system lends no material; the list never
@@ -359,18 +212,18 @@ mod tests {
     #[test]
     fn the_shadow_is_drawn_only_where_nothing_else_draws_one() {
         let picker = picker();
-        let clear = native_glass();
+        let clear = Current.native_glass();
 
         style(&picker, PickerStyle::Sheet);
 
-        dress_for(&picker, false);
+        dress_for(&picker, &Current, false);
         assert_eq!(picker.global::<Palette>().get_clear(), clear);
         assert_eq!(picker.get_halo(), if clear { 0.0 } else { HALO });
         assert!((corner_of(&picker) - CORNER).abs() < f64::EPSILON);
 
         style(&picker, PickerStyle::Classic);
 
-        dress_for(&picker, false);
+        dress_for(&picker, &Current, false);
         assert_eq!(picker.get_halo(), 0.0);
         assert!((corner_of(&picker) - CLASSIC_CORNER).abs() < f64::EPSILON);
     }
@@ -385,12 +238,12 @@ mod tests {
 
         style(&picker, PickerStyle::Classic);
 
-        dress_for(&picker, false);
+        dress_for(&picker, &Current, false);
         let (_, list_y) = place_for(&picker, near_the_top, screen);
 
         style(&picker, PickerStyle::Bear);
 
-        dress_for(&picker, false);
+        dress_for(&picker, &Current, false);
         picker.set_halo(0.0);
         let (_, bear_y) = place_for(&picker, near_the_top, screen);
         let rise = crate::mascot::rise(&picker);
@@ -452,7 +305,7 @@ mod tests {
         let picker = picker();
         let screen = (0, 0, 1920, 1080);
         style(&picker, PickerStyle::Sheet);
-        dress_for(&picker, true);
+        dress_for(&picker, &Current, true);
         picker.set_halo(HALO);
         picker.set_centered(true);
 
@@ -474,7 +327,7 @@ mod tests {
         let picker = picker();
         let (ax, ay, aw, ah) = (100, 50, 1600, 900);
         style(&picker, PickerStyle::Bear);
-        dress_for(&picker, false);
+        dress_for(&picker, &Current, false);
         picker.set_halo(HALO);
         picker.set_centered(true);
 
@@ -499,7 +352,7 @@ mod tests {
         let picker = picker();
         let screen = (0, 0, 1920, 1080);
         style(&picker, PickerStyle::Sheet);
-        dress_for(&picker, true);
+        dress_for(&picker, &Current, true);
         picker.set_halo(HALO);
         picker.set_centered(false);
         let halo = crate::physical(HALO, f64::from(picker.window().scale_factor()));
@@ -556,7 +409,7 @@ mod tests {
         let palette = picker.global::<Palette>();
         style(&picker, PickerStyle::Sheet);
         palette.set_contrast(true);
-        dress_for(&picker, false);
+        dress_for(&picker, &Current, false);
         assert!(!palette.get_clear());
         assert!(!palette.get_solid());
     }
@@ -570,22 +423,28 @@ mod tests {
 
         style(&picker, PickerStyle::Sheet);
 
-        dress_for(&picker, false);
+        dress_for(&picker, &Current, false);
         palette.set_clear(true);
         picker.set_halo(0.0);
-        assert!(wear_backdrop(&picker, 0), "the tiles grow by their shadow");
+        assert!(
+            wear_backdrop(&picker, &Current, 0),
+            "the tiles grow by their shadow"
+        );
         assert!(!palette.get_clear());
         assert_eq!(picker.get_halo(), HALO);
 
         style(&picker, PickerStyle::Classic);
 
-        dress_for(&picker, false);
+        dress_for(&picker, &Current, false);
         palette.set_clear(true);
-        assert!(!wear_backdrop(&picker, 0), "the list has no shadow to add");
+        assert!(
+            !wear_backdrop(&picker, &Current, 0),
+            "the list has no shadow to add"
+        );
         assert!(!palette.get_clear());
 
         assert!(
-            !wear_backdrop(&picker, 0),
+            !wear_backdrop(&picker, &Current, 0),
             "a painted sheet asks for nothing"
         );
     }
@@ -603,7 +462,7 @@ mod tests {
             PickerStyle::Bear,
         ] {
             style(&picker, chosen);
-            dress_for(&picker, true);
+            dress_for(&picker, &Current, true);
             assert!(palette.get_solid());
             assert!(!palette.get_clear());
             assert!(!palette.get_see_through());
@@ -615,12 +474,12 @@ mod tests {
             );
         }
         assert!(
-            !wear_backdrop(&picker, 0),
+            !wear_backdrop(&picker, &Current, 0),
             "the opaque sheet keeps its size"
         );
 
         style(&picker, PickerStyle::Bear);
-        dress_for(&picker, false);
+        dress_for(&picker, &Current, false);
         assert!(!palette.get_solid());
         assert!(crate::mascot::rise(&picker) > 0.0, "the bear is back");
     }
@@ -633,7 +492,7 @@ mod tests {
         palette.set_contrast(true);
         style(&picker, PickerStyle::Bear);
 
-        dress_for(&picker, false);
+        dress_for(&picker, &Current, false);
         assert!(!palette.get_solid());
         assert!(!palette.get_clear());
         assert!(!palette.get_see_through());
@@ -643,12 +502,175 @@ mod tests {
             "the bear is still there"
         );
 
-        dress_for(&picker, true);
+        dress_for(&picker, &Current, true);
         assert!(palette.get_solid(), "an unblended system stays solid");
         assert!(!palette.get_clear());
 
         settle(&picker);
         assert!(!palette.get_clear());
         assert!(!palette.get_see_through());
+    }
+
+    /// Windows 10 has no Acrylic and DWM rounds no corner: the painted sheet keeps its shadow,
+    /// and a solid one is square.
+    #[test]
+    fn windows_10_paints_the_sheet_and_squares_a_solid_one() {
+        let picker = picker();
+        let palette = picker.global::<Palette>();
+        let ten = System::<WindowsLike>::new()
+            .with_look(false, true, true, 0.77)
+            .with_glass(false, false);
+        style(&picker, PickerStyle::Sheet);
+
+        dress_for(&picker, &ten, false);
+        assert!(!palette.get_clear());
+        assert!(palette.get_see_through());
+        assert_eq!(palette.get_glass_corner(), super::DWM_CORNER);
+        assert_eq!(picker.get_halo(), HALO);
+
+        dress_for(&picker, &ten, true);
+        assert!(palette.get_solid());
+        assert!(!palette.get_see_through());
+        assert_eq!(palette.get_glass_corner(), 0.0);
+    }
+
+    /// Windows 11 lends Acrylic and rounds every corner, solid or not; its tone is the milky one.
+    #[test]
+    fn windows_11_wears_acrylic_and_keeps_its_corner_when_solid() {
+        let picker = picker();
+        let palette = picker.global::<Palette>();
+        let eleven = System::<WindowsLike>::new()
+            .with_look(true, true, true, 0.77)
+            .with_glass(true, true);
+        style(&picker, PickerStyle::Sheet);
+
+        dress_for(&picker, &eleven, false);
+        assert!(palette.get_clear());
+        assert_eq!(palette.get_tint(), 0.77);
+        assert_eq!(palette.get_glass_corner(), super::DWM_CORNER);
+        assert_eq!(picker.get_halo(), 0.0);
+
+        dress_for(&picker, &eleven, true);
+        assert!(!palette.get_clear());
+        assert_eq!(palette.get_glass_corner(), super::DWM_CORNER);
+    }
+
+    /// macOS cuts the material to the picker's own corner, whichever the look, and takes the
+    /// see-through away when less transparency is asked for.
+    #[test]
+    fn macos_cuts_the_material_to_the_pickers_corner() {
+        let picker = picker();
+        let palette = picker.global::<Palette>();
+        let mac = System::<MacLike>::new()
+            .with_look(false, true, true, 0.55)
+            .with_glass(true, false);
+        for (chosen, corner) in [
+            (PickerStyle::Sheet, CORNER),
+            (PickerStyle::Classic, CLASSIC_CORNER),
+        ] {
+            style(&picker, chosen);
+            for solid in [false, true] {
+                dress_for(&picker, &mac, solid);
+                assert_eq!(f64::from(palette.get_glass_corner()), corner, "{chosen:?}");
+            }
+        }
+        assert_eq!(palette.get_tint(), 0.55);
+
+        let reduced = System::<MacLike>::new().with_look(false, true, false, 0.5);
+        style(&picker, PickerStyle::Sheet);
+        dress_for(&picker, &reduced, false);
+        assert!(!palette.get_clear());
+        assert!(!palette.get_see_through());
+        assert_eq!(picker.get_halo(), HALO);
+    }
+
+    /// A system with no material keeps the painted sheet: square only when solid.
+    #[test]
+    fn a_system_with_no_material_keeps_the_painted_sheet() {
+        let picker = picker();
+        let palette = picker.global::<Palette>();
+        let other = System::<OtherLike>::new().with_look(false, true, true, 0.77);
+        style(&picker, PickerStyle::Bear);
+
+        dress_for(&picker, &other, false);
+        assert!(!palette.get_clear());
+        assert!(palette.get_see_through());
+        assert_eq!(palette.get_glass_corner(), super::DWM_CORNER);
+        assert_eq!(picker.get_halo(), HALO);
+
+        dress_for(&picker, &other, true);
+        assert_eq!(palette.get_glass_corner(), 0.0);
+    }
+
+    /// The window is kept see-through first, then given the one material the sheet asks for:
+    /// a solid sheet, no glass, or the glass cut to the picker's corner.
+    #[test]
+    fn the_backdrop_asks_the_system_for_the_material_the_sheet_wants() {
+        let picker = picker();
+        let palette = picker.global::<Palette>();
+        style(&picker, PickerStyle::Sheet);
+
+        let solid = System::<WindowsLike>::new().with_glass(true, true);
+        dress_for(&picker, &solid, true);
+        palette.set_light(true);
+        assert!(!wear_backdrop(&picker, &solid, 5));
+        assert_eq!(
+            solid.worn(),
+            vec![(5, Worn::SeeThrough), (5, Worn::Solid { dark: false })]
+        );
+
+        // Not a Windows double: Windows 10 takes off no glass it never had.
+        let painted = System::<MacLike>::new();
+        dress_for(&picker, &painted, false);
+        assert!(!wear_backdrop(&picker, &painted, 6));
+        assert_eq!(
+            painted.worn(),
+            vec![(6, Worn::SeeThrough), (6, Worn::NoGlass)]
+        );
+
+        let glass = System::<MacLike>::new().with_glass(true, false);
+        dress_for(&picker, &glass, false);
+        palette.set_light(false);
+        assert!(!wear_backdrop(&picker, &glass, 7));
+        assert_eq!(
+            glass.worn(),
+            vec![
+                (7, Worn::SeeThrough),
+                (
+                    7,
+                    Worn::Glass {
+                        dark: true,
+                        corner: CORNER
+                    }
+                )
+            ]
+        );
+        assert!(palette.get_clear());
+    }
+
+    /// Glass the system was asked for and refused brings the shadow back, which changes the size.
+    #[test]
+    fn glass_refused_by_the_system_brings_the_shadow_back() {
+        let picker = picker();
+        let palette = picker.global::<Palette>();
+        let refusing = System::<OtherLike>::new();
+        style(&picker, PickerStyle::Sheet);
+        dress_for(&picker, &refusing, false);
+        palette.set_clear(true);
+        picker.set_halo(0.0);
+
+        assert!(wear_backdrop(&picker, &refusing, 8));
+        assert!(!palette.get_clear());
+        assert_eq!(picker.get_halo(), HALO);
+        assert_eq!(refusing.worn(), vec![(8, Worn::SeeThrough)]);
+    }
+
+    /// Settling asks the running system whether it blends, and dresses the picker for the answer.
+    #[test]
+    fn settling_dresses_the_picker_for_whether_the_system_blends() {
+        let picker = picker();
+        style(&picker, PickerStyle::Sheet);
+        settle(&picker);
+        assert_eq!(picker.global::<Palette>().get_solid(), !Current.blends());
     }
 }

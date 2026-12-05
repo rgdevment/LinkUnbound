@@ -138,7 +138,9 @@ function sectionsInOrder(catalogues: Catalogues, language: string): (Section | u
   const chain = chainOf(catalogues, language);
   const settings = chain.map((own) => own.settings);
   // The platform's texts of the whole chain, English's too, beat a translation's generic ones.
-  return [...chain.map((own) => own.platforms?.[platform()]), ...settings];
+  const variant = platform().localeVariant;
+  const own = variant ? chain.map((catalogue) => catalogue.platforms?.[variant]) : [];
+  return [...own, ...settings];
 }
 
 function find(catalogues: Catalogues, language: string, name: string): string | undefined {

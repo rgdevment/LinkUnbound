@@ -13,8 +13,8 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  NOT_ON_LINUX: "mac::|local_web_file|launchable_file|host::|reaction_to|sent_by_launch_services|platform::|dress_natively|replace is_bundle|relaunch_resident|relay_links|hand_to_the_resident|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room|replace forget with"
-  MAC_BRANCHES: "mac::|host::|local_web_file|launchable_file|reaction_to|sent_by_launch_services|replace drawing|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room"
+  NOT_ON_LINUX: "linkunbound-platform/src/(windows|macos)/|linkunbound-shell/src/platform/(windows|macos)/|src-tauri/src/platform/(windows|macos)/|mac::|local_web_file|launchable_file|host::|reaction_to|sent_by_launch_services|platform::|Tray for System>::drawing|dress_natively|icon_data_in|replace is_bundle|relaunch_resident|relay_links|hand_to_the_resident|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room|replace forget with"
+  MAC_BRANCHES: "linkunbound-platform/src/macos/|linkunbound-shell/src/platform/(macos|unix)/|src-tauri/src/platform/macos/|mac::|host::|local_web_file|launchable_file|reaction_to|sent_by_launch_services|Tray for System>::drawing|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room"
 
 jobs:
   # `paths` on the trigger leaves a required check unreported for good; a skipped job counts as met.
@@ -61,7 +61,7 @@ jobs:
       - name: What the branch changed in the crates
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: git diff "$(git merge-base "$BASE" HEAD)" -- crates/linkunbound-core crates/linkunbound-shell > branch.diff
+        run: git diff "$(git merge-base "$BASE" HEAD)" -- crates/linkunbound-platform crates/linkunbound-core crates/linkunbound-shell > branch.diff
 
       - uses: ./.github/actions/toolchain
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
@@ -77,7 +77,7 @@ jobs:
         id: run
         run: |
           set +e
-          bash scripts/mutants-branch.sh -p linkunbound-core -p linkunbound-shell -j 2 --exclude-re "$NOT_ON_LINUX"
+          bash scripts/mutants-branch.sh -p linkunbound-platform -p linkunbound-core -p linkunbound-shell -j 2 --exclude-re "$NOT_ON_LINUX"
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
@@ -97,11 +97,15 @@ jobs:
 
   # Linux weighs everything it compiles; a Mac adds only what compiles nowhere else.
   mac-on-the-branch:
-    name: mac / the lines this branch changed
+    name: mac / the lines this branch changed, shard ${{ matrix.shard }} of 4
     runs-on: macos-latest
     needs: changes
     if: needs.changes.outputs.mac == 'true'
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -111,7 +115,7 @@ jobs:
       - name: What the branch changed in the crates, read with a Mac's eyes
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: git diff "$(git merge-base "$BASE" HEAD)" -- crates/linkunbound-mac crates/linkunbound-core crates/linkunbound-shell > branch.diff
+        run: git diff "$(git merge-base "$BASE" HEAD)" -- crates/linkunbound-mac crates/linkunbound-platform crates/linkunbound-core crates/linkunbound-shell > branch.diff
 
       - uses: ./.github/actions/toolchain
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
@@ -122,7 +126,8 @@ jobs:
         id: run
         run: |
           set +e
-          bash scripts/mutants-branch.sh -p linkunbound-mac -p linkunbound-core -p linkunbound-shell -j 2 \
+          bash scripts/mutants-branch.sh -p linkunbound-mac -p linkunbound-platform -p linkunbound-core -p linkunbound-shell -j 2 \
+            --shard $(( ${{ matrix.shard }} - 1 ))/4 \
             --re "^crates/linkunbound-mac/|$MAC_BRANCHES" --exclude-re 'replace forget with'
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
@@ -130,16 +135,33 @@ jobs:
         if: always()
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: The lines this branch changed, on a Mac
+          TITLE: The lines this branch changed, on a Mac, shard ${{ matrix.shard }} of 4
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: mutants-branch-mac
+          name: mutants-branch-mac-${{ matrix.shard }}
           path: mutants.out/
           retention-days: 7
           if-no-files-found: ignore
+
+  # The ruleset requires one Mac result by name; the shards answer through it.
+  mac-on-the-branch-joined:
+    name: mac / the lines this branch changed
+    if: always() && needs.changes.outputs.mac == 'true'
+    needs: [changes, mac-on-the-branch]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every Mac shard finished
+        env:
+          RESULT: ${{ needs.mac-on-the-branch.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "::error::the Mac shards ended as $RESULT"
+            exit 1
+          fi
 
   settings-on-the-branch:
     name: settings / the lines this branch changed

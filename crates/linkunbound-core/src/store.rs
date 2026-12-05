@@ -6,6 +6,7 @@ use crate::config::{
     BrowserConfig, ConfigError, read_browsers, read_rules, write_browsers, write_rules,
 };
 use crate::rule::RuleSet;
+use linkunbound_platform::{Current, Facts, Folders};
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
@@ -75,7 +76,7 @@ pub(crate) fn renamed_with_patience(from: &Path, to: &Path) -> std::io::Result<(
     loop {
         match fs::rename(from, to) {
             Ok(()) => return Ok(()),
-            Err(why) if tries < 20 && held_open(&why) => {
+            Err(why) if tries < 20 && held_open::<Current>(&why) => {
                 tries += 1;
                 std::thread::sleep(Duration::from_millis(25));
             }
@@ -86,8 +87,8 @@ pub(crate) fn renamed_with_patience(from: &Path, to: &Path) -> std::io::Result<(
 
 /// Access denied or a sharing violation: what a handle someone else holds looks like. Anything
 /// else will not clear by waiting, and the person would wait half a second to be told so.
-fn held_open(why: &std::io::Error) -> bool {
-    cfg!(windows)
+fn held_open<F: Facts>(why: &std::io::Error) -> bool {
+    F::LOCKS_OPEN_FILES
         && (why.kind() == std::io::ErrorKind::PermissionDenied || why.raw_os_error() == Some(32))
 }
 
@@ -206,32 +207,15 @@ pub fn seconds_now() -> Option<u64> {
 /// Where the 1.x line kept its files, so an upgrade finds them where they are.
 #[must_use]
 pub fn data_dir() -> PathBuf {
-    under(base())
+    data_dir_on(&Current)
+}
+
+fn data_dir_on(system: &impl Folders) -> PathBuf {
+    under(system.data_base())
 }
 
 fn under(base: Option<PathBuf>) -> PathBuf {
     base.unwrap_or_else(std::env::temp_dir).join("LinkUnbound")
-}
-
-#[cfg(windows)]
-fn base() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .or_else(|| std::env::var_os("APPDATA"))
-        .map(PathBuf::from)
-}
-
-#[cfg(target_os = "macos")]
-fn base() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(|home| {
-        PathBuf::from(home)
-            .join("Library")
-            .join("Application Support")
-    })
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn base() -> Option<PathBuf> {
-    None
 }
 
 #[derive(Debug, Clone)]
@@ -396,6 +380,19 @@ impl Store {
 mod tests {
     use super::*;
     use crate::config::SCHEMA_VERSION;
+    use linkunbound_platform::fake::{self, MacLike, OtherLike, WindowsLike};
+
+    #[test]
+    fn a_handle_someone_else_holds_is_waited_for_only_where_the_system_locks_open_files() {
+        let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+        let sharing = std::io::Error::from_raw_os_error(32);
+        let missing = std::io::Error::from(std::io::ErrorKind::NotFound);
+        assert!(held_open::<fake::System<WindowsLike>>(&denied));
+        assert!(held_open::<fake::System<WindowsLike>>(&sharing));
+        assert!(!held_open::<fake::System<WindowsLike>>(&missing));
+        assert!(!held_open::<fake::System<MacLike>>(&denied));
+        assert!(!held_open::<fake::System<OtherLike>>(&sharing));
+    }
 
     fn place(name: &str) -> PathBuf {
         let dir = scratch(name);
@@ -533,13 +530,18 @@ mod tests {
         let dir = data_dir();
         assert!(dir.is_absolute());
         assert!(dir.ends_with("LinkUnbound"));
-        if cfg!(target_os = "macos") {
-            assert!(dir.starts_with(std::env::var_os("HOME").expect("a home")));
-            assert!(
-                dir.to_string_lossy()
-                    .contains("Library/Application Support")
-            );
-        }
+    }
+
+    #[test]
+    fn the_data_goes_under_the_base_the_system_names() {
+        let named =
+            fake::System::<MacLike>::new().with_data_base("/Users/ana/Library/Application Support");
+        assert_eq!(
+            data_dir_on(&named),
+            Path::new("/Users/ana/Library/Application Support").join("LinkUnbound")
+        );
+        let none = fake::System::<WindowsLike>::new();
+        assert_eq!(data_dir_on(&none), std::env::temp_dir().join("LinkUnbound"));
     }
 
     #[test]
@@ -968,5 +970,106 @@ mod tests {
         let err = Store::at(&dir).rules().unwrap_err();
         assert!(matches!(err, StoreError::Content { .. }));
         assert!(err.to_string().contains("rules.json"));
+    }
+
+    #[test]
+    fn a_share_that_cannot_sync_is_forgiven_and_a_failing_disk_is_not() {
+        for raw in [25, 22] {
+            assert!(cannot_sync(&std::io::Error::from_raw_os_error(raw)));
+        }
+        assert!(cannot_sync(&std::io::Error::from(
+            std::io::ErrorKind::Unsupported
+        )));
+        assert!(!cannot_sync(&std::io::Error::from(
+            std::io::ErrorKind::PermissionDenied
+        )));
+        assert!(!cannot_sync(&std::io::Error::from_raw_os_error(5)));
+    }
+
+    #[test]
+    fn what_waiting_cannot_clear_is_never_waited_for() {
+        assert!(!held_open::<fake::System<WindowsLike>>(
+            &std::io::Error::from(std::io::ErrorKind::NotFound)
+        ));
+        assert!(!held_open::<fake::System<WindowsLike>>(
+            &std::io::Error::from_raw_os_error(2)
+        ));
+        assert!(!held_open::<fake::System<WindowsLike>>(
+            &std::io::Error::from(std::io::ErrorKind::InvalidInput)
+        ));
+    }
+
+    #[test]
+    fn a_rename_that_cannot_succeed_answers_at_once() {
+        let dir = place("rename-missing");
+        let why = renamed_with_patience(&dir.join("nothing"), &dir.join("target")).unwrap_err();
+        assert_eq!(why.kind(), std::io::ErrorKind::NotFound);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_file_cannot_be_written_into_a_place_that_is_not_a_folder() {
+        let dir = place("parent-is-a-file");
+        fs::write(dir.join("blocker"), b"x").expect("a file in the way");
+        let store = Store::at(dir.join("blocker"));
+        assert!(matches!(
+            store.save_rules(&RuleSet::default()),
+            Err(StoreError::Write { .. })
+        ));
+        assert!(matches!(
+            store.save_browsers(&BrowserConfig::default()),
+            Err(StoreError::Write { .. })
+        ));
+        assert!(matches!(
+            save_atomically(&dir.join("blocker").join("a.json"), "{}"),
+            Err(StoreError::Write { .. })
+        ));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_target_that_is_a_folder_fails_the_save_and_leaves_no_staging_file() {
+        let dir = place("target-is-a-folder");
+        fs::create_dir_all(dir.join("rules.json")).expect("a folder in the way");
+        let saved = save_atomically(&dir.join("rules.json"), "{}");
+        assert!(matches!(saved, Err(StoreError::Write { .. })));
+        let files: Vec<_> = fs::read_dir(&dir).expect("a folder").flatten().collect();
+        assert_eq!(files.len(), 1, "only the folder is left: {files:?}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_lock_that_cannot_be_opened_refuses_the_edit_without_running_it() {
+        let dir = place("lock-is-a-folder");
+        fs::create_dir_all(dir.join("rules.lock")).expect("a folder in the way");
+        let mut ran = false;
+        let refused = guarded(&dir.join("rules.json"), || {
+            ran = true;
+            Ok(())
+        });
+        assert!(matches!(refused, Err(StoreError::Write { .. })));
+        assert!(!ran);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_file_is_written_through_or_the_reason_is_returned() {
+        let dir = place("written-through");
+        written_through(&dir.join("a"), "text").expect("written");
+        assert_eq!(fs::read_to_string(dir.join("a")).expect("read"), "text");
+        assert!(written_through(&dir.join("nowhere").join("a"), "text").is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_last_pick_is_none_until_noted_and_none_when_the_file_is_not_a_number() {
+        let dir = place("picked");
+        let store = Store::at(&dir);
+        assert_eq!(store.picked_at(), None);
+        store.note_picked();
+        assert!(store.picked_at().is_some());
+        fs::write(store.picked_path(), "yesterday").expect("written");
+        assert_eq!(store.picked_at(), None);
+        let _ = fs::remove_dir_all(&dir);
     }
 }

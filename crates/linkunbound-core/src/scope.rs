@@ -87,3 +87,152 @@ impl Scope {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Scope, file_type_named, is_address, is_public_suffix, site_of};
+
+    fn hit(scope: &Scope, url: &str, host: &str) -> bool {
+        scope.matches(url, host)
+    }
+
+    #[test]
+    fn any_matches_everything_even_a_document_without_a_host() {
+        assert!(hit(&Scope::Any, "https://a.com/", "a.com"));
+        assert!(hit(&Scope::Any, "file:///C:/docs/a.pdf", ""));
+    }
+
+    #[test]
+    fn a_host_is_matched_whole_and_a_trailing_dot_is_ignored_on_the_rule() {
+        let host = Scope::Host("example.com".to_owned());
+        assert!(hit(&host, "https://example.com/", "example.com"));
+        assert!(!hit(&host, "https://www.example.com/", "www.example.com"));
+        assert!(!hit(&host, "https://badexample.com/", "badexample.com"));
+        let dotted = Scope::Host("example.com.".to_owned());
+        assert!(hit(&dotted, "https://example.com/", "example.com"));
+    }
+
+    #[test]
+    fn a_site_takes_its_subdomains_but_not_a_name_that_merely_ends_alike() {
+        let site = Scope::Site("example.com".to_owned());
+        assert!(hit(&site, "https://example.com/", "example.com"));
+        assert!(hit(&site, "https://a.b.example.com/", "a.b.example.com"));
+        assert!(!hit(&site, "https://badexample.com/", "badexample.com"));
+        assert!(!hit(
+            &site,
+            "https://example.com.evil.io/",
+            "example.com.evil.io"
+        ));
+    }
+
+    #[test]
+    fn an_empty_host_is_claimed_by_no_host_and_no_site_even_when_the_rule_is_empty() {
+        for scope in [Scope::Host(String::new()), Scope::Site(String::new())] {
+            assert!(!hit(&scope, "file:///C:/a.pdf", ""));
+            assert!(!hit(&scope, "https://a.com/", "a.com"));
+        }
+        assert!(!hit(&Scope::Site(".".to_owned()), "file:///a.pdf", ""));
+    }
+
+    #[test]
+    fn a_file_type_matches_a_document_by_extension_whatever_its_case_and_never_a_site() {
+        let pdf = Scope::FileType(".PDF".to_owned());
+        assert!(hit(&pdf, "file:///C:/docs/a.pdf", ""));
+        assert!(hit(&pdf, "file:///C:/docs/B.PDF", ""));
+        assert!(!hit(&pdf, "file:///C:/docs/a.html", ""));
+        assert!(!hit(&pdf, "https://example.com/a.pdf", "example.com"));
+        assert!(!hit(
+            &Scope::FileType("not a type".to_owned()),
+            "file:///a.pdf",
+            ""
+        ));
+    }
+
+    #[test]
+    fn a_file_type_is_what_a_person_wrote_in_the_form_a_rule_keeps() {
+        assert_eq!(file_type_named("  *.Pdf ").as_deref(), Some("pdf"));
+        assert_eq!(file_type_named("7z").as_deref(), Some("7z"));
+        assert_eq!(
+            file_type_named(&"a".repeat(16)).as_deref(),
+            Some("a".repeat(16).as_str())
+        );
+        assert!(file_type_named(&"a".repeat(17)).is_none());
+        assert!(file_type_named("").is_none());
+        assert!(file_type_named("*.").is_none());
+        assert!(file_type_named("tar.gz").is_none());
+        assert!(file_type_named("pd f").is_none());
+    }
+
+    #[test]
+    fn an_address_is_an_ip_or_a_bracketed_one_and_a_name_is_not() {
+        assert!(is_address("192.168.1.50"));
+        assert!(is_address("::1"));
+        assert!(is_address("[::1]"));
+        assert!(!is_address("example.com"));
+        assert!(!is_address("localhost"));
+        assert!(!is_address("1.2.3"));
+        assert!(!is_address(""));
+    }
+
+    #[test]
+    fn a_public_suffix_is_only_a_listed_one_in_any_case_and_never_an_address_or_an_intranet_name() {
+        assert!(is_public_suffix("co.uk"));
+        assert!(is_public_suffix("CO.UK"));
+        assert!(is_public_suffix("github.io"));
+        assert!(!is_public_suffix("example.co.uk"));
+        assert!(!is_public_suffix("intranet"));
+        assert!(!is_public_suffix("192.168.1.50"));
+    }
+
+    #[test]
+    fn the_site_of_a_host_is_its_registrable_domain_and_an_address_stays_whole() {
+        assert_eq!(site_of("Docs.Google.COM"), "google.com");
+        assert_eq!(site_of("a.b.example.co.uk"), "example.co.uk");
+        assert_eq!(site_of("192.168.1.50"), "192.168.1.50");
+        assert_eq!(site_of("[::1]"), "[::1]");
+        assert_eq!(site_of("intranet"), "intranet");
+        assert_eq!(site_of("localhost"), "localhost");
+    }
+
+    #[test]
+    fn a_longer_piece_beats_a_shorter_one_and_a_tie_goes_to_starts_with_then_ends_with_then_contains()
+     {
+        let prefix = Scope::Prefix("a.com/x".to_owned()).specificity();
+        let suffix = Scope::Suffix("a.com/x".to_owned()).specificity();
+        let contains = Scope::Contains("a.com/x".to_owned()).specificity();
+        assert!(prefix > suffix && suffix > contains);
+        assert!(Scope::Contains("a.com/xy".to_owned()).specificity() > prefix);
+    }
+
+    #[test]
+    fn the_kinds_rank_any_then_type_or_site_then_host_then_pieces_then_the_whole_link() {
+        let any = Scope::Any.specificity();
+        let site = Scope::Site("a.com".to_owned()).specificity();
+        let host = Scope::Host("a.com".to_owned()).specificity();
+        let piece = Scope::Contains("a".to_owned()).specificity();
+        let url = Scope::Url("https://a.com/".to_owned()).specificity();
+        assert!(any < site && site < host && host < piece && piece < url);
+        assert_eq!(
+            Scope::FileType("pdf".to_owned()).specificity(),
+            Scope::Site("pdf".to_owned()).specificity()
+        );
+        assert!(
+            Scope::Site("longer-name.com".to_owned()).specificity()
+                > Scope::Site("a.com".to_owned()).specificity()
+        );
+    }
+
+    #[test]
+    fn a_scope_is_written_with_its_kind_and_value_and_read_back() {
+        let scope = Scope::Site("example.com".to_owned());
+        let text = serde_json::to_string(&scope).expect("written");
+        assert_eq!(text, r#"{"kind":"site","value":"example.com"}"#);
+        assert_eq!(serde_json::from_str::<Scope>(&text).expect("read"), scope);
+        assert_eq!(
+            serde_json::to_string(&Scope::Any).expect("written"),
+            r#"{"kind":"any"}"#
+        );
+        let file_type = serde_json::to_string(&Scope::FileType("pdf".to_owned())).expect("written");
+        assert_eq!(file_type, r#"{"kind":"file_type","value":"pdf"}"#);
+    }
+}

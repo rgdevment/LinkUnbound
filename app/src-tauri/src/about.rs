@@ -3,7 +3,7 @@ use serde::Serialize;
 use linkunbound_core::{Language, yes_or_no};
 
 use crate::rules::shown_origin;
-use crate::{HERE, catalogue, shop, store, system, update};
+use crate::{HERE, catalogue, platform, shop, store, system, update};
 use linkunbound_core::same_name;
 
 const NOTICES: &str = include_str!("../../../THIRD-PARTY-BUNDLED.md");
@@ -94,7 +94,6 @@ fn health_name(health: system::Health, words: &linkunbound_core::Strings) -> &'s
         Health::BuildTree => words.report_health_build_tree,
         Health::WrongBinary => words.report_health_wrong_binary,
         Health::NoResident => words.report_health_no_resident,
-        #[cfg(target_os = "macos")]
         Health::Mounted => words.report_health_mounted,
         Health::NotRegistered => words.report_health_not_registered,
     }
@@ -105,7 +104,7 @@ pub fn maintenance_report() -> Result<String, String> {
     let store = store();
     let prefs = store.prefs();
     let words = Language::chosen(&prefs.locale).strings();
-    let state = system::state();
+    let state = platform::Registration::state(&platform::Current);
     let names: Vec<String> = catalogue().iter().map(|b| b.name.clone()).collect();
     let facts = facts(&state, &names, &words);
     let mut rules = store.rules().unwrap_or_default();
