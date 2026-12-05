@@ -1,6 +1,7 @@
 //! The bear that peeks over the picker: its head under the glass, its paws on the edge.
 
-use linkunbound_shell::{BearHead, BearPaws, Look, Palette, Picker};
+use linkunbound_shell::platform::Current;
+use linkunbound_shell::{BearHead, BearPaws, Look, Palette, Picker, units};
 use slint::ComponentHandle;
 use slint::winit_030::winit::event::WindowEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor};
@@ -151,11 +152,7 @@ fn spots(
 
 /// The picker is placed in points on macOS and in pixels elsewhere; the bear goes in the same units.
 fn placing_scale(window: &slint::Window) -> f32 {
-    if cfg!(target_os = "macos") {
-        1.0
-    } else {
-        window.scale_factor()
-    }
+    units::scale::<Current>(window.scale_factor())
 }
 
 fn where_it_is(window: &slint::Window) -> (i32, i32) {
@@ -163,27 +160,11 @@ fn where_it_is(window: &slint::Window) -> (i32, i32) {
 }
 
 fn in_placing_units(window: &slint::Window, at: slint::PhysicalPosition) -> (i32, i32) {
-    if cfg!(target_os = "macos") {
-        let at = at.to_logical(window.scale_factor());
-        (at.x.round() as i32, at.y.round() as i32)
-    } else {
-        (at.x, at.y)
-    }
+    units::placed::<Current>(at, window.scale_factor())
 }
 
-/// On macOS the size goes first: AppKit keeps a window's bottom edge when Slint resizes it later,
-/// which would sink the head of a smaller pose into the picker.
-fn put(window: &slint::Window, (x, y): (i32, i32), (wide, tall): (f32, f32)) {
-    #[cfg(target_os = "macos")]
-    {
-        window.set_size(slint::LogicalSize::new(wide, tall));
-        window.set_position(slint::LogicalPosition::new(x as f32, y as f32));
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = (wide, tall);
-        window.set_position(slint::PhysicalPosition::new(x, y));
-    }
+fn put(window: &slint::Window, at: (i32, i32), size: (f32, f32)) {
+    units::put::<Current>(window, at, Some(size));
 }
 
 /// The picker says where the bear should look and whether it wears the mask, an empty slot

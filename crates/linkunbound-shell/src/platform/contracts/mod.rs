@@ -26,4 +26,4 @@ pub use keyboard::Keyboard;
 pub use link_source::LinkSource;
 pub use open_with::OpenWith;
 pub use placing::Placing;
-pub use tray::Tray;
+pub use tray::{COLOUR, MENU_BAR_TEMPLATE, Tray};

@@ -37,33 +37,6 @@ fn link_from(args: &[String]) -> Option<String> {
     normalise(&args[1..].join(" ")).or_else(|| args.iter().skip(1).find_map(|a| normalise(a)))
 }
 
-#[cfg(windows)]
-mod host {
-    pub fn keep_off_the_taskbar(window: isize, _corner: f64) {
-        linkunbound_win::keep_off_the_taskbar(window);
-    }
-
-    pub fn never_activates(window: isize) {
-        linkunbound_win::never_activates(window);
-    }
-}
-
-#[cfg(target_os = "macos")]
-mod host {
-    pub fn keep_off_the_taskbar(window: isize, corner: f64) {
-        linkunbound_mac::keep_off_the_taskbar(window, corner);
-    }
-
-    pub fn never_activates(_window: isize) {}
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-mod host {
-    pub fn keep_off_the_taskbar(_window: isize, _corner: f64) {}
-
-    pub fn never_activates(_window: isize) {}
-}
-
 fn with_icons(
     mut listed: Vec<Listed>,
     browsers: &[linkunbound_core::Browser],

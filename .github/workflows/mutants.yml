@@ -12,8 +12,8 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  NOT_ON_LINUX: "linkunbound-platform/src/(windows|macos)/|mac::|local_web_file|launchable_file|host::|reaction_to|sent_by_launch_services|platform::|dress_natively|replace is_bundle|relaunch_resident|relay_links|hand_to_the_resident|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room|replace forget with"
-  MAC_BRANCHES: "linkunbound-platform/src/macos/|mac::|host::|local_web_file|launchable_file|reaction_to|sent_by_launch_services|replace drawing|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room"
+  NOT_ON_LINUX: "linkunbound-platform/src/(windows|macos)/|mac::|local_web_file|launchable_file|host::|reaction_to|sent_by_launch_services|platform::|Tray for System>::drawing|dress_natively|replace is_bundle|relaunch_resident|relay_links|hand_to_the_resident|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room|replace forget with"
+  MAC_BRANCHES: "linkunbound-platform/src/macos/|mac::|host::|local_web_file|launchable_file|reaction_to|sent_by_launch_services|Tray for System>::drawing|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room"
 
 jobs:
   # `paths` on the trigger leaves a required check unreported for good; a skipped job counts as met.
