@@ -33,11 +33,16 @@ fn relaunch_resident() {
 
 #[cfg(test)]
 mod tests {
-    use crate::platform::Current;
     use crate::platform::fake::{self, MacLike};
+    use crate::platform::{Current, Updates};
 
     #[test]
     fn macos_answers_its_updates_like_its_double() {
-        fake::updates_like_its_double::<MacLike, _>(&Current);
+        fake::updates_like_its_double::<MacLike, Current>();
+    }
+
+    #[test]
+    fn macos_says_whether_it_runs_translated_as_the_machine_does() {
+        assert_eq!(Current.translated(), linkunbound_mac::translated());
     }
 }
