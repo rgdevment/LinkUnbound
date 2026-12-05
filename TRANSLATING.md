@@ -2,18 +2,38 @@
 
 You can bring tabear to your language, or fix a translation that reads
 wrong, **without writing any code**. A translation is a folder of text files,
-and you can write it and send it from the GitHub website. It takes an afternoon
-at most, and you can stop halfway: what is not translated simply shows in the
-base language or in English.
+sent as a pull request on GitHub. It takes an afternoon at most, and you can
+stop halfway: what is not translated simply shows in the base language or in
+English.
 
 ---
 
 ## What you need
 
-- A free [GitHub account](https://github.com/signup).
+- A free GitHub account.
 - The language you want to translate into, and a bit of patience.
 
-You do not need to install anything, and translating never touches code.
+Translating never touches code, and two of the three ways below need nothing
+installed.
+
+### Create a GitHub account
+
+1. Go to [github.com/signup](https://github.com/signup).
+2. Enter your email, a password and a username, and follow the prompts. You
+   can also choose **Continue with Google**.
+3. GitHub sends a code to your email: type it in to verify the address.
+4. Pick the free plan if you are asked. That is all a translation needs.
+
+### Pick a way
+
+All three end in the same pull request, with the same check and the same
+one-time agreement. Choose the one that suits you; any of them is fine.
+
+| Way | Good for | You need |
+| :-- | :-- | :-- |
+| [The GitHub website](#send-it-from-the-github-website) | A correction, or a language file by file. | A browser. |
+| [github.dev](#send-it-from-githubdev) | A whole language, with every file open side by side. | A browser. |
+| [Your own editor](#work-in-your-own-editor) | People who already use git and Node. | Git and Node. |
 
 ---
 
@@ -46,6 +66,7 @@ Inside, the folder has these files:
 | `shell/report.json` | The problem report window. |
 | `shell/installer.json` | The Windows installer and uninstaller. |
 | `shell/macos_system.json` | What macOS shows for tabear: why it asks for your folders, and the name of the files it opens. |
+| `shell/registry.json` | How Windows names tabear in its settings (the app's description and its link type). |
 | `shell/package.json` | How the installed app describes itself to the system: the Microsoft Store package and the app's description. Leave `package_display_name` as it is in English: the Store only accepts a name reserved for the app, so a new one is reserved first. |
 
 A file named `<name>.<platform>.json` (platforms: `macos`, `windows`, `linux`) is a variant: it repeats some keys of `<name>.json` with the wording for that system, and only those keys. Translate it like the others; its keys are allowed to repeat.
@@ -177,7 +198,59 @@ If you would rather talk first, or you are not sure a text is wrong, open a
 [translation issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose)
 instead.
 
-### The first time you contribute
+---
+
+## Send it from github.dev
+
+github.dev is the code editor of GitHub, in the browser. It shows the whole
+folder at once, which makes a new language easier than file by file. You need
+nothing on your computer.
+
+1. Sign in to GitHub and open the
+   [project page](https://github.com/rgdevment/LinkUnbound).
+2. Press the `.` (period) key. The editor opens with the project's files on the
+   left. You can also change `github.com` to `github.dev` in the address.
+3. **A new language:** right-click [`locales/en`](locales/en), choose **Copy**,
+   then right-click `locales` and choose **Paste**. Rename the copy
+   (right-click → **Rename**) to your code, such as `de`, and translate the files
+   inside. In `meta.json`, set `name`.
+   **A correction:** open the file in your language's folder and change the
+   values that read wrong.
+4. Open **Source Control**, the branch icon on the left bar. Write a short
+   message such as `feat(i18n): add German` and press **Commit & Push**.
+5. You cannot write to the project directly, so the editor offers to create a
+   **fork**, your own copy of it, and a branch there. Accept.
+6. Open the pull request: in **Source Control**, press the pull request icon,
+   fill in the title (`feat(i18n): add German`) and press **Create**. Or go to
+   your fork on github.com, where a banner offers **Compare & pull request**.
+
+The **Locales** check and the agreement below work the same whichever way you choose.
+
+## Work in your own editor
+
+If you already use git and have [Node](https://nodejs.org) 22 or newer, one
+command makes the folder and checks your work each time you save.
+
+1. [Fork the project](https://github.com/rgdevment/LinkUnbound/fork), clone your
+   fork and make a branch, such as `add-german`.
+2. In the project folder, run:
+
+   ```sh
+   npm run translate -- de
+   ```
+
+   It creates `locales/de/` with the same files as `locales/en/`, and a
+   `meta.json` waiting for your language's name. For a regional variant whose
+   base language exists (`es-CL` with `es`), the files hold `{}`. If the folder
+   already exists, nothing is copied or overwritten. A code that is not a
+   language code is refused, with a suggestion.
+3. Leave it running and translate in any editor. Each save runs the same check
+   as the pull request and prints every error with its file and line, such as a
+   broken `{{browser}}`. The copied English texts count as translated until you
+   change them. Press `Ctrl+C` to stop.
+4. Commit, push to your fork and open the pull request as usual.
+
+## The first time you contribute
 
 Every contributor signs a one-time agreement ([CLA](CLA.md)). A bot comments on
 your pull request with the sentence to reply with; it takes a minute, and your

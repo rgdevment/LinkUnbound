@@ -6,6 +6,7 @@ on:
     paths:
       - locales/**
       - scripts/locales*
+      - scripts/translate*
       - scripts/bundle-texts*
       - app/src-tauri/Info.plist
       - app/src-tauri/tauri.conf.json
@@ -18,6 +19,7 @@ on:
     paths:
       - locales/**
       - scripts/locales*
+      - scripts/translate*
       - scripts/bundle-texts*
       - app/src-tauri/Info.plist
       - app/src-tauri/tauri.conf.json
@@ -51,6 +53,9 @@ jobs:
 
       - name: The check does what its tests say
         run: node --test scripts/locales.test.mjs
+
+      - name: The translate command makes a language folder and watches it
+        run: node --test scripts/translate.test.mjs
 
       - name: The installer and macOS take their texts from them
         run: node --test scripts/bundle-texts.test.mjs
