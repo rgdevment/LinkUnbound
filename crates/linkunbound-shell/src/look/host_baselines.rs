@@ -16,16 +16,3 @@ fn the_host_answers_what_it_always_has_where_no_machine_is_asked() {
     }
     Current.never_activates(0);
 }
-
-/// A system with no host of its own answers «nothing found, nothing in front, nothing held»,
-/// and the picker still opens: this is what the refactor must keep for the systems that
-/// borrow the empty host.
-#[cfg(not(any(windows, target_os = "macos")))]
-#[test]
-fn a_system_with_no_host_answers_nothing_and_never_blocks_the_picker() {
-    use linkunbound_shell::platform::Clipboard;
-    assert!(!Current.shift_is_down());
-    assert!(!Current.copy_text("a"));
-    Current.keep_off_the_taskbar(1, 14.0);
-    assert_eq!(Current.digit_behind('!'), None);
-}

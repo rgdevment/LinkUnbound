@@ -6,6 +6,7 @@ use std::sync::mpsc::channel;
 use std::time::Duration;
 
 use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
+use linkunbound_platform::Launching as _;
 use linkunbound_shell::hotkey::Hotkey;
 use linkunbound_shell::platform::{
     Appearance, Arrival as _, Clipboard, Current, Event, Focus, Icons, Keyboard, LinkSource,
@@ -136,21 +137,15 @@ fn run_settings(args: &[&str]) -> bool {
     let Ok(here) = std::env::current_exe() else {
         return false;
     };
-    let beside = here.with_file_name(if cfg!(windows) {
-        "linkunbound-settings.exe"
-    } else {
-        "linkunbound-settings"
-    });
+    let beside = here.with_file_name(format!(
+        "linkunbound-settings{}",
+        std::env::consts::EXE_SUFFIX
+    ));
     let mut command = std::process::Command::new(beside);
     command.args(args);
     // A debug build of settings is a console program, and the console it would open is a
     // window nobody asked for next to the one they did.
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
+    Current.windowless(&mut command);
     linkunbound_core::spawn_and_forget(&mut command).is_ok()
 }
 
