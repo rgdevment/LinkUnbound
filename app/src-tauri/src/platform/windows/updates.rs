@@ -26,7 +26,7 @@ mod tests {
 
     #[test]
     fn windows_answers_its_updates_like_its_double() {
-        fake::updates_like_its_double::<WindowsLike, _>(&Current);
+        fake::updates_like_its_double::<WindowsLike, Current>();
         assert!(!Current.translated());
     }
 }

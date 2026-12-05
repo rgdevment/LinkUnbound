@@ -25,7 +25,7 @@ mod tests {
 
     #[test]
     fn other_answers_its_updates_like_its_double() {
-        fake::updates_like_its_double::<OtherLike, _>(&Current);
+        fake::updates_like_its_double::<OtherLike, Current>();
         assert!(!Current.translated());
     }
 }
