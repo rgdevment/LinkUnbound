@@ -94,7 +94,6 @@ fn health_name(health: system::Health, words: &linkunbound_core::Strings) -> &'s
         Health::BuildTree => words.report_health_build_tree,
         Health::WrongBinary => words.report_health_wrong_binary,
         Health::NoResident => words.report_health_no_resident,
-        #[cfg(target_os = "macos")]
         Health::Mounted => words.report_health_mounted,
         Health::NotRegistered => words.report_health_not_registered,
     }

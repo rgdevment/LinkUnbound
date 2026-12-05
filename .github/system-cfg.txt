@@ -1,10 +1,6 @@
-1 0 app/src-tauri/src/about.rs
 0 2 app/src-tauri/src/fonts.rs
-1 0 app/src-tauri/src/ipc_contract.rs
-1 4 app/src-tauri/src/lib.rs
+0 1 app/src-tauri/src/lib.rs
 0 2 app/src-tauri/src/rules.rs
-1 0 app/src-tauri/src/shop.rs
-2 0 app/src-tauri/src/system.rs
 0 4 crates/linkunbound-core/src/binaries.rs
 0 4 crates/linkunbound-core/src/url.rs
 0 2 crates/linkunbound-mac/examples/where.rs

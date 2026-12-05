@@ -1,5 +1,5 @@
 use crate::platform::{Current, Shop};
-use crate::shop::{Shelf, Trouble, never_came_back, step};
+use crate::shop::{Shelf, Trouble};
 use tauri::{AppHandle, Manager};
 use windows::ApplicationModel::{Package, PackageSignatureKind, PackageVersion};
 use windows::Management::Deployment::PackageManager;
@@ -153,7 +153,7 @@ fn take(
     told: impl FnMut(&'static str, u64) + Send + 'static,
 ) -> Result<(), Trouble> {
     apart(AT_LENGTH, move || taken(window, told)).unwrap_or_else(|| {
-        Err(Trouble::Failed(never_came_back(
+        Err(Trouble::Failed(Current.never_came_back(
             &linkunbound_core::Language::chosen(&crate::store().prefs().locale).strings(),
             AT_LENGTH,
         )))
@@ -180,7 +180,7 @@ fn taken(
     asking
         .SetProgress(&AsyncOperationProgressHandler::new(
             move |_, far: Ref<'_, StorePackageUpdateStatus>| {
-                let (stage, how) = step(far.ok()?.PackageDownloadProgress);
+                let (stage, how) = Current.step(far.ok()?.PackageDownloadProgress);
                 if let Ok(mut told) = told.lock() {
                     told(stage, how);
                 }

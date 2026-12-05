@@ -26,7 +26,6 @@ pub struct SystemState {
 /// Why the app might not be receiving links even though it looks registered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-#[cfg_attr(not(windows), allow(dead_code))]
 pub enum Health {
     Fine,
     /// The registration points somewhere this executable no longer lives.
@@ -39,7 +38,6 @@ pub enum Health {
     /// without it reads as healthy otherwise, while every link runs nothing.
     NoResident,
     /// Running from the disk image it was downloaded as: the registration dies when it is ejected.
-    #[cfg(target_os = "macos")]
     Mounted,
     NotRegistered,
 }

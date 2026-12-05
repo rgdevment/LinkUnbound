@@ -86,6 +86,7 @@ pub fn reopening(named: &Path) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::platform::{Current, Legacy};
 
     fn scratch(name: &str) -> PathBuf {
         let dir =
@@ -180,7 +181,7 @@ mod tests {
     #[test]
     fn the_new_name_is_passed_to_the_shell_as_an_argument_and_not_spliced_into_it() {
         let named = Path::new("/Applications/it's here/tabear.app");
-        let command = reopening(named);
+        let command = Current.reopening(named);
         assert_eq!(command[2], named.display().to_string());
         assert!(!command[1].contains("tabear"));
     }
