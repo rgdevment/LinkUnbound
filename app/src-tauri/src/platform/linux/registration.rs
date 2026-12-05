@@ -21,7 +21,7 @@ impl Registration for System {
                 .into_iter()
                 .map(|(scheme, held)| Association { scheme, held })
                 .collect(),
-            starts_with_system: false,
+            starts_with_system: linkunbound_linux::startup::is_on(),
             startup_is_ours: true,
             health: Health::NotRegistered,
             registered_path: None,
