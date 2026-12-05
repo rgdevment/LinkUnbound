@@ -226,8 +226,7 @@ system_cfg_stays_where_it_was_counted() {
     return
   fi
   base=
-  for ref in "${GITHUB_BASE_REF:-}" "origin/${GITHUB_BASE_REF:-}" origin/refactor/platform-contracts \
-    refactor/platform-contracts origin/main main; do
+  for ref in "${GITHUB_BASE_REF:-}" "origin/${GITHUB_BASE_REF:-}" origin/main main; do
     case $ref in '' | origin/) continue ;; esac
     if ref=$(git merge-base HEAD "$ref" 2> /dev/null); then
       base=$(git show "$ref:$kept" 2> /dev/null)
