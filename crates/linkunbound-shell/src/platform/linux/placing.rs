@@ -7,11 +7,11 @@ impl Placing for System {
     const HALO: f32 = 18.0;
 
     fn cursor(&self) -> Option<(i32, i32)> {
-        None
+        linkunbound_linux::cursor()
     }
 
-    fn work_area_at(&self, _x: i32, _y: i32) -> Option<(i32, i32, i32, i32)> {
-        None
+    fn work_area_at(&self, x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
+        linkunbound_linux::work_area_at(x, y)
     }
 }
 

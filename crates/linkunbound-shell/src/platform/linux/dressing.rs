@@ -8,15 +8,22 @@ impl Dressing for Current {
         false
     }
 
-    fn wear_glass(&self, _window: isize, _dark: bool, _corner: f64) -> bool {
-        false
+    fn wear_glass(&self, window: isize, dark: bool, corner: f64) -> bool {
+        linkunbound_linux::wear_glass(window, dark, corner)
     }
 
-    fn take_off_glass(&self, _window: isize) {}
+    fn take_off_glass(&self, window: isize) {
+        linkunbound_linux::take_off_glass(window);
+    }
 
-    fn keep_off_the_taskbar(&self, _window: isize, _corner: f64) {}
+    fn keep_off_the_taskbar(&self, window: isize, corner: f64) {
+        linkunbound_linux::keep_off_the_taskbar(window, corner);
+    }
 
-    fn stack(&self, _head: isize, _paws: isize, _picker: isize) {}
+    fn stack(&self, head: isize, paws: isize, picker: isize) {
+        linkunbound_linux::tuck_beside(head, picker, true);
+        linkunbound_linux::tuck_beside(paws, picker, false);
+    }
 }
 
 #[cfg(test)]

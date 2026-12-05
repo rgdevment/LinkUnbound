@@ -1,5 +1,5 @@
 use crate::platform::Registration;
-use crate::system::{Health, SystemState};
+use crate::system::{Association, Health, SystemState};
 use linkunbound_platform::System;
 
 impl Registration for System {
@@ -10,14 +10,17 @@ impl Registration for System {
     }
 
     fn is_default(&self) -> bool {
-        false
+        linkunbound_linux::is_default_browser()
     }
 
     fn state(&self) -> SystemState {
         SystemState {
-            registered: false,
-            is_default: false,
-            associations: Vec::new(),
+            registered: linkunbound_linux::is_bundled(),
+            is_default: linkunbound_linux::is_default_browser(),
+            associations: linkunbound_linux::association_report()
+                .into_iter()
+                .map(|(scheme, held)| Association { scheme, held })
+                .collect(),
             starts_with_system: false,
             startup_is_ours: true,
             health: Health::NotRegistered,
@@ -26,8 +29,13 @@ impl Registration for System {
         }
     }
 
-    fn set_registered(&self, _enabled: bool) -> Result<SystemState, String> {
-        Err("notOnThisPlatform".to_owned())
+    fn set_registered(&self, enabled: bool) -> Result<SystemState, String> {
+        if enabled {
+            linkunbound_linux::register()
+        } else {
+            linkunbound_linux::unregister()
+        }?;
+        Ok(self.state())
     }
 
     fn register_anyway(&self) -> Result<SystemState, String> {

@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 impl Icons for Current {
     const SETTINGS_SCALE: u32 = 1;
 
-    fn icon(&self, _source: &str, _id: &str, _dir: &Path, _side: u32) -> Option<PathBuf> {
-        None
+    fn icon(&self, source: &str, id: &str, dir: &Path, side: u32) -> Option<PathBuf> {
+        linkunbound_linux::icon_for(source, id, dir, side)
     }
 }
 

@@ -1,4 +1,4 @@
-//! Linux, still answering what every other Unix gets, arrives here with each capability.
+//! Each contract's adapter over `linkunbound_linux` arrives here with its capability.
 
 mod app_lifecycle;
 mod app_names;
@@ -11,5 +11,5 @@ mod window_chrome;
 
 /// The installed browsers, until the resident's `Browsers` contract takes them.
 pub fn browsers() -> Vec<linkunbound_core::Browser> {
-    Vec::new()
+    linkunbound_linux::installed_browsers()
 }

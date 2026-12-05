@@ -13,7 +13,7 @@ impl Arrival for Current {
     }
 
     fn is_bundled(&self) -> bool {
-        false
+        linkunbound_linux::is_bundled()
     }
 
     fn before_the_first_window(&self) -> Result<(), slint::PlatformError> {

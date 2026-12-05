@@ -7,7 +7,7 @@ impl LinkSource for Current {
     fn watch(&self) {}
 
     fn clicked_in(&self) -> Option<Origin> {
-        None
+        linkunbound_linux::source_app()
     }
 
     fn program_of(&self, _origin: &Origin) -> Option<String> {

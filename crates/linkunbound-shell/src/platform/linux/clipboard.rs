@@ -2,8 +2,8 @@ use crate::platform::Clipboard;
 use linkunbound_platform::System;
 
 impl Clipboard for System {
-    fn copy_text(&self, _text: &str) -> bool {
-        false
+    fn copy_text(&self, text: &str) -> bool {
+        linkunbound_linux::copy_text(text)
     }
 }
 

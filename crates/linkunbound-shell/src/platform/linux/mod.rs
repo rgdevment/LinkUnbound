@@ -1,4 +1,4 @@
-//! Linux, still answering what every other Unix gets, arrives here with each capability.
+//! Each contract's adapter over `linkunbound_linux` arrives here with its capability.
 
 mod appearance;
 mod arrival;

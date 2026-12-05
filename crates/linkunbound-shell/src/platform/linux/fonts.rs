@@ -7,12 +7,12 @@ impl Fonts for System {
         None
     }
 
-    fn installed(&self, _name: &str) -> bool {
-        false
+    fn installed(&self, name: &str) -> bool {
+        linkunbound_linux::fonts::installed(name)
     }
 
     fn families(&self) -> Vec<Family> {
-        Vec::new()
+        linkunbound_linux::fonts::families()
     }
 }
 

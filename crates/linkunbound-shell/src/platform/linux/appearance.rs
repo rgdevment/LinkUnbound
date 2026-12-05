@@ -3,11 +3,11 @@ use crate::platform::{Appearance, Current};
 /// Dark, blended and see-through, with the tone laid as milky as over Acrylic.
 impl Appearance for Current {
     fn light_windows(&self) -> bool {
-        false
+        linkunbound_linux::windows_are_light()
     }
 
     fn see_through(&self) -> bool {
-        true
+        !linkunbound_linux::reduces_transparency()
     }
 
     fn tint(&self) -> f32 {

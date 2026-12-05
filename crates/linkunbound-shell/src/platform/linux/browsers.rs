@@ -3,7 +3,7 @@ use linkunbound_core::Browser;
 
 impl Browsers for Current {
     fn installed(&self) -> Vec<Browser> {
-        Vec::new()
+        linkunbound_linux::installed_browsers()
     }
 }
 
