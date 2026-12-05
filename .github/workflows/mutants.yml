@@ -61,7 +61,7 @@ jobs:
       - name: What the branch changed in the crates
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: git diff "$(git merge-base "$BASE" HEAD)" -- crates/linkunbound-platform crates/linkunbound-core crates/linkunbound-shell > branch.diff
+        run: git diff "$(git merge-base "$BASE" HEAD)" -- crates/linkunbound-linux crates/linkunbound-platform crates/linkunbound-core crates/linkunbound-shell > branch.diff
 
       - uses: ./.github/actions/toolchain
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
@@ -77,7 +77,7 @@ jobs:
         id: run
         run: |
           set +e
-          bash scripts/mutants-branch.sh -p linkunbound-platform -p linkunbound-core -p linkunbound-shell -j 2 --exclude-re "$NOT_ON_LINUX"
+          bash scripts/mutants-branch.sh -p linkunbound-linux -p linkunbound-platform -p linkunbound-core -p linkunbound-shell -j 2 --exclude-re "$NOT_ON_LINUX"
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
