@@ -1,13 +1,13 @@
 mod about;
 mod appearance;
 mod apps;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod bundle;
 mod editing;
 mod fonts;
 #[cfg(test)]
 mod ipc_contract;
 mod news;
+pub mod platform;
 mod rules;
 mod shell;
 mod shop;
@@ -21,6 +21,7 @@ use editing::{
     readable, views, without,
 };
 use linkunbound_core::{Browser, Language, Preferences, Store, Strings, merge};
+use platform::{AppLifecycle, Current, Shop, Updates};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -41,41 +42,17 @@ fn app_icon_data(program: &str, key: &str) -> Option<String> {
     icon_data_in(&app_icons_dir(), program, key)
 }
 
-#[cfg(windows)]
-fn icon_data_in(dir: &std::path::Path, exe: &str, id: &str) -> Option<String> {
+/// The resident's own picture of the program, at the scale the settings window draws it.
+fn icon_data_in(dir: &std::path::Path, source: &str, id: &str) -> Option<String> {
     use base64::Engine;
-    let path = linkunbound_win::icon_for(exe, id, dir, linkunbound_shell::ICON_SIDE)?;
+    use linkunbound_shell::platform::Icons;
+    let side = linkunbound_shell::ICON_SIDE * <Current as Icons>::SETTINGS_SCALE;
+    let path = Current.icon(source, id, dir, side)?;
     let bytes = std::fs::read(path).ok()?;
     Some(format!(
         "data:image/png;base64,{}",
         base64::engine::general_purpose::STANDARD.encode(bytes)
     ))
-}
-
-#[cfg(target_os = "macos")]
-fn icon_data_in(dir: &std::path::Path, app: &str, id: &str) -> Option<String> {
-    use base64::Engine;
-    let path = linkunbound_mac::icon_for(app, id, dir, linkunbound_shell::ICON_SIDE * 2)?;
-    let bytes = std::fs::read(path).ok()?;
-    Some(format!(
-        "data:image/png;base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(bytes)
-    ))
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn icon_data_in(_dir: &std::path::Path, _exe: &str, _id: &str) -> Option<String> {
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn translated() -> bool {
-    linkunbound_mac::translated()
-}
-
-#[cfg(not(target_os = "macos"))]
-fn translated() -> bool {
-    false
 }
 
 /// Where the 1.x line kept its files, so an upgrade finds them in place.
@@ -357,19 +334,6 @@ fn system_open_elsewhere(url: String) -> Result<(), String> {
 
 const HERE: &str = env!("CARGO_PKG_VERSION");
 
-#[cfg(windows)]
-fn owner(app: &AppHandle) -> Option<isize> {
-    app.get_webview_window("settings")
-        .or_else(|| app.webview_windows().into_values().next())
-        .and_then(|window| window.hwnd().ok())
-        .map(|window| window.0 as isize)
-}
-
-#[cfg(not(windows))]
-const fn owner(_app: &AppHandle) -> Option<isize> {
-    None
-}
-
 #[tauri::command]
 async fn update_ready(
     app: AppHandle,
@@ -384,7 +348,9 @@ async fn update_ready(
     // A release is out for everyone else while certification still has it from the Store.
     if kept.route == update::Route::Store {
         let was = shop::Memory::of(&looked);
-        let window = owner(&app).filter(|_| asked || update::shop_due(looked.checked_at, now));
+        let window = Current
+            .owner(&app)
+            .filter(|_| asked || update::shop_due(looked.checked_at, now));
         let Some(window) = window else {
             return Ok(shop::last_said(HERE, &was));
         };
@@ -613,58 +579,7 @@ async fn install_from(
 
     // Only a platform whose installer leaves this process standing reaches here. Windows does
     // not: the plugin hands over to the installer and ends the process itself.
-    #[cfg(target_os = "macos")]
-    relaunch_resident();
-    #[cfg(not(windows))]
-    if from_the_window {
-        let handle = app.clone();
-        app.run_on_main_thread(move || handle.restart())
-            .map_err(|why| update_failed(&why))?;
-    }
-    #[cfg(windows)]
-    let _ = from_the_window;
-    Ok(())
-}
-
-#[cfg(target_os = "macos")]
-fn relay_links(app: AppHandle) {
-    use linkunbound_mac::Event;
-    let listening = linkunbound_mac::listen(move |event| match event {
-        Event::Link(url) => hand_to_the_resident(url),
-        Event::Document(path) => {
-            if let Some(url) = linkunbound_core::local_web_file(&path) {
-                hand_to_the_resident(url);
-            }
-        }
-        Event::Reopened => shell::open_settings(&app, store().prefs().theme, None),
-        Event::Launched { .. } => {}
-    });
-    std::mem::forget(listening);
-}
-
-#[cfg(target_os = "macos")]
-fn hand_to_the_resident(url: String) {
-    if linkunbound_shell::single::hand_over(&url) {
-        return;
-    }
-    let Ok(here) = std::env::current_exe() else {
-        return;
-    };
-    let _ = linkunbound_core::spawn_and_forget(
-        std::process::Command::new(linkunbound_core::link_handler(&here)).arg(url),
-    );
-}
-
-#[cfg(target_os = "macos")]
-fn relaunch_resident() {
-    let Ok(here) = std::env::current_exe() else {
-        return;
-    };
-    let resident = linkunbound_core::link_handler(&here);
-    let _ = linkunbound_mac::retire(linkunbound_core::RESIDENT);
-    let _ = linkunbound_core::spawn_and_forget(
-        std::process::Command::new(resident).arg(linkunbound_core::HUSHED),
-    );
+    Current.installed(&app, from_the_window)
 }
 
 async fn offered(
@@ -676,7 +591,7 @@ async fn offered(
 
     let asked = want.to_owned();
     let mut building = app.updater_builder();
-    if let Some(platform) = update::platform(translated()) {
+    if let Some(platform) = update::platform(Current.translated()) {
         building = building.target(platform);
     }
     if let Some(key) = key {
@@ -723,7 +638,9 @@ async fn moved_on(dir: &std::path::Path, kept: update::Kept, wants: Option<bool>
 /// Windows ends the process to put the new package in place, so the progress left behind is the
 /// last thing anyone sees.
 async fn take_from_the_shop(app: AppHandle) -> Result<(), String> {
-    let window = owner(&app).ok_or_else(|| "updateNotHere".to_owned())?;
+    let window = Current
+        .owner(&app)
+        .ok_or_else(|| "updateNotHere".to_owned())?;
     let telling = app.clone();
     let taken = tauri::async_runtime::spawn_blocking(move || {
         let mut said: (&'static str, u64) = ("", 0);
@@ -801,8 +718,7 @@ fn errand_in(args: &[String]) -> Option<Errand> {
 fn run_errand(app: AppHandle, errand: Errand) {
     // A link that arrives while the errand runs is Launch Services' to give to any process of
     // the bundle; this one passes it on and answers to nothing else.
-    #[cfg(target_os = "macos")]
-    relay_links_only();
+    Current.started(&app, true);
     tauri::async_runtime::spawn(async move {
         match errand {
             // A copy the Store keeps is asked about by the window, which has the Store's ear;
@@ -819,22 +735,8 @@ fn run_errand(app: AppHandle, errand: Errand) {
     });
 }
 
-#[cfg(target_os = "macos")]
-fn relay_links_only() {
-    use linkunbound_mac::Event;
-    let listening = linkunbound_mac::listen(|event| match event {
-        Event::Link(url) => hand_to_the_resident(url),
-        Event::Document(path) => {
-            if let Some(url) = linkunbound_core::local_web_file(&path) {
-                hand_to_the_resident(url);
-            }
-        }
-        Event::Reopened | Event::Launched { .. } => {}
-    });
-    std::mem::forget(listening);
-}
-
 pub fn run() {
+    Current.before_the_window();
     let args: Vec<String> = std::env::args_os()
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
@@ -842,8 +744,7 @@ pub fn run() {
 
     // Before anything is claimed, so a copy that hands over to the renamed bundle leaves no
     // single-instance lock behind. An errand is mid-task and leaves the bundle where it is.
-    #[cfg(target_os = "macos")]
-    if errand.is_none() && bundle::settle() {
+    if errand.is_none() && platform::Legacy::settle(&platform::Current) {
         return;
     }
 
@@ -920,7 +821,6 @@ pub fn run() {
         }))
     };
 
-    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
     let mut built = builder
         .setup(move |app| {
             if let Some(errand) = errand {
@@ -931,22 +831,21 @@ pub fn run() {
             // The uninstaller hands the registration back before taking the binary away, so this
             // runs instead of the reconcile, never after it.
             if args.iter().any(|a| a == "--unregister") {
-                let _ = system::set_registered(false);
+                let _ = platform::Registration::set_registered(&platform::Current, false);
                 app.handle().exit(0);
                 return Ok(());
             }
 
             if args.iter().any(|a| a == "--register") {
-                app.handle()
-                    .exit(i32::from(!system::register_for_the_installer()));
+                let done = platform::Registration::register_for_the_installer(&platform::Current);
+                app.handle().exit(i32::from(!done));
                 return Ok(());
             }
 
-            system::reconcile();
+            platform::Registration::reconcile(&platform::Current);
             let welcoming = welcome::due();
             news::raise(app.handle(), welcoming);
-            #[cfg(target_os = "macos")]
-            relay_links(app.handle().clone());
+            Current.started(app.handle(), false);
             let theme = store().prefs().theme;
             shell::open_settings(app.handle(), theme, shell::page_in(&args));
             if welcoming {
@@ -959,11 +858,8 @@ pub fn run() {
     // On a Mac a process becomes the active application as it starts, window or no window: an
     // errand would take the keyboard from whatever was in front and hide the picker that sent
     // it. Prohibited is decided before that happens, which is why the app is built first.
-    #[cfg(target_os = "macos")]
-    if errand.is_some() {
-        built.set_activation_policy(tauri::ActivationPolicy::Prohibited);
-    }
-    built.run(|app, event| match event {
+    Current.built(&mut built, errand.is_some());
+    built.run(|app, event| match &event {
         // Closing the window mid-download took the download with it and left the resident
         // reading a progress that stopped arriving.
         tauri::RunEvent::ExitRequested {
@@ -971,25 +867,7 @@ pub fn run() {
         } if app.state::<Updating>().0.is_held() => {
             api.prevent_exit();
         }
-        // A link Launch Services handed this process before its own handler was in place
-        // arrives through tao instead; it goes where every other link goes.
-        #[cfg(target_os = "macos")]
-        tauri::RunEvent::Opened { urls } => {
-            for url in urls {
-                let said = url.to_string();
-                match url.scheme() {
-                    "file" => {
-                        if let Ok(path) = url.to_file_path()
-                            && let Some(url) = linkunbound_core::local_web_file(&path)
-                        {
-                            hand_to_the_resident(url);
-                        }
-                    }
-                    _ => hand_to_the_resident(said),
-                }
-            }
-        }
-        _ => {}
+        _ => Current.ran(app, &event),
     });
 }
 

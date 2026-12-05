@@ -6,9 +6,13 @@ use std::sync::mpsc::channel;
 use std::time::Duration;
 
 use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
+use linkunbound_platform::Launching as _;
 use linkunbound_shell::hotkey::Hotkey;
+use linkunbound_shell::platform::{
+    Appearance, Arrival as _, Clipboard, Current, Event, Focus, Icons, Keyboard, LinkSource,
+};
 use linkunbound_shell::tray::{Asked, Tray};
-use linkunbound_shell::waking::{comes_back_after_updates, wants_no_window};
+use linkunbound_shell::waking::wants_no_window;
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
 use slint::{ComponentHandle, Model};
 
@@ -34,223 +38,6 @@ fn link_from(args: &[String]) -> Option<String> {
     normalise(&args[1..].join(" ")).or_else(|| args.iter().skip(1).find_map(|a| normalise(a)))
 }
 
-#[cfg(windows)]
-mod host {
-    use linkunbound_core::Browser;
-
-    pub fn browsers() -> Vec<Browser> {
-        linkunbound_win::installed_browsers()
-    }
-
-    pub fn icon(browser: &Browser, side: u32) -> Option<String> {
-        let dir = super::data_dir().join("icons");
-        linkunbound_win::icon_for(browser.icon_source(), &browser.id, &dir, side)
-            .map(|p| p.to_string_lossy().into_owned())
-    }
-
-    pub fn clicked_in() -> Option<linkunbound_core::Origin> {
-        linkunbound_win::source_app()
-    }
-
-    pub fn light_windows() -> bool {
-        linkunbound_win::windows_are_light()
-    }
-
-    pub fn cursor() -> Option<(i32, i32)> {
-        linkunbound_win::cursor()
-    }
-
-    pub fn work_area_at(x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
-        linkunbound_win::work_area_at(x, y)
-    }
-
-    pub fn keep_off_the_taskbar(window: isize, _corner: f64) {
-        linkunbound_win::keep_off_the_taskbar(window);
-    }
-
-    pub fn take_the_keyboard(window: isize) {
-        linkunbound_win::take_the_keyboard(window);
-    }
-
-    pub fn is_in_front(window: isize) -> bool {
-        linkunbound_win::is_in_front(window)
-    }
-
-    pub fn front_is_ours() -> bool {
-        linkunbound_win::front_is_ours()
-    }
-
-    pub fn front_window() -> isize {
-        linkunbound_win::front_window()
-    }
-
-    pub fn takes_the_front_back() -> bool {
-        true
-    }
-
-    pub fn never_activates(window: isize) {
-        linkunbound_win::never_activates(window);
-    }
-
-    pub fn shift_is_down() -> bool {
-        linkunbound_win::shift_is_down()
-    }
-
-    pub fn let_whoever_opens_next_come_forward() {
-        linkunbound_win::let_whoever_opens_next_come_forward();
-    }
-
-    pub fn copy_text(text: &str) -> bool {
-        linkunbound_win::copy_text(text)
-    }
-
-    pub fn digit_behind(typed: char) -> Option<u32> {
-        linkunbound_win::digit_behind(typed)
-    }
-}
-
-#[cfg(target_os = "macos")]
-mod host {
-    use linkunbound_core::Browser;
-
-    pub fn browsers() -> Vec<Browser> {
-        linkunbound_mac::installed_browsers()
-    }
-
-    pub fn icon(browser: &Browser, side: u32) -> Option<String> {
-        let dir = super::data_dir().join("icons");
-        linkunbound_mac::icon_for(browser.icon_source(), &browser.id, &dir, side)
-            .map(|p| p.to_string_lossy().into_owned())
-    }
-
-    pub fn clicked_in() -> Option<linkunbound_core::Origin> {
-        linkunbound_mac::source_app()
-    }
-
-    pub fn light_windows() -> bool {
-        linkunbound_mac::windows_are_light()
-    }
-
-    pub fn cursor() -> Option<(i32, i32)> {
-        linkunbound_mac::cursor()
-    }
-
-    pub fn work_area_at(x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
-        linkunbound_mac::work_area_at(x, y)
-    }
-
-    pub fn keep_off_the_taskbar(window: isize, corner: f64) {
-        linkunbound_mac::keep_off_the_taskbar(window, corner);
-    }
-
-    pub fn take_the_keyboard(window: isize) {
-        linkunbound_mac::take_the_keyboard(window);
-    }
-
-    pub fn is_in_front(window: isize) -> bool {
-        linkunbound_mac::is_in_front(window)
-    }
-
-    pub fn front_is_ours() -> bool {
-        linkunbound_mac::front_is_ours()
-    }
-
-    pub fn front_window() -> isize {
-        linkunbound_mac::front_application()
-    }
-
-    pub fn takes_the_front_back() -> bool {
-        false
-    }
-
-    pub fn never_activates(_window: isize) {}
-
-    pub fn shift_is_down() -> bool {
-        linkunbound_mac::shift_is_down()
-    }
-
-    pub fn let_whoever_opens_next_come_forward() {
-        linkunbound_mac::let_whoever_opens_next_come_forward();
-    }
-
-    pub fn copy_text(text: &str) -> bool {
-        linkunbound_mac::copy_text(text)
-    }
-
-    pub fn digit_behind(typed: char) -> Option<u32> {
-        linkunbound_mac::digit_behind(typed)
-    }
-
-    pub fn is_bundled() -> bool {
-        linkunbound_mac::is_bundled()
-    }
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-mod host {
-    use linkunbound_core::Browser;
-
-    pub fn browsers() -> Vec<Browser> {
-        Vec::new()
-    }
-
-    pub fn icon(_browser: &Browser, _side: u32) -> Option<String> {
-        None
-    }
-
-    pub fn clicked_in() -> Option<linkunbound_core::Origin> {
-        None
-    }
-
-    pub fn light_windows() -> bool {
-        false
-    }
-
-    pub fn cursor() -> Option<(i32, i32)> {
-        None
-    }
-
-    pub fn work_area_at(_x: i32, _y: i32) -> Option<(i32, i32, i32, i32)> {
-        None
-    }
-
-    pub fn keep_off_the_taskbar(_window: isize, _corner: f64) {}
-
-    pub fn take_the_keyboard(_window: isize) {}
-
-    pub fn is_in_front(_window: isize) -> bool {
-        true
-    }
-
-    pub fn front_is_ours() -> bool {
-        true
-    }
-
-    pub fn front_window() -> isize {
-        0
-    }
-
-    pub fn takes_the_front_back() -> bool {
-        false
-    }
-
-    pub fn never_activates(_window: isize) {}
-
-    pub fn shift_is_down() -> bool {
-        false
-    }
-
-    pub fn let_whoever_opens_next_come_forward() {}
-
-    pub fn copy_text(_text: &str) -> bool {
-        false
-    }
-
-    pub fn digit_behind(typed: char) -> Option<u32> {
-        typed.to_digit(10).filter(|d| (1..=9).contains(d))
-    }
-}
-
 fn with_icons(
     mut listed: Vec<Listed>,
     browsers: &[linkunbound_core::Browser],
@@ -274,10 +61,15 @@ fn physical_icon_side(picker: &Picker) -> u32 {
 
 fn rows(icon_side: u32, url: &str) -> Vec<Listed> {
     let browsers = catalogue();
+    let icons = data_dir().join("icons");
     with_icons(
         opener::listed(&browsers, url, icon_side),
         &browsers,
-        |browser| host::icon(browser, icon_side),
+        |browser| {
+            Current
+                .icon(browser.icon_source(), &browser.id, &icons, icon_side)
+                .map(|p| p.to_string_lossy().into_owned())
+        },
     )
 }
 
@@ -304,7 +96,7 @@ fn answered_by_rule(url: &str, source: Option<&Origin>) -> Option<Fired> {
     let rule = rules.resolve_from(url, &host, source)?;
     let browsers = catalogue();
     let browser = opener::called(&browsers, &rule.target.browser_id, url);
-    host::let_whoever_opens_next_come_forward();
+    Current.let_whoever_opens_next_come_forward();
     opener::launch(
         &browsers,
         &rule.target.browser_id,
@@ -345,21 +137,15 @@ fn run_settings(args: &[&str]) -> bool {
     let Ok(here) = std::env::current_exe() else {
         return false;
     };
-    let beside = here.with_file_name(if cfg!(windows) {
-        "linkunbound-settings.exe"
-    } else {
-        "linkunbound-settings"
-    });
+    let beside = here.with_file_name(format!(
+        "linkunbound-settings{}",
+        std::env::consts::EXE_SUFFIX
+    ));
     let mut command = std::process::Command::new(beside);
     command.args(args);
     // A debug build of settings is a console program, and the console it would open is a
     // window nobody asked for next to the one they did.
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
+    Current.windowless(&mut command);
     linkunbound_core::spawn_and_forget(&mut command).is_ok()
 }
 
@@ -417,7 +203,8 @@ const WAITING_ROOM: usize = 12;
 /// Only a picker that holds the front is being looked at; one that is up without it is being
 /// clicked past. Shown means Slint's flag, which a window behind another still carries.
 fn attended(picker: &Picker) -> bool {
-    picker.window().is_visible() && native_handle(picker.window()).is_some_and(host::is_in_front)
+    picker.window().is_visible()
+        && native_handle(picker.window()).is_some_and(|ours| Current.is_in_front(ours))
 }
 
 /// Whether the link went on screen, rather than behind one already being answered.
@@ -565,7 +352,6 @@ struct Ui {
     /// When the picker last came up: input in the moment after is aimed at whatever was under the
     /// pointer before it, not at the row that just appeared there.
     appeared: Cell<Option<std::time::Instant>>,
-    #[cfg(target_os = "macos")]
     launch_decided: Cell<bool>,
 }
 
@@ -654,7 +440,7 @@ impl Ui {
         self.held_focus.set(false);
         self.shown_over.set(None);
         self.put_up
-            .set(host::takes_the_front_back().then(std::time::Instant::now));
+            .set(<Current as Focus>::TAKES_THE_FRONT_BACK.then(std::time::Instant::now));
         let weak = Rc::downgrade(self);
         self.watch.start(
             slint::TimerMode::Repeated,
@@ -674,24 +460,24 @@ impl Ui {
                 // The icon has to say what a click would do, and a modifier held while the
                 // pointer works may produce no key event to learn it from.
                 ui.picker
-                    .set_private_on(ui.picker.get_pinned_private() || host::shift_is_down());
-                if host::is_in_front(ours) {
+                    .set_private_on(ui.picker.get_pinned_private() || Current.shift_is_down());
+                if Current.is_in_front(ours) {
                     ui.held_focus.set(true);
                 } else if still_settling(ui.put_up.get())
-                    && host::clicked_in() == ui.shown.borrow().source
+                    && Current.clicked_in() == ui.shown.borrow().source
                 {
                     ui.held_focus.set(false);
-                    host::take_the_keyboard(ours);
+                    Current.take_the_keyboard(ours);
                 } else if !ui.held_focus.get() {
                     // An elevated window in front keeps a plain process out of its input, so
                     // the picker sits there unfocused; the window the person was in is
                     // remembered, and their leaving it is what dismisses.
-                    let front = host::front_window();
+                    let front = Current.front_window();
                     match ui.shown_over.get() {
                         None => ui.shown_over.set(Some(front)),
-                        Some(over) if over != front && !host::front_is_ours() => {
+                        Some(over) if over != front && !Current.front_is_ours() => {
                             look::put_away(&ui.picker);
-                            host::let_whoever_opens_next_come_forward();
+                            Current.let_whoever_opens_next_come_forward();
                             ui.watch.stop();
                             next_in_line(&ui.picker, &ui.words.get(), &ui.shown);
                         }
@@ -699,7 +485,7 @@ impl Ui {
                     }
                 } else {
                     // The notice is ours and took nothing the person meant to give away.
-                    if host::front_is_ours() {
+                    if Current.front_is_ours() {
                         return;
                     }
                     // A browser just sent a link is arriving, by a choice or by a rule: the picker
@@ -709,11 +495,11 @@ impl Ui {
                         .get()
                         .is_some_and(|at| at.elapsed() < BROWSER_ARRIVES_WITHIN)
                     {
-                        host::take_the_keyboard(ours);
+                        Current.take_the_keyboard(ours);
                         return;
                     }
                     look::put_away(&ui.picker);
-                    host::let_whoever_opens_next_come_forward();
+                    Current.let_whoever_opens_next_come_forward();
                     ui.watch.stop();
                     // Whatever queued behind this link is still a click the user
                     // made; dropping it here loses it without a word.
@@ -759,7 +545,7 @@ fn announce(ui: &Rc<Ui>, fired: &Fired) {
     if ui.picker.window().is_visible()
         && let Some(handle) = native_handle(ui.picker.window())
     {
-        host::take_the_keyboard(handle);
+        Current.take_the_keyboard(handle);
     }
 }
 
@@ -778,7 +564,7 @@ fn arrived(raw: String) {
     // normalised and this has to be too, or the scheme guard is walked around.
     let Some(url) = normalise(&raw) else { return };
 
-    let source = linkunbound_shell::apps_seen::noted(&store(), host::clicked_in());
+    let source = linkunbound_shell::apps_seen::noted(&Current, &store(), Current.clicked_in());
     if let Some(fired) = answered_by_rule(&url, source.as_ref()) {
         announce(&ui, &fired);
         return;
@@ -795,7 +581,6 @@ fn arrived(raw: String) {
     }
 }
 
-#[cfg(target_os = "macos")]
 #[derive(Debug, PartialEq, Eq)]
 enum Reaction {
     Open(String),
@@ -805,9 +590,7 @@ enum Reaction {
 
 /// A login item says nothing on screen; a plain launch by hand shows the
 /// settings unless told to keep quiet; reopening from the Dock always does.
-#[cfg(target_os = "macos")]
-fn reaction_to(event: linkunbound_mac::Event, quiet: bool) -> Reaction {
-    use linkunbound_mac::Event;
+fn reaction_to(event: Event, quiet: bool) -> Reaction {
     match event {
         Event::Link(url) => Reaction::Open(url),
         Event::Document(path) => {
@@ -824,8 +607,7 @@ fn reaction_to(event: linkunbound_mac::Event, quiet: bool) -> Reaction {
     }
 }
 
-#[cfg(target_os = "macos")]
-fn sent_by_launch_services(event: linkunbound_mac::Event, quiet: bool) {
+fn sent_by_launch_services(event: Event, quiet: bool) {
     if let Some(ui) = ui() {
         ui.launch_decided.set(true);
     }
@@ -836,25 +618,14 @@ fn sent_by_launch_services(event: linkunbound_mac::Event, quiet: bool) {
     }
 }
 
-/// winit activates the application as its loop starts, whether or not it has a window: a
-/// resident relaunched after an update, or started at sign-in, took the keyboard from whatever
-/// the person was typing into. The backend is chosen here, before the first window, without that.
-#[cfg(target_os = "macos")]
-fn without_taking_the_front() -> Result<(), slint::PlatformError> {
-    use slint::winit_030::winit::event_loop::EventLoop;
-    use slint::winit_030::winit::platform::macos::EventLoopBuilderExtMacOS;
-    let mut builder = EventLoop::<slint::winit_030::SlintEvent>::with_user_event();
-    builder.with_activate_ignoring_other_apps(false);
-    slint::BackendSelector::new()
-        .with_winit_event_loop_builder(builder)
-        .select()
-}
+const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool =
+    <Current as linkunbound_shell::platform::Arrival>::DECIDES_LATER_ON_A_PLAIN_LAUNCH;
 
 fn wants_light(theme: linkunbound_core::Theme) -> bool {
     match theme {
         linkunbound_core::Theme::Light => true,
         linkunbound_core::Theme::Dark => false,
-        linkunbound_core::Theme::System => host::light_windows(),
+        linkunbound_core::Theme::System => Current.light_windows(),
     }
 }
 
@@ -900,28 +671,25 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         }
     };
-    comes_back_after_updates();
+    Current.comes_back_after_updates();
 
     // Nothing was running, so this copy stays as the resident — and a person who started it by
     // hand, with no link and no tray icon to click, would otherwise see nothing happen at all.
     let plain_launch = incoming.is_none() && !hushed;
-    #[cfg(target_os = "macos")]
-    let _origins = linkunbound_mac::watch_activations();
-    #[cfg(target_os = "macos")]
-    let _events = linkunbound_mac::listen({
-        let quiet = !plain_launch || !host::is_bundled();
+    let _origins = (Current.watch(),);
+    let _events = Current.listen({
+        let quiet = !plain_launch || !Current.is_bundled();
         move |event| {
             let _ = slint::invoke_from_event_loop(move || sent_by_launch_services(event, quiet));
         }
     });
-    if plain_launch && !cfg!(target_os = "macos") {
+    if plain_launch && !DECIDES_LATER_ON_A_PLAIN_LAUNCH {
         open_settings();
     }
 
-    #[cfg(target_os = "macos")]
-    without_taking_the_front()?;
+    Current.before_the_first_window()?;
     let picker = Picker::new()?;
-    picker.set_on_mac(cfg!(target_os = "macos"));
+    picker.set_on_mac(<Current as Keyboard>::COMMAND_IS_META);
     mascot::listen(&picker);
     let shown = Rc::new(RefCell::new(Shown::default()));
 
@@ -944,7 +712,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 return;
             };
             look::put_away(&window);
-            host::let_whoever_opens_next_come_forward();
+            Current.let_whoever_opens_next_come_forward();
             if let Some(ui) = ui() {
                 next_in_line(&window, &ui.words.get(), &shown);
             }
@@ -957,9 +725,11 @@ fn main() -> Result<(), slint::PlatformError> {
                 return false;
             };
             let shown: Vec<_> = window.get_rows().iter().map(|row| row.key).collect();
-            linkunbound_shell::row_typed(&shown, &typed, chorded, host::digit_behind)
-                .map(|index| window.invoke_open(index, private))
-                .is_some()
+            linkunbound_shell::row_typed(&shown, &typed, chorded, |typed| {
+                Current.digit_behind(typed)
+            })
+            .map(|index| window.invoke_open(index, private))
+            .is_some()
         });
     }
     {
@@ -997,8 +767,8 @@ fn main() -> Result<(), slint::PlatformError> {
             };
             // The pointer can do the whole errand with Shift held and never produce a key event,
             // so the modifier is read now rather than recalled from one.
-            let private = private || host::shift_is_down();
-            host::let_whoever_opens_next_come_forward();
+            let private = private || Current.shift_is_down();
+            Current.let_whoever_opens_next_come_forward();
             match opener::launch(
                 &catalogue(),
                 &chosen.browser_id,
@@ -1043,7 +813,7 @@ fn main() -> Result<(), slint::PlatformError> {
             let url = shown.borrow().url.clone();
             // The tick only ever animated: nothing had reached the clipboard.
             if let Some(url) = url {
-                window.set_copied(host::copy_text(&url));
+                window.set_copied(Current.copy_text(&url));
             }
         });
     }
@@ -1110,7 +880,6 @@ fn main() -> Result<(), slint::PlatformError> {
         put_up: Cell::new(None),
         appeared: Cell::new(None),
         hotkey: RefCell::new(Hotkey::new()),
-        #[cfg(target_os = "macos")]
         launch_decided: Cell::new(false),
     });
     // Applied here rather than only on a later change: the tray was built
@@ -1127,8 +896,7 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     held::release_to_the_loop();
 
-    #[cfg(target_os = "macos")]
-    if plain_launch {
+    if plain_launch && DECIDES_LATER_ON_A_PLAIN_LAUNCH {
         slint::Timer::single_shot(Duration::from_secs(2), || {
             if let Some(ui) = ui()
                 && !ui.launch_decided.get()
@@ -1181,9 +949,9 @@ fn main() -> Result<(), slint::PlatformError> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Arrival, FRONT_SETTLES_WITHIN, INPUT_SETTLES_WITHIN, Listed, Shown, UI, Ui, WAITING_ROOM,
-        claims_the_window, host, link_from, next_in_line, physical, present, still_settling,
-        too_soon, wants_no_window, with_icons,
+        Arrival, Current, FRONT_SETTLES_WITHIN, Focus, INPUT_SETTLES_WITHIN, Listed, Shown, UI, Ui,
+        WAITING_ROOM, claims_the_window, link_from, next_in_line, physical, present,
+        still_settling, too_soon, wants_no_window, with_icons,
     };
     use linkunbound_core::{Language, normalise};
     use linkunbound_shell::{Notice, Picker, Reaches};
@@ -1191,10 +959,8 @@ mod tests {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
-    #[cfg(target_os = "macos")]
     mod launch_services {
-        use super::super::{Reaction, host, reaction_to};
-        use linkunbound_mac::Event;
+        use super::super::{Event, Reaction, reaction_to};
 
         #[test]
         fn a_link_and_a_web_document_are_opened_and_anything_else_is_not() {
@@ -1209,10 +975,15 @@ mod tests {
             std::fs::write(&page, "<p>x</p>").expect("a page");
             let notes = dir.join("notes.txt");
             std::fs::write(&notes, "x").expect("a note");
-            assert!(matches!(
-                reaction_to(Event::Document(page.clone()), true),
-                Reaction::Open(url) if url.starts_with("file://") && url.ends_with("/page.html")
-            ));
+            let page_opens = reaction_to(Event::Document(page.clone()), true);
+            if linkunbound_core::local_web_file_extensions().is_empty() {
+                assert_eq!(page_opens, Reaction::Nothing);
+            } else {
+                assert!(matches!(
+                    page_opens,
+                    Reaction::Open(url) if url.starts_with("file://") && url.ends_with("/page.html")
+                ));
+            }
             assert_eq!(
                 reaction_to(Event::Document(notes), false),
                 Reaction::Nothing
@@ -1246,21 +1017,6 @@ mod tests {
             assert_eq!(reaction_to(at_login, false), Reaction::Nothing);
             assert_eq!(reaction_to(Event::Reopened, true), Reaction::Settings);
         }
-
-        /// The Mac reads the key rather than the glyph, so with no key event in flight only a
-        /// plain digit maps; a shifted one is left to the key code.
-        #[test]
-        fn a_digit_typed_without_a_key_event_is_still_a_digit() {
-            for (typed, digit) in [
-                ('1', Some(1)),
-                ('9', Some(9)),
-                ('0', None),
-                ('a', None),
-                ('!', None),
-            ] {
-                assert_eq!(host::digit_behind(typed), digit, "{typed}");
-            }
-        }
     }
 
     pub(crate) fn headless_ui() -> Rc<Ui> {
@@ -1287,7 +1043,6 @@ mod tests {
             put_up: Cell::new(None),
             appeared: Cell::new(None),
             hotkey: RefCell::new(None),
-            #[cfg(target_os = "macos")]
             launch_decided: Cell::new(false),
         });
         UI.with_borrow_mut(|slot| *slot = Some(Rc::clone(&ui)));
@@ -1333,7 +1088,10 @@ mod tests {
         ui.watch_focus();
         assert!(ui.picker.window().is_visible());
         assert_eq!(ui.shown.borrow().url.as_deref(), Some("https://one.test/"));
-        assert_eq!(ui.put_up.get().is_some(), host::takes_the_front_back());
+        assert_eq!(
+            ui.put_up.get().is_some(),
+            <Current as Focus>::TAKES_THE_FRONT_BACK
+        );
 
         assert!(present(
             &ui.picker,

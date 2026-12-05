@@ -1,10 +1,11 @@
 use std::rc::Rc;
 
 use linkunbound_core::Strings;
-use linkunbound_shell::Notice;
+use linkunbound_shell::platform::{Current, Dressing, Focus, Placing};
+use linkunbound_shell::{Notice, units};
 use slint::ComponentHandle;
 
-use crate::{Ui, host, native_handle, physical, store, ui};
+use crate::{Ui, native_handle, physical, store, ui};
 
 const NOTICE_SECONDS: i32 = 6;
 const NOTICE_MARGIN: f32 = 16.0;
@@ -18,13 +19,14 @@ pub fn flash(notice: &Notice, headline: String, reason: String, undo: Option<&st
     notice.set_left(NOTICE_SECONDS);
     let _ = notice.show();
     if let Some(handle) = native_handle(notice.window()) {
-        host::keep_off_the_taskbar(handle, linkunbound_shell::CLASSIC_CORNER);
-        host::never_activates(handle);
+        Current.keep_off_the_taskbar(handle, linkunbound_shell::CLASSIC_CORNER);
+        Current.never_activates(handle);
     }
     in_the_corner(notice);
-    #[cfg(target_os = "macos")]
-    if !ui().is_some_and(|ui| ui.picker.window().is_visible()) {
-        host::let_whoever_opens_next_come_forward();
+    if <Current as Focus>::YIELDS_AFTER_A_NOTICE
+        && !ui().is_some_and(|ui| ui.picker.window().is_visible())
+    {
+        Current.let_whoever_opens_next_come_forward();
     }
 }
 
@@ -60,7 +62,7 @@ pub fn troubled(area: &'static str, what: &str, said: impl FnOnce(&Strings) -> (
     if ui.picker.window().is_visible()
         && let Some(handle) = native_handle(ui.picker.window())
     {
-        host::take_the_keyboard(handle);
+        Current.take_the_keyboard(handle);
     }
 }
 
@@ -68,28 +70,17 @@ pub fn troubled(area: &'static str, what: &str, said: impl FnOnce(&Strings) -> (
 /// window manager it opened wherever the last one did, usually another screen, and the six
 /// seconds passed unseen.
 fn in_the_corner(notice: &Notice) {
-    let Some((cx, cy)) = host::cursor() else {
+    let Some((cx, cy)) = Current.cursor() else {
         return;
     };
-    let Some((x, y, width, height)) = host::work_area_at(cx, cy) else {
+    let Some((x, y, width, height)) = Current.work_area_at(cx, cy) else {
         return;
     };
-    let scale = if cfg!(target_os = "macos") {
-        1.0
-    } else {
-        f64::from(notice.window().scale_factor())
-    };
+    let scale = f64::from(units::scale::<Current>(notice.window().scale_factor()));
     let size = |logical: f32| physical(logical, scale);
     let at_x = x + width - size(notice.get_wanted_width()) - size(NOTICE_MARGIN);
     let at_y = y + height - size(notice.get_wanted_height()) - size(NOTICE_MARGIN);
-    #[cfg(target_os = "macos")]
-    notice
-        .window()
-        .set_position(slint::LogicalPosition::new(at_x as f32, at_y as f32));
-    #[cfg(not(target_os = "macos"))]
-    notice
-        .window()
-        .set_position(slint::PhysicalPosition::new(at_x, at_y));
+    units::put::<Current>(notice.window(), (at_x, at_y), None);
 }
 
 #[cfg(test)]

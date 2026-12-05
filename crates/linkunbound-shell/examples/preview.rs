@@ -6,6 +6,7 @@
 //! [--size=small|large] [--density=compact|comfortable] [--contrast] [--room=HEIGHT]`
 
 use linkunbound_core::{Density, Language, TextSize};
+use linkunbound_shell::platform::{Browsers, Current, Icons};
 use linkunbound_shell::{HALO, Listed, Look, Palette, Picker, dress, paint, row_typed};
 use slint::ComponentHandle;
 
@@ -40,26 +41,13 @@ fn main() -> Result<(), slint::PlatformError> {
     let icons = linkunbound_core::data_dir().join("icons");
     // Real icons at the side the chosen style draws them, so what the preview shows is what
     // the resident will: a 24 px icon stretched to a tile is exactly the blur being checked for.
-    #[cfg(windows)]
     let icon = |id: &str| {
-        linkunbound_win::installed_browsers()
+        Current
+            .installed()
             .into_iter()
             .find(|b| b.id == id)
-            .and_then(|b| linkunbound_win::icon_for(b.icon_source(), &b.id, &icons, side))
+            .and_then(|b| Current.icon(b.icon_source(), &b.id, &icons, side))
             .map(|p| p.to_string_lossy().into_owned())
-    };
-    #[cfg(target_os = "macos")]
-    let icon = |id: &str| {
-        linkunbound_mac::installed_browsers()
-            .into_iter()
-            .find(|b| b.id == id)
-            .and_then(|b| linkunbound_mac::icon_for(b.icon_source(), &b.id, &icons, side))
-            .map(|p| p.to_string_lossy().into_owned())
-    };
-    #[cfg(not(any(windows, target_os = "macos")))]
-    let icon = |_id: &str| -> Option<String> {
-        let _ = (&icons, side);
-        None
     };
 
     let english = flag("--en");

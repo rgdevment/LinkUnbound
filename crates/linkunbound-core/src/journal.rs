@@ -269,4 +269,15 @@ mod tests {
         assert!(kept[KEPT - 1].ends_with(&format!("entry {}", KEPT + 4)));
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn a_journal_that_cannot_be_replaced_leaves_no_staging_file_and_no_panic() {
+        let dir =
+            std::env::temp_dir().join(format!("linkunbound-journal-dir-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(super::JOURNAL)).expect("a folder in the way");
+        note(&dir, "test", "something went wrong");
+        assert_eq!(std::fs::read_dir(&dir).expect("a directory").count(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

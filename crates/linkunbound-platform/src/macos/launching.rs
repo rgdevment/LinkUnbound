@@ -1,0 +1,125 @@
+use crate::{Launching, System, unix};
+use std::io;
+use std::path::Path;
+use std::process::{Child, Command};
+
+impl Launching for System {
+    /// `open` reports a missing app on its own exit code, which nothing here waits for.
+    fn spawn(&self, exe: &str, args: &[String]) -> io::Result<()> {
+        let app = Path::new(exe);
+        if !app.exists() {
+            return Err(io::Error::new(io::ErrorKind::NotFound, exe.to_owned()));
+        }
+        let child = command_for(app, args).spawn()?;
+        self.forget(child);
+        Ok(())
+    }
+
+    fn forget(&self, child: Child) {
+        unix::forget(child);
+    }
+
+    fn windowless(&self, _command: &mut Command) {}
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum How {
+    Itself,
+    Bundle,
+    Instance,
+}
+
+/// `open` drops what follows `--args` when the app already runs; an instance of its own does not.
+/// Either way Launch Services starts the browser, so it answers for its own permissions rather
+/// than for ours, and Safari's launch constraints are never tripped by running its executable.
+fn how(app: &Path, args: &[String]) -> How {
+    if !app.is_dir() {
+        return How::Itself;
+    }
+    if args.len() > 1 {
+        How::Instance
+    } else {
+        How::Bundle
+    }
+}
+
+fn command_for(app: &Path, args: &[String]) -> Command {
+    match how(app, args) {
+        How::Itself => {
+            let mut run = Command::new(app);
+            run.args(args);
+            run
+        }
+        How::Bundle => {
+            let mut run = Command::new("/usr/bin/open");
+            run.arg("-a").arg(app).args(args);
+            run
+        }
+        How::Instance => {
+            let mut run = Command::new("/usr/bin/open");
+            run.arg("-n").arg("-a").arg(app).arg("--args").args(args);
+            run
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{How, command_for, how};
+    use std::path::Path;
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|a| (*a).to_owned()).collect()
+    }
+
+    fn spelled(command: &std::process::Command) -> Vec<String> {
+        std::iter::once(command.get_program())
+            .chain(command.get_args())
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    #[test]
+    fn a_bundle_with_nothing_but_a_link_is_opened_the_way_the_system_opens_one() {
+        let app = Path::new("/Applications");
+        assert_eq!(how(app, &args(&["https://a.test"])), How::Bundle);
+        assert_eq!(
+            spelled(&command_for(app, &args(&["https://a.test"]))),
+            ["/usr/bin/open", "-a", "/Applications", "https://a.test"]
+        );
+    }
+
+    #[test]
+    fn a_link_carrying_a_switch_is_opened_as_an_instance_with_the_link_last() {
+        let app = Path::new("/Applications");
+        let carried = args(&[
+            "--profile-directory=Work",
+            "--incognito",
+            "https://a.test/--x",
+        ]);
+        assert_eq!(how(app, &carried), How::Instance);
+        assert_eq!(
+            spelled(&command_for(app, &carried)),
+            [
+                "/usr/bin/open",
+                "-n",
+                "-a",
+                "/Applications",
+                "--args",
+                "--profile-directory=Work",
+                "--incognito",
+                "https://a.test/--x"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_path_that_is_already_a_program_is_run_as_one() {
+        let echo = Path::new("/bin/echo");
+        assert_eq!(how(echo, &args(&["https://a.test"])), How::Itself);
+        assert_eq!(
+            spelled(&command_for(echo, &args(&["--x", "https://a.test"]))),
+            ["/bin/echo", "--x", "https://a.test"]
+        );
+    }
+}

@@ -51,8 +51,8 @@ packaging=$(either '^(app/src-tauri/(nsis/|installer\.nsi$|Info\.plist|tauri\.co
 if [ "$rust" = true ] || [ "$picker" = true ]; then packaging=true; fi
 echo "packaging=$packaging"
 echo "notices=$(either '^(scripts/third-party\.mjs|THIRD-PARTY-(BUNDLED|LICENSES)\.md|scripts/licences/.*|Cargo\.(lock|toml)|.*/Cargo\.toml|app/package(-lock)?\.json|app/src/.*|app/index\.html|app/vite\.config\.ts|\.github/workflows/rules\.yml)$' "$present")"
-echo "crates=$(either "^crates/linkunbound-(core|shell)/|$mutants" "$changed")"
-echo "mac=$(either "^crates/linkunbound-(mac|core|shell)/|$mutants" "$changed")"
+echo "crates=$(either "^crates/linkunbound-(platform|core|shell)/|$mutants" "$changed")"
+echo "mac=$(either "^crates/linkunbound-(mac|platform|core|shell)/|$mutants" "$changed")"
 echo "settings=$(either "^app/src-tauri/src/|$mutants" "$changed")"
 echo "window=$(either "^app/src/|$stryker" "$changed")"
 echo "stryker=$(either "$stryker" "$changed")"

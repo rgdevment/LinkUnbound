@@ -1,0 +1,17 @@
+[package]
+name = "linkunbound-platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# Below the core: `std` and nothing else, so the core can stand on it.
+[dependencies]
+
+[features]
+# The double and the conformance checks, for the crates above that test against them.
+testing = []

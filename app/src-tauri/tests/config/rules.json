@@ -1,0 +1,82 @@
+{
+  "schema_version": 2,
+  "rules": [
+    {
+      "id": "host:docs.google.com",
+      "scope": {
+        "kind": "host",
+        "value": "docs.google.com"
+      },
+      "source_app": null,
+      "target": {
+        "browser_id": "firefox",
+        "profile_id": null
+      },
+      "private": false
+    },
+    {
+      "id": "site:example.org",
+      "scope": {
+        "kind": "site",
+        "value": "example.org"
+      },
+      "source_app": null,
+      "target": {
+        "browser_id": "chrome",
+        "profile_id": null
+      },
+      "private": false
+    },
+    {
+      "id": "prefix:https://github.com/enterprise1",
+      "scope": {
+        "kind": "prefix",
+        "value": "https://github.com/enterprise1"
+      },
+      "source_app": null,
+      "target": {
+        "browser_id": "chrome",
+        "profile_id": "Default"
+      },
+      "private": false
+    },
+    {
+      "id": "suffix:/report.pdf",
+      "scope": {
+        "kind": "suffix",
+        "value": "/report.pdf"
+      },
+      "source_app": null,
+      "target": {
+        "browser_id": "firefox",
+        "profile_id": null
+      },
+      "private": false
+    },
+    {
+      "id": "url:https://a.test/exact?x=1",
+      "scope": {
+        "kind": "url",
+        "value": "https://a.test/exact?x=1"
+      },
+      "source_app": null,
+      "target": {
+        "browser_id": "firefox",
+        "profile_id": null
+      },
+      "private": false
+    },
+    {
+      "id": "any@slack",
+      "scope": {
+        "kind": "any"
+      },
+      "source_app": "slack",
+      "target": {
+        "browser_id": "firefox",
+        "profile_id": null
+      },
+      "private": false
+    }
+  ]
+}

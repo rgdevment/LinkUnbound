@@ -91,6 +91,10 @@ jobs:
       - name: The conventions the script keeps
         run: bash scripts/rules.sh
 
+      - name: The system cfg rule counts as its tests say
+        if: ${{ !cancelled() }}
+        run: node --test scripts/rules.test.mjs
+
       - name: The mentions check does what its tests say
         if: ${{ !cancelled() }}
         run: node --test scripts/mentions.test.mjs

@@ -1,0 +1,28 @@
+mod contracts;
+
+pub use contracts::{Facts, Folders, Launching, LocalFiles};
+pub use contracts::{MAC_WEB_FILE_EXTENSIONS, WINDOWS_WEB_FILE_EXTENSIONS};
+
+#[cfg(windows)]
+mod windows;
+
+#[cfg(target_os = "macos")]
+mod macos;
+
+#[cfg(all(unix, not(target_os = "macos")))]
+mod other;
+
+#[cfg(unix)]
+mod unix;
+
+#[cfg(any(test, feature = "testing"))]
+pub mod fake;
+
+#[cfg(any(test, feature = "testing"))]
+pub mod conformance;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct System;
+
+/// A `use` rather than a `type`, so `Current` is a value too.
+pub use System as Current;
