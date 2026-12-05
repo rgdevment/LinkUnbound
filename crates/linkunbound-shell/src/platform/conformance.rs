@@ -1,8 +1,8 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
 use super::{
-    Appearance, Browsers, Channel, Clipboard, Dressing, Fonts, Icons, Keyboard, LinkSource,
-    OpenWith, Placing, Tray,
+    Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Fonts, Icons, Keyboard,
+    LinkSource, OpenWith, Placing, Tray,
 };
 use interprocess::local_socket::ListenerOptions;
 use linkunbound_core::Origin;
@@ -21,6 +21,20 @@ pub fn icons<S: Icons>(system: &S, dir: &Path) {
         let drawn = system.icon(source, "nobody", dir, 24);
         assert!(drawn.is_none_or(|at| at.starts_with(dir)), "{source:?}");
     }
+}
+
+/// A test runs off the main thread and outside a bundle, so nothing is heard there.
+pub fn arrival<S: Arrival, D: Arrival>(system: &S, double: &D) {
+    for (listening, bundled) in [
+        (system.listen(|_| {}).is_some(), system.is_bundled()),
+        (double.listen(|_| {}).is_some(), double.is_bundled()),
+    ] {
+        assert!(!listening && !bundled);
+    }
+    assert_eq!(
+        S::DECIDES_LATER_ON_A_PLAIN_LAUNCH,
+        D::DECIDES_LATER_ON_A_PLAIN_LAUNCH
+    );
 }
 
 pub fn channel<S: Channel>(system: &S, nobody: &str) {

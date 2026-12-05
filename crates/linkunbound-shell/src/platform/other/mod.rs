@@ -1,6 +1,7 @@
 //! What every Unix but macOS gets today, branch by branch, arrives here with each capability.
 
 mod appearance;
+mod arrival;
 mod browsers;
 mod clipboard;
 mod dressing;
