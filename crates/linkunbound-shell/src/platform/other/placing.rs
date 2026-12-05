@@ -14,34 +14,3 @@ impl Placing for System {
         None
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::platform::fake::{self, OtherLike};
-    use crate::platform::{Current, Placing};
-
-    #[test]
-    fn a_system_with_no_screen_to_ask_places_nothing() {
-        assert_eq!(Current.cursor(), None);
-        assert_eq!(Current.work_area_at(10, 10), None);
-    }
-
-    #[test]
-    fn a_system_with_no_screen_to_ask_places_in_pixels_and_paints_its_own_shadow_like_its_double() {
-        const { assert!(!<Current as Placing>::IN_POINTS) };
-        const { assert!(!<Current as Placing>::SWALLOWS_THE_DRAG_RELEASE) };
-        assert_eq!(
-            <Current as Placing>::SWALLOWS_THE_DRAG_RELEASE,
-            <fake::System<OtherLike> as Placing>::SWALLOWS_THE_DRAG_RELEASE
-        );
-        assert!((<Current as Placing>::HALO - 18.0).abs() < f32::EPSILON);
-        assert_eq!(
-            <Current as Placing>::IN_POINTS,
-            <fake::System<OtherLike> as Placing>::IN_POINTS
-        );
-        assert!(
-            (<Current as Placing>::HALO - <fake::System<OtherLike> as Placing>::HALO).abs()
-                < f32::EPSILON
-        );
-    }
-}

@@ -6,13 +6,3 @@ impl Browsers for Current {
         Vec::new()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn no_browser_is_found_where_nobody_is_asked() {
-        assert!(Current.installed().is_empty());
-    }
-}

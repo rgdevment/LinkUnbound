@@ -21,36 +21,3 @@ impl Focus for Current {
 
     fn let_whoever_opens_next_come_forward(&self) {}
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::platform::fake::{self, OtherLike};
-    use crate::platform::{Current, Focus};
-
-    #[test]
-    fn a_system_with_no_window_manager_asked_holds_the_front_like_its_untold_double() {
-        const {
-            assert!(!<Current as Focus>::TAKES_THE_FRONT_BACK);
-            assert!(!<Current as Focus>::YIELDS_AFTER_A_NOTICE);
-        };
-        assert_eq!(
-            <Current as Focus>::TAKES_THE_FRONT_BACK,
-            <fake::System<OtherLike> as Focus>::TAKES_THE_FRONT_BACK
-        );
-        assert_eq!(
-            <Current as Focus>::YIELDS_AFTER_A_NOTICE,
-            <fake::System<OtherLike> as Focus>::YIELDS_AFTER_A_NOTICE
-        );
-        let double = fake::System::<OtherLike>::new();
-        Current.take_the_keyboard(1);
-        Current.let_whoever_opens_next_come_forward();
-        for window in [0, 1, 7] {
-            assert!(Current.is_in_front(window));
-            assert_eq!(Current.is_in_front(window), double.is_in_front(window));
-        }
-        assert!(Current.front_is_ours());
-        assert_eq!(Current.front_window(), 0);
-        assert_eq!(Current.front_is_ours(), double.front_is_ours());
-        assert_eq!(Current.front_window(), double.front_window());
-    }
-}

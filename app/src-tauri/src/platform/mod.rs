@@ -17,9 +17,14 @@ mod macos;
 #[cfg(target_os = "macos")]
 pub use macos::browsers;
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::browsers;
+
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "linux"))))]
 mod other;
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "linux"))))]
 pub use other::browsers;
 
 #[cfg(test)]

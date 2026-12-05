@@ -17,15 +17,3 @@ impl Updates for System {
         self.come_back(app, from_the_window)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::platform::fake::{self, OtherLike};
-    use crate::platform::{Current, Updates};
-
-    #[test]
-    fn other_answers_its_updates_like_its_double() {
-        fake::updates_like_its_double::<OtherLike, Current>();
-        assert!(!Current.translated());
-    }
-}

@@ -194,7 +194,7 @@ system_cfg_stays_where_it_was_counted() {
     | sort -z | xargs -0 awk '
         FNR == 1 {
           fixed = FILENAME ~ /\/(tests|examples)\//
-          gated = FILENAME == "crates/linkunbound-win/src/lib.rs" || FILENAME == "crates/linkunbound-mac/src/lib.rs"
+          gated = FILENAME == "crates/linkunbound-win/src/lib.rs" || FILENAME == "crates/linkunbound-mac/src/lib.rs" || FILENAME == "crates/linkunbound-linux/src/lib.rs"
           pending = 0; started = 0; depth = 0; carried = ""
           if (gated && /^#!\[cfg\(/) next
         }

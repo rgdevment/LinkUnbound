@@ -20,17 +20,3 @@ impl Arrival for Current {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::platform::fake::{self, OtherLike};
-    use crate::platform::{Arrival, Current, conformance};
-
-    #[test]
-    fn nothing_listens_and_a_plain_launch_decides_at_once_like_the_untold_double() {
-        Current.comes_back_after_updates();
-        assert!(Current.before_the_first_window().is_ok());
-        conformance::arrival(&Current, &fake::System::<OtherLike>::new());
-        const { assert!(!<Current as Arrival>::DECIDES_LATER_ON_A_PLAIN_LAUNCH) };
-    }
-}
