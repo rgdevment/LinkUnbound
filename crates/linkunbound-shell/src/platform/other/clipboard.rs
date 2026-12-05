@@ -6,14 +6,3 @@ impl Clipboard for System {
         false
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::platform::conformance;
-    use linkunbound_platform::System;
-
-    #[test]
-    fn it_copies_nothing_and_says_so() {
-        conformance::clipboard_refuses(&System);
-    }
-}

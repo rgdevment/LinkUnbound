@@ -15,17 +15,3 @@ impl Fonts for System {
         Vec::new()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::platform::Fonts;
-    use linkunbound_platform::System;
-
-    #[test]
-    fn no_family_is_known_and_the_system_one_is_left_to_the_fallback() {
-        let system = System;
-        assert_eq!(system.system(), None);
-        assert!(!system.installed("Inter"));
-        assert!(system.families().is_empty());
-    }
-}

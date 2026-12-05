@@ -1,4 +1,4 @@
-//! What every Unix but macOS gets today, branch by branch, the temporary data folder included.
+//! Every Unix but macOS and Linux, with what Linux got before its own folder; nothing builds it in CI.
 
 use crate::{Facts, Folders, Launching, LocalFiles, System, unix};
 use std::io;
@@ -42,44 +42,4 @@ impl Launching for System {
     }
 
     fn windowless(&self, _command: &mut Command) {}
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::fake::{self, OtherLike};
-    use crate::{Facts, Folders, LocalFiles, System};
-
-    #[test]
-    fn the_facts_are_those_linux_gets_today_and_those_of_its_double() {
-        assert_eq!(<System as Facts>::EXE_SUFFIX, "");
-        assert_eq!(<System as Facts>::FALLBACK_FONT, "");
-        const { assert!(!<System as Facts>::LOCKS_OPEN_FILES) };
-        assert_eq!(
-            <System as Facts>::EXE_SUFFIX,
-            <fake::System<OtherLike> as Facts>::EXE_SUFFIX
-        );
-        assert_eq!(
-            <System as Facts>::FALLBACK_FONT,
-            <fake::System<OtherLike> as Facts>::FALLBACK_FONT
-        );
-        assert_eq!(
-            <System as Facts>::LOCKS_OPEN_FILES,
-            <fake::System<OtherLike> as Facts>::LOCKS_OPEN_FILES
-        );
-    }
-
-    #[test]
-    fn no_folder_is_named_and_no_document_opens() {
-        assert_eq!(System.data_base(), None);
-        assert!(<System as LocalFiles>::WEB_FILE_EXTENSIONS.is_empty());
-        const { assert!(!<System as LocalFiles>::BARE_DRIVE_PATHS) };
-        assert_eq!(
-            <System as LocalFiles>::WEB_FILE_EXTENSIONS,
-            <fake::System<OtherLike> as LocalFiles>::WEB_FILE_EXTENSIONS
-        );
-        assert_eq!(
-            <System as LocalFiles>::BARE_DRIVE_PATHS,
-            <fake::System<OtherLike> as LocalFiles>::BARE_DRIVE_PATHS
-        );
-    }
 }
