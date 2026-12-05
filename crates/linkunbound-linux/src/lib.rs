@@ -1,19 +1,35 @@
 #![cfg(target_os = "linux")]
 
-//! What the adapters ask Linux for, each answer still the one every other Unix gets.
+//! What the adapters ask Linux for, one module per contract, each answer still the one every
+//! other Unix gets until its task fills it.
 
+pub mod activation;
+pub mod appearance;
+pub mod clipboard;
 mod detect;
+pub mod dressing;
+pub mod focus;
 pub mod fonts;
-mod native;
+pub mod icons;
+pub mod keyboard;
+pub mod link_source;
+pub mod placing;
 mod registration;
-mod startup;
+pub mod shortcut;
+pub mod startup;
+pub mod tray;
 
-pub use detect::{icon_for, installed_browsers};
-pub use native::{
-    copy_text, cursor, digit_behind, front_application, front_is_ours, is_in_front,
-    keep_off_the_taskbar, let_whoever_opens_next_come_forward, reduces_transparency, shift_is_down,
-    source_app, take_off_glass, take_the_keyboard, tuck_beside, wear_glass, windows_are_light,
-    work_area_at,
+pub use appearance::{reduces_transparency, windows_are_light};
+pub use clipboard::copy_text;
+pub use detect::installed_browsers;
+pub use dressing::{keep_off_the_taskbar, take_off_glass, tuck_beside, wear_glass};
+pub use focus::{
+    front_application, front_is_ours, is_in_front, let_whoever_opens_next_come_forward,
+    take_the_keyboard,
 };
+pub use icons::icon_for;
+pub use keyboard::{digit_behind, shift_is_down};
+pub use link_source::source_app;
+pub use placing::{cursor, work_area_at};
 pub use registration::{association_report, is_bundled, is_default_browser, register, unregister};
 pub use startup::set as set_startup;
