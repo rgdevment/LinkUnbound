@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # One group per pull request, so its runs only ever cancel each other.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -370,3 +371,71 @@ jobs:
             -Dsonar.coverage.exclusions=app/src/main.tsx,app/src-tauri/src/**,crates/linkunbound-shell/src/main.rs,crates/linkunbound-shell/src/offer.rs,crates/linkunbound-shell/src/hotkey.rs
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
+
+  # The one check the ruleset asks of this workflow: a skip passes only where the scope gave the job nothing to do.
+  gate:
+    name: CI / gate
+    if: always()
+    needs: [changes, test, tests, lint, picker, prose, audit, coverage, coverage-mac, sonar]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job the branch needed passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          TEST: ${{ needs.test.result }}
+          TESTS: ${{ needs.tests.result }}
+          LINT: ${{ needs.lint.result }}
+          PICKER: ${{ needs.picker.result }}
+          PROSE: ${{ needs.prose.result }}
+          AUDIT: ${{ needs.audit.result }}
+          COVERAGE: ${{ needs.coverage.result }}
+          COVERAGE_MAC: ${{ needs.coverage-mac.result }}
+          SONAR: ${{ needs.sonar.result }}
+          RUST: ${{ needs.changes.outputs.rust }}
+          FRONTEND: ${{ needs.changes.outputs.picker }}
+          DEPS: ${{ needs.changes.outputs.deps }}
+          ACTOR: ${{ github.actor }}
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          status=0
+          # needed: the job had to run and pass. Not needed: a skip passes too, but a failure or a cancel never does.
+          judge() {
+            local label=$1 needed=$2 result=$3
+            case "$result" in
+              success) ;;
+              skipped)
+                if [ "$needed" = true ]; then
+                  echo "::error::$label was skipped, and what the branch touched needed it"
+                  status=1
+                fi
+                ;;
+              *)
+                echo "::error::$label ended as $result"
+                status=1
+                ;;
+            esac
+          }
+          if [ "$CHANGES" != success ]; then
+            echo "::error::what the branch touched could not be read ($CHANGES), so no skip below can be trusted"
+            exit 1
+          fi
+          human=$([ "$ACTOR" != "dependabot[bot]" ] && echo true || echo false)
+          code=$([ "$RUST" = true ] || [ "$FRONTEND" = true ] && echo true || echo false)
+          coverage=$([ "$human" = true ] && [ "$code" = true ] && echo true || echo false)
+          coverage_mac=$([ "$human" = true ] && [ "$RUST" = true ] && echo true || echo false)
+          ours=$([ "$EVENT" = push ] || [ "$HEAD_REPO" = "$REPO" ] && echo true || echo false)
+          sonar=$([ "$coverage" = true ] && [ "$ours" = true ] && echo true || echo false)
+          judge "tests" true "$TESTS"
+          judge "test" "$RUST" "$TEST"
+          judge "fmt" "$RUST" "$LINT"
+          judge "frontend" "$FRONTEND" "$PICKER"
+          judge "markdown" true "$PROSE"
+          judge "advisories + licences" "$DEPS" "$AUDIT"
+          judge "coverage" "$coverage" "$COVERAGE"
+          judge "coverage / the Mac crate" "$coverage_mac" "$COVERAGE_MAC"
+          judge "sonarcloud" "$sonar" "$SONAR"
+          exit $status

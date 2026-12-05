@@ -7,7 +7,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # One group per pull request, so its runs only ever cancel each other.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -265,3 +266,36 @@ jobs:
           name: mutants-branch-window
           path: app/reports/
           retention-days: 7
+
+  # The one check the ruleset asks of this workflow. Survivors never fail a job here; a broken run does.
+  gate:
+    name: Mutants / gate
+    if: always()
+    needs: [changes, crates-on-the-branch, mac-on-the-branch, settings-on-the-branch, window-on-the-branch]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every mutation run the branch needed finished
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CRATES: ${{ needs.changes.outputs.crates }}=${{ needs.crates-on-the-branch.result }}
+          MAC: ${{ needs.changes.outputs.mac }}=${{ needs.mac-on-the-branch.result }}
+          SETTINGS: ${{ needs.changes.outputs.settings }}=${{ needs.settings-on-the-branch.result }}
+          WINDOW: ${{ needs.changes.outputs.window }}=${{ needs.window-on-the-branch.result }}
+        run: |
+          set -euo pipefail
+          if [ "$CHANGES" != success ]; then
+            echo "::error::what the branch touched could not be read ($CHANGES), so no skip below can be trusted"
+            exit 1
+          fi
+          status=0
+          for name in CRATES MAC SETTINGS WINDOW; do
+            needed=${!name%%=*}
+            result=${!name#*=}
+            if [ "$result" = success ] || { [ "$result" = skipped ] && [ "$needed" != true ]; }; then
+              continue
+            fi
+            echo "::error::${name,,} ended as $result, and the branch touched what it weighs ($needed)"
+            status=1
+          done
+          exit $status
