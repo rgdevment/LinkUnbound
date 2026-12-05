@@ -285,6 +285,7 @@ fn the_health_names_the_page_may_receive_are_pinned() {
         Health::BuildTree,
         Health::WrongBinary,
         Health::NoResident,
+        Health::Mounted,
         Health::NotRegistered,
     ];
     let names: Vec<_> = all.iter().map(to).collect();
@@ -296,10 +297,9 @@ fn the_health_names_the_page_may_receive_are_pinned() {
             "build_tree",
             "wrong_binary",
             "no_resident",
+            "mounted",
             "not_registered"
         ]
         .map(Value::from)
     );
-    #[cfg(target_os = "macos")]
-    assert_eq!(to(Health::Mounted), "mounted");
 }
