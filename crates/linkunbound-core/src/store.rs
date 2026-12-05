@@ -271,8 +271,13 @@ impl Store {
     /// When the resident last opened a link, never which one: all the welcome needs to know.
     pub fn note_picked(&self) {
         if let Some(now) = seconds_now() {
-            let _ = save_atomically(&self.picked_path(), &now.to_string());
+            self.note_picked_at(now);
         }
+    }
+
+    /// Takes the moment, so a test reads back what it wrote rather than the clock.
+    fn note_picked_at(&self, seconds: u64) {
+        let _ = save_atomically(&self.picked_path(), &seconds.to_string());
     }
 
     #[must_use]
@@ -742,6 +747,16 @@ mod tests {
     /// Per process: the path was machine-global, so a second `cargo test` wiped
     /// this one's directory mid-run and the failures looked like product bugs.
     fn scratch(name: &str) -> PathBuf {
+        static TAKEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+        let mut taken = TAKEN
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        assert!(
+            !taken.iter().any(|t| t == name),
+            "two tests share the scratch directory {name}"
+        );
+        taken.push(name.to_owned());
+        drop(taken);
         let dir =
             std::env::temp_dir().join(format!("linkunbound-store-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
@@ -897,12 +912,12 @@ mod tests {
 
     #[test]
     fn the_settings_window_reads_when_the_resident_last_opened_a_link() {
-        let store = Store::at(scratch("picked"));
+        let store = Store::at(scratch("picked-read-back"));
         assert_eq!(store.picked_at(), None, "nothing opened yet");
-        let before = seconds_now().unwrap();
-        store.note_picked();
-        assert!(
-            Store::at(store.dir()).picked_at() >= Some(before),
+        store.note_picked_at(1_764_950_400);
+        assert_eq!(
+            Store::at(store.dir()).picked_at(),
+            Some(1_764_950_400),
             "the moment it opened, read back"
         );
     }
