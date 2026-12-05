@@ -147,6 +147,45 @@ function Pip({ ok }: { ok?: boolean }) {
   return <span aria-hidden="true" className={ok ? "pip ok" : "pip"} />;
 }
 
+/// The line under a settled look: what the look is doing, nothing after a failed one, or what it found.
+function nothingLine(
+  looking: boolean,
+  unheard: boolean,
+  nothingNewer: boolean,
+  build: Build | null,
+): Key | null {
+  if (looking) return "lookingNow";
+  if (unheard) return null;
+  const stated = nothingNewer || !build?.keptByTheStore || build.notSold;
+  return stated ? nothingFound(build) : "lookStoreKeeps";
+}
+
+function Getting({ newer, step, asked }: { newer: Ready; step: Underway | null; asked: boolean }) {
+  const t = useWords();
+
+  if (!step) {
+    return <span>{t(asked ? "updateStarting" : howItInstalls(newer))}</span>;
+  }
+  if (step.stage === "installing") {
+    return <span>{t(newer.route === "store" ? "updateInstallingStore" : "updateInstalling")}</span>;
+  }
+  return (
+    <>
+      <span>{t("updateGetting", { progress: `${step.far} %` })}</span>
+      <span
+        role="progressbar"
+        aria-label={t("updateInstall")}
+        aria-valuenow={step.far}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="bar"
+      >
+        <span style={{ width: `${step.far}%` }} />
+      </span>
+    </>
+  );
+}
+
 function Offer({
   ready,
   nothingNewer,
@@ -169,31 +208,29 @@ function Offer({
   const [looking, setLooking] = useState(false);
   const [asked, setAsked] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [unheard, setUnheard] = useState(false);
 
   const lookAgain = () => {
     setLooking(true);
+    setUnheard(false);
     onProblem(null);
     onLook(true)
-      .catch((e: unknown) => onProblem(saidPlainly(language, e)))
+      .catch((e: unknown) => {
+        setUnheard(true);
+        onProblem(saidPlainly(language, e));
+      })
       .finally(() => setLooking(false));
   };
 
   const newer = ready;
+  const line = nothingLine(looking, unheard, nothingNewer, build);
 
   if (!newer) {
     return (
       <div className="newer">
         <Pip ok />
         <span className="grow">
-          <b>
-            {looking
-              ? t("lookingNow")
-              : t(
-                  nothingNewer || !build?.keptByTheStore || build.notSold
-                    ? nothingFound(build)
-                    : "lookStoreKeeps",
-                )}
-          </b>
+          <b>{line && t(line)}</b>
         </span>
         <button type="button" disabled={looking} onClick={lookAgain} className="mild">
           {t("lookNow")}
@@ -207,29 +244,7 @@ function Offer({
       <Pip />
       <div className="grow" aria-live="polite">
         <b>{newer.version ? t("updateThere", { version: newer.version }) : t(headline(newer))}</b>
-        {step ? (
-          step.stage === "installing" ? (
-            <span>{t(newer.route === "store" ? "updateInstallingStore" : "updateInstalling")}</span>
-          ) : (
-            <>
-              <span>{t("updateGetting", { progress: `${step.far} %` })}</span>
-              <span
-                role="progressbar"
-                aria-label={t("updateInstall")}
-                aria-valuenow={step.far}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="bar"
-              >
-                <span style={{ width: `${step.far}%` }} />
-              </span>
-            </>
-          )
-        ) : asked ? (
-          <span>{t("updateStarting")}</span>
-        ) : (
-          <span>{t(howItInstalls(newer))}</span>
-        )}
+        <Getting newer={newer} step={step} asked={asked} />
       </div>
       {!step && newer.coming && (
         <button type="button" onClick={() => void openUrl(SHELF).catch(noop)} className="mild">
