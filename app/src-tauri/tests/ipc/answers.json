@@ -1,0 +1,677 @@
+{
+  "about": {
+    "candidates": true,
+    "candidatesApply": true,
+    "keptByTheStore": true,
+    "license": "MIT",
+    "notSold": true,
+    "repository": "https://example.test/repo",
+    "version": "1.2.3"
+  },
+  "appearance_get": {
+    "density": "normal",
+    "font": null,
+    "high_contrast": false,
+    "picker_position": "pointer",
+    "picker_style": "bear",
+    "text_size": "normal",
+    "theme": "system"
+  },
+  "appearance_reset": {
+    "density": "normal",
+    "font": null,
+    "high_contrast": false,
+    "picker_position": "pointer",
+    "picker_style": "bear",
+    "text_size": "normal",
+    "theme": "system"
+  },
+  "appearance_set": {
+    "density": "normal",
+    "font": null,
+    "high_contrast": false,
+    "picker_position": "pointer",
+    "picker_style": "bear",
+    "text_size": "normal",
+    "theme": "system"
+  },
+  "apps_list": [
+    {
+      "apps": [
+        {
+          "chosen": true,
+          "icon": "data:image/png;base64,AAAA",
+          "key": "reader",
+          "name": "Reader"
+        }
+      ],
+      "kind": "pdf"
+    }
+  ],
+  "apps_seen": [
+    {
+      "icon": "data:image/png;base64,AAAA",
+      "last_seen": 1700000000,
+      "links": 3,
+      "name": "mail",
+      "rule_id": "rule-1"
+    }
+  ],
+  "apps_set_chosen": [
+    {
+      "apps": [
+        {
+          "chosen": true,
+          "icon": "data:image/png;base64,AAAA",
+          "key": "reader",
+          "name": "Reader"
+        }
+      ],
+      "kind": "pdf"
+    }
+  ],
+  "browsers_add": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ]
+      ],
+      "profiles": 1,
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "browsers_duplicate": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ]
+      ],
+      "profiles": 1,
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "browsers_list": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ]
+      ],
+      "profiles": 1,
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "browsers_remove": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ]
+      ],
+      "profiles": 1,
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "browsers_reorder": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ]
+      ],
+      "profiles": 1,
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "browsers_reorder_profiles": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ]
+      ],
+      "profiles": 1,
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "browsers_set_hidden": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ]
+      ],
+      "profiles": 1,
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "browsers_set_profile_hidden": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ]
+      ],
+      "profiles": 1,
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "browsers_update": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ]
+      ],
+      "profiles": 1,
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "bundle_reinstall": "reinstalled",
+  "fonts_list": {
+    "families": [
+      {
+        "label": "Inter",
+        "name": "Inter"
+      }
+    ],
+    "system": "Segoe UI"
+  },
+  "maintenance_report": "report text",
+  "maintenance_rescan": {
+    "added": 1,
+    "browsers": [
+      {
+        "args": "--flag",
+        "custom": false,
+        "exe": "browser.exe",
+        "hidden": false,
+        "hidden_profiles": [
+          "Other"
+        ],
+        "icon": "data:image/png;base64,AAAA",
+        "icon_path": "icon.png",
+        "id": "browser-1",
+        "keys": {
+          "Default": "p"
+        },
+        "name": "Browser",
+        "private": true,
+        "private_flag": "--private",
+        "profile_names": [
+          [
+            "Default",
+            "Personal"
+          ]
+        ],
+        "profiles": 1,
+        "shown_keys": {
+          "Default": "p"
+        }
+      }
+    ],
+    "removed": 2
+  },
+  "maintenance_reset": null,
+  "news": [
+    "2.16.0"
+  ],
+  "news_seen": null,
+  "notices": "notices text",
+  "picker_preview": null,
+  "prefs_get": {
+    "installs_here": true,
+    "language": "en",
+    "prefs": {
+      "density": "normal",
+      "edge_warning_dismissed": false,
+      "font": null,
+      "high_contrast": false,
+      "locale": "system",
+      "looks_for_updates": true,
+      "notify_on_rule": true,
+      "picker_position": "pointer",
+      "picker_style": "bear",
+      "schema_version": 0,
+      "shortcut": "Alt+Shift+L",
+      "text_size": "normal",
+      "theme": "system"
+    },
+    "shortcut_held": "Ctrl+Alt+B"
+  },
+  "prefs_set": {
+    "installs_here": true,
+    "language": "en",
+    "prefs": {
+      "density": "normal",
+      "edge_warning_dismissed": false,
+      "font": null,
+      "high_contrast": false,
+      "locale": "system",
+      "looks_for_updates": true,
+      "notify_on_rule": true,
+      "picker_position": "pointer",
+      "picker_style": "bear",
+      "schema_version": 0,
+      "shortcut": "Alt+Shift+L",
+      "text_size": "normal",
+      "theme": "system"
+    },
+    "shortcut_held": "Ctrl+Alt+B"
+  },
+  "rules_add": [
+    {
+      "browser": "Browser",
+      "browser_id": "browser-1",
+      "covers": "example.com",
+      "icon": "data:image/png;base64,AAAA",
+      "id": "rule-1",
+      "kind": "site",
+      "private": true,
+      "profile": "Personal",
+      "profile_gone": false,
+      "profile_id": "Default",
+      "resolved": true,
+      "source_app": "mail"
+    }
+  ],
+  "rules_apps": [
+    {
+      "icon": "data:image/png;base64,AAAA",
+      "id": "reader",
+      "name": "Reader"
+    }
+  ],
+  "rules_edit": [
+    {
+      "browser": "Browser",
+      "browser_id": "browser-1",
+      "covers": "example.com",
+      "icon": "data:image/png;base64,AAAA",
+      "id": "rule-1",
+      "kind": "site",
+      "private": true,
+      "profile": "Personal",
+      "profile_gone": false,
+      "profile_id": "Default",
+      "resolved": true,
+      "source_app": "mail"
+    }
+  ],
+  "rules_list": [
+    {
+      "browser": "Browser",
+      "browser_id": "browser-1",
+      "covers": "example.com",
+      "icon": "data:image/png;base64,AAAA",
+      "id": "rule-1",
+      "kind": "site",
+      "private": true,
+      "profile": "Personal",
+      "profile_gone": false,
+      "profile_id": "Default",
+      "resolved": true,
+      "source_app": "mail"
+    }
+  ],
+  "rules_probe": {
+    "also": [
+      {
+        "browser": "Browser",
+        "browser_id": "browser-1",
+        "covers": "example.com",
+        "icon": "data:image/png;base64,AAAA",
+        "id": "rule-1",
+        "kind": "site",
+        "private": true,
+        "profile": "Personal",
+        "profile_gone": false,
+        "profile_id": "Default",
+        "resolved": true,
+        "source_app": "mail"
+      }
+    ],
+    "file_type": "pdf",
+    "site": "example.com",
+    "why": "narrower",
+    "winner": {
+      "browser": "Browser",
+      "browser_id": "browser-1",
+      "covers": "example.com",
+      "icon": "data:image/png;base64,AAAA",
+      "id": "rule-1",
+      "kind": "site",
+      "private": true,
+      "profile": "Personal",
+      "profile_gone": false,
+      "profile_id": "Default",
+      "resolved": true,
+      "source_app": "mail"
+    }
+  },
+  "rules_remove": [
+    {
+      "browser": "Browser",
+      "browser_id": "browser-1",
+      "covers": "example.com",
+      "icon": "data:image/png;base64,AAAA",
+      "id": "rule-1",
+      "kind": "site",
+      "private": true,
+      "profile": "Personal",
+      "profile_gone": false,
+      "profile_id": "Default",
+      "resolved": true,
+      "source_app": "mail"
+    }
+  ],
+  "rules_retarget": [
+    {
+      "browser": "Browser",
+      "browser_id": "browser-1",
+      "covers": "example.com",
+      "icon": "data:image/png;base64,AAAA",
+      "id": "rule-1",
+      "kind": "site",
+      "private": true,
+      "profile": "Personal",
+      "profile_gone": false,
+      "profile_id": "Default",
+      "resolved": true,
+      "source_app": "mail"
+    }
+  ],
+  "settings_painted": null,
+  "star_done": null,
+  "star_due": true,
+  "system_is_default": true,
+  "system_legacy": {
+    "path": "C:/old/app.exe",
+    "version": "1.0.0"
+  },
+  "system_open_default_apps": null,
+  "system_open_elsewhere": null,
+  "system_register_anyway": {
+    "associations": [
+      {
+        "held": true,
+        "scheme": "https"
+      }
+    ],
+    "edge_installed": true,
+    "health": "fine",
+    "is_default": false,
+    "registered": true,
+    "registered_path": "C:/app/app.exe",
+    "starts_with_system": true,
+    "startup_is_ours": true
+  },
+  "system_repair": {
+    "associations": [
+      {
+        "held": true,
+        "scheme": "https"
+      }
+    ],
+    "edge_installed": true,
+    "health": "fine",
+    "is_default": false,
+    "registered": true,
+    "registered_path": "C:/app/app.exe",
+    "starts_with_system": true,
+    "startup_is_ours": true
+  },
+  "system_retire_legacy": null,
+  "system_reveal_legacy": null,
+  "system_set_registered": {
+    "associations": [
+      {
+        "held": true,
+        "scheme": "https"
+      }
+    ],
+    "edge_installed": true,
+    "health": "fine",
+    "is_default": false,
+    "registered": true,
+    "registered_path": "C:/app/app.exe",
+    "starts_with_system": true,
+    "startup_is_ours": true
+  },
+  "system_set_startup": {
+    "associations": [
+      {
+        "held": true,
+        "scheme": "https"
+      }
+    ],
+    "edge_installed": true,
+    "health": "fine",
+    "is_default": false,
+    "registered": true,
+    "registered_path": "C:/app/app.exe",
+    "starts_with_system": true,
+    "startup_is_ours": true
+  },
+  "system_state": {
+    "associations": [
+      {
+        "held": true,
+        "scheme": "https"
+      }
+    ],
+    "edge_installed": true,
+    "health": "fine",
+    "is_default": false,
+    "registered": true,
+    "registered_path": "C:/app/app.exe",
+    "starts_with_system": true,
+    "startup_is_ours": true
+  },
+  "update_candidates": null,
+  "update_install": null,
+  "update_ready": {
+    "coming": "queued",
+    "installs": true,
+    "package": "pkg",
+    "route": "download",
+    "version": "9.9.9"
+  },
+  "updates_automatically_set": {
+    "installs_here": true,
+    "language": "en",
+    "prefs": {
+      "density": "normal",
+      "edge_warning_dismissed": false,
+      "font": null,
+      "high_contrast": false,
+      "locale": "system",
+      "looks_for_updates": true,
+      "notify_on_rule": true,
+      "picker_position": "pointer",
+      "picker_style": "bear",
+      "schema_version": 0,
+      "shortcut": "Alt+Shift+L",
+      "text_size": "normal",
+      "theme": "system"
+    },
+    "shortcut_held": "Ctrl+Alt+B"
+  },
+  "welcome_close": null,
+  "welcome_show": null,
+  "welcome_tried": true,
+  "welcome_try": null
+}

@@ -138,6 +138,22 @@ pub fn maintenance_report() -> Result<String, String> {
 }
 
 #[cfg(test)]
+impl Build {
+    /// A filled-in value for the IPC contract test, which pins what the page receives.
+    pub(crate) fn sample() -> Self {
+        Self {
+            version: "1.2.3",
+            license: "MIT",
+            repository: "https://example.test/repo",
+            candidates: true,
+            candidates_apply: true,
+            kept_by_the_store: true,
+            not_sold: true,
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::{facts, health_name};
     use crate::system::{Association, Health, SystemState};

@@ -12,7 +12,7 @@ use interprocess::local_socket::{ListenerOptions, Name};
 /// Pipe names are machine-wide: a user name collides across domain and local accounts and
 /// across two sign-ins of one account, the SID and the session do not.
 #[cfg(windows)]
-fn address() -> String {
+fn own_address() -> String {
     pipe_name(
         linkunbound_win::current_user_sid().as_deref(),
         linkunbound_win::current_session(),
@@ -63,7 +63,7 @@ fn private_fallback() -> Option<std::path::PathBuf> {
 }
 
 #[cfg(not(windows))]
-fn address() -> String {
+fn own_address() -> String {
     let kept = linkunbound_core::data_dir().join("shell.sock");
     let chosen = if fits(&kept) {
         kept
@@ -71,6 +71,19 @@ fn address() -> String {
         private_fallback().unwrap_or(kept)
     };
     chosen.to_string_lossy().into_owned()
+}
+
+/// Only a build for the end-to-end tests reads this: they run a resident of their own beside
+/// whatever the machine already has, and the pipe a Windows resident binds is machine-wide, so
+/// without a name of their own they would hand their links to the real one.
+#[cfg(feature = "e2e-seam")]
+fn address() -> String {
+    std::env::var("LINKUNBOUND_E2E_SOCKET").unwrap_or_else(|_| own_address())
+}
+
+#[cfg(not(feature = "e2e-seam"))]
+fn address() -> String {
+    own_address()
 }
 
 #[cfg(windows)]

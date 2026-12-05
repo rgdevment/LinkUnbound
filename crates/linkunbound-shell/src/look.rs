@@ -312,8 +312,13 @@ fn wear_glass(_window: isize, _dark: bool, _corner: f64) -> bool {
 }
 
 #[cfg(test)]
+mod host_baselines;
+
+#[cfg(test)]
 mod tests {
-    use super::{corner_of, dress_for, native_glass, place_for, settle, style, wear_backdrop};
+    use super::{
+        corner_of, dress_for, native_glass, obey, place_for, settle, style, wear_backdrop,
+    };
     use linkunbound_core::PickerStyle;
     use linkunbound_shell::{CLASSIC_CORNER, CORNER, HALO, Palette, Picker};
     use slint::ComponentHandle;
@@ -321,6 +326,32 @@ mod tests {
     fn picker() -> Picker {
         i_slint_backend_testing::init_no_event_loop();
         Picker::new().expect("a window")
+    }
+
+    /// What the look says about the system with no machine asked: the corner DWM rounds to, the
+    /// milkiness of the material, and on a system with no material the answers that keep the
+    /// painted sheet.
+    #[test]
+    fn the_look_constants_of_each_system_stay_where_they_were() {
+        assert_eq!(super::DWM_CORNER, 8.0);
+        #[cfg(not(target_os = "macos"))]
+        assert_eq!(super::tint(), 0.77);
+        #[cfg(target_os = "macos")]
+        assert!([0.5, 0.55].contains(&super::tint()));
+        #[cfg(not(windows))]
+        {
+            assert!(super::blends());
+            assert!(!super::dwm_rounds());
+            super::keep_see_through(0);
+            super::wear_solid(0, true);
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
+        {
+            assert!(super::see_through());
+            assert!(!super::native_glass());
+            assert!(!super::wear_glass(0, true, 14.0));
+            super::take_off_glass(0);
+        }
     }
 
     /// The sheet draws its own shadow only where the system lends no material; the list never
@@ -434,6 +465,100 @@ mod tests {
         let other = place_for(&picker, (1900, 1000), screen);
         assert_eq!(one, other);
         assert!(((one.0 + halo) - (1920 - sheet) / 2).abs() <= 1, "{one:?}");
+    }
+
+    /// On a screen whose work area does not start at the origin, a centered sheet is centred in
+    /// that area, below the bear's rise, and the window hangs a halo past the sheet on each side.
+    #[test]
+    fn a_centered_sheet_is_centred_in_the_work_area_below_the_bear() {
+        let picker = picker();
+        let (ax, ay, aw, ah) = (100, 50, 1600, 900);
+        style(&picker, PickerStyle::Bear);
+        dress_for(&picker, false);
+        picker.set_halo(HALO);
+        picker.set_centered(true);
+
+        let scale = f64::from(picker.window().scale_factor());
+        let size = |logical: f32| crate::physical(logical, scale);
+        let halo = size(picker.get_halo());
+        let rise = size(crate::mascot::rise(&picker));
+        assert!(rise > 0, "the bear is drawn");
+        let sheet = (
+            size(picker.get_wanted_width()) - 2 * halo,
+            size(picker.get_wanted_height()) - 2 * halo,
+        );
+
+        let (x, y) = place_for(&picker, (0, 0), (ax, ay, aw, ah));
+        assert_eq!(x + halo, ax + (aw - sheet.0) / 2, "{x}");
+        assert_eq!(y + halo, ay + rise + (ah - rise - sheet.1) / 2, "{y}");
+    }
+
+    /// Beside the pointer, the sheet's own edge (not the shadow's) sits by the pointer.
+    #[test]
+    fn a_picker_beside_the_pointer_keeps_its_sheet_on_the_pointer_not_its_shadow() {
+        let picker = picker();
+        let screen = (0, 0, 1920, 1080);
+        style(&picker, PickerStyle::Sheet);
+        dress_for(&picker, true);
+        picker.set_halo(HALO);
+        picker.set_centered(false);
+        let halo = crate::physical(HALO, f64::from(picker.window().scale_factor()));
+        let pointer = (400, 300);
+        let (x, y) = place_for(&picker, pointer, screen);
+        let (bx, by) = linkunbound_shell::place::beside(
+            pointer,
+            (
+                crate::physical(
+                    picker.get_wanted_width(),
+                    f64::from(picker.window().scale_factor()),
+                ),
+                crate::physical(
+                    picker.get_wanted_height(),
+                    f64::from(picker.window().scale_factor()),
+                ),
+            ),
+            linkunbound_shell::place::Bounds {
+                x: 0,
+                y: crate::physical(crate::mascot::rise(&picker), 1.0),
+                width: 1920,
+                height: 1080 - crate::physical(crate::mascot::rise(&picker), 1.0),
+            },
+        );
+        assert_eq!((x, y), (bx - halo, by - halo));
+    }
+
+    /// Obeying the preferences puts the picker where and in the look they say.
+    #[test]
+    fn the_preferences_choose_the_look_and_where_the_picker_opens() {
+        use linkunbound_core::{PickerPosition, Preferences};
+        let picker = picker();
+        let notice = linkunbound_shell::Notice::new().expect("a notice");
+        let mut prefs = Preferences {
+            picker_style: PickerStyle::Compact,
+            picker_position: PickerPosition::Center,
+            ..Preferences::default()
+        };
+        obey(&picker, &notice, &prefs);
+        assert!(picker.get_centered());
+        assert_eq!(picker.get_look(), linkunbound_shell::Look::Compact);
+
+        prefs.picker_style = PickerStyle::Classic;
+        prefs.picker_position = PickerPosition::Pointer;
+        obey(&picker, &notice, &prefs);
+        assert!(!picker.get_centered());
+        assert_eq!(picker.get_look(), linkunbound_shell::Look::List);
+    }
+
+    /// A sheet with contrast asked for is never given the material, solid or not.
+    #[test]
+    fn contrast_takes_the_material_even_when_the_sheet_is_not_solid() {
+        let picker = picker();
+        let palette = picker.global::<Palette>();
+        style(&picker, PickerStyle::Sheet);
+        palette.set_contrast(true);
+        dress_for(&picker, false);
+        assert!(!palette.get_clear());
+        assert!(!palette.get_solid());
     }
 
     /// A window the system will not dress gets the painted sheet back, and the tiles their

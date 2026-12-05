@@ -136,6 +136,32 @@ mod tests {
         assert!(ink > 0, "a template with no alpha is an empty menu bar");
     }
 
+    /// The colour icon is a full-colour 32 by 32 picture; the template is one ink told apart
+    /// by alpha alone, so every pixel it draws has the same colour.
+    #[test]
+    fn the_colour_icon_has_many_inks_and_the_template_has_one() {
+        let colour = include_bytes!("../../../app/src-tauri/icons/32x32.png").as_slice();
+        let template =
+            include_bytes!("../../../app/src-tauri/icons/menubar-template-32.png").as_slice();
+        let (width, height, pixels) = image_from_png(colour).expect("should decode");
+        assert_eq!((width, height), (32, 32));
+        let inks = |bytes: &[u8]| {
+            let mut seen: Vec<[u8; 3]> = bytes
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|p| p[3] > 0)
+                .map(|p| [p[0], p[1], p[2]])
+                .collect();
+            seen.sort_unstable();
+            seen.dedup();
+            seen.len()
+        };
+        assert!(inks(&pixels) > 1);
+        let (_, _, glyph) = image_from_png(template).expect("should decode");
+        assert_eq!(inks(&glyph), 1);
+    }
+
     #[test]
     fn a_menu_entry_is_told_from_the_other_and_from_a_stranger() {
         use super::{Asked, asked_of};

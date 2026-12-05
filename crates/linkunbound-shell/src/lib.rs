@@ -368,6 +368,9 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
 }
 
 #[cfg(test)]
+mod baselines;
+
+#[cfg(test)]
 mod short {
     use super::short_name;
 

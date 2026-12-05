@@ -457,6 +457,101 @@ pub fn normalise(raw: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
 
+    /// Our own scheme carries a link only when what it carries is a web page with a host.
+    #[test]
+    fn our_own_scheme_hands_over_a_web_address_and_nothing_else() {
+        assert_eq!(
+            unwrap_own_scheme("linkunbound://open?url=https://a.test/x"),
+            "https://a.test/x"
+        );
+        for refused in [
+            "linkunbound://open?url=ftp://a.test/x",
+            "linkunbound://open?url=javascript:alert(1)",
+            "linkunbound://open?url=mailto:a@b.test",
+        ] {
+            assert_eq!(unwrap_own_scheme(refused), refused, "{refused}");
+        }
+    }
+
+    /// Only `X:\` and `X:/` are a drive path; a drive-relative `C:a` or a letter pair are not.
+    #[test]
+    fn a_drive_path_is_a_letter_a_colon_and_a_separator() {
+        use super::looks_like_a_drive_path as drive;
+        for yes in [r"C:\a", "c:/a", r"Z:\", "D:/x/y.html"] {
+            assert!(drive(yes), "{yes}");
+        }
+        for no in [
+            "", "C", "C:", "C:a", r"1:\a", r"ab:\a", r"::\a", r"C;\a", "C:?a",
+        ] {
+            assert!(!drive(no), "{no}");
+        }
+    }
+
+    /// A document is local when its path starts at a disk of this machine, never at a share.
+    #[cfg(windows)]
+    #[test]
+    fn on_windows_only_a_disk_is_this_machine() {
+        use super::on_this_machine as here;
+        use std::path::Path;
+        assert!(here(Path::new(r"C:\a\b.html")));
+        assert!(!here(Path::new(r"\\server\share\b.html")));
+        assert!(!here(Path::new(r"\a\b.html")));
+        assert!(!here(Path::new("b.html")));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn elsewhere_an_absolute_path_not_starting_with_two_slashes_is_this_machine() {
+        use super::{on_this_machine as here, settled};
+        use std::path::Path;
+        assert!(here(Path::new("/a/b.html")));
+        assert!(!here(Path::new("//server/share/b.html")));
+        assert!(!here(Path::new("b.html")));
+        assert_eq!(settled(Path::new("/linkunbound-no-such-file")), None);
+        assert_eq!(
+            settled(&std::env::temp_dir()),
+            std::fs::canonicalize(std::env::temp_dir()).ok()
+        );
+    }
+
+    /// A path on somebody else's machine, or one the system cannot spell as a file, names no
+    /// document to ask the rules about.
+    #[test]
+    fn a_share_or_a_relative_path_names_no_document() {
+        for said in ["//server/share/Report.pdf", "Report.pdf", "C:Report.pdf"] {
+            assert!(document_named(said).is_none(), "{said}");
+        }
+    }
+
+    /// The types a system lists as ones it opens, exactly: the document the picker offers to
+    /// open is a promise the registration keeps, so a type added or dropped is a decision.
+    #[test]
+    fn the_web_documents_each_system_opens_are_the_ones_it_registers() {
+        assert_eq!(
+            super::WINDOWS_WEB_FILE_EXTENSIONS,
+            [
+                "htm", "html", "xhtml", "xht", "pdf", "svg", "mhtml", "mht", "shtml", "webp",
+                "avif"
+            ]
+        );
+        assert_eq!(
+            super::MAC_WEB_FILE_EXTENSIONS,
+            ["html", "htm", "xhtml", "svg", "pdf", "webp"]
+        );
+        #[cfg(windows)]
+        assert_eq!(
+            super::local_web_file_extensions(),
+            super::WINDOWS_WEB_FILE_EXTENSIONS
+        );
+        #[cfg(target_os = "macos")]
+        assert_eq!(
+            super::local_web_file_extensions(),
+            super::MAC_WEB_FILE_EXTENSIONS
+        );
+        #[cfg(not(any(windows, target_os = "macos")))]
+        assert!(super::local_web_file_extensions().is_empty());
+    }
+
     /// A wrapper is a link somebody else wrote, and what it carries is not ours to trust. The
     /// scheme and the host are checked before anything is handed on, or a SafeLink could deliver
     /// `javascript:` or a path on somebody else's machine and this would pass it along as if

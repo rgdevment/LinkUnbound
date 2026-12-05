@@ -1,0 +1,56 @@
+about() -> Build
+appearance_get() -> Appearance
+appearance_reset(app: AppHandle) -> Result<Appearance, String>
+appearance_set(app: AppHandle, appearance: Appearance) -> Result<Appearance, String>
+apps_list() -> Result<Vec<KindView>, String>
+apps_seen() -> Vec<SeenAppView>
+apps_set_chosen(kind: String, key: String, chosen: bool) -> Result<Vec<KindView>, String>
+browsers_add(edit: Edit) -> Result<Vec<BrowserView>, String>
+browsers_duplicate(id: String) -> Result<Vec<BrowserView>, String>
+browsers_list() -> Vec<BrowserView>
+browsers_remove(id: String) -> Result<Vec<BrowserView>, String>
+browsers_reorder(ids: Vec<String>) -> Result<Vec<BrowserView>, String>
+browsers_reorder_profiles(id: String, profiles: Vec<String>) -> Result<Vec<BrowserView>, String>
+browsers_set_hidden(id: String, hidden: bool) -> Result<Vec<BrowserView>, String>
+browsers_set_profile_hidden(id: String, profile: String, hidden: bool) -> Result<Vec<BrowserView>, String>
+browsers_update(id: String, edit: Edit) -> Result<Vec<BrowserView>, String>
+bundle_reinstall() -> Option<&'static str>
+fonts_list() -> Fonts
+maintenance_report() -> Result<String, String>
+maintenance_rescan() -> Result<Rescanned, String>
+maintenance_reset() -> Result<(), String>
+news(waiting: tauri::State<'_, Waiting>) -> Vec<String>
+news_seen(waiting: tauri::State<'_, Waiting>)
+notices(licences: bool) -> &'static str
+picker_preview()
+prefs_get() -> Settings
+prefs_set(app: AppHandle, prefs: Preferences) -> Result<Settings, String>
+rules_add(kind: String, value: String, browser_id: String, profile_id: Option<String>, private: bool) -> Result<Vec<RuleView>, String>
+rules_apps(kind: String) -> Vec<AppChoice>
+rules_edit(id: String, kind: String, value: String, browser_id: String, profile_id: Option<String>, private: bool) -> Result<Vec<RuleView>, String>
+rules_list() -> Result<Vec<RuleView>, String>
+rules_probe(url: String, from_app: Option<String>) -> Result<Probe, String>
+rules_remove(id: String) -> Result<Vec<RuleView>, String>
+rules_retarget(id: String, browser_id: String, profile_id: Option<String>) -> Result<Vec<RuleView>, String>
+settings_painted(window: tauri::WebviewWindow)
+star_done() -> Result<(), String>
+star_due() -> Result<bool, String>
+system_is_default() -> bool
+system_legacy() -> Option<Legacy>
+system_open_default_apps() -> Result<(), String>
+system_open_elsewhere(url: String) -> Result<(), String>
+system_register_anyway() -> Result<SystemState, String>
+system_repair() -> Result<SystemState, String>
+system_retire_legacy() -> Result<(), String>
+system_reveal_legacy()
+system_set_registered(enabled: bool) -> Result<SystemState, String>
+system_set_startup(enabled: bool) -> Result<SystemState, String>
+system_state() -> SystemState
+update_candidates(wants: bool) -> Result<(), String>
+update_install(app: AppHandle, busy: tauri::State<'_, Updating>) -> Result<(), String>
+update_ready(app: AppHandle, pressed: Option<bool>) -> Result<Option<update::Ready>, String>
+updates_automatically_set(on: bool) -> Result<Settings, String>
+welcome_close(window: tauri::WebviewWindow)
+welcome_show(app: tauri::AppHandle)
+welcome_tried(trying: tauri::State<'_, Trying>) -> bool
+welcome_try(trying: tauri::State<'_, Trying>) -> Result<(), String>

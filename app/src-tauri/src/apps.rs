@@ -106,6 +106,22 @@ pub fn apps_set_chosen(kind: String, key: String, chosen: bool) -> Result<Vec<Ki
 }
 
 #[cfg(test)]
+impl KindView {
+    /// A filled-in value for the IPC contract test, which pins what the page receives.
+    pub(crate) fn sample() -> Self {
+        Self {
+            kind: "pdf".to_owned(),
+            apps: vec![AppChoice {
+                key: "reader".to_owned(),
+                name: "Reader".to_owned(),
+                icon: Some("data:image/png;base64,AAAA".to_owned()),
+                chosen: true,
+            }],
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
 
