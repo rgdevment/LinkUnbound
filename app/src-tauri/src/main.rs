@@ -4,7 +4,5 @@
 #![windows_subsystem = "windows"]
 
 fn main() {
-    #[cfg(all(windows, debug_assertions))]
-    linkunbound_win::attach_parent_console();
     linkunbound_lib::run();
 }
