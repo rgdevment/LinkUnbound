@@ -1,11 +1,11 @@
 use std::rc::Rc;
 
 use linkunbound_core::Strings;
-use linkunbound_shell::platform::{Current, Focus, Placing};
+use linkunbound_shell::platform::{Current, Dressing, Focus, Placing};
 use linkunbound_shell::{Notice, units};
 use slint::ComponentHandle;
 
-use crate::{Ui, host, native_handle, physical, store, ui};
+use crate::{Ui, native_handle, physical, store, ui};
 
 const NOTICE_SECONDS: i32 = 6;
 const NOTICE_MARGIN: f32 = 16.0;
@@ -19,8 +19,8 @@ pub fn flash(notice: &Notice, headline: String, reason: String, undo: Option<&st
     notice.set_left(NOTICE_SECONDS);
     let _ = notice.show();
     if let Some(handle) = native_handle(notice.window()) {
-        host::keep_off_the_taskbar(handle, linkunbound_shell::CLASSIC_CORNER);
-        host::never_activates(handle);
+        Current.keep_off_the_taskbar(handle, linkunbound_shell::CLASSIC_CORNER);
+        Current.never_activates(handle);
     }
     in_the_corner(notice);
     if <Current as Focus>::YIELDS_AFTER_A_NOTICE
