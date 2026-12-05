@@ -183,20 +183,42 @@ workflows_github_will_load() {
   fi
 }
 
-# The ledger is per file, code and tests apart, and only goes down; platform folders are where a new cfg belongs.
+# Code holds a system cfg only in a platform folder or a native crate's gate; a #[cfg(test)] covers only its braces.
 system_cfg_stays_where_it_was_counted() {
   local measured verdict base ref kept=.github/system-cfg.txt
   if [ ! -f "$kept" ]; then
-    amiss "$kept is not here, so the system cfg were never counted"
+    amiss "$kept is not here, so the system cfg in tests were never counted"
     return
   fi
   measured=$(find crates app/src-tauri -name '*.rs' -not -path '*/target/*' -not -path '*/node_modules/*' -print0 \
     | sort -z | xargs -0 awk '
-        FNR == 1 { testing = FILENAME ~ /\/(tests|examples)\// }
-        /^[[:space:]]*#\[cfg\(test\)\]/ { testing = 1 }
-        /cfg(_attr)?!?\(.*(windows|macos|unix|target_os|target_family|linux)/ {
-          if (testing) tests[FILENAME]++; else code[FILENAME]++
-          seen[FILENAME] = 1
+        FNR == 1 {
+          fixed = FILENAME ~ /\/(tests|examples)\//
+          gated = FILENAME == "crates/linkunbound-win/src/lib.rs" || FILENAME == "crates/linkunbound-mac/src/lib.rs"
+          pending = 0; started = 0; depth = 0
+          if (gated && /^#!\[cfg\(/) next
+        }
+        {
+          line = $0
+          gsub(/"([^"\\]|\\.)*"/, "\"\"", line)
+          gsub(/\047([^\047\\]|\\.)\047/, "\047 \047", line)
+          sub(/\/\/.*/, "", line)
+          rest = line
+          if (!pending && !depth && sub(/^[[:space:]]*#\[cfg\(test\)\]/, "", rest)) pending = 1
+          if (pending && !started && rest !~ /^[[:space:]]*(#\[.*)?$/) {
+            if (rest ~ /^[[:space:]]*(pub[^[:space:]]*[[:space:]]+)?((unsafe|async|const|default|extern([[:space:]]+"")?)[[:space:]]+)*(mod|fn|impl|use|const|static|struct|enum|type|trait|union|macro_rules!)([[:space:]<({!]|$)/) started = 1
+            else pending = 0
+          }
+          if (line ~ /cfg(_attr)?!?\(.*(windows|macos|unix|target_os|target_family|linux)/) {
+            if (fixed || pending || depth) tests[FILENAME]++; else code[FILENAME]++
+            seen[FILENAME] = 1
+          }
+          if (pending || depth) {
+            opened = gsub(/\{/, "{", line); closed = gsub(/\}/, "}", line)
+            depth += opened - closed
+            if (opened || closed || line ~ /;/) pending = started = 0
+            if (depth < 0) depth = 0
+          }
         }
         END { for (at in seen) print code[at] + 0, tests[at] + 0, at }')
   if [ -z "$measured" ]; then
@@ -217,49 +239,54 @@ system_cfg_stays_where_it_was_counted() {
         return at ~ /^crates\/linkunbound-platform\// || at ~ /^crates\/linkunbound-shell\/src\/platform\// \
           || at ~ /^app\/src-tauri\/src\/platform\// || at == "crates/linkunbound-shell/build.rs"
       }
-      function ceiling(kind, at, was, now,   line) {
-        line = (kind == "code" ? now " " kept_t[at] : kept_c[at] " " now) " " at
-        if (was > now) printf "%s is down to %d %s cfg from %d. Write `%s` into .github/system-cfg.txt so it cannot grow back\n", at, now, kind, was, line
-        else if (was < now) printf "%s has %d system cfg in its %s and %d is the ceiling. Put the knowledge in a platform folder; the ceiling only goes down\n", at, now, kind, was
+      FILENAME == ARGV[1] {
+        sub(/\r$/, "")
+        if (NF == 0 || $1 ~ /^#/) next
+        if (NF != 2 || $1 !~ /^[0-9]+$/) printf "line %d of .github/system-cfg.txt is not `<tests> <file>`; it counts tests only\n", FNR
+        else kept[$2] = $1
+        next
       }
-      FILENAME == ARGV[1] { sub(/\r$/, ""); if ($3 != "" && $1 !~ /^#/) { kept_c[$3] = $1; kept_t[$3] = $2 } next }
-      FILENAME == ARGV[2] { sub(/\r$/, ""); if ($3 != "" && $1 !~ /^#/) { base_c[$3] = $1; base_t[$3] = $2 } next }
+      FILENAME == ARGV[2] {
+        sub(/\r$/, "")
+        if ($1 ~ /^#/) next
+        if (NF == 3) base[$3] = $2
+        else if (NF == 2) base[$2] = $1
+        next
+      }
       {
         if (allowed($3)) next
+        if ($1 > 0) printf "%s has %d system cfg in its code. Code asks a platform folder through its contract; no line in .github/system-cfg.txt makes room for it\n", $3, $1
+        if ($2 == 0) next
         seen[$3] = 1
-        if (!($3 in kept_c)) {
-          printf "%s has %d system cfg and was never counted. A new one belongs in a platform folder; it does not go into .github/system-cfg.txt\n", $3, $1 + $2
-        } else {
-          ceiling("code", $3, kept_c[$3], $1)
-          ceiling("tests", $3, kept_t[$3], $2)
-        }
+        if (!($3 in kept)) printf "%s has %d system cfg in its tests and was never counted. A new one belongs in a platform folder; it does not go into .github/system-cfg.txt\n", $3, $2
+        else if (kept[$3] > $2) printf "%s is down to %d system cfg in its tests from %d. Write `%d %s` into .github/system-cfg.txt so it cannot grow back\n", $3, $2, kept[$3], $2, $3
+        else if (kept[$3] < $2) printf "%s has %d system cfg in its tests and %d is the ceiling. Put the knowledge in a platform folder; the ceiling only goes down\n", $3, $2, kept[$3]
       }
       END {
-        for (at in kept_c) {
-          if (!(at in seen)) printf "%s is in .github/system-cfg.txt and has no system cfg left; take the line out\n", at
-          if (has_base == 1) {
-            if (kept_c[at] > base_c[at] + 0) printf "%s: the code ceiling went up from %d to %d. It only goes down\n", at, base_c[at] + 0, kept_c[at]
-            if (kept_t[at] > base_t[at] + 0) printf "%s: the tests ceiling went up from %d to %d. It only goes down\n", at, base_t[at] + 0, kept_t[at]
-          }
+        for (at in kept) {
+          if (!(at in seen)) printf "%s is in .github/system-cfg.txt and has no system cfg left in its tests; take the line out\n", at
+          if (has_base == 1 && kept[at] > base[at] + 0) printf "%s: the tests ceiling went up from %d to %d. It only goes down\n", at, base[at] + 0, kept[at]
         }
       }
     ' "$kept" <(printf '%s\n' "$base") <(printf '%s\n' "$measured") | sort)
   if [ -n "$verdict" ]; then
     while IFS= read -r said; do amiss "$said"; done <<< "$verdict"
   else
-    went_well "no system cfg beyond what was counted"
+    went_well "no system cfg in code outside the platform folders, and none in tests beyond what was counted"
   fi
 }
 
+checks=(no_prose_blocks nothing_past_what_a_person_holds read_by_a_person written_in_english nothing_the_core_prints
+  nothing_the_core_knows_of_a_platform nothing_that_takes_the_picker_down unsafe_stays_where_it_was_audited
+  workflows_github_will_load system_cfg_stays_where_it_was_counted)
+
 cd "$(dirname "$0")/.." || exit 2
-no_prose_blocks
-nothing_past_what_a_person_holds
-read_by_a_person
-written_in_english
-nothing_the_core_prints
-nothing_the_core_knows_of_a_platform
-nothing_that_takes_the_picker_down
-unsafe_stays_where_it_was_audited
-workflows_github_will_load
-system_cfg_stays_where_it_was_counted
+# A check named alone runs alone, so a test can judge one rule against a tree it made up.
+[ $# -gt 0 ] || set -- "${checks[@]}"
+for check; do
+  case " ${checks[*]} " in
+    *" $check "*) "$check" ;;
+    *) amiss "there is no check named $check" ;;
+  esac
+done
 exit $status
