@@ -215,9 +215,10 @@ fn carry(picker: &Picker) {
     });
 }
 
-#[cfg(windows)]
+/// The bear's windows ride with the picker; each system says how.
 fn stack(head: &BearHead, paws: &BearPaws, picker: &Picker) {
     use crate::native_handle;
+    use linkunbound_shell::platform::{Current, Dressing};
     let (Some(head), Some(paws), Some(picker)) = (
         native_handle(head.window()),
         native_handle(paws.window()),
@@ -225,30 +226,8 @@ fn stack(head: &BearHead, paws: &BearPaws, picker: &Picker) {
     ) else {
         return;
     };
-    for window in [head, paws] {
-        linkunbound_win::keep_see_through(window);
-        linkunbound_win::keep_off_the_taskbar(window);
-        linkunbound_win::never_activates(window);
-    }
-    linkunbound_win::tuck_under(head, picker);
+    Current.stack(head, paws, picker);
 }
-
-#[cfg(target_os = "macos")]
-fn stack(head: &BearHead, paws: &BearPaws, picker: &Picker) {
-    use crate::native_handle;
-    let (Some(head), Some(paws), Some(picker)) = (
-        native_handle(head.window()),
-        native_handle(paws.window()),
-        native_handle(picker.window()),
-    ) else {
-        return;
-    };
-    linkunbound_mac::tuck_beside(head, picker, true);
-    linkunbound_mac::tuck_beside(paws, picker, false);
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn stack(_head: &BearHead, _paws: &BearPaws, _picker: &Picker) {}
 
 #[cfg(test)]
 mod tests {

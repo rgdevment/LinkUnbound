@@ -1,7 +1,8 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
 use super::{
-    Browsers, Channel, Clipboard, Fonts, Icons, Keyboard, LinkSource, OpenWith, Placing, Tray,
+    Appearance, Browsers, Channel, Clipboard, Dressing, Fonts, Icons, Keyboard, LinkSource,
+    OpenWith, Placing, Tray,
 };
 use interprocess::local_socket::ListenerOptions;
 use linkunbound_core::Origin;
@@ -101,6 +102,25 @@ pub fn tray(system: &impl Tray) {
         system.drawing().starts_with(PNG_SIGNATURE),
         "the tray is handed something that is not a PNG"
     );
+}
+
+/// A tone that still lets the material through, and a system that blends nothing has nothing
+/// to let through.
+pub fn appearance(system: &impl Appearance) {
+    let _ = system.light_windows();
+    let tint = system.tint();
+    assert!(tint > 0.0 && tint < 1.0, "a tint of {tint}");
+    let _ = (system.blends(), system.see_through());
+}
+
+/// A system with no material wears none, and none of it reaches a window that is not there.
+pub fn dressing(system: &impl Dressing) {
+    if !system.native_glass() {
+        assert!(!system.wear_glass(0, true, 8.0));
+        assert!(!system.wear_glass(0, false, 14.0));
+    }
+    let _ = system.system_rounds();
+    system.never_activates(0);
 }
 
 #[cfg(test)]
