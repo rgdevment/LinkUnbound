@@ -1,5 +1,6 @@
 //! Each contract's adapter over `linkunbound_mac` arrives here with its capability.
 
+mod app_lifecycle;
 mod app_names;
 mod autostart;
 mod legacy;

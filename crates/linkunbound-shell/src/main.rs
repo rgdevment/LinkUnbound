@@ -8,7 +8,7 @@ use std::time::Duration;
 use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
 use linkunbound_shell::hotkey::Hotkey;
 use linkunbound_shell::platform::{
-    Arrival as _, Clipboard, Current, Event, Focus, Icons, Keyboard, LinkSource,
+    Appearance, Arrival as _, Clipboard, Current, Event, Focus, Icons, Keyboard, LinkSource,
 };
 use linkunbound_shell::tray::{Asked, Tray};
 use linkunbound_shell::waking::wants_no_window;
@@ -39,10 +39,6 @@ fn link_from(args: &[String]) -> Option<String> {
 
 #[cfg(windows)]
 mod host {
-    pub fn light_windows() -> bool {
-        linkunbound_win::windows_are_light()
-    }
-
     pub fn keep_off_the_taskbar(window: isize, _corner: f64) {
         linkunbound_win::keep_off_the_taskbar(window);
     }
@@ -54,10 +50,6 @@ mod host {
 
 #[cfg(target_os = "macos")]
 mod host {
-    pub fn light_windows() -> bool {
-        linkunbound_mac::windows_are_light()
-    }
-
     pub fn keep_off_the_taskbar(window: isize, corner: f64) {
         linkunbound_mac::keep_off_the_taskbar(window, corner);
     }
@@ -67,10 +59,6 @@ mod host {
 
 #[cfg(not(any(windows, target_os = "macos")))]
 mod host {
-    pub fn light_windows() -> bool {
-        false
-    }
-
     pub fn keep_off_the_taskbar(_window: isize, _corner: f64) {}
 
     pub fn never_activates(_window: isize) {}
@@ -669,7 +657,7 @@ fn wants_light(theme: linkunbound_core::Theme) -> bool {
     match theme {
         linkunbound_core::Theme::Light => true,
         linkunbound_core::Theme::Dark => false,
-        linkunbound_core::Theme::System => host::light_windows(),
+        linkunbound_core::Theme::System => Current.light_windows(),
     }
 }
 
