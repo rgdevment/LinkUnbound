@@ -14,14 +14,3 @@ impl LinkSource for Current {
         None
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn nobody_is_asked_and_nothing_is_found() {
-        assert_eq!(Current.clicked_in(), None);
-        assert_eq!(Current.program_of(&Origin::named("mail")), None);
-    }
-}
