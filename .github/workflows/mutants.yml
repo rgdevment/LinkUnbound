@@ -146,6 +146,23 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # The ruleset requires one Mac result by name; the shards answer through it.
+  mac-on-the-branch-joined:
+    name: mac / the lines this branch changed
+    if: always() && needs.changes.outputs.mac == 'true'
+    needs: [changes, mac-on-the-branch]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every Mac shard finished
+        env:
+          RESULT: ${{ needs.mac-on-the-branch.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "::error::the Mac shards ended as $RESULT"
+            exit 1
+          fi
+
   settings-on-the-branch:
     name: settings / the lines this branch changed
     runs-on: ubuntu-24.04
