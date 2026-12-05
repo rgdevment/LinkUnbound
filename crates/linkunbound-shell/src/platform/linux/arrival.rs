@@ -2,8 +2,8 @@ use std::time::Duration;
 
 use crate::platform::{Arrival, Current, Event};
 
-/// Often enough that a click on the tray's menu feels immediate.
-const GTK_PUMP_EVERY: Duration = Duration::from_millis(50);
+/// The cadence of the resident's own pump: an idle resident wakes no more often than it did.
+const GTK_PUMP_EVERY: Duration = Duration::from_millis(120);
 
 thread_local! {
     static GTK_PUMP: slint::Timer = slint::Timer::default();
