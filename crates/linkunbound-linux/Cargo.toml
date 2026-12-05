@@ -14,3 +14,26 @@ linkunbound-core.workspace = true
 
 [lib]
 name = "linkunbound_linux"
+
+# Everything the Linux tasks of stages C and D reach for lands here at once, so that only one of
+# them (the Slint patch) still touches Cargo.lock. One runtime for the portal across the
+# workspace: tokio, the one Tauri already runs.
+[target."cfg(target_os = \"linux\")".dependencies]
+ashpd = { version = "0.14", default-features = false, features = [
+  "tokio",
+  "background",
+  "global_shortcuts",
+  "raw_handle",
+  "settings",
+] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+tokio = { version = "1", features = ["rt", "sync", "time"] }
+futures-util = { version = "0.3", default-features = false }
+freedesktop-desktop-entry = "0.8"
+freedesktop-icons = "0.4"
+# The versions Slint and winit already lock.
+resvg = "0.48"
+x11rb = "0.13"
+ksni = { version = "0.3", default-features = false, features = ["tokio"] }
+# The one muda and Tauri draw with: a second copy would keep its own "initialised" flag.
+gtk = "0.18"
