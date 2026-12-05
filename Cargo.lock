@@ -3678,6 +3678,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "linkunbound-linux"
+version = "2.0.0"
+dependencies = [
+ "linkunbound-core",
+]
+
+[[package]]
 name = "linkunbound-mac"
 version = "2.0.0"
 dependencies = [
@@ -3707,6 +3714,7 @@ version = "2.0.0"
 dependencies = [
  "base64 0.23.1",
  "linkunbound-core",
+ "linkunbound-linux",
  "linkunbound-mac",
  "linkunbound-platform",
  "linkunbound-shell",
@@ -3735,6 +3743,7 @@ dependencies = [
  "i-slint-backend-testing",
  "interprocess",
  "linkunbound-core",
+ "linkunbound-linux",
  "linkunbound-mac",
  "linkunbound-platform",
  "linkunbound-shell",

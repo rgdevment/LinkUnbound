@@ -12,6 +12,7 @@ publish = false
 
 [workspace.dependencies]
 linkunbound-core = { path = "crates/linkunbound-core" }
+linkunbound-linux = { path = "crates/linkunbound-linux" }
 linkunbound-mac = { path = "crates/linkunbound-mac" }
 linkunbound-platform = { path = "crates/linkunbound-platform" }
 linkunbound-win = { path = "crates/linkunbound-win" }
