@@ -29,8 +29,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   DESKTOP_LIBS: libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev
-  NOT_ON_LINUX: "linkunbound-platform/src/(windows|macos)/|linkunbound-shell/src/platform/(windows|macos)/|src-tauri/src/platform/(windows|macos)/|mac::|local_web_file|launchable_file|host::|reaction_to|sent_by_launch_services|platform::|Tray for System>::drawing|dress_natively|icon_data_in|replace is_bundle|relaunch_resident|relay_links|hand_to_the_resident|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room|replace forget with"
-  MAC_BRANCHES: "linkunbound-platform/src/macos/|linkunbound-shell/src/platform/(macos|unix)/|src-tauri/src/platform/macos/|mac::|host::|local_web_file|launchable_file|reaction_to|sent_by_launch_services|Tray for System>::drawing|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room"
+  NOT_ON_LINUX: "linkunbound-platform/src/(windows|macos)/|linkunbound-shell/src/platform/(windows|macos)/|src-tauri/src/platform/(windows|macos)/|mac::|local_web_file|launchable_file|host::|sent_by_launch_services|platform::|Tray for System>::drawing|dress_natively|icon_data_in|replace is_bundle|relaunch_resident|relay_links|hand_to_the_resident|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room|replace forget with"
+  MAC_BRANCHES: "linkunbound-platform/src/macos/|linkunbound-shell/src/platform/(macos|unix)/|src-tauri/src/platform/macos/|mac::|host::|local_web_file|launchable_file|sent_by_launch_services|Tray for System>::drawing|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room"
 
 jobs:
   plan:

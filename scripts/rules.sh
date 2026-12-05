@@ -195,7 +195,7 @@ system_cfg_stays_where_it_was_counted() {
         FNR == 1 {
           fixed = FILENAME ~ /\/(tests|examples)\//
           gated = FILENAME == "crates/linkunbound-win/src/lib.rs" || FILENAME == "crates/linkunbound-mac/src/lib.rs"
-          pending = 0; started = 0; depth = 0
+          pending = 0; started = 0; depth = 0; carried = ""
           if (gated && /^#!\[cfg\(/) next
         }
         {
@@ -204,14 +204,26 @@ system_cfg_stays_where_it_was_counted() {
           gsub(/\047([^\047\\]|\\.)\047/, "\047 \047", line)
           sub(/\/\/.*/, "", line)
           rest = line
-          if (!pending && !depth && sub(/^[[:space:]]*#\[cfg\(test\)\]/, "", rest)) pending = 1
-          if (pending && !started && rest !~ /^[[:space:]]*(#\[.*)?$/) {
+          # An attribute cannot sit inside another, so a new one, or a long run, drops a cfg that never closed.
+          if (carried != "" && (line ~ /^[[:space:]]*#!?\[/ || ++carried_for > 20)) carried = ""
+          continued = carried != ""
+          if (!continued && !pending && !depth && sub(/^[[:space:]]*#\[cfg\(test\)\]/, "", rest)) pending = 1
+          if (!continued && pending && !started && rest !~ /^[[:space:]]*(#\[.*)?$/) {
             if (rest ~ /^[[:space:]]*(pub[^[:space:]]*[[:space:]]+)?((unsafe|async|const|default|extern([[:space:]]+"")?)[[:space:]]+)*(mod|fn|impl|use|const|static|struct|enum|type|trait|union|macro_rules!)([[:space:]<({!]|$)/) started = 1
             else pending = 0
           }
-          if (line ~ /cfg(_attr)?!?\(.*(windows|macos|unix|target_os|target_family|linux)/) {
-            if (fixed || pending || depth) tests[FILENAME]++; else code[FILENAME]++
-            seen[FILENAME] = 1
+          # A cfg whose parentheses close on a later line is read whole, once, as of the line it opened on.
+          if (continued) carried = carried " " line
+          else if (match(line, /cfg(_attr)?!?\(/)) { carried = substr(line, RSTART); carried_for = 0; in_tests = fixed || pending || depth }
+          if (carried != "") {
+            left = gsub(/\(/, "(", carried); right = gsub(/\)/, ")", carried)
+            if (left <= right) {
+              if (carried ~ /^cfg(_attr)?!?\(.*(windows|macos|unix|target_os|target_family|linux)/) {
+                if (in_tests) tests[FILENAME]++; else code[FILENAME]++
+                seen[FILENAME] = 1
+              }
+              carried = ""
+            }
           }
           if (pending || depth) {
             opened = gsub(/\{/, "{", line); closed = gsub(/\}/, "}", line)

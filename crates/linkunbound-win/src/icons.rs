@@ -21,6 +21,18 @@ fn fingerprint(exe: &str) -> u64 {
 /// browser that updated gets read again, or its icon stays wrong for good.
 #[must_use]
 pub fn cached_or_extract(exe: &str, id: &str, dir: &Path, side: u32) -> Option<PathBuf> {
+    cached_or_drawn(exe, id, dir, side, file_icon)
+}
+
+type Pixels = (u32, u32, Vec<u8>);
+
+fn cached_or_drawn(
+    exe: &str,
+    id: &str,
+    dir: &Path,
+    side: u32,
+    shell: impl FnOnce(&Path, i32) -> Option<Pixels>,
+) -> Option<PathBuf> {
     // The id comes from a file the user can edit, and `Path::join` lets an
     // absolute or UNC one throw the directory away entirely.
     let named = linkunbound_core::as_file_name(id);
@@ -47,7 +59,7 @@ pub fn cached_or_extract(exe: &str, id: &str, dir: &Path, side: u32) -> Option<P
         }
         None if exe.starts_with("@{") => return None,
         None => {
-            let (width, height, pixels) = file_icon(Path::new(exe), i32::try_from(side).ok()?)?;
+            let (width, height, pixels) = shell(Path::new(exe), i32::try_from(side).ok()?)?;
             shrunk_to(side, width, height, &pixels)
         }
     };
@@ -186,20 +198,31 @@ mod tests {
         dir
     }
 
+    /// A program on disk that only its path and age matter for; the shell is never asked about it.
+    fn program(dir: &Path, name: &str) -> String {
+        fs::create_dir_all(dir).expect("a scratch directory");
+        let path = dir.join(name);
+        fs::write(&path, b"MZ").expect("a program");
+        path.to_string_lossy().into_owned()
+    }
+
+    fn drawn(_: &Path, side: i32) -> Option<Pixels> {
+        let side = u32::try_from(side).ok()?;
+        Some((side, side, vec![200; (side * side * 4) as usize]))
+    }
+
     /// Ids are handed back out when a browser is deleted. Keyed on the id
     /// alone, the newcomer hit the dead one's PNG and wore its icon for good,
     /// because a freshly installed exe is older than yesterday's cache file.
     #[test]
     fn two_browsers_sharing_an_id_do_not_share_an_icon() {
         let dir = scratch("recycled");
-        let first = r"C:\Windows\explorer.exe";
-        let second = r"C:\Windows\System32\notepad.exe";
-        if !Path::new(first).exists() || !Path::new(second).exists() {
-            return;
-        }
-        let one = cached_or_extract(first, "custom-2", &dir, 24).expect("explorer has an icon");
-        let two = cached_or_extract(second, "custom-2", &dir, 24).expect("notepad has an icon");
+        let first = program(&dir, "first.exe");
+        let second = program(&dir, "second.exe");
+        let one = cached_or_drawn(&first, "custom-2", &dir, 24, drawn).expect("drawn");
+        let two = cached_or_drawn(&second, "custom-2", &dir, 24, drawn).expect("drawn");
         assert_ne!(one, two, "the same id must not mean the same cache file");
+        let _ = fs::remove_dir_all(&dir);
     }
 
     /// The id reaches this from a file the user can edit, and `Path::join`
@@ -207,45 +230,36 @@ mod tests {
     #[test]
     fn an_id_cannot_send_the_cache_file_somewhere_else() {
         let dir = scratch("escape");
-        let explorer = r"C:\Windows\explorer.exe";
-        if !Path::new(explorer).exists() {
-            return;
-        }
+        let exe = program(&dir, "browser.exe");
         for hostile in [r"..\..\escaped", r"\\attacker.test\share\x", r"C:\evil"] {
-            let written = cached_or_extract(explorer, hostile, &dir, 24).expect("should cache");
+            let written = cached_or_drawn(&exe, hostile, &dir, 24, drawn).expect("should cache");
             assert!(
                 written.starts_with(&dir),
                 "{hostile} escaped the cache directory: {}",
                 written.display()
             );
         }
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
-    fn an_executable_that_is_not_there_yields_nothing() {
-        let dir = scratch("missing");
-        assert!(cached_or_extract(r"C:\nope\ghost.exe", "ghost", &dir, 24).is_none());
-    }
+    fn what_is_drawn_becomes_a_png_that_is_reused_and_nothing_is_left_staged() {
+        let dir = scratch("reused");
+        let exe = program(&dir, "browser.exe");
 
-    #[test]
-    fn a_real_executable_becomes_a_png_that_is_reused() {
-        let dir = scratch("real");
-        let explorer = r"C:\Windows\explorer.exe";
-        if !Path::new(explorer).exists() {
-            return;
-        }
-
-        let first = cached_or_extract(explorer, "explorer", &dir, 24).expect("should extract");
-        assert!(first.exists());
+        let first = cached_or_drawn(&exe, "browser", &dir, 24, drawn).expect("should draw");
         assert_eq!(first.extension().unwrap(), "png");
-
         let bytes = fs::read(&first).unwrap();
         assert_eq!(&bytes[1..4], b"PNG");
-        assert!(bytes.len() > 200);
 
-        let again =
-            cached_or_extract(explorer, "explorer", &dir, 24).expect("should hit the cache");
+        let again = cached_or_drawn(&exe, "browser", &dir, 24, |_, _| {
+            panic!("a cached icon must not be drawn again")
+        })
+        .expect("should hit the cache");
         assert_eq!(first, again);
+
+        let other_side = cached_or_drawn(&exe, "browser", &dir, 48, drawn).expect("drawn");
+        assert_ne!(first, other_side, "another side misses the cache");
 
         let leftovers: Vec<_> = fs::read_dir(&dir)
             .unwrap()
@@ -253,7 +267,36 @@ mod tests {
             .filter(|e| e.path().extension().is_some_and(|x| x == "tmp"))
             .collect();
         assert!(leftovers.is_empty());
+        let _ = fs::remove_dir_all(&dir);
+    }
 
+    #[test]
+    fn nothing_drawn_is_nothing_cached() {
+        let dir = scratch("undrawn");
+        let exe = program(&dir, "browser.exe");
+        assert!(cached_or_drawn(&exe, "browser", &dir, 24, |_, _| None).is_none());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// The one test that asks the shell itself, from several threads at once as a process can.
+    #[test]
+    fn the_shell_draws_programs_asked_for_at_once_and_nothing_for_a_missing_one() {
+        let dir = scratch("shell");
+        assert!(cached_or_extract(r"C:\nope\ghost.exe", "ghost", &dir, 24).is_none());
+        let explorer = r"C:\Windows\explorer.exe";
+        if !Path::new(explorer).exists() {
+            return;
+        }
+        let drawn: Vec<_> = std::thread::scope(|threads| {
+            let asked: Vec<_> = (0..8)
+                .map(|n| {
+                    let dir = &dir;
+                    threads.spawn(move || cached_or_extract(explorer, &format!("row-{n}"), dir, 24))
+                })
+                .collect();
+            asked.into_iter().map(|one| one.join().unwrap()).collect()
+        });
+        assert!(drawn.iter().all(Option::is_some), "{drawn:?}");
         let _ = fs::remove_dir_all(&dir);
     }
 }

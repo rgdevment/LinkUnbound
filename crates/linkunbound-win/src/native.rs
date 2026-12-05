@@ -813,6 +813,23 @@ pub fn indirect_string(reference: &str) -> Option<String> {
 /// stripped binary.
 #[must_use]
 pub fn file_icon(path: &Path, side: i32) -> Option<(u32, u32, Vec<u8>)> {
+    // Asked from several threads at once, the shell handed some of them no icon at all.
+    static SHELL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    // A message pumped during the shell call may ask again on this thread, which already holds it.
+    thread_local!(static ASKING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+    if ASKING.get() {
+        return file_icon_alone(path, side);
+    }
+    let _one_at_a_time = SHELL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    ASKING.set(true);
+    let drawn = file_icon_alone(path, side);
+    ASKING.set(false);
+    drawn
+}
+
+fn file_icon_alone(path: &Path, side: i32) -> Option<(u32, u32, Vec<u8>)> {
     if let Some(found) = shell_image(path, side) {
         return Some(found);
     }
