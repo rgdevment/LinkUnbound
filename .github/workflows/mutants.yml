@@ -97,11 +97,15 @@ jobs:
 
   # Linux weighs everything it compiles; a Mac adds only what compiles nowhere else.
   mac-on-the-branch:
-    name: mac / the lines this branch changed
+    name: mac / the lines this branch changed, shard ${{ matrix.shard }} of 4
     runs-on: macos-latest
     needs: changes
     if: needs.changes.outputs.mac == 'true'
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -123,6 +127,7 @@ jobs:
         run: |
           set +e
           bash scripts/mutants-branch.sh -p linkunbound-mac -p linkunbound-platform -p linkunbound-core -p linkunbound-shell -j 2 \
+            --shard $(( ${{ matrix.shard }} - 1 ))/4 \
             --re "^crates/linkunbound-mac/|$MAC_BRANCHES" --exclude-re 'replace forget with'
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
@@ -130,13 +135,13 @@ jobs:
         if: always()
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: The lines this branch changed, on a Mac
+          TITLE: The lines this branch changed, on a Mac, shard ${{ matrix.shard }} of 4
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: mutants-branch-mac
+          name: mutants-branch-mac-${{ matrix.shard }}
           path: mutants.out/
           retention-days: 7
           if-no-files-found: ignore
