@@ -1,6 +1,6 @@
 //! The bear that peeks over the picker: its head under the glass, its paws on the edge.
 
-use linkunbound_shell::platform::Current;
+use linkunbound_shell::platform::{Current, Placing};
 use linkunbound_shell::{BearHead, BearPaws, Look, Palette, Picker, units};
 use slint::ComponentHandle;
 use slint::winit_030::winit::event::WindowEvent;
@@ -207,12 +207,13 @@ fn bear_follows(picker: &slint::Weak<Picker>, event: &WindowEvent) -> EventResul
 fn carry(picker: &Picker) {
     let window = picker.window();
     let _ = window.with_winit_window(|winit| winit.drag_window());
-    // AppKit swallows the release that ends the drag, and the head would keep the pointer.
-    #[cfg(target_os = "macos")]
-    let _ = window.dispatch_event_with_result(slint::platform::WindowEvent::PointerReleased {
-        position: slint::LogicalPosition::new(0.0, 0.0),
-        button: slint::platform::PointerEventButton::Left,
-    });
+    // A release the system swallows would leave the head holding the pointer.
+    if <Current as Placing>::SWALLOWS_THE_DRAG_RELEASE {
+        let _ = window.dispatch_event_with_result(slint::platform::WindowEvent::PointerReleased {
+            position: slint::LogicalPosition::new(0.0, 0.0),
+            button: slint::platform::PointerEventButton::Left,
+        });
+    }
 }
 
 /// The bear's windows ride with the picker; each system says how.
