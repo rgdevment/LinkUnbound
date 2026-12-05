@@ -13,7 +13,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  NOT_ON_LINUX: "linkunbound-platform/src/(windows|macos)/|linkunbound-shell/src/platform/(windows|macos)/|src-tauri/src/platform/(windows|macos)/|mac::|local_web_file|launchable_file|host::|sent_by_launch_services|platform::|Tray for System>::drawing|dress_natively|icon_data_in|replace is_bundle|relaunch_resident|relay_links|hand_to_the_resident|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room|replace forget with"
+  NOT_ON_LINUX: "linkunbound-platform/src/(windows|macos)/|linkunbound-shell/src/platform/(windows|macos)/|src-tauri/src/platform/(windows|macos)/|mac::|local_web_file|launchable_file|host::|sent_by_launch_services|platform::|Tray for System>::drawing|dress_natively|icon_data_in|replace is_bundle|relaunch_resident|relay_links|hand_to_the_resident|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room|replace forget with|replace pump_gtk|replace register with [(][)]|replace register_again_when_the_portal_returns"
   MAC_BRANCHES: "linkunbound-platform/src/macos/|linkunbound-shell/src/platform/(macos|unix)/|src-tauri/src/platform/macos/|mac::|host::|local_web_file|launchable_file|sent_by_launch_services|Tray for System>::drawing|replace base -> Option|replace address -> String|replace named -> Option<Name|replace make_room"
 
 jobs:
@@ -71,13 +71,14 @@ jobs:
       - name: What a desktop is not needed to build
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev
+          sudo apt-get install -y -qq libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev xvfb
 
       - name: A mutant that lives on a line this branch wrote
         id: run
         run: |
           set +e
-          bash scripts/mutants-branch.sh -p linkunbound-linux -p linkunbound-platform -p linkunbound-core -p linkunbound-shell -j 2 --exclude-re "$NOT_ON_LINUX"
+          # A display, so the start up to the tray (GTK) runs; the portal and the GTK pump need a desktop.
+          xvfb-run -a bash scripts/mutants-branch.sh -p linkunbound-linux -p linkunbound-platform -p linkunbound-core -p linkunbound-shell -j 2 --exclude-re "$NOT_ON_LINUX"
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
