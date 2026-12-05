@@ -3,6 +3,7 @@ use linkunbound_platform::System;
 
 impl Placing for System {
     const IN_POINTS: bool = false;
+    const SWALLOWS_THE_DRAG_RELEASE: bool = false;
     const HALO: f32 = 18.0;
 
     fn cursor(&self) -> Option<(i32, i32)> {
@@ -22,6 +23,11 @@ mod tests {
     #[test]
     fn windows_places_in_pixels_and_paints_its_own_shadow_like_its_double() {
         const { assert!(!<Current as Placing>::IN_POINTS) };
+        const { assert!(!<Current as Placing>::SWALLOWS_THE_DRAG_RELEASE) };
+        assert_eq!(
+            <Current as Placing>::SWALLOWS_THE_DRAG_RELEASE,
+            <fake::System<WindowsLike> as Placing>::SWALLOWS_THE_DRAG_RELEASE
+        );
         assert!((<Current as Placing>::HALO - 18.0).abs() < f32::EPSILON);
         assert_eq!(
             <Current as Placing>::IN_POINTS,

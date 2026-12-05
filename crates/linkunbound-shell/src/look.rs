@@ -131,11 +131,9 @@ fn place_for(
     (cx, cy): (i32, i32),
     (x, y, width, height): (i32, i32, i32, i32),
 ) -> (i32, i32) {
-    let scale = if cfg!(target_os = "macos") {
-        1.0
-    } else {
-        f64::from(picker.window().scale_factor())
-    };
+    let scale = f64::from(linkunbound_shell::units::scale::<Current>(
+        picker.window().scale_factor(),
+    ));
     let size = |logical: f32| crate::physical(logical, scale);
 
     // The bear rises over the sheet, so the screen it may use starts that much lower.
@@ -165,14 +163,7 @@ fn place_for(
         ui.mascot.anchor(at_x, at_y);
     }
     fit(picker);
-    #[cfg(target_os = "macos")]
-    picker
-        .window()
-        .set_position(slint::LogicalPosition::new(at_x as f32, at_y as f32));
-    #[cfg(not(target_os = "macos"))]
-    picker
-        .window()
-        .set_position(slint::PhysicalPosition::new(at_x, at_y));
+    linkunbound_shell::units::put::<Current>(picker.window(), (at_x, at_y), None);
     if picker.window().is_visible() {
         follow(picker);
     }

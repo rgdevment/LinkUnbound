@@ -3,6 +3,7 @@ use linkunbound_platform::System;
 
 impl Placing for System {
     const IN_POINTS: bool = true;
+    const SWALLOWS_THE_DRAG_RELEASE: bool = true;
     const HALO: f32 = 0.0;
 
     fn cursor(&self) -> Option<(i32, i32)> {
@@ -22,6 +23,11 @@ mod tests {
     #[test]
     fn macos_places_in_points_and_leaves_the_shadow_to_the_system_like_its_double() {
         const { assert!(<Current as Placing>::IN_POINTS) };
+        const { assert!(<Current as Placing>::SWALLOWS_THE_DRAG_RELEASE) };
+        assert_eq!(
+            <Current as Placing>::SWALLOWS_THE_DRAG_RELEASE,
+            <fake::System<MacLike> as Placing>::SWALLOWS_THE_DRAG_RELEASE
+        );
         assert!((<Current as Placing>::HALO - 0.0).abs() < f32::EPSILON);
         assert_eq!(
             <Current as Placing>::IN_POINTS,
