@@ -1,14 +1,12 @@
-0 2 app/src-tauri/src/fonts.rs
-0 1 app/src-tauri/src/lib.rs
-0 2 app/src-tauri/src/rules.rs
-0 4 crates/linkunbound-core/src/binaries.rs
-0 4 crates/linkunbound-core/src/url.rs
-0 2 crates/linkunbound-mac/examples/where.rs
-1 0 crates/linkunbound-mac/src/lib.rs
-0 1 crates/linkunbound-mac/tests/live.rs
-0 3 crates/linkunbound-mac/tests/main_thread.rs
-0 2 crates/linkunbound-shell/examples/preview.rs
-0 4 crates/linkunbound-shell/src/font.rs
-0 1 crates/linkunbound-shell/src/preview.rs
-0 5 crates/linkunbound-shell/tests/resident.rs
-1 0 crates/linkunbound-win/src/lib.rs
+2 app/src-tauri/src/fonts.rs
+1 app/src-tauri/src/lib.rs
+2 app/src-tauri/src/rules.rs
+4 crates/linkunbound-core/src/binaries.rs
+4 crates/linkunbound-core/src/url.rs
+2 crates/linkunbound-mac/examples/where.rs
+1 crates/linkunbound-mac/tests/live.rs
+3 crates/linkunbound-mac/tests/main_thread.rs
+2 crates/linkunbound-shell/examples/preview.rs
+4 crates/linkunbound-shell/src/font.rs
+1 crates/linkunbound-shell/src/preview.rs
+5 crates/linkunbound-shell/tests/resident.rs
