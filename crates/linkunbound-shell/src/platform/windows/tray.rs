@@ -1,8 +1,16 @@
 use crate::platform::Tray;
+use crate::platform::tray_icon::TrayIconHost;
+use linkunbound_core::Strings;
 use linkunbound_platform::System;
 
 impl Tray for System {
     const TEMPLATE: bool = false;
+
+    type Host = TrayIconHost;
+
+    fn host(&self, words: &Strings) -> Option<TrayIconHost> {
+        TrayIconHost::install(words, self.drawing(), Self::TEMPLATE)
+    }
 }
 
 #[cfg(test)]

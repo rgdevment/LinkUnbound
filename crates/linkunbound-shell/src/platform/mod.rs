@@ -3,11 +3,17 @@
 mod contracts;
 
 pub use contracts::{
-    Appearance, Arrival, Browsers, COLOUR, Channel, Claim, Clipboard, Dressing, Event, Focus,
-    Fonts, Icons, Keyboard, LinkSource, MENU_BAR_TEMPLATE, OpenWith, Placing, Shortcut, Tray,
-    WindowEvents,
+    Appearance, Arrival, Asked, Browsers, COLOUR, Channel, Claim, Clipboard, Dressing, Event,
+    Focus, Fonts, Icons, Keyboard, LinkSource, MENU_BAR_TEMPLATE, NoTray, OpenWith, Placing,
+    Shortcut, Tray, TrayHost, WindowEvents,
 };
 pub use linkunbound_platform::Current;
+
+#[cfg(any(windows, target_os = "macos"))]
+mod tray_events;
+
+#[cfg(any(windows, target_os = "macos"))]
+mod tray_icon;
 
 #[cfg(windows)]
 mod windows;
@@ -38,7 +44,7 @@ pub mod conformance;
 
 #[cfg(test)]
 mod conformance_tests {
-    use super::{Browsers, Current, conformance, fake};
+    use super::{Browsers, Current, Tray as _, conformance, fake};
 
     #[test]
     fn the_system_and_the_double_keep_the_link_source_contract() {
@@ -115,5 +121,9 @@ mod conformance_tests {
         conformance::tray(&fake::System::<fake::MacLike>::new().drawn_as(super::MENU_BAR_TEMPLATE));
         conformance::tray(&fake::System::<fake::WindowsLike>::new().drawn_as(super::COLOUR));
         conformance::tray(&fake::System::<fake::OtherLike>::new().drawn_as(super::COLOUR));
+        let words = linkunbound_core::Language::of_code("en")
+            .expect("en is embedded")
+            .strings();
+        assert!(fake::System::<fake::MacLike>::new().host(&words).is_none());
     }
 }

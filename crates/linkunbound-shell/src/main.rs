@@ -12,7 +12,7 @@ use linkunbound_shell::platform::{
     Appearance, Arrival as _, Current, Event, Focus, Icons, Keyboard, LinkSource,
 };
 use linkunbound_shell::shortcut::{Holding, let_go};
-use linkunbound_shell::tray::{Asked, Tray};
+use linkunbound_shell::tray::{Asked, Tray, TrayHost as _};
 use linkunbound_shell::waking::{Reaction, reaction_to, wants_no_window};
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
 use slint::{ComponentHandle, Model};
@@ -838,7 +838,7 @@ fn main() -> Result<(), slint::PlatformError> {
     }
 
     let spoken = Language::chosen(&store().prefs().locale).strings();
-    let tray = Tray::install(&spoken);
+    let tray = linkunbound_shell::tray::install(&spoken);
     let (asks, tray_inbox) = channel::<Asked>();
 
     let state = Rc::new(Ui {

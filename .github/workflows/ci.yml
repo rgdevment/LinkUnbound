@@ -372,7 +372,7 @@ jobs:
             -Dsonar.javascript.lcov.reportPaths=app/coverage/lcov.info
             -Dsonar.cpd.exclusions=app/src/i18n.ts,crates/linkunbound-linux/**,crates/linkunbound-platform/src/other/**,crates/linkunbound-shell/src/platform/other/**,app/src-tauri/src/platform/other/**
             -Dsonar.rust.clippy.enabled=false
-            -Dsonar.coverage.exclusions=app/src/main.tsx,crates/linkunbound-linux/**,app/src-tauri/src/**,crates/linkunbound-platform/src/other/**,crates/linkunbound-shell/src/platform/other/**,crates/linkunbound-shell/src/main.rs,crates/linkunbound-shell/src/offer.rs,crates/linkunbound-shell/src/hotkey.rs
+            -Dsonar.coverage.exclusions=app/src/main.tsx,crates/linkunbound-linux/**,app/src-tauri/src/**,crates/linkunbound-platform/src/other/**,crates/linkunbound-shell/src/platform/other/**,crates/linkunbound-shell/src/main.rs,crates/linkunbound-shell/src/offer.rs,crates/linkunbound-shell/src/hotkey.rs,crates/linkunbound-shell/src/platform/tray_icon.rs,crates/linkunbound-shell/src/platform/macos/tray.rs
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
 

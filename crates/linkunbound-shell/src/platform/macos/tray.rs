@@ -1,11 +1,19 @@
+use crate::platform::tray_icon::TrayIconHost;
 use crate::platform::{MENU_BAR_TEMPLATE, Tray};
+use linkunbound_core::Strings;
 use linkunbound_platform::System;
 
 impl Tray for System {
     const TEMPLATE: bool = true;
 
+    type Host = TrayIconHost;
+
     fn drawing(&self) -> &'static [u8] {
         MENU_BAR_TEMPLATE
+    }
+
+    fn host(&self, words: &Strings) -> Option<TrayIconHost> {
+        TrayIconHost::install(words, self.drawing(), Self::TEMPLATE)
     }
 }
 

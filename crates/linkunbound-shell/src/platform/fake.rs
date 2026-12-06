@@ -2,7 +2,7 @@
 
 use super::{
     Appearance, Arrival, Browsers, Channel, Claim, Clipboard, Dressing, Event, Focus, Fonts, Icons,
-    Keyboard, LinkSource, OpenWith, Placing, Shortcut, Tray, WindowEvents,
+    Keyboard, LinkSource, NoTray, OpenWith, Placing, Shortcut, Tray, WindowEvents,
 };
 use crate::opener::Offered;
 use interprocess::local_socket::{ListenerOptions, Name};
@@ -766,8 +766,14 @@ impl<P: Profile> Arrival for System<P> {
 impl<P: Profile> Tray for System<P> {
     const TEMPLATE: bool = P::TEMPLATE;
 
+    type Host = NoTray;
+
     fn drawing(&self) -> &'static [u8] {
         self.drawing
+    }
+
+    fn host(&self, _words: &linkunbound_core::Strings) -> Option<NoTray> {
+        None
     }
 }
 

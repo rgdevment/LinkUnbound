@@ -1,5 +1,4 @@
 use std::sync::OnceLock;
-use std::time::Duration;
 
 use linkunbound_linux::session::{self, Backend};
 use slint::winit_030::winit;
@@ -10,13 +9,6 @@ use winit::platform::x11::EventLoopBuilderExtX11;
 use winit::window::{ActivationToken, WindowAttributes};
 
 use crate::platform::{Arrival, Current, Event};
-
-/// The cadence of the resident's own pump: an idle resident wakes no more often than it did.
-const GTK_PUMP_EVERY: Duration = Duration::from_millis(120);
-
-thread_local! {
-    static GTK_PUMP: slint::Timer = slint::Timer::default();
-}
 
 /// Nothing is listened to and nothing comes back after an update: a plain launch opens settings at once.
 impl Arrival for Current {
@@ -35,14 +27,13 @@ impl Arrival for Current {
     }
 
     /// winit talks to the display server the session chose, and every window carries tabear's
-    /// app id and the activation token its link arrived with. The tray's menu is GTK, so GTK
-    /// starts here too, before the tray, and Slint's loop pumps it. Prepared once, on the thread
-    /// that runs Slint's loop (winit allows one loop per process): a second call answers what the
+    /// app id and the activation token its link arrived with. Prepared once, on the thread that
+    /// runs Slint's loop (winit allows one loop per process): a second call answers what the
     /// first one did.
     fn before_the_first_window(&self) -> Result<(), slint::PlatformError> {
         static PREPARED: OnceLock<Result<(), String>> = OnceLock::new();
         remembered(&PREPARED, || {
-            prepare(session::current().backend, select_winit, start_gtk)
+            prepare(session::current().backend, select_winit)
         })
     }
 }
@@ -57,16 +48,14 @@ fn remembered(
         .map_err(slint::PlatformError::Other)
 }
 
-/// The loop is chosen from the session, Slint is handed it, and GTK starts only once a window
-/// can open. What touches the display comes in from outside, so the order is tested without one.
+/// The loop is chosen from the session and Slint is handed it. What touches the display comes in
+/// from outside, so the choice is tested without one.
 fn prepare(
     backend: Backend,
     select: impl FnOnce(Looping) -> Result<(), String>,
-    gtk: impl FnOnce() -> Result<(), String>,
 ) -> Result<(), String> {
     let looping = looping_for(backend).ok_or(NO_DISPLAY)?;
-    select(looping)?;
-    gtk()
+    select(looping)
 }
 
 type Looping = winit::event_loop::EventLoopBuilder<slint::winit_030::SlintEvent>;
@@ -108,18 +97,6 @@ fn select_winit(looping: Looping) -> Result<(), String> {
         .map_err(|why| why.to_string())
 }
 
-fn start_gtk() -> Result<(), String> {
-    linkunbound_linux::tray::start_gtk()?;
-    GTK_PUMP.with(|pump| {
-        pump.start(
-            slint::TimerMode::Repeated,
-            GTK_PUMP_EVERY,
-            linkunbound_linux::tray::pump_gtk,
-        );
-    });
-    Ok(())
-}
-
 const NO_DISPLAY: &str = "no display: neither a Wayland compositor nor an X11 server answers";
 
 /// The app id ties a window to tabear's `.desktop` (the Wayland app id and the X11 class share
@@ -140,6 +117,7 @@ mod tests {
     use super::*;
     use crate::platform::conformance;
     use crate::platform::fake::{self, OtherLike};
+    use linkunbound_core::Language;
     use linkunbound_linux::session::{Seen, decide};
     use std::cell::RefCell;
     use std::ffi::OsStr;
@@ -151,60 +129,42 @@ mod tests {
         const { assert!(!<Current as Arrival>::DECIDES_LATER_ON_A_PLAIN_LAUNCH) };
     }
 
-    /// What each step was asked, in order, with what the display would have answered.
-    fn steps(
-        backend: Backend,
-        select: Result<(), String>,
-        gtk: Result<(), String>,
-    ) -> (Result<(), String>, Vec<&'static str>) {
-        let asked = RefCell::new(Vec::new());
-        let outcome = prepare(
-            backend,
-            |_| {
-                asked.borrow_mut().push("select");
-                select
-            },
-            || {
-                asked.borrow_mut().push("gtk");
-                gtk
-            },
-        );
+    #[test]
+    fn the_resident_starts_with_no_tray() {
+        let words = Language::of_code("en").expect("en is embedded").strings();
+        assert!(crate::tray::install(&words).is_none());
+    }
+
+    /// What the choice was asked, with what the display would have answered.
+    fn steps(backend: Backend, select: Result<(), String>) -> (Result<(), String>, usize) {
+        let asked = RefCell::new(0);
+        let outcome = prepare(backend, |_| {
+            *asked.borrow_mut() += 1;
+            select
+        });
         (outcome, asked.into_inner())
     }
 
-    /// GTK panicked when the tray was built before anybody started it: it starts here, after
-    /// Slint has its loop and before `main` builds the tray.
     #[test]
-    fn on_either_display_slint_gets_its_loop_and_then_gtk_starts() {
+    fn on_either_display_slint_gets_its_loop() {
         for backend in [Backend::Wayland, Backend::X11] {
-            assert_eq!(
-                steps(backend, Ok(()), Ok(())),
-                (Ok(()), vec!["select", "gtk"])
-            );
+            assert_eq!(steps(backend, Ok(())), (Ok(()), 1));
         }
     }
 
     #[test]
     fn with_no_display_nothing_is_tried_and_the_reason_says_so() {
         assert_eq!(
-            steps(Backend::None, Ok(()), Ok(())),
-            (Err(NO_DISPLAY.to_owned()), vec![])
+            steps(Backend::None, Ok(())),
+            (Err(NO_DISPLAY.to_owned()), 0)
         );
     }
 
     #[test]
-    fn a_loop_slint_refuses_leaves_gtk_alone_and_keeps_slints_words() {
+    fn a_loop_slint_refuses_keeps_slints_words() {
         assert_eq!(
-            steps(Backend::X11, Err("no X server".into()), Ok(())),
-            (Err("no X server".into()), vec!["select"])
-        );
-    }
-
-    #[test]
-    fn gtk_that_cannot_start_is_the_reason_given() {
-        assert_eq!(
-            steps(Backend::Wayland, Ok(()), Err("gtk said no".into())),
-            (Err("gtk said no".into()), vec!["select", "gtk"])
+            steps(Backend::X11, Err("no X server".into())),
+            (Err("no X server".into()), 1)
         );
     }
 
