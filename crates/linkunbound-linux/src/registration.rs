@@ -8,6 +8,10 @@ const RESIDENT: &str = "linkunbound-shell";
 const ENTRIES_BY_APP_ID_THEN_PRODUCT: [&str; 2] =
     ["dev.rgdevment.linkunbound.desktop", "tabear.desktop"];
 
+fn is_one_of_ours(id: &str) -> bool {
+    ENTRIES_BY_APP_ID_THEN_PRODUCT.contains(&id)
+}
+
 pub const SCHEMES: [&str; 2] = ["http", "https"];
 
 const DOCUMENTS: [&str; 2] = ["text/html", "application/xhtml+xml"];
@@ -286,10 +290,10 @@ impl MimeApps {
     }
 }
 
-fn others_in_order(ours: &str, candidates: impl IntoIterator<Item = String>) -> Vec<String> {
+fn others_in_order(candidates: impl IntoIterator<Item = String>) -> Vec<String> {
     let mut seen = Vec::new();
     for id in candidates {
-        if id != ours && !seen.contains(&id) {
+        if !is_one_of_ours(&id) && !seen.contains(&id) {
             seen.push(id);
         }
     }
@@ -308,7 +312,7 @@ fn keep_previous_behind_ours(
             continue;
         }
         let earlier = before.get(&mime).cloned().unwrap_or_default();
-        let behind = others_in_order(ours, earlier.into_iter().chain(now.iter().skip(1).cloned()));
+        let behind = others_in_order(earlier.into_iter().chain(now.iter().skip(1).cloned()));
         let ids = std::iter::once(ours.to_owned())
             .chain(behind)
             .collect::<Vec<_>>();
@@ -316,11 +320,11 @@ fn keep_previous_behind_ours(
     }
 }
 
-fn drop_ours(file: &mut MimeApps, ours: &str) {
+fn drop_ours(file: &mut MimeApps) {
     for mime in file.keys() {
         let now = file.defaults_for(&mime);
-        if now.iter().any(|id| id == ours) {
-            file.set_defaults(&mime, &others_in_order(ours, now));
+        if now.iter().any(|id| is_one_of_ours(id)) {
+            file.set_defaults(&mime, &others_in_order(now));
         }
     }
 }
@@ -400,15 +404,15 @@ fn point_by_hand(desk: &Desk, ours: &str, types: &[String]) -> Result<(), String
     let mut file = MimeApps::read(&path);
     for mime in types {
         let ids = std::iter::once(ours.to_owned())
-            .chain(others_in_order(ours, file.defaults_for(mime)))
+            .chain(others_in_order(file.defaults_for(mime)))
             .collect::<Vec<_>>();
         file.set_defaults(mime, &ids);
     }
     write(&path, &file)
 }
 
-fn defaults_before(desk: &Desk, ours: &str, earlier: &MimeApps) -> HashMap<String, Vec<String>> {
-    let browser = browser_of(desk).filter(|id| id != ours);
+fn defaults_before(desk: &Desk, earlier: &MimeApps) -> HashMap<String, Vec<String>> {
+    let browser = browser_of(desk);
     earlier
         .keys()
         .into_iter()
@@ -418,7 +422,7 @@ fn defaults_before(desk: &Desk, ours: &str, earlier: &MimeApps) -> HashMap<Strin
                 .into_iter()
                 .chain(earlier.defaults_for(&mime))
                 .chain(browser.clone());
-            let kept = others_in_order(ours, had);
+            let kept = others_in_order(had);
             (mime, kept)
         })
         .collect()
@@ -430,7 +434,7 @@ fn register_at(desk: &Desk, beside: Option<&Path>) -> Result<(), String> {
     }
     let (ours, _) = desk.our_entry().ok_or_else(|| "notBundled".to_owned())?;
     let path = desk.mimeapps().ok_or_else(|| "ownPathUnknown".to_owned())?;
-    let before = defaults_before(desk, &ours, &MimeApps::read(&path));
+    let before = defaults_before(desk, &MimeApps::read(&path));
 
     let types = every_type();
     let _ = desk.run("xdg-settings", &["set", "default-web-browser", &ours]);
@@ -455,37 +459,39 @@ fn register_at(desk: &Desk, beside: Option<&Path>) -> Result<(), String> {
     }
 }
 
-fn handed_back_to(desk: &Desk, ours: &str) -> Option<String> {
+fn handed_back_to(desk: &Desk) -> Option<String> {
     let kept = MimeApps::read(&desk.mimeapps()?).defaults_for(&scheme_type("https"));
     let cached = desk
         .application_dirs()
         .into_iter()
         .filter_map(|dir| std::fs::read_to_string(dir.join("mimeinfo.cache")).ok())
         .flat_map(|text| handlers_in_cache(&text, &scheme_type("https")));
-    others_in_order(ours, kept.into_iter().chain(cached))
+    others_in_order(kept.into_iter().chain(cached))
         .into_iter()
         .find(|id| desk.is_installed(id))
 }
 
 fn unregister_at(desk: &Desk) -> Result<(), String> {
-    let (ours, _) = desk.our_entry().ok_or_else(|| "notBundled".to_owned())?;
+    if desk.our_entry().is_none() {
+        return Err("notBundled".to_owned());
+    }
     let path = desk.mimeapps().ok_or_else(|| "ownPathUnknown".to_owned())?;
     if !is_default_at(desk) {
         let written = MimeApps::read(&path);
         let mut file = written.clone();
-        drop_ours(&mut file, &ours);
+        drop_ours(&mut file);
         return if file == written {
             Ok(())
         } else {
             write(&path, &file)
         };
     }
-    let back = handed_back_to(desk, &ours).ok_or_else(|| "noPreviousBrowser".to_owned())?;
+    let back = handed_back_to(desk).ok_or_else(|| "noPreviousBrowser".to_owned())?;
     let earlier = MimeApps::read(&path);
 
     let _ = desk.run("xdg-settings", &["set", "default-web-browser", &back]);
     for document in DOCUMENTS {
-        let to = others_in_order(&ours, earlier.defaults_for(document))
+        let to = others_in_order(earlier.defaults_for(document))
             .into_iter()
             .find(|id| desk.is_installed(id))
             .unwrap_or_else(|| back.clone());
@@ -494,7 +500,7 @@ fn unregister_at(desk: &Desk) -> Result<(), String> {
 
     let written = MimeApps::read(&path);
     let mut file = written.clone();
-    drop_ours(&mut file, &ours);
+    drop_ours(&mut file);
     for scheme in SCHEMES {
         let mime = scheme_type(scheme);
         if file.defaults_for(&mime).is_empty() {
@@ -579,7 +585,8 @@ mod tests {
 
     #[test]
     fn the_package_template_runs_the_resident_with_a_url_and_declares_every_type() {
-        let template = include_str!("../../../app/src-tauri/linux/tabear.desktop");
+        let template =
+            include_str!("../../../app/src-tauri/linux/dev.rgdevment.linkunbound.desktop");
         let entry = Entry::parse(template);
         assert!(entry.opens_web_links_in_the_resident(), "{entry:?}");
         assert_eq!(entry.program.as_deref(), Some(RESIDENT));
@@ -588,6 +595,24 @@ mod tests {
         }
         assert!(template.contains("\nCategories=Network;WebBrowser;\n"));
         assert!(template.contains("\nStartupWMClass=dev.rgdevment.linkunbound\n"));
+        let bundle = include_str!("../../../app/src-tauri/tauri.conf.json");
+        for (key, field) in [("Name", "productName"), ("Comment", "shortDescription")] {
+            let told = template
+                .lines()
+                .find_map(|line| line.strip_prefix(key)?.strip_prefix('='))
+                .unwrap();
+            assert!(
+                bundle.contains(&format!("\"{field}\": \"{told}\"")),
+                "{key}={told} is not the {field} the bundle declares"
+            );
+        }
+    }
+
+    #[test]
+    fn the_entry_the_bundler_names_after_the_product_stays_hidden_and_claims_no_type() {
+        let leftover = include_str!("../../../app/src-tauri/linux/tabear.desktop");
+        assert!(leftover.lines().any(|line| line == "NoDisplay=true"));
+        assert!(Entry::parse(leftover).types.is_empty());
     }
 
     #[test]
@@ -667,7 +692,7 @@ mod tests {
         );
         assert_eq!(file.defaults_for("text/plain"), ["gedit.desktop"]);
 
-        drop_ours(&mut file, "tabear.desktop");
+        drop_ours(&mut file);
         assert_eq!(
             file.defaults_for("x-scheme-handler/https"),
             ["firefox.desktop"]
@@ -1070,6 +1095,35 @@ x-scheme-handler/https=firefox.desktop;tabear.desktop;
                 "{text}"
             );
             assert!(text.contains("image/png=eog.desktop;"), "{text}");
+        }
+    }
+
+    #[test]
+    fn the_leftover_entry_of_an_earlier_package_is_never_kept_nor_handed_the_links() {
+        const OURS: &str = "dev.rgdevment.linkunbound.desktop";
+        for xdg in EVERY_MODE {
+            let fixture = Fixture::new("leftover", xdg, true);
+            let resident = format!("{} %u", fixture.beside.join(RESIDENT).display());
+            fixture.install(OURS, &resident, BROWSER_TYPES);
+            fixture.install("tabear.desktop", &resident, "");
+            fixture.write_mimeapps(
+                "[Default Applications]
+x-scheme-handler/https=tabear.desktop;firefox.desktop;
+",
+            );
+
+            assert_eq!(fixture.register(), Ok(()));
+            let kept = fixture.mimeapps().defaults_for("x-scheme-handler/https");
+            assert_eq!(kept[..2], [OURS, "firefox.desktop"]);
+            assert!(
+                !fixture.mimeapps_text().contains("tabear"),
+                "{}",
+                fixture.mimeapps_text()
+            );
+
+            assert_eq!(unregister_at(&fixture.desk), Ok(()));
+            let text = fixture.mimeapps_text();
+            assert!(!text.contains("tabear") && !text.contains(OURS), "{text}");
         }
     }
 

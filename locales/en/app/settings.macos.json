@@ -2,6 +2,8 @@
   "helpSeparateCode": "--user-data-dir=\"/Users/Shared/Browsers/Work\"",
   "fieldExe": "Application path (.app)",
   "browserNoProgram": "There is no application at that path",
+  "notBundled": "This copy is not packaged as an application, so macOS cannot register it",
+  "defaultNoAnswer": "macOS did not answer in time; try again",
   "healthBuildTree": "You are running a copy outside an application bundle. macOS only trusts links to a bundled application, so this copy does not register.",
   "healthPointsAt": "Registered as: ",
   "defaultNo": "macOS is not sending links here yet",

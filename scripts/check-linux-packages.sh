@@ -78,7 +78,16 @@ if [ "$format" = deb ]; then
 else
   has 'libayatana-appindicator3.so.1()(64bit)' "$needs" || amiss "the .rpm does not require the tray the resident draws"
 fi
-grep -q '^/usr/share/applications/.*\.desktop$' <<< "$files" || amiss "the .$format carries no .desktop file"
+# The portals look the app up by its id, so no other name will do.
+entry=/usr/share/applications/$(jq -r .identifier "$conf").desktop
+if ! has "$entry" "$files" || [ ! -f "$unpacked$entry" ]; then
+  amiss "the .$format does not carry $entry"
+else
+  grep -qxF 'Exec=linkunbound-shell %u' "$unpacked$entry" || amiss "$entry does not hand the link to the resident"
+  for type in x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml; do
+    grep -qE "^MimeType=(.*;)?$(sed 's/[+]/[+]/g' <<< "$type");" "$unpacked$entry" || amiss "$entry does not declare $type"
+  done
+fi
 
 [ "$status" -eq 0 ] && echo "$(basename "$package") asks for: $(paste -sd, <<< "$needs")"
 exit $status
