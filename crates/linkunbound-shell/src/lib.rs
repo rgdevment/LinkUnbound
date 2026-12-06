@@ -11,6 +11,7 @@ pub mod opener;
 pub mod place;
 pub mod platform;
 mod reach;
+pub mod shortcut;
 pub mod single;
 pub mod tray;
 pub mod units;
