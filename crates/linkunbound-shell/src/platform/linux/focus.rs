@@ -73,6 +73,7 @@ impl Focus for Current {
 #[cfg(test)]
 mod tests {
     use crate::platform::{Current, Focus};
+    use slint::winit_030::winit::event::WindowEvent;
 
     /// The focus and the tokens live in `linkunbound_linux`, where their tests own them.
     #[test]
@@ -82,5 +83,35 @@ mod tests {
             assert!(!<Current as Focus>::YIELDS_AFTER_A_NOTICE);
         };
         assert_eq!(Current.front_window(), 0);
+    }
+
+    #[test]
+    fn the_token_we_came_with_is_the_one_the_launcher_left() {
+        assert_eq!(
+            Current.token_we_came_with(),
+            linkunbound_linux::activation::came_with()
+        );
+    }
+
+    #[test]
+    fn a_blank_token_is_not_kept_for_the_next_window() {
+        Current.keep_for_the_next_window(" ".to_owned());
+        assert_eq!(linkunbound_linux::activation::take_pending(), None);
+    }
+
+    #[test]
+    fn a_window_winit_does_not_back_asks_nothing_and_hands_no_token_on() {
+        i_slint_backend_testing::init_no_event_loop();
+        let picker = crate::Picker::new().expect("a window");
+        Current.picker_is_up(slint::ComponentHandle::window(&picker));
+        assert_eq!(*super::asked(), None);
+        assert_eq!(Current.token_for_whoever_opens_next(), None);
+    }
+
+    #[test]
+    fn what_the_picker_hears_besides_its_focus_is_let_pass() {
+        super::heard(&WindowEvent::Focused(true));
+        super::heard(&WindowEvent::Focused(false));
+        super::heard(&WindowEvent::CloseRequested);
     }
 }
