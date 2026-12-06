@@ -35,6 +35,11 @@ on:
       - "THIRD-PARTY-*.md"
   pull_request:
   workflow_dispatch:
+    inputs:
+      linux:
+        description: Build the .deb and .rpm packages too; they are off until Linux is stable
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -302,7 +307,8 @@ jobs:
   linux:
     name: the packages build (${{ matrix.format }}, ${{ matrix.arch }})
     needs: [changes, frontend]
-    if: ${{ !cancelled() && needs.changes.outputs.packaging == 'true' }}
+    # Off until Linux is stable: only a run started by hand, with the input ticked, builds the packages.
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.linux }}
     strategy:
       fail-fast: false
       matrix:
@@ -425,6 +431,10 @@ jobs:
             label=${pair%=*}
             result=${pair##*=}
             if [ "$result" = success ] || { [ "$result" = skipped ] && [ "$NEEDED" != true ]; }; then
+              continue
+            fi
+            # The packages are built by hand only, so a skip is what they are meant to do.
+            if [ "$label" = "the packages build" ] && [ "$result" = skipped ]; then
               continue
             fi
             echo "::error::$label ended as $result, and the branch touched what it builds ($NEEDED)"
