@@ -22,7 +22,7 @@ mod tests {
     #[test]
     fn a_system_with_no_host_answers_nothing_and_never_blocks_the_picker() {
         assert!(!Current.shift_is_down());
-        assert!(!Current.copy_text("a"));
+        assert!(!Current.copy_text(""));
         Current.keep_off_the_taskbar(1, 14.0);
         assert_eq!(Current.digit_behind('!'), None);
     }

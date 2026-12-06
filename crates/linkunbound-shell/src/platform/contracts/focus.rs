@@ -21,4 +21,7 @@ pub trait Focus {
 
     /// The leave handed to the browser chosen, so it comes up in front.
     fn token_for_whoever_opens_next(&self) -> Option<String>;
+
+    /// Where the leave for the browser has to be asked of the window itself.
+    fn picker_is_up(&self, _window: &slint::Window) {}
 }
