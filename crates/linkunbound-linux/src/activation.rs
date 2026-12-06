@@ -1,8 +1,62 @@
-//! The xdg-activation token a link arrived with, handed to the next window.
+//! The xdg-activation tokens tabear holds, each good once: taken, never read.
 
-/// No token is kept yet, so the window opens without one.
+use std::sync::{Mutex, PoisonError};
+
+/// Files sets both; Dolphin and KWin's panel only the first; a terminal neither.
+const NAMES: [&str; 2] = ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"];
+
+struct Slot(Mutex<Option<String>>);
+
+impl Slot {
+    const fn new() -> Self {
+        Self(Mutex::new(None))
+    }
+
+    fn keep(&self, token: String) {
+        if token.trim().is_empty() {
+            return;
+        }
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(token);
+    }
+
+    fn take(&self) -> Option<String> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
+    }
+}
+
+static PENDING: Slot = Slot::new();
+
+static FOR_THE_BROWSER: Slot = Slot::new();
+
+pub fn came_with() -> Option<String> {
+    found_in(|name| std::env::var(name).ok())
+}
+
+fn found_in(read: impl Fn(&str) -> Option<String>) -> Option<String> {
+    NAMES
+        .into_iter()
+        .find_map(|name| read(name).filter(|token| !token.trim().is_empty()))
+}
+
+pub fn keep(token: String) {
+    PENDING.keep(token);
+}
+
+/// Slint 1.18 builds the window's attributes once, so a later token waits here for its patch.
 pub fn take_pending() -> Option<String> {
-    None
+    PENDING.take()
+}
+
+pub fn keep_for_the_browser(token: String) {
+    FOR_THE_BROWSER.keep(token);
+}
+
+pub fn forget_the_browsers() {
+    drop(FOR_THE_BROWSER.take());
+}
+
+pub fn take_for_the_browser() -> Option<String> {
+    FOR_THE_BROWSER.take()
 }
 
 #[cfg(test)]
@@ -10,7 +64,91 @@ mod tests {
     use super::*;
 
     #[test]
-    fn no_token_is_pending() {
+    fn a_slot_hands_its_token_once() {
+        let slot = Slot::new();
+        assert_eq!(slot.take(), None);
+        slot.keep("kwin-4".to_owned());
+        assert_eq!(slot.take().as_deref(), Some("kwin-4"));
+        assert_eq!(slot.take(), None);
+    }
+
+    #[test]
+    fn a_slot_does_not_keep_a_blank_token() {
+        let slot = Slot::new();
+        slot.keep(String::new());
+        slot.keep(" \t\n".to_owned());
+        assert_eq!(slot.take(), None);
+    }
+
+    #[test]
+    fn a_blank_token_leaves_the_one_already_kept() {
+        let slot = Slot::new();
+        slot.keep("kwin-4".to_owned());
+        slot.keep("   ".to_owned());
+        assert_eq!(slot.take().as_deref(), Some("kwin-4"));
+    }
+
+    #[test]
+    fn a_newer_token_replaces_the_older_one() {
+        let slot = Slot::new();
+        slot.keep("kwin-4".to_owned());
+        slot.keep("kwin-5".to_owned());
+        assert_eq!(slot.take().as_deref(), Some("kwin-5"));
+        assert_eq!(slot.take(), None);
+    }
+
+    fn env<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
+        move |name| {
+            pairs
+                .iter()
+                .find(|(key, _)| *key == name)
+                .map(|(_, value)| (*value).to_owned())
+        }
+    }
+
+    #[test]
+    fn the_first_name_wins_over_the_second() {
+        let read = env(&[
+            ("XDG_ACTIVATION_TOKEN", "first"),
+            ("DESKTOP_STARTUP_ID", "second"),
+        ]);
+        assert_eq!(found_in(read).as_deref(), Some("first"));
+    }
+
+    #[test]
+    fn the_startup_id_is_used_when_the_activation_token_is_absent() {
+        let read = env(&[("DESKTOP_STARTUP_ID", "second")]);
+        assert_eq!(found_in(read).as_deref(), Some("second"));
+    }
+
+    #[test]
+    fn blank_values_are_skipped_for_the_next_name() {
+        let read = env(&[
+            ("XDG_ACTIVATION_TOKEN", "  "),
+            ("DESKTOP_STARTUP_ID", "second"),
+        ]);
+        assert_eq!(found_in(read).as_deref(), Some("second"));
+        let read = env(&[("XDG_ACTIVATION_TOKEN", ""), ("DESKTOP_STARTUP_ID", "\t")]);
+        assert_eq!(found_in(read), None);
+    }
+
+    #[test]
+    fn no_token_comes_when_neither_name_is_set() {
+        assert_eq!(found_in(env(&[])), None);
+    }
+
+    #[test]
+    fn the_global_slots_are_independent_and_give_each_token_once() {
+        keep("pending-1".to_owned());
+        keep_for_the_browser("browser-1".to_owned());
+        assert_eq!(take_pending().as_deref(), Some("pending-1"));
+        assert_eq!(take_pending(), None);
+        assert_eq!(take_for_the_browser().as_deref(), Some("browser-1"));
+        assert_eq!(take_for_the_browser(), None);
+        keep_for_the_browser("browser-2".to_owned());
+        forget_the_browsers();
+        assert_eq!(take_for_the_browser(), None);
+        keep("  ".to_owned());
         assert_eq!(take_pending(), None);
     }
 }
