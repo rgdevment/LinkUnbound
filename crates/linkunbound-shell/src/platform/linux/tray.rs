@@ -50,7 +50,8 @@ fn forward(chosen: impl IntoIterator<Item = Chosen>, asks: &Sender<Asked>) {
 mod tests {
     use super::{asked, forward};
     use crate::platform::fake::{self, OtherLike};
-    use crate::platform::{Asked, COLOUR, Current, Tray};
+    use crate::platform::{Asked, COLOUR, Current, Tray, TrayHost as _};
+    use linkunbound_core::Language;
     use linkunbound_linux::tray::Chosen;
     use std::sync::mpsc::channel;
 
@@ -62,6 +63,21 @@ mod tests {
             <fake::System<OtherLike> as Tray>::TEMPLATE
         );
         assert_eq!(Current.drawing(), COLOUR);
+    }
+
+    #[test]
+    fn the_resident_gets_a_tray_that_answers_at_once_whether_or_not_one_shows() {
+        let words = Language::of_code("en").expect("en is embedded").strings();
+        let tray = Current
+            .host(&words)
+            .expect("the portal's thread takes the item");
+        tray.show(true);
+        tray.relabel(&Language::of_code("es").expect("es is embedded").strings());
+        tray.show(false);
+        let (asks, heard) = channel();
+        tray.drain(&asks);
+        drop(asks);
+        assert_eq!(heard.iter().count(), 0, "nobody clicked");
     }
 
     #[test]
