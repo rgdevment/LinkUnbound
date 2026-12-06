@@ -7,6 +7,7 @@ mod legacy;
 mod registration;
 mod shop;
 mod updates;
+mod webkit;
 mod window_chrome;
 
 /// The installed browsers, until the resident's `Browsers` contract takes them.
