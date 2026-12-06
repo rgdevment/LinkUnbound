@@ -41,12 +41,15 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-opener = "2"
 # Without `zip`: the updater only unzips v1-style Windows bundles, and ours ship the bare installer.
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "system-proxy"] }
-reqwest = { version = "0.12", default-features = false, features = [
+# rustls with ring, the provider Tauri's updater already installs, so no second crypto backend comes in.
+reqwest = { version = "0.13", default-features = false, features = [
   "blocking",
-  "rustls-tls-native-roots",
+  "rustls-no-provider",
   "charset",
   "http2",
+  "system-proxy",
 ] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
