@@ -3839,7 +3839,6 @@ dependencies = [
  "freedesktop-desktop-entry",
  "freedesktop-icons",
  "futures-util",
- "gtk",
  "ksni",
  "linkunbound-core",
  "resvg",

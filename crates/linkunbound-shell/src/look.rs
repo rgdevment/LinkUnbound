@@ -90,6 +90,7 @@ pub fn wear_backdrop(picker: &Picker, system: &impl Dressing, handle: isize) -> 
 }
 
 pub fn dress_the_window(picker: &Picker) {
+    Current.picker_is_up(picker.window());
     let Some(handle) = crate::native_handle(picker.window()) else {
         return;
     };
