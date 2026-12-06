@@ -10,6 +10,9 @@ pub use contracts::{
 pub use linkunbound_platform::Current;
 
 #[cfg(any(windows, target_os = "macos"))]
+mod tray_events;
+
+#[cfg(any(windows, target_os = "macos"))]
 mod tray_icon;
 
 #[cfg(windows)]
