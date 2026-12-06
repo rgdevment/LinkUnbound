@@ -33,7 +33,7 @@ freedesktop-desktop-entry = "0.8"
 freedesktop-icons = "0.4"
 # The versions Slint and winit already lock.
 resvg = "0.48"
-x11rb = "0.13"
+x11rb = { version = "0.13", features = ["randr"] }
 ksni = { version = "0.3", default-features = false, features = ["tokio"] }
 # The one muda and Tauri draw with: a second copy would keep its own "initialised" flag.
 gtk = "0.18"
