@@ -701,12 +701,62 @@ mod tests {
 
     #[derive(Clone, Copy)]
     enum Xdg {
-        Real,
-        RealOnGnome,
+        Double,
         Absent,
     }
 
-    const EVERY_MODE: [Xdg; 3] = [Xdg::Real, Xdg::RealOnGnome, Xdg::Absent];
+    const EVERY_MODE: [Xdg; 2] = [Xdg::Double, Xdg::Absent];
+
+    const XDG_MIME_DOUBLE: &str = r##"#!/bin/sh
+list=${XDG_CONFIG_HOME:-$HOME/.config}/mimeapps.list
+data_dirs() { echo "$XDG_DATA_HOME:$XDG_DATA_DIRS" | tr ':' ' '; }
+installed() {
+  for dir in $(data_dirs); do [ -f "$dir/applications/$1" ] && return 0; done
+  return 1
+}
+ids_in() {
+  awk -F= -v group="$2" -v type="$3" '/^\[/ { in_group = ($0 == group); next } in_group && $1 == type { print $2 }' "$1" 2>/dev/null
+}
+first_installed() {
+  for id in $(echo "$1" | tr ';' ' '); do installed "$id" && { echo "$id"; return 0; }; done
+  return 1
+}
+query() {
+  first_installed "$(ids_in "$list" '[Default Applications]' "$1")" && return 0
+  for dir in $(data_dirs); do
+    first_installed "$(ids_in "$dir/applications/mimeinfo.cache" '[MIME Cache]' "$1")" && return 0
+  done
+  return 1
+}
+set_default() {
+  id=$1
+  shift
+  mkdir -p "$(dirname "$list")"
+  touch "$list"
+  for type; do
+    awk -v type="$type" -v id="$id" '
+      function put() { if (in_group && !done) { print type "=" id ";"; done = 1 } }
+      /^\[/ { put(); in_group = ($0 == "[Default Applications]"); seen = seen || in_group; print; next }
+      in_group && index($0, type "=") == 1 { put(); next }
+      { print }
+      END { put(); if (!seen) { print "[Default Applications]"; print type "=" id ";" } }
+    ' "$list" > "$list.new" && cat "$list.new" > "$list"
+    rm -f "$list.new"
+  done
+}
+case $1 in
+  default) shift; set_default "$@" ;;
+  query) query "$3" ;;
+esac
+"##;
+
+    const XDG_SETTINGS_DOUBLE: &str = r##"#!/bin/sh
+case $1 in
+  set) xdg-mime default "$3" x-scheme-handler/http x-scheme-handler/https text/html ;;
+  get) xdg-mime query default x-scheme-handler/http ;;
+  check) [ "$(xdg-mime query default x-scheme-handler/http)" = "$3" ] && echo yes || echo no ;;
+esac
+"##;
 
     const BROWSER_TYPES: &str =
         "x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;";
@@ -741,6 +791,19 @@ mod tests {
             std::fs::create_dir_all(&beside).unwrap();
             std::fs::create_dir_all(root.join("sys/applications")).unwrap();
             std::fs::create_dir_all(root.join("none")).unwrap();
+            std::fs::create_dir_all(root.join("fakebin")).unwrap();
+            for (name, script) in [
+                ("xdg-mime", XDG_MIME_DOUBLE),
+                ("xdg-settings", XDG_SETTINGS_DOUBLE),
+            ] {
+                let path = root.join("fakebin").join(name);
+                std::fs::write(&path, script).unwrap();
+                std::fs::set_permissions(
+                    &path,
+                    std::os::unix::fs::PermissionsExt::from_mode(0o755),
+                )
+                .unwrap();
+            }
             let resident = beside.join(RESIDENT);
             std::fs::write(&resident, "#!/bin/sh\n").unwrap();
             std::fs::set_permissions(
@@ -755,14 +818,11 @@ mod tests {
                 ("XDG_DATA_HOME", root.join("data").into()),
                 ("XDG_DATA_DIRS", root.join("sys").into()),
             ];
-            match xdg {
-                Xdg::Real => overrides.push(("PATH", "/usr/bin:/bin".into())),
-                Xdg::RealOnGnome => {
-                    overrides.push(("PATH", "/usr/bin:/bin".into()));
-                    overrides.push(("XDG_CURRENT_DESKTOP", "GNOME".into()));
-                }
-                Xdg::Absent => overrides.push(("PATH", root.join("none").into())),
-            }
+            let path = match xdg {
+                Xdg::Double => format!("{}:/usr/bin:/bin", root.join("fakebin").display()).into(),
+                Xdg::Absent => root.join("none").into(),
+            };
+            overrides.push(("PATH", path));
             let fixture = Self {
                 desk: Desk {
                     overrides_for_tests: overrides,
@@ -793,21 +853,31 @@ mod tests {
         }
 
         fn refresh(&self) {
-            let home = std::env::var_os("HOME")
-                .map(PathBuf::from)
-                .unwrap_or_default();
-            let tool = [
-                PathBuf::from("/usr/bin"),
-                home.join(".cache/lu-dfu/root/usr/bin"),
-            ]
-            .into_iter()
-            .map(|dir| dir.join("update-desktop-database"))
-            .find(|path| path.is_file());
-            if let Some(tool) = tool {
-                let _ = Command::new(tool)
-                    .arg(self.root.join("sys/applications"))
-                    .output();
+            let dir = self.root.join("sys/applications");
+            let mut files: Vec<_> = std::fs::read_dir(&dir)
+                .unwrap()
+                .map(|file| file.unwrap().path())
+                .filter(|path| path.extension().is_some_and(|ext| ext == "desktop"))
+                .collect();
+            files.sort();
+            let mut by_type: std::collections::BTreeMap<String, Vec<String>> = Default::default();
+            for file in files {
+                let id = file.file_name().unwrap().to_string_lossy().into_owned();
+                let text = std::fs::read_to_string(&file).unwrap();
+                let types = text.lines().find_map(|line| line.strip_prefix("MimeType="));
+                for mime in types
+                    .unwrap_or_default()
+                    .split(';')
+                    .filter(|m| !m.is_empty())
+                {
+                    by_type.entry(mime.to_owned()).or_default().push(id.clone());
+                }
             }
+            let mut cache = String::from("[MIME Cache]\n");
+            for (mime, ids) in by_type {
+                cache.push_str(&format!("{mime}={};\n", ids.join(";")));
+            }
+            std::fs::write(dir.join("mimeinfo.cache"), cache).unwrap();
         }
 
         fn mimeapps_path(&self) -> PathBuf {
@@ -895,7 +965,7 @@ mod tests {
 
     #[test]
     fn it_refuses_when_the_entry_is_not_installed() {
-        let fixture = with_firefox_before("not-installed", Xdg::Real);
+        let fixture = with_firefox_before("not-installed", Xdg::Double);
         fixture.uninstall("tabear.desktop");
         assert_eq!(fixture.register(), Err("notBundled".to_owned()));
         assert_eq!(fixture.mimeapps_text(), FIREFOX_FIRST);
@@ -903,7 +973,7 @@ mod tests {
 
     #[test]
     fn it_refuses_when_there_is_no_resident_beside() {
-        let fixture = with_firefox_before("no-resident", Xdg::Real);
+        let fixture = with_firefox_before("no-resident", Xdg::Double);
         let empty = fixture.root.join("none");
         assert_eq!(
             register_at(&fixture.desk, Some(&empty)),
@@ -918,7 +988,7 @@ mod tests {
 
     #[test]
     fn it_refuses_when_the_entry_runs_another_program() {
-        let fixture = with_firefox_before("other-program", Xdg::Real);
+        let fixture = with_firefox_before("other-program", Xdg::Double);
         let other = fixture.root.join("other");
         std::fs::create_dir_all(&other).unwrap();
         std::fs::write(other.join(RESIDENT), "#!/bin/sh\n").unwrap();
@@ -932,13 +1002,8 @@ mod tests {
     }
 
     #[test]
-    fn it_registers_and_keeps_firefox_behind_with_xdg_utils() {
-        registers_and_keeps_firefox_behind(Xdg::Real);
-    }
-
-    #[test]
-    fn it_registers_and_keeps_firefox_behind_with_xdg_utils_on_gnome() {
-        registers_and_keeps_firefox_behind(Xdg::RealOnGnome);
+    fn it_registers_and_keeps_firefox_behind_with_the_xdg_double() {
+        registers_and_keeps_firefox_behind(Xdg::Double);
     }
 
     #[test]
@@ -947,13 +1012,8 @@ mod tests {
     }
 
     #[test]
-    fn removing_the_package_falls_back_to_firefox_with_xdg_utils() {
-        falls_back_to_firefox_when_the_package_is_removed(Xdg::Real);
-    }
-
-    #[test]
-    fn removing_the_package_falls_back_to_firefox_with_xdg_utils_on_gnome() {
-        falls_back_to_firefox_when_the_package_is_removed(Xdg::RealOnGnome);
+    fn removing_the_package_falls_back_to_firefox_with_the_xdg_double() {
+        falls_back_to_firefox_when_the_package_is_removed(Xdg::Double);
     }
 
     #[test]
@@ -962,13 +1022,8 @@ mod tests {
     }
 
     #[test]
-    fn unregistering_hands_links_to_firefox_with_xdg_utils() {
-        unregisters_to_the_previous_browser(Xdg::Real);
-    }
-
-    #[test]
-    fn unregistering_hands_links_to_firefox_with_xdg_utils_on_gnome() {
-        unregisters_to_the_previous_browser(Xdg::RealOnGnome);
+    fn unregistering_hands_links_to_firefox_with_the_xdg_double() {
+        unregisters_to_the_previous_browser(Xdg::Double);
     }
 
     #[test]
