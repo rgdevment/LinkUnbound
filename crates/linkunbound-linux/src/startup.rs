@@ -406,6 +406,12 @@ mod tests {
     }
 
     #[test]
+    fn the_registry_takes_the_reverse_dns_id_and_never_the_product_name() {
+        assert!(ashpd::AppID::try_from(APP_ID).is_ok());
+        assert!(ashpd::AppID::try_from("tabear").is_err());
+    }
+
+    #[test]
     fn an_executable_resident_in_the_path_is_found() {
         let folder = Folder::made("resident-found");
         program_in(&folder.dir, 0o755);
