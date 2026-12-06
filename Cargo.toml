@@ -37,7 +37,6 @@ interprocess = "2.4"
 tauri = { version = "~2.11", default-features = false, features = ["wry", "compression"] }
 tauri-build = { version = "2", features = [] }
 tauri-plugin-single-instance = "2"
-tauri-plugin-global-shortcut = "2"
 tauri-plugin-opener = "2"
 # Without `zip`: the updater only unzips v1-style Windows bundles, and ours ship the bare installer.
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "system-proxy"] }
