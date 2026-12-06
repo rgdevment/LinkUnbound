@@ -29,6 +29,7 @@ type Preferences = {
 type Settings = {
   prefs: Preferences;
   shortcut_held: string | null;
+  shortcut_waits?: "needsConfirmation" | "unsupported" | "refused" | null;
   language: string;
   installs_here: boolean;
 };
@@ -39,6 +40,11 @@ const CODES = LANGUAGES.map(({ code }) => code);
 const MODIFIERS = new Set(["Control", "Alt", "Shift", "Meta"]);
 
 const RESIDENT_ANSWERS_WITHIN = 1400;
+
+/// A desktop's own dialog waits on the person, so the answer is looked for this long.
+const DESKTOP_ANSWERS_WITHIN = 120_000;
+
+const RESIDENT_COMMAND = "linkunbound-shell";
 
 /// Tauri parses the combination, and it wants `Control`, `Super` and the
 /// physical key name rather than whatever the layout produced.
@@ -74,6 +80,25 @@ export default function Application({
   const [settings, setSettings] = useState<Settings | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
+  const [settling, setSettling] = useState(false);
+  const [askedAt, setAskedAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (askedAt === null) return;
+    const looking = setInterval(() => {
+      if (Date.now() - askedAt > DESKTOP_ANSWERS_WITHIN) {
+        setAskedAt(null);
+        return;
+      }
+      void invoke<Settings>("prefs_get")
+        .then((next) => {
+          setSettings(next);
+          if (next.shortcut_held !== null) setAskedAt(null);
+        })
+        .catch(noop);
+    }, RESIDENT_ANSWERS_WITHIN);
+    return () => clearInterval(looking);
+  }, [askedAt]);
 
   const apply = (patch: Partial<Preferences>) => {
     if (!settings) return;
@@ -98,9 +123,25 @@ export default function Application({
   };
 
   const askAgainOnceTheResidentHasIt = () => {
+    setSettling(true);
     setTimeout(() => {
-      void invoke<Settings>("prefs_get").then(setSettings).catch(noop);
+      void invoke<Settings>("prefs_get")
+        .then((next) => {
+          setSettings(next);
+          if (next.shortcut_waits === "needsConfirmation") setAskedAt(Date.now());
+        })
+        .catch(noop)
+        .finally(() => setSettling(false));
     }, RESIDENT_ANSWERS_WITHIN);
+  };
+
+  const confirmShortcut = () => {
+    void invoke<Settings>("prefs_shortcut_confirm")
+      .then((next) => {
+        setSettings(next);
+        setAskedAt(Date.now());
+      })
+      .catch((e: unknown) => setProblem(saidPlainly(language, e)));
   };
 
   useEffect(() => {
@@ -109,7 +150,30 @@ export default function Application({
 
   if (!settings) return null;
   const { prefs, shortcut_held } = settings;
-  const taken = prefs.shortcut !== null && shortcut_held === null;
+  const waits = settings.shortcut_waits ?? null;
+  const taken = prefs.shortcut !== null && shortcut_held === null && waits === null;
+  const heldAs =
+    !settling &&
+    waits === null &&
+    prefs.shortcut !== null &&
+    shortcut_held !== null &&
+    shortcut_held !== prefs.shortcut
+      ? shortcut_held
+      : null;
+  const shortcutNote =
+    waits === "needsConfirmation"
+      ? t("shortcutNeedsConfirmation")
+      : waits === "refused"
+        ? t("shortcutRefused")
+        : waits === "unsupported"
+          ? t("shortcutUnsupported", { command: RESIDENT_COMMAND })
+          : taken
+            ? t("shortcutTaken")
+            : heldAs
+              ? t("shortcutHeldAs", { held: heldAs })
+              : prefs.shortcut
+                ? t("shortcutHow")
+                : t("shortcutOff");
 
   return (
     <>
@@ -155,13 +219,29 @@ export default function Application({
 
       <Section title={t("appQuick")}>
         <Card>
-          <Line
-            title={t("shortcutTitle")}
-            note={taken ? t("shortcutTaken") : prefs.shortcut ? t("shortcutHow") : t("shortcutOff")}
-          >
+          <Line title={t("shortcutTitle")} note={shortcutNote}>
             <div className="flex shrink-0 items-center gap-2">
+              {(waits === "needsConfirmation" || waits === "refused") && (
+                <button
+                  type="button"
+                  onClick={confirmShortcut}
+                  className="rounded-md border border-accent px-3 py-1.5 text-sm text-accent"
+                >
+                  {waits === "refused" ? t("shortcutTryAgain") : t("shortcutConfirm")}
+                </button>
+              )}
+              {waits === "unsupported" && (
+                <button
+                  type="button"
+                  onClick={() => void navigator.clipboard?.writeText(RESIDENT_COMMAND)}
+                  className="rounded-md border border-edge px-3 py-1.5 text-sm"
+                >
+                  {t("shortcutCopyCommand")}
+                </button>
+              )}
               <button
                 type="button"
+                disabled={waits === "unsupported"}
                 onKeyDown={(e) => {
                   if (!capturing) return;
                   e.preventDefault();
@@ -182,7 +262,7 @@ export default function Application({
                       : "border-edge"
                 }`}
               >
-                {capturing ? t("shortcutPress") : (prefs.shortcut ?? t("shortcutNone"))}
+                {capturing ? t("shortcutPress") : (heldAs ?? prefs.shortcut ?? t("shortcutNone"))}
               </button>
               {prefs.shortcut && (
                 <button

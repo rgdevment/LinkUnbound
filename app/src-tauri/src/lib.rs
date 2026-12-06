@@ -11,6 +11,7 @@ pub mod platform;
 mod rules;
 mod shell;
 mod shop;
+mod shortcut;
 mod star;
 mod system;
 mod update;
@@ -254,6 +255,7 @@ fn maintenance_reset() -> Result<(), String> {
 struct Settings {
     prefs: Preferences,
     shortcut_held: Option<String>,
+    shortcut_waits: Option<linkunbound_core::ShortcutWaits>,
     /// Resolved here so `Locale::System` cannot mean two things at once.
     language: &'static str,
     installs_here: bool,
@@ -264,6 +266,7 @@ fn claim(prefs: &Preferences) -> Settings {
         language: spoken(prefs),
         prefs: prefs.clone(),
         shortcut_held: store().shortcut_held(),
+        shortcut_waits: store().shortcut_waits(),
         installs_here: update::self_installs(update::route().route) && !update::from_a_mount(),
     }
 }
@@ -280,8 +283,10 @@ fn spoken(prefs: &Preferences) -> &'static str {
 #[tauri::command]
 fn prefs_set(app: AppHandle, prefs: Preferences) -> Result<Settings, String> {
     let mut settled = prefs;
+    let mut changed_shortcut = false;
     store()
         .edit_prefs(|kept| {
+            changed_shortcut = settled.shortcut.is_some() && settled.shortcut != kept.shortcut;
             // A window opened before the resident moved the file on would otherwise move it back.
             settled.schema_version = kept.schema_version;
             settled.here_since = kept.here_since;
@@ -294,6 +299,9 @@ fn prefs_set(app: AppHandle, prefs: Preferences) -> Result<Settings, String> {
             true
         })
         .map_err(|e| e.to_string())?;
+    if changed_shortcut {
+        store().ask_for_the_shortcut();
+    }
     shell::repaint(&app, settled.theme);
     Ok(claim(&settled))
 }
@@ -777,6 +785,7 @@ pub fn run() {
             about::maintenance_report,
             prefs_get,
             prefs_set,
+            shortcut::prefs_shortcut_confirm,
             updates_automatically_set,
             fonts::fonts_list,
             appearance::appearance_get,
