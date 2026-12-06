@@ -25,6 +25,7 @@ notices
 picker_preview
 prefs_get
 prefs_set
+prefs_shortcut_confirm
 rules_add
 rules_apps
 rules_edit

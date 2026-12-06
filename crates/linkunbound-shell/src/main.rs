@@ -8,10 +8,10 @@ use std::time::Duration;
 use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
 use linkunbound_platform::Launching as _;
 use linkunbound_shell::handed::Handed;
-use linkunbound_shell::hotkey::Hotkey;
 use linkunbound_shell::platform::{
     Appearance, Arrival as _, Current, Event, Focus, Icons, Keyboard, LinkSource,
 };
+use linkunbound_shell::shortcut::{Holding, let_go};
 use linkunbound_shell::tray::{Asked, Tray};
 use linkunbound_shell::waking::{Reaction, reaction_to, wants_no_window};
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
@@ -348,7 +348,7 @@ struct Ui {
     light_seen: Cell<bool>,
     /// The window the picker was shown over when it could not take the front.
     shown_over: Cell<Option<isize>>,
-    hotkey: RefCell<Option<Hotkey>>,
+    shortcut: Option<Holding>,
     put_up: Cell<Option<std::time::Instant>>,
     /// When the picker last came up: input in the moment after is aimed at whatever was under the
     /// pointer before it, not at the row that just appeared there.
@@ -430,9 +430,9 @@ impl Ui {
     }
 
     fn hold(&self, wanted: Option<&str>) {
-        let mut slot = self.hotkey.borrow_mut();
-        let held = slot.as_mut().and_then(|hotkey| hotkey.claim(wanted));
-        store().hold_shortcut(held.as_deref());
+        if let Some(holding) = &self.shortcut {
+            holding.hold(&store(), wanted);
+        }
     }
 
     /// Slint offers no focus-lost event, so this polls — but only while the
@@ -614,7 +614,7 @@ fn asked_for(what: Asked) {
     match what {
         Asked::Settings => open_settings(),
         Asked::Quit => {
-            store().hold_shortcut(None);
+            let_go(&Current, &store());
             slint::quit_event_loop().unwrap_or(());
         }
     }
@@ -862,7 +862,7 @@ fn main() -> Result<(), slint::PlatformError> {
         shown_over: Cell::new(None),
         put_up: Cell::new(None),
         appeared: Cell::new(None),
-        hotkey: RefCell::new(Hotkey::new()),
+        shortcut: Some(Holding::here(&store())),
         launch_decided: Cell::new(false),
     });
     // Applied here rather than only on a later change: the tray was built
@@ -905,14 +905,11 @@ fn main() -> Result<(), slint::PlatformError> {
             ticks = ticks.wrapping_add(1);
             if ticks.is_multiple_of(TICKS_BETWEEN_LOOKS) && state.settings_moved() {
                 state.obey(&store().prefs());
+            } else if ticks.is_multiple_of(TICKS_BETWEEN_LOOKS) && store().shortcut_asked() {
+                state.hold(store().prefs().shortcut.as_deref());
             }
-            if state
-                .hotkey
-                .borrow()
-                .as_ref()
-                .is_some_and(linkunbound_shell::hotkey::Hotkey::pressed)
-                && asks.send(Asked::Settings).is_err()
-            {
+            let heard = |holding: &Holding| holding.heard(&store());
+            if state.shortcut.as_ref().is_some_and(heard) && asks.send(Asked::Settings).is_err() {
                 return;
             }
             while let Ok(what) = tray_inbox.try_recv() {
@@ -925,7 +922,7 @@ fn main() -> Result<(), slint::PlatformError> {
     );
 
     let ran = slint::run_event_loop_until_quit();
-    store().hold_shortcut(None);
+    let_go(&Current, &store());
     ran
 }
 
@@ -965,7 +962,7 @@ mod tests {
             shown_over: Cell::new(None),
             put_up: Cell::new(None),
             appeared: Cell::new(None),
-            hotkey: RefCell::new(None),
+            shortcut: None,
             launch_decided: Cell::new(false),
         });
         UI.with_borrow_mut(|slot| *slot = Some(Rc::clone(&ui)));

@@ -2,7 +2,7 @@
 
 use super::{
     Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Fonts, Icons, Keyboard,
-    LinkSource, OpenWith, Placing, Tray,
+    LinkSource, OpenWith, Placing, Shortcut, Tray,
 };
 use interprocess::local_socket::ListenerOptions;
 use linkunbound_core::Origin;
@@ -73,6 +73,14 @@ pub fn keyboard<S: Keyboard>(system: &S) {
             behind.is_none_or(|found| (1..=9).contains(&found)),
             "{typed:?} is behind {behind:?}"
         );
+    }
+}
+
+/// Letting go never asks anybody anything, and nothing is pressed that was never held.
+pub fn shortcut(system: &impl Shortcut) {
+    for asked in [false, true] {
+        assert_eq!(system.claim(None, asked), super::Claim::Off);
+        assert!(!system.pressed());
     }
 }
 

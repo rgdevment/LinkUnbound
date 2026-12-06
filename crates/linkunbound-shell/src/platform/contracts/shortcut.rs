@@ -1,0 +1,10 @@
+pub use linkunbound_core::Claim;
+
+pub trait Shortcut {
+    /// Never blocks: a desktop that has to ask the person asks only when `asked`, and answers later.
+    fn claim(&self, wanted: Option<&str>, asked: bool) -> Claim;
+
+    fn settled(&self) -> Option<Claim>;
+
+    fn pressed(&self) -> bool;
+}
