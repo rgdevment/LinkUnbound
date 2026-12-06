@@ -29,5 +29,5 @@ pub use link_source::LinkSource;
 pub use open_with::OpenWith;
 pub use placing::Placing;
 pub use shortcut::{Claim, Shortcut};
-pub use tray::{COLOUR, MENU_BAR_TEMPLATE, Tray};
+pub use tray::{Asked, COLOUR, MENU_BAR_TEMPLATE, NoTray, Tray, TrayHost};
 pub use window_events::WindowEvents;

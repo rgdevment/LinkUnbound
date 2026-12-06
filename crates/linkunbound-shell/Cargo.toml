@@ -14,11 +14,14 @@ linkunbound-core.workspace = true
 linkunbound-platform.workspace = true
 slint.workspace = true
 interprocess.workspace = true
-tray-icon.workspace = true
 global-hotkey.workspace = true
-muda.workspace = true
 png.workspace = true
 raw-window-handle = "0.6"
+
+# Linux hosts its tray without GTK, so the crates that need it stay on Windows and macOS.
+[target."cfg(any(windows, target_os = \"macos\"))".dependencies]
+tray-icon.workspace = true
+muda.workspace = true
 
 [target."cfg(windows)".dependencies]
 linkunbound-win.workspace = true

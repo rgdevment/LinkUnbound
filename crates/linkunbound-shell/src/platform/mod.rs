@@ -3,11 +3,14 @@
 mod contracts;
 
 pub use contracts::{
-    Appearance, Arrival, Browsers, COLOUR, Channel, Claim, Clipboard, Dressing, Event, Focus,
-    Fonts, Icons, Keyboard, LinkSource, MENU_BAR_TEMPLATE, OpenWith, Placing, Shortcut, Tray,
-    WindowEvents,
+    Appearance, Arrival, Asked, Browsers, COLOUR, Channel, Claim, Clipboard, Dressing, Event,
+    Focus, Fonts, Icons, Keyboard, LinkSource, MENU_BAR_TEMPLATE, NoTray, OpenWith, Placing,
+    Shortcut, Tray, TrayHost, WindowEvents,
 };
 pub use linkunbound_platform::Current;
+
+#[cfg(any(windows, target_os = "macos"))]
+mod tray_icon;
 
 #[cfg(windows)]
 mod windows;
