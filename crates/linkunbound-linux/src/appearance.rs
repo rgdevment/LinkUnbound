@@ -1,4 +1,5 @@
-//! Slint reads the portal's Settings on its own connection: if the two differ, the picker follows this one.
+//! Slint reads the Settings portal on a connection of its own: when the two differ, the picker
+//! follows this one.
 
 use std::sync::{Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
