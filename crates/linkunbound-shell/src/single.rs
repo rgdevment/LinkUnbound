@@ -109,6 +109,48 @@ mod tests {
     }
 
     #[test]
+    fn a_line_with_the_token_and_the_app_arrives_whole_for_the_receiver_to_split() {
+        use crate::handed::Handed;
+        use linkunbound_core::Origin;
+
+        let socket = scratch("fields");
+        let (tx, rx) = channel();
+        let _server = claim_at(&Current, &socket, move |url| {
+            let _ = tx.send(url);
+        })
+        .expect("the socket can be claimed");
+        let sent = Handed {
+            url: "https://a.test/x?y=1|2".to_owned(),
+            token: Some("gnome-shell/Files/1-2-host_TIME3".to_owned()),
+            origin: Some(Origin {
+                key: "org.gnome.Terminal".to_owned(),
+                label: "Terminal".to_owned(),
+            }),
+        };
+        assert!(hand_over_at(&socket, &sent.line()));
+        let got = rx
+            .recv_timeout(Duration::from_secs(3))
+            .expect("nothing arrived");
+        assert_eq!(got, sent.line());
+        assert_eq!(Handed::read(&got), sent);
+    }
+
+    #[test]
+    fn a_plain_link_arrives_byte_for_byte_as_before() {
+        use crate::handed::Handed;
+
+        let socket = scratch("plain");
+        let (tx, rx) = channel();
+        let _server = claim_at(&Current, &socket, move |url| {
+            let _ = tx.send(url);
+        })
+        .expect("the socket can be claimed");
+        let sent = "https://a.test/x?y=1|2";
+        assert!(hand_over_at(&socket, &Handed::link(sent).line()));
+        assert_eq!(rx.recv_timeout(Duration::from_secs(3)).as_deref(), Ok(sent));
+    }
+
+    #[test]
     fn a_link_with_a_pipe_in_it_arrives_whole() {
         let socket = scratch("pipe");
         let (tx, rx) = channel();

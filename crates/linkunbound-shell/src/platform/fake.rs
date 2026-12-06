@@ -747,6 +747,30 @@ mod tests {
     }
 
     #[test]
+    fn the_double_tells_the_token_and_the_app_it_was_given() {
+        use crate::platform::conformance;
+        let quiet = System::<OtherLike>::new();
+        assert_eq!(quiet.token_we_came_with(), None);
+        assert_eq!(quiet.sent_from(), None);
+        assert_eq!(quiet.token_for_whoever_opens_next(), None);
+        assert!(quiet.kept_tokens().is_empty());
+
+        let told = System::<OtherLike>::new()
+            .sent_by(Some(origin("org.kde.konsole")), Some("kwin-4"))
+            .handing_on("kwin-5");
+        assert_eq!(told.token_we_came_with().as_deref(), Some("kwin-4"));
+        assert_eq!(told.sent_from(), Some(origin("org.kde.konsole")));
+        assert_eq!(
+            told.token_for_whoever_opens_next().as_deref(),
+            Some("kwin-5")
+        );
+        told.keep_for_the_next_window("kwin-6".to_owned());
+        told.keep_for_the_next_window("kwin-7".to_owned());
+        assert_eq!(told.kept_tokens(), ["kwin-6", "kwin-7"]);
+        conformance::link_source(&System::<WindowsLike>::new());
+    }
+
+    #[test]
     fn the_double_keeps_the_contracts_of_the_keyboard_and_the_clipboard() {
         use crate::platform::conformance;
         conformance::keyboard(&System::<WindowsLike>::new());
