@@ -197,7 +197,6 @@ fn entry_text() -> String {
          Type=Application\n\
          Name=tabear\n\
          Exec={RESIDENT} {HUSHED}\n\
-         Icon=linkunbound-settings\n\
          Terminal=false\n\
          X-GNOME-Autostart-enabled=true\n"
     )
