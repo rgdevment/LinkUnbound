@@ -35,5 +35,3 @@ freedesktop-icons = "0.4"
 resvg = "0.48"
 x11rb = { version = "0.13", features = ["randr"] }
 ksni = { version = "0.3", default-features = false, features = ["tokio"] }
-# The one muda and Tauri draw with: a second copy would keep its own "initialised" flag.
-gtk = "0.18"

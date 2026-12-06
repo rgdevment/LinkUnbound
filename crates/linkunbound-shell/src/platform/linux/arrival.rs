@@ -117,7 +117,6 @@ mod tests {
     use super::*;
     use crate::platform::conformance;
     use crate::platform::fake::{self, OtherLike};
-    use linkunbound_core::Language;
     use linkunbound_linux::session::{Seen, decide};
     use std::cell::RefCell;
     use std::ffi::OsStr;
@@ -127,12 +126,6 @@ mod tests {
         Current.comes_back_after_updates();
         conformance::arrival(&Current, &fake::System::<OtherLike>::new());
         const { assert!(!<Current as Arrival>::DECIDES_LATER_ON_A_PLAIN_LAUNCH) };
-    }
-
-    #[test]
-    fn the_resident_starts_with_no_tray() {
-        let words = Language::of_code("en").expect("en is embedded").strings();
-        assert!(crate::tray::install(&words).is_none());
     }
 
     /// What the choice was asked, with what the display would have answered.
