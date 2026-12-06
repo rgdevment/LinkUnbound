@@ -326,6 +326,8 @@ fn drop_ours(file: &mut MimeApps, ours: &str) {
 }
 
 fn write(path: &Path, file: &MimeApps) -> Result<(), String> {
+    let followed_through_links = path.canonicalize().ok();
+    let path = followed_through_links.as_deref().unwrap_or(path);
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
@@ -468,6 +470,16 @@ fn handed_back_to(desk: &Desk, ours: &str) -> Option<String> {
 fn unregister_at(desk: &Desk) -> Result<(), String> {
     let (ours, _) = desk.our_entry().ok_or_else(|| "notBundled".to_owned())?;
     let path = desk.mimeapps().ok_or_else(|| "ownPathUnknown".to_owned())?;
+    if !is_default_at(desk) {
+        let written = MimeApps::read(&path);
+        let mut file = written.clone();
+        drop_ours(&mut file, &ours);
+        return if file == written {
+            Ok(())
+        } else {
+            write(&path, &file)
+        };
+    }
     let back = handed_back_to(desk, &ours).ok_or_else(|| "noPreviousBrowser".to_owned())?;
     let earlier = MimeApps::read(&path);
 
@@ -685,5 +697,344 @@ mod tests {
             ["chromium.desktop", "firefox.desktop"]
         );
         assert!(handlers_in_cache(cache, "text/html").is_empty());
+    }
+
+    #[derive(Clone, Copy)]
+    enum Xdg {
+        Real,
+        RealOnGnome,
+        Absent,
+    }
+
+    const EVERY_MODE: [Xdg; 3] = [Xdg::Real, Xdg::RealOnGnome, Xdg::Absent];
+
+    const BROWSER_TYPES: &str =
+        "x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;";
+
+    const FIREFOX_FIRST: &str = "[Added Associations]\nimage/png=eog.desktop;\n\n\
+        [Default Applications]\nx-scheme-handler/http=firefox.desktop;\n\
+        x-scheme-handler/https=firefox.desktop;\ntext/html=firefox.desktop;\n\
+        image/png=eog.desktop;\n";
+
+    struct Fixture {
+        root: PathBuf,
+        desk: Desk,
+        beside: PathBuf,
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.root);
+        }
+    }
+
+    impl Fixture {
+        fn new(name: &str, xdg: Xdg, browsers: bool) -> Self {
+            static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+            let root = std::env::temp_dir().join(format!(
+                "lu-registration-{}-{}-{name}",
+                std::process::id(),
+                NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+            ));
+            let _ = std::fs::remove_dir_all(&root);
+            let beside = root.join("bin");
+            std::fs::create_dir_all(&beside).unwrap();
+            std::fs::create_dir_all(root.join("sys/applications")).unwrap();
+            std::fs::create_dir_all(root.join("none")).unwrap();
+            let resident = beside.join(RESIDENT);
+            std::fs::write(&resident, "#!/bin/sh\n").unwrap();
+            std::fs::set_permissions(
+                &resident,
+                std::os::unix::fs::PermissionsExt::from_mode(0o755),
+            )
+            .unwrap();
+
+            let mut overrides: Vec<(&'static str, OsString)> = vec![
+                ("HOME", root.join("home").into()),
+                ("XDG_CONFIG_HOME", root.join("config").into()),
+                ("XDG_DATA_HOME", root.join("data").into()),
+                ("XDG_DATA_DIRS", root.join("sys").into()),
+            ];
+            match xdg {
+                Xdg::Real => overrides.push(("PATH", "/usr/bin:/bin".into())),
+                Xdg::RealOnGnome => {
+                    overrides.push(("PATH", "/usr/bin:/bin".into()));
+                    overrides.push(("XDG_CURRENT_DESKTOP", "GNOME".into()));
+                }
+                Xdg::Absent => overrides.push(("PATH", root.join("none").into())),
+            }
+            let fixture = Self {
+                desk: Desk {
+                    overrides_for_tests: overrides,
+                },
+                beside,
+                root,
+            };
+            if browsers {
+                fixture.install("firefox.desktop", "/usr/bin/true %u", BROWSER_TYPES);
+                fixture.install("chromium.desktop", "/usr/bin/true %u", BROWSER_TYPES);
+            }
+            let ours = format!("{} %u", resident.display());
+            fixture.install("tabear.desktop", &ours, BROWSER_TYPES);
+            fixture
+        }
+
+        fn install(&self, id: &str, exec: &str, types: &str) {
+            let text = format!(
+                "[Desktop Entry]\nType=Application\nName={id}\nExec={exec}\nMimeType={types}\n"
+            );
+            std::fs::write(self.root.join("sys/applications").join(id), text).unwrap();
+            self.refresh();
+        }
+
+        fn uninstall(&self, id: &str) {
+            std::fs::remove_file(self.root.join("sys/applications").join(id)).unwrap();
+            self.refresh();
+        }
+
+        fn refresh(&self) {
+            let home = std::env::var_os("HOME")
+                .map(PathBuf::from)
+                .unwrap_or_default();
+            let tool = [
+                PathBuf::from("/usr/bin"),
+                home.join(".cache/lu-dfu/root/usr/bin"),
+            ]
+            .into_iter()
+            .map(|dir| dir.join("update-desktop-database"))
+            .find(|path| path.is_file());
+            if let Some(tool) = tool {
+                let _ = Command::new(tool)
+                    .arg(self.root.join("sys/applications"))
+                    .output();
+            }
+        }
+
+        fn mimeapps_path(&self) -> PathBuf {
+            self.root.join("config/mimeapps.list")
+        }
+
+        fn write_mimeapps(&self, text: &str) {
+            std::fs::create_dir_all(self.root.join("config")).unwrap();
+            std::fs::write(self.mimeapps_path(), text).unwrap();
+        }
+
+        fn mimeapps_text(&self) -> String {
+            std::fs::read_to_string(self.mimeapps_path()).unwrap_or_default()
+        }
+
+        fn mimeapps(&self) -> MimeApps {
+            MimeApps::read(&self.mimeapps_path())
+        }
+
+        fn register(&self) -> Result<(), String> {
+            register_at(&self.desk, Some(&self.beside))
+        }
+    }
+
+    fn with_firefox_before(name: &str, xdg: Xdg) -> Fixture {
+        let fixture = Fixture::new(name, xdg, true);
+        fixture.write_mimeapps(FIREFOX_FIRST);
+        fixture
+    }
+
+    fn registers_and_keeps_firefox_behind(xdg: Xdg) {
+        let fixture = with_firefox_before("register", xdg);
+        assert_eq!(fixture.register(), Ok(()));
+        assert!(is_default_at(&fixture.desk));
+        assert_eq!(
+            report_at(&fixture.desk),
+            [("http".to_owned(), true), ("https".to_owned(), true)]
+        );
+        let file = fixture.mimeapps();
+        for mime in [
+            "x-scheme-handler/http",
+            "x-scheme-handler/https",
+            "text/html",
+        ] {
+            assert_eq!(
+                file.defaults_for(mime),
+                ["tabear.desktop", "firefox.desktop"],
+                "{mime}\n{}",
+                fixture.mimeapps_text()
+            );
+        }
+        let text = fixture.mimeapps_text();
+        assert!(text.contains("[Added Associations]"), "{text}");
+        assert!(text.contains("image/png=eog.desktop;"), "{text}");
+        assert_eq!(file.defaults_for("image/png"), ["eog.desktop"]);
+    }
+
+    fn falls_back_to_firefox_when_the_package_is_removed(xdg: Xdg) {
+        let fixture = with_firefox_before("removed", xdg);
+        assert_eq!(fixture.register(), Ok(()));
+        fixture.uninstall("tabear.desktop");
+        assert_eq!(
+            default_for(&fixture.desk, "x-scheme-handler/https").as_deref(),
+            Some("firefox.desktop"),
+            "{}",
+            fixture.mimeapps_text()
+        );
+        assert!(!is_default_at(&fixture.desk));
+    }
+
+    fn unregisters_to_the_previous_browser(xdg: Xdg) {
+        let fixture = with_firefox_before("unregister", xdg);
+        assert_eq!(fixture.register(), Ok(()));
+        assert_eq!(unregister_at(&fixture.desk), Ok(()));
+        assert!(!is_default_at(&fixture.desk));
+        let text = fixture.mimeapps_text();
+        assert!(!text.contains("tabear"), "{text}");
+        assert_eq!(
+            default_for(&fixture.desk, "x-scheme-handler/https").as_deref(),
+            Some("firefox.desktop"),
+            "{text}"
+        );
+        assert!(text.contains("image/png=eog.desktop;"), "{text}");
+    }
+
+    #[test]
+    fn it_refuses_when_the_entry_is_not_installed() {
+        let fixture = with_firefox_before("not-installed", Xdg::Real);
+        fixture.uninstall("tabear.desktop");
+        assert_eq!(fixture.register(), Err("notBundled".to_owned()));
+        assert_eq!(fixture.mimeapps_text(), FIREFOX_FIRST);
+    }
+
+    #[test]
+    fn it_refuses_when_there_is_no_resident_beside() {
+        let fixture = with_firefox_before("no-resident", Xdg::Real);
+        let empty = fixture.root.join("none");
+        assert_eq!(
+            register_at(&fixture.desk, Some(&empty)),
+            Err("notBundled".to_owned())
+        );
+        assert_eq!(
+            register_at(&fixture.desk, None),
+            Err("notBundled".to_owned())
+        );
+        assert_eq!(fixture.mimeapps_text(), FIREFOX_FIRST);
+    }
+
+    #[test]
+    fn it_refuses_when_the_entry_runs_another_program() {
+        let fixture = with_firefox_before("other-program", Xdg::Real);
+        let other = fixture.root.join("other");
+        std::fs::create_dir_all(&other).unwrap();
+        std::fs::write(other.join(RESIDENT), "#!/bin/sh\n").unwrap();
+        fixture.install(
+            "tabear.desktop",
+            &format!("{} %u", other.join(RESIDENT).display()),
+            BROWSER_TYPES,
+        );
+        assert_eq!(fixture.register(), Err("notBundled".to_owned()));
+        assert_eq!(fixture.mimeapps_text(), FIREFOX_FIRST);
+    }
+
+    #[test]
+    fn it_registers_and_keeps_firefox_behind_with_xdg_utils() {
+        registers_and_keeps_firefox_behind(Xdg::Real);
+    }
+
+    #[test]
+    fn it_registers_and_keeps_firefox_behind_with_xdg_utils_on_gnome() {
+        registers_and_keeps_firefox_behind(Xdg::RealOnGnome);
+    }
+
+    #[test]
+    fn it_registers_and_keeps_firefox_behind_without_xdg_utils() {
+        registers_and_keeps_firefox_behind(Xdg::Absent);
+    }
+
+    #[test]
+    fn removing_the_package_falls_back_to_firefox_with_xdg_utils() {
+        falls_back_to_firefox_when_the_package_is_removed(Xdg::Real);
+    }
+
+    #[test]
+    fn removing_the_package_falls_back_to_firefox_with_xdg_utils_on_gnome() {
+        falls_back_to_firefox_when_the_package_is_removed(Xdg::RealOnGnome);
+    }
+
+    #[test]
+    fn removing_the_package_falls_back_to_firefox_without_xdg_utils() {
+        falls_back_to_firefox_when_the_package_is_removed(Xdg::Absent);
+    }
+
+    #[test]
+    fn unregistering_hands_links_to_firefox_with_xdg_utils() {
+        unregisters_to_the_previous_browser(Xdg::Real);
+    }
+
+    #[test]
+    fn unregistering_hands_links_to_firefox_with_xdg_utils_on_gnome() {
+        unregisters_to_the_previous_browser(Xdg::RealOnGnome);
+    }
+
+    #[test]
+    fn unregistering_hands_links_to_firefox_without_xdg_utils() {
+        unregisters_to_the_previous_browser(Xdg::Absent);
+    }
+
+    #[test]
+    fn unregistering_with_no_other_browser_reports_no_previous_browser() {
+        for xdg in EVERY_MODE {
+            let fixture = Fixture::new("alone", xdg, false);
+            assert_eq!(fixture.register(), Ok(()));
+            assert_eq!(
+                unregister_at(&fixture.desk),
+                Err("noPreviousBrowser".to_owned())
+            );
+        }
+    }
+
+    #[test]
+    fn unregistering_when_not_the_default_leaves_the_current_browser_alone() {
+        for xdg in EVERY_MODE {
+            let fixture = Fixture::new("not-default", xdg, true);
+            std::fs::write(
+                fixture.root.join("sys/applications/mimeinfo.cache"),
+                "[MIME Cache]
+x-scheme-handler/https=chromium.desktop;firefox.desktop;tabear.desktop;
+",
+            )
+            .unwrap();
+            fixture.write_mimeapps(
+                "[Default Applications]
+x-scheme-handler/https=firefox.desktop;tabear.desktop;
+                 image/png=eog.desktop;
+",
+            );
+            assert!(!is_default_at(&fixture.desk));
+            assert_eq!(unregister_at(&fixture.desk), Ok(()));
+            let text = fixture.mimeapps_text();
+            assert!(!text.contains("tabear"), "{text}");
+            assert_eq!(
+                fixture.mimeapps().defaults_for("x-scheme-handler/https"),
+                ["firefox.desktop"],
+                "{text}"
+            );
+            assert!(text.contains("image/png=eog.desktop;"), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_symlinked_list_stays_a_link_and_its_target_gets_the_change() {
+        let fixture = Fixture::new("symlink", Xdg::Absent, true);
+        let target = fixture.root.join("dotfiles/mimeapps.list");
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::write(&target, FIREFOX_FIRST).unwrap();
+        std::fs::create_dir_all(fixture.root.join("config")).unwrap();
+        std::os::unix::fs::symlink(&target, fixture.mimeapps_path()).unwrap();
+
+        assert_eq!(fixture.register(), Ok(()));
+
+        let link = std::fs::symlink_metadata(fixture.mimeapps_path()).unwrap();
+        assert!(link.file_type().is_symlink());
+        let kept = MimeApps::read(&target);
+        assert_eq!(
+            kept.defaults_for("x-scheme-handler/https"),
+            ["tabear.desktop", "firefox.desktop"]
+        );
     }
 }
