@@ -4,6 +4,7 @@ slint::include_modules!();
 
 pub mod apps_seen;
 pub mod font;
+pub mod handed;
 pub mod hotkey;
 pub mod measure;
 pub mod opener;

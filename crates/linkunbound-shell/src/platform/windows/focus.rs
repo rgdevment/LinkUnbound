@@ -23,6 +23,17 @@ impl Focus for Current {
     fn let_whoever_opens_next_come_forward(&self) {
         linkunbound_win::let_whoever_opens_next_come_forward();
     }
+
+    /// Nothing travels with the link: the front window says where it came from.
+    fn token_we_came_with(&self) -> Option<String> {
+        None
+    }
+
+    fn keep_for_the_next_window(&self, _token: String) {}
+
+    fn token_for_whoever_opens_next(&self) -> Option<String> {
+        None
+    }
 }
 
 #[cfg(test)]

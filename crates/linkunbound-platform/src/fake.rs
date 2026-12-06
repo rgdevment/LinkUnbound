@@ -57,6 +57,7 @@ pub struct System<P = OtherLike> {
     local_roots: Vec<PathBuf>,
     installed: Vec<String>,
     spawned: RefCell<Vec<(String, Vec<String>)>>,
+    tokens: RefCell<Vec<Option<String>>>,
     forgotten: Cell<usize>,
     made_windowless: Cell<usize>,
     profile: PhantomData<P>,
@@ -69,6 +70,7 @@ impl<P> Default for System<P> {
             local_roots: Vec::new(),
             installed: Vec::new(),
             spawned: RefCell::new(Vec::new()),
+            tokens: RefCell::new(Vec::new()),
             forgotten: Cell::new(0),
             made_windowless: Cell::new(0),
             profile: PhantomData,
@@ -103,6 +105,12 @@ impl<P> System<P> {
     #[must_use]
     pub fn spawned(&self) -> Vec<(String, Vec<String>)> {
         self.spawned.borrow().clone()
+    }
+
+    /// The token each spawn was handed, in the same order as `spawned`.
+    #[must_use]
+    pub fn tokens(&self) -> Vec<Option<String>> {
+        self.tokens.borrow().clone()
     }
 
     #[must_use]
@@ -144,10 +152,11 @@ impl<P: Profile> LocalFiles for System<P> {
 }
 
 impl<P> Launching for System<P> {
-    fn spawn(&self, exe: &str, args: &[String]) -> io::Result<()> {
+    fn spawn(&self, exe: &str, args: &[String], token: Option<&str>) -> io::Result<()> {
         self.spawned
             .borrow_mut()
             .push((exe.to_owned(), args.to_vec()));
+        self.tokens.borrow_mut().push(token.map(str::to_owned));
         if self.installed.iter().any(|one| one == exe) {
             Ok(())
         } else {

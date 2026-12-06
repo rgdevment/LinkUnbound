@@ -35,6 +35,7 @@ fn a_link_reaches_a_browser_by_both_routes() {
             None,
             false,
             "https://example.com/plain",
+            None,
         );
         assert!(sent.is_ok(), "{}: {sent:?}", browser.name);
         println!("open        -> {} [{}]", browser.name, browser.id);
@@ -47,6 +48,7 @@ fn a_link_reaches_a_browser_by_both_routes() {
             None,
             true,
             "https://example.com/private",
+            None,
         );
         assert!(sent.is_ok(), "{}: {sent:?}", browser.name);
         println!(

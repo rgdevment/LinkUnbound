@@ -5,7 +5,7 @@ use std::process::{Child, Command};
 
 impl Launching for System {
     /// `open` reports a missing app on its own exit code, which nothing here waits for.
-    fn spawn(&self, exe: &str, args: &[String]) -> io::Result<()> {
+    fn spawn(&self, exe: &str, args: &[String], _token: Option<&str>) -> io::Result<()> {
         let app = Path::new(exe);
         if !app.exists() {
             return Err(io::Error::new(io::ErrorKind::NotFound, exe.to_owned()));

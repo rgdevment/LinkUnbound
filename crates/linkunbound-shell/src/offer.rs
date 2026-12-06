@@ -60,6 +60,7 @@ fn download_from_the_web() {
         to.profile_id.as_deref(),
         to.private,
         RELEASES,
+        Current.token_for_whoever_opens_next().as_deref(),
     );
 }
 

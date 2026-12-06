@@ -24,6 +24,17 @@ impl Focus for Current {
     fn let_whoever_opens_next_come_forward(&self) {
         linkunbound_linux::let_whoever_opens_next_come_forward();
     }
+
+    /// No token is read, kept or handed on yet: every window opens without one.
+    fn token_we_came_with(&self) -> Option<String> {
+        None
+    }
+
+    fn keep_for_the_next_window(&self, _token: String) {}
+
+    fn token_for_whoever_opens_next(&self) -> Option<String> {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -48,6 +59,9 @@ mod tests {
         let double = fake::System::<OtherLike>::new();
         Current.take_the_keyboard(1);
         Current.let_whoever_opens_next_come_forward();
+        Current.keep_for_the_next_window("kwin-4".to_owned());
+        assert_eq!(Current.token_we_came_with(), None);
+        assert_eq!(Current.token_for_whoever_opens_next(), None);
         for window in [0, 1, 7] {
             assert!(Current.is_in_front(window));
             assert_eq!(Current.is_in_front(window), double.is_in_front(window));

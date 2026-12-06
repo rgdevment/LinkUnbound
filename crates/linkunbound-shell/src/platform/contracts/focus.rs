@@ -12,4 +12,13 @@ pub trait Focus {
     fn front_window(&self) -> isize;
 
     fn let_whoever_opens_next_come_forward(&self);
+
+    /// The leave to take the front the short process was started with, sent on with the link.
+    fn token_we_came_with(&self) -> Option<String>;
+
+    /// The resident keeps the token that came with a link for the window it shows next.
+    fn keep_for_the_next_window(&self, token: String);
+
+    /// The leave handed to the browser chosen, so it comes up in front.
+    fn token_for_whoever_opens_next(&self) -> Option<String>;
 }

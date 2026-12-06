@@ -3,7 +3,9 @@ use std::process::{Child, Command};
 
 pub trait Launching {
     /// Fails when `exe` names nothing: nobody waits for what is handed over to fail later.
-    fn spawn(&self, exe: &str, args: &[String]) -> io::Result<()>;
+    /// `token` lets the browser take the front where the compositor asks for one; only Linux
+    /// reads it.
+    fn spawn(&self, exe: &str, args: &[String], token: Option<&str>) -> io::Result<()>;
 
     fn forget(&self, child: Child);
 

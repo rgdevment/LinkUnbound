@@ -31,7 +31,7 @@ impl LocalFiles for System {
 }
 
 impl Launching for System {
-    fn spawn(&self, exe: &str, args: &[String]) -> io::Result<()> {
+    fn spawn(&self, exe: &str, args: &[String], _token: Option<&str>) -> io::Result<()> {
         let child = Command::new(exe).args(args).spawn()?;
         self.forget(child);
         Ok(())
