@@ -13,5 +13,6 @@ mod keyboard;
 mod link_source;
 mod open_with;
 mod placing;
+mod shortcut;
 mod tray;
 mod window_events;

@@ -16,6 +16,7 @@ mod report;
 mod rule;
 mod scope;
 mod seen;
+mod shortcut;
 mod star;
 mod store;
 pub mod update;
@@ -71,6 +72,7 @@ pub use rule::{
     same_name, site_of, visible, why_first,
 };
 pub use seen::{APPS_SEEN, SeenApp};
+pub use shortcut::{Claim, ShortcutWaits};
 pub use star::{Asking, asking};
 pub use store::{Store, StoreError, data_dir, seconds_now, unmarked};
 pub use url::{

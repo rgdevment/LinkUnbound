@@ -1,8 +1,8 @@
 //! The double: answers what the test tells it and remembers what it was asked.
 
 use super::{
-    Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Event, Focus, Fonts, Icons,
-    Keyboard, LinkSource, OpenWith, Placing, Tray, WindowEvents,
+    Appearance, Arrival, Browsers, Channel, Claim, Clipboard, Dressing, Event, Focus, Fonts, Icons,
+    Keyboard, LinkSource, OpenWith, Placing, Shortcut, Tray, WindowEvents,
 };
 use crate::opener::Offered;
 use interprocess::local_socket::{ListenerOptions, Name};
@@ -10,6 +10,7 @@ use linkunbound_core::fonts::Family;
 use linkunbound_core::{Browser, Origin};
 use slint::winit_030::winit::event::WindowEvent;
 use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 
@@ -123,6 +124,10 @@ pub struct System<P = OtherLike> {
     copies: bool,
     copied: RefCell<Vec<String>>,
     events_heard: Cell<usize>,
+    claim_answers: RefCell<VecDeque<Claim>>,
+    claims: RefCell<Vec<(Option<String>, bool)>>,
+    settling: RefCell<VecDeque<Claim>>,
+    presses: Cell<usize>,
     system_font: Option<String>,
     families: Vec<Family>,
     offered: Vec<(String, Offered)>,
@@ -172,6 +177,10 @@ impl<P> Default for System<P> {
             copies: false,
             copied: RefCell::new(Vec::new()),
             events_heard: Cell::new(0),
+            claim_answers: RefCell::new(VecDeque::new()),
+            claims: RefCell::new(Vec::new()),
+            settling: RefCell::new(VecDeque::new()),
+            presses: Cell::new(0),
             system_font: None,
             families: Vec::new(),
             offered: Vec::new(),
@@ -384,6 +393,26 @@ impl<P> System<P> {
     #[must_use]
     pub fn events_heard(&self) -> usize {
         self.events_heard.get()
+    }
+
+    /// Each claim takes the next answer; with none left, a shortcut asked for is simply held.
+    #[must_use]
+    pub fn answering_claims(self, answers: impl IntoIterator<Item = Claim>) -> Self {
+        self.claim_answers.borrow_mut().extend(answers);
+        self
+    }
+
+    pub fn settles_later(&self, claim: Claim) {
+        self.settling.borrow_mut().push_back(claim);
+    }
+
+    pub fn press(&self) {
+        self.presses.set(self.presses.get() + 1);
+    }
+
+    #[must_use]
+    pub fn claims(&self) -> Vec<(Option<String>, bool)> {
+        self.claims.borrow().clone()
     }
 
     #[must_use]
@@ -606,6 +635,29 @@ impl<P: Profile> Clipboard for System<P> {
 impl<P> WindowEvents for System<P> {
     fn heard(&self, _event: &WindowEvent) {
         self.events_heard.set(self.events_heard.get() + 1);
+    }
+}
+
+impl<P> Shortcut for System<P> {
+    fn claim(&self, wanted: Option<&str>, asked: bool) -> Claim {
+        self.claims
+            .borrow_mut()
+            .push((wanted.map(str::to_owned), asked));
+        let Some(wanted) = wanted else {
+            return Claim::Off;
+        };
+        self.claim_answers
+            .borrow_mut()
+            .pop_front()
+            .unwrap_or_else(|| Claim::Held(wanted.to_owned()))
+    }
+
+    fn settled(&self) -> Option<Claim> {
+        self.settling.borrow_mut().pop_front()
+    }
+
+    fn pressed(&self) -> bool {
+        self.presses.replace(0) > 0
     }
 }
 
