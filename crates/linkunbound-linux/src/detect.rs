@@ -1,6 +1,7 @@
 use freedesktop_desktop_entry::DesktopEntry;
 use linkunbound_core::{Browser, Profile, id_for, private_flag_for, profiles_in};
 use std::collections::HashSet;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 const OUR_IDS: [&str; 3] = ["dev.rgdevment.linkunbound", "tabear", "linkunbound"];
@@ -158,7 +159,13 @@ fn browser_of(id: &str, entry: &DesktopEntry, places: &Places) -> Option<Browser
     if OUR_PROGRAMS.contains(&base_name(&runs)) {
         return None;
     }
-    let name = entry.name(&places.locales)?.trim().to_owned();
+    // Not `entry.name()`: on Ubuntu entries it reaches gettext, which resets the process's locale.
+    let name = entry
+        .groups
+        .desktop_entry()?
+        .localized_entry("Name", &places.locales)?
+        .trim()
+        .to_owned();
     if name.is_empty() {
         return None;
     }
@@ -293,14 +300,18 @@ pub(crate) fn resolved(program: &str, path: &[PathBuf]) -> Option<PathBuf> {
     }
     let named = Path::new(program);
     if named.is_absolute() {
-        return named.is_file().then(|| named.to_path_buf());
+        return runs(named).then(|| named.to_path_buf());
     }
     if program.contains('/') {
         return None;
     }
     path.iter()
         .map(|dir| dir.join(program))
-        .find(|candidate| candidate.is_file())
+        .find(|candidate| runs(candidate))
+}
+
+fn runs(file: &Path) -> bool {
+    std::fs::metadata(file).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
 }
 
 fn running_program(program: &str, args: &[String]) -> String {
@@ -389,6 +400,8 @@ mod tests {
     fn program(root: &Path, name: &str) -> PathBuf {
         let path = root.join("bin").join(name);
         std::fs::write(&path, "").expect("a fake program");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
+            .expect("an executable");
         path
     }
 
@@ -1074,5 +1087,29 @@ MimeType=x-scheme-handler/https;
         assert!(resolved("missing", &path).is_none());
         assert!(resolved("bin/real", &path).is_none());
         assert!(resolved(&root.join("bin").to_string_lossy(), &path).is_none());
+    }
+
+    #[test]
+    fn a_program_that_is_there_but_cannot_run_is_not_offered() {
+        let root = scratch("not-executable");
+        let path = root.join("bin").join("stale-browser");
+        std::fs::write(&path, "").expect("a leftover file");
+        write(
+            &root,
+            "data/applications/stale.desktop",
+            &browser_text("Stale", "stale-browser %u", ""),
+        );
+        assert!(browsers_in(&places(&root, &["data"])).is_empty());
+    }
+
+    #[test]
+    fn an_ubuntu_gettext_domain_does_not_change_the_name_read() {
+        let browser = lone_browser(
+            "gettext-domain",
+            "translated.desktop",
+            "firefox %u",
+            "X-Ubuntu-Gettext-Domain=firefox",
+        );
+        assert_eq!(browser.name, "Some Browser");
     }
 }
