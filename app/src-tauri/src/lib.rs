@@ -328,6 +328,7 @@ fn system_open_elsewhere(url: String) -> Result<(), String> {
         to.profile_id.as_deref(),
         to.private,
         &url,
+        None,
     )
     .map_err(|e| e.to_string())
 }

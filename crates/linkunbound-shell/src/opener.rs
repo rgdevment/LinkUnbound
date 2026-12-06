@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use linkunbound_core::{Browser, LaunchError, Store, data_dir, local_file_type};
 
 use crate::Listed;
-use crate::platform::{Current, OpenWith};
+use crate::platform::{Current, Focus, OpenWith};
 
 pub const APP: &str = "app:";
 
@@ -154,7 +154,8 @@ pub fn launch(
     url: &str,
 ) -> Result<(), LaunchError> {
     let Some(key) = id.strip_prefix(APP) else {
-        return linkunbound_core::launch(browsers, id, profile, private, url);
+        let token = Current.token_for_whoever_opens_next();
+        return linkunbound_core::launch(browsers, id, profile, private, url, token.as_deref());
     };
     let opened = !is_this_app(key)
         && local_file_type(url)

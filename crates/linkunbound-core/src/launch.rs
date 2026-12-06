@@ -12,15 +12,19 @@ pub enum LaunchError {
 }
 
 /// The URL is never taken from the webview: it comes from the state the core
-/// already validated, so the argument-injection guard stays on the path.
+/// already validated, so the argument-injection guard stays on the path. `token` is the
+/// compositor's leave for the browser to take the front, where there is one.
 pub fn open(
     browsers: &[Browser],
     browser_id: &str,
     profile_id: Option<&str>,
     private: bool,
     url: &str,
+    token: Option<&str>,
 ) -> Result<(), LaunchError> {
-    open_on(&Current, browsers, browser_id, profile_id, private, url)
+    open_on(
+        &Current, browsers, browser_id, profile_id, private, url, token,
+    )
 }
 
 fn open_on(
@@ -30,6 +34,7 @@ fn open_on(
     profile_id: Option<&str>,
     private: bool,
     url: &str,
+    token: Option<&str>,
 ) -> Result<(), LaunchError> {
     let browser = browsers
         .iter()
@@ -37,7 +42,7 @@ fn open_on(
         .ok_or_else(|| LaunchError::UnknownBrowser(browser_id.to_owned()))?;
 
     let args = browser.launch(profile_id, private, url)?;
-    system.spawn(&browser.exe, &args)?;
+    system.spawn(&browser.exe, &args, token)?;
     Ok(())
 }
 
@@ -193,7 +198,7 @@ mod tests {
 
     #[test]
     fn a_browser_that_is_not_in_the_catalogue_is_refused_by_name() {
-        let err = open(&catalogue(), "ghost", None, false, "https://a.test").unwrap_err();
+        let err = open(&catalogue(), "ghost", None, false, "https://a.test", None).unwrap_err();
         assert!(matches!(err, LaunchError::UnknownBrowser(id) if id == "ghost"));
     }
 
@@ -205,6 +210,7 @@ mod tests {
             Some("gone"),
             false,
             "https://a.test",
+            None,
         )
         .unwrap_err();
         assert!(matches!(
@@ -217,7 +223,7 @@ mod tests {
     /// waits for: `open` would exit non-zero into a void and the picker would report success.
     #[test]
     fn a_browser_whose_path_names_nothing_is_reported_rather_than_handed_over() {
-        let err = open(&catalogue(), "chrome", None, false, "https://a.test").unwrap_err();
+        let err = open(&catalogue(), "chrome", None, false, "https://a.test", None).unwrap_err();
         assert!(matches!(err, LaunchError::Spawn(_)));
     }
 
@@ -233,6 +239,7 @@ mod tests {
             Some("Profile 2"),
             true,
             "https://a.test",
+            Some("a-token"),
         )
         .expect("an installed browser starts");
         let expected = catalogue()[0]
@@ -242,6 +249,7 @@ mod tests {
             system.spawned(),
             [("definitely-not-a-real-binary".to_owned(), expected)]
         );
+        assert_eq!(system.tokens(), [Some("a-token".to_owned())]);
     }
 
     #[test]
@@ -255,7 +263,8 @@ mod tests {
                 "ghost",
                 None,
                 false,
-                "https://a.test"
+                "https://a.test",
+                None
             )
             .is_err()
         );
@@ -266,7 +275,8 @@ mod tests {
                 "chrome",
                 Some("gone"),
                 false,
-                "https://a.test"
+                "https://a.test",
+                None
             )
             .is_err()
         );
