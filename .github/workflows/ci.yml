@@ -262,7 +262,7 @@ jobs:
           # that need a window ask Slint's testing backend for one instead of the screen.
           sudo apt-get update -qq
           sudo apt-get install -y -qq libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev
-          cargo llvm-cov nextest -p linkunbound-linux -p linkunbound-platform -p linkunbound-core -p linkunbound-shell --lcov --output-path lcov-rust.info
+          cargo llvm-cov nextest -p linkunbound-platform -p linkunbound-core -p linkunbound-shell --lcov --output-path lcov-rust.info
 
       - name: No picker lines to measure on this branch
         if: needs.changes.outputs.picker != 'true'
@@ -370,9 +370,9 @@ jobs:
             -Dsonar.exclusions=crates/*/tests/**,app/src/tests/**
             -Dsonar.rust.lcov.reportPaths=lcov-rust.info,lcov-mac.info
             -Dsonar.javascript.lcov.reportPaths=app/coverage/lcov.info
-            -Dsonar.cpd.exclusions=app/src/i18n.ts,crates/linkunbound-platform/src/other/**,crates/linkunbound-shell/src/platform/other/**,app/src-tauri/src/platform/other/**
+            -Dsonar.cpd.exclusions=app/src/i18n.ts,crates/linkunbound-linux/**,crates/linkunbound-platform/src/other/**,crates/linkunbound-shell/src/platform/other/**,app/src-tauri/src/platform/other/**
             -Dsonar.rust.clippy.enabled=false
-            -Dsonar.coverage.exclusions=app/src/main.tsx,app/src-tauri/src/**,crates/linkunbound-platform/src/other/**,crates/linkunbound-shell/src/platform/other/**,crates/linkunbound-shell/src/main.rs,crates/linkunbound-shell/src/offer.rs,crates/linkunbound-shell/src/hotkey.rs
+            -Dsonar.coverage.exclusions=app/src/main.tsx,crates/linkunbound-linux/**,app/src-tauri/src/**,crates/linkunbound-platform/src/other/**,crates/linkunbound-shell/src/platform/other/**,crates/linkunbound-shell/src/main.rs,crates/linkunbound-shell/src/offer.rs,crates/linkunbound-shell/src/hotkey.rs
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
 

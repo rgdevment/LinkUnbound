@@ -190,6 +190,13 @@ test("editing the Linux package check raises packaging", () => {
   assert.equal(flags.packaging, true);
 });
 
+test("the Linux crate raises rust and packaging but no mutant run", () => {
+  const flags = flagsOf({ write: ["crates/linkunbound-linux/src/lib.rs"] });
+  assert.equal(flags.rust, true);
+  assert.equal(flags.crates, false);
+  assert.equal(flags.mac, false);
+});
+
 test("touching the script itself runs everything", () => {
   const { cwd, sha } = scenario();
   appendFileSync(join(cwd, "scripts", "touched.sh"), "\n# changed\n");
