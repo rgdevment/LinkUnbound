@@ -232,6 +232,9 @@ mod tests {
     /// lower; a look without the bear goes right to the edge.
     #[test]
     fn a_picker_by_the_top_edge_keeps_room_for_the_bear() {
+        if !Current.shows_the_bear() {
+            return;
+        }
         let picker = picker();
         let screen = (0, 0, 1920, 1080);
         let near_the_top = (900, 2);
@@ -324,6 +327,9 @@ mod tests {
     /// that area, below the bear's rise, and the window hangs a halo past the sheet on each side.
     #[test]
     fn a_centered_sheet_is_centred_in_the_work_area_below_the_bear() {
+        if !Current.shows_the_bear() {
+            return;
+        }
         let picker = picker();
         let (ax, ay, aw, ah) = (100, 50, 1600, 900);
         style(&picker, PickerStyle::Bear);
@@ -481,7 +487,9 @@ mod tests {
         style(&picker, PickerStyle::Bear);
         dress_for(&picker, &Current, false);
         assert!(!palette.get_solid());
-        assert!(crate::mascot::rise(&picker) > 0.0, "the bear is back");
+        if Current.shows_the_bear() {
+            assert!(crate::mascot::rise(&picker) > 0.0, "the bear is back");
+        }
     }
 
     /// Contrast paints the sheet opaque without calling it solid, which would send the bear away.
@@ -497,10 +505,12 @@ mod tests {
         assert!(!palette.get_clear());
         assert!(!palette.get_see_through());
         assert_eq!(picker.get_halo(), HALO);
-        assert!(
-            crate::mascot::rise(&picker) > 0.0,
-            "the bear is still there"
-        );
+        if Current.shows_the_bear() {
+            assert!(
+                crate::mascot::rise(&picker) > 0.0,
+                "the bear is still there"
+            );
+        }
 
         dress_for(&picker, &Current, true);
         assert!(palette.get_solid(), "an unblended system stays solid");

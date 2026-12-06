@@ -1,6 +1,6 @@
 use crate::platform::{Current, Dressing};
 
-/// No material: the painted sheet with its own shadow, and windows left as they are.
+/// No material: the painted sheet with its own shadow; X11 alone lets a window be kept off the taskbar or stacked.
 impl Dressing for Current {
     const ROUNDS_ITS_OWN_CORNER: bool = false;
 
@@ -20,9 +20,17 @@ impl Dressing for Current {
         linkunbound_linux::keep_off_the_taskbar(window, corner);
     }
 
+    fn never_activates(&self, window: isize) {
+        linkunbound_linux::dressing::never_activates(window);
+    }
+
     fn stack(&self, head: isize, paws: isize, picker: isize) {
         linkunbound_linux::tuck_beside(head, picker, true);
         linkunbound_linux::tuck_beside(paws, picker, false);
+    }
+
+    fn shows_the_bear(&self) -> bool {
+        linkunbound_linux::dressing::shows_the_bear()
     }
 }
 
@@ -49,5 +57,22 @@ mod tests {
         Current.keep_off_the_taskbar(1, 14.0);
         Current.never_activates(1);
         Current.stack(1, 2, 3);
+    }
+
+    #[test]
+    fn the_bear_shows_exactly_where_the_linux_session_allows_x11_features() {
+        assert_eq!(
+            Current.shows_the_bear(),
+            linkunbound_linux::session::current().x11_only_features()
+        );
+        assert_eq!(
+            Current.shows_the_bear(),
+            linkunbound_linux::dressing::shows_the_bear()
+        );
+    }
+
+    #[test]
+    fn a_double_with_no_x11_limits_always_shows_the_bear() {
+        assert!(fake::System::<OtherLike>::new().shows_the_bear());
     }
 }
