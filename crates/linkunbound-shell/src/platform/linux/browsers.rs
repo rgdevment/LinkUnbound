@@ -12,7 +12,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn no_browser_is_found_where_nobody_is_asked() {
-        assert!(Current.installed().is_empty());
+    fn whatever_this_machine_lists_can_be_started_and_is_not_tabear() {
+        for browser in Current.installed() {
+            assert!(
+                std::path::Path::new(&browser.exe).is_absolute(),
+                "{browser:?}"
+            );
+            assert!(!browser.exe.contains("linkunbound-"), "{browser:?}");
+        }
     }
 }
