@@ -33,4 +33,9 @@ mod tests {
         assert_eq!(Current.clicked_in(), None);
         assert_eq!(Current.program_of(&Origin::named("mail")), None);
     }
+
+    #[test]
+    fn the_sender_names_the_app_this_process_was_born_in() {
+        assert_eq!(Current.sent_from(), linkunbound_linux::source_app());
+    }
 }
