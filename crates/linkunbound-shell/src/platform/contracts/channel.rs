@@ -14,5 +14,6 @@ pub trait Channel {
 
     fn opened(&self, socket: &str);
 
-    fn hand_over_at(&self, socket: &str, url: &str) -> bool;
+    /// `line` is what `handed` spells: the link alone wherever nothing else travels with it.
+    fn hand_over_at(&self, socket: &str, line: &str) -> bool;
 }

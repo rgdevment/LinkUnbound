@@ -7,12 +7,13 @@ use std::time::Duration;
 
 use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
 use linkunbound_platform::Launching as _;
+use linkunbound_shell::handed::Handed;
 use linkunbound_shell::hotkey::Hotkey;
 use linkunbound_shell::platform::{
     Appearance, Arrival as _, Clipboard, Current, Event, Focus, Icons, Keyboard, LinkSource,
 };
 use linkunbound_shell::tray::{Asked, Tray};
-use linkunbound_shell::waking::wants_no_window;
+use linkunbound_shell::waking::{Reaction, reaction_to, wants_no_window};
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
 use slint::{ComponentHandle, Model};
 
@@ -557,17 +558,23 @@ fn arrived(raw: String) {
         return;
     };
     ui.catch_up();
-    if preview::shown_for(&ui, &raw) {
+    let handed = Handed::read(&raw);
+    if preview::shown_for(&ui, &handed.url) {
         return;
     }
     // The socket takes a line from any process of this user; the command line is
     // normalised and this has to be too, or the scheme guard is walked around.
-    let Some(url) = normalise(&raw) else { return };
+    let Some(url) = normalise(&handed.url) else {
+        return;
+    };
 
-    let source = linkunbound_shell::apps_seen::noted(&Current, &store(), Current.clicked_in());
+    let source = linkunbound_shell::apps_seen::noted(&Current, &store(), handed.source(&Current));
     if let Some(fired) = answered_by_rule(&url, source.as_ref()) {
         announce(&ui, &fired);
         return;
+    }
+    if let Some(token) = handed.token {
+        Current.keep_for_the_next_window(token);
     }
     // A link that only queued leaves the picker's settle alone: restarting it would have the
     // picker take the front back from wherever the person had just gone.
@@ -578,32 +585,6 @@ fn arrived(raw: String) {
         Arrival { url, source },
     ) {
         ui.watch_focus();
-    }
-}
-
-#[derive(Debug, PartialEq, Eq)]
-enum Reaction {
-    Open(String),
-    Settings,
-    Nothing,
-}
-
-/// A login item says nothing on screen; a plain launch by hand shows the
-/// settings unless told to keep quiet; reopening from the Dock always does.
-fn reaction_to(event: Event, quiet: bool) -> Reaction {
-    match event {
-        Event::Link(url) => Reaction::Open(url),
-        Event::Document(path) => {
-            linkunbound_core::local_web_file(&path).map_or(Reaction::Nothing, Reaction::Open)
-        }
-        Event::Launched { as_login_item } => {
-            if as_login_item || quiet {
-                Reaction::Nothing
-            } else {
-                Reaction::Settings
-            }
-        }
-        Event::Reopened => Reaction::Settings,
     }
 }
 
@@ -643,7 +624,9 @@ fn main() -> Result<(), slint::PlatformError> {
     let args: Vec<String> = std::env::args_os()
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
-    let incoming = link_from(&args).or_else(|| preview::asked(&args));
+    let incoming = link_from(&args)
+        .or_else(|| preview::asked(&args))
+        .map(|url| Handed::from_here(&Current, &url).line());
     // Sign-in and a click on the icon both start this with no link, and only one of them wants a
     // window: the startup task passes this, the Start menu tile does not.
     let hushed = wants_no_window(&args, incoming.as_deref());
@@ -958,66 +941,6 @@ mod tests {
     use slint::ComponentHandle;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
-
-    mod launch_services {
-        use super::super::{Event, Reaction, reaction_to};
-
-        #[test]
-        fn a_link_and_a_web_document_are_opened_and_anything_else_is_not() {
-            assert_eq!(
-                reaction_to(Event::Link("https://a.test/x".to_owned()), false),
-                Reaction::Open("https://a.test/x".to_owned())
-            );
-            let dir =
-                std::env::temp_dir().join(format!("linkunbound-react-{}", std::process::id()));
-            std::fs::create_dir_all(&dir).expect("a scratch directory");
-            let page = dir.join("page.html");
-            std::fs::write(&page, "<p>x</p>").expect("a page");
-            let notes = dir.join("notes.txt");
-            std::fs::write(&notes, "x").expect("a note");
-            let page_opens = reaction_to(Event::Document(page.clone()), true);
-            if linkunbound_core::local_web_file_extensions().is_empty() {
-                assert_eq!(page_opens, Reaction::Nothing);
-            } else {
-                assert!(matches!(
-                    page_opens,
-                    Reaction::Open(url) if url.starts_with("file://") && url.ends_with("/page.html")
-                ));
-            }
-            assert_eq!(
-                reaction_to(Event::Document(notes), false),
-                Reaction::Nothing
-            );
-            assert_eq!(
-                reaction_to(Event::Document(dir.join("missing.html")), false),
-                Reaction::Nothing
-            );
-            let _ = std::fs::remove_dir_all(&dir);
-        }
-
-        #[test]
-        fn a_login_item_says_nothing_and_a_launch_by_hand_shows_the_settings() {
-            let by_hand = Event::Launched {
-                as_login_item: false,
-            };
-            let at_login = Event::Launched {
-                as_login_item: true,
-            };
-            assert_eq!(reaction_to(by_hand, false), Reaction::Settings);
-            assert_eq!(
-                reaction_to(
-                    Event::Launched {
-                        as_login_item: false
-                    },
-                    true
-                ),
-                Reaction::Nothing,
-                "told to keep quiet"
-            );
-            assert_eq!(reaction_to(at_login, false), Reaction::Nothing);
-            assert_eq!(reaction_to(Event::Reopened, true), Reaction::Settings);
-        }
-    }
 
     pub(crate) fn headless_ui() -> Rc<Ui> {
         i_slint_backend_testing::init_no_event_loop();
