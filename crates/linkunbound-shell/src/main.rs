@@ -10,7 +10,7 @@ use linkunbound_platform::Launching as _;
 use linkunbound_shell::handed::Handed;
 use linkunbound_shell::hotkey::Hotkey;
 use linkunbound_shell::platform::{
-    Appearance, Arrival as _, Clipboard, Current, Event, Focus, Icons, Keyboard, LinkSource,
+    Appearance, Arrival as _, Current, Event, Focus, Icons, Keyboard, LinkSource,
 };
 use linkunbound_shell::tray::{Asked, Tray};
 use linkunbound_shell::waking::{Reaction, reaction_to, wants_no_window};
@@ -796,7 +796,7 @@ fn main() -> Result<(), slint::PlatformError> {
             let url = shown.borrow().url.clone();
             // The tick only ever animated: nothing had reached the clipboard.
             if let Some(url) = url {
-                window.set_copied(Current.copy_text(&url));
+                window.set_copied(linkunbound_shell::window_events::copy(&window, &url));
             }
         });
     }

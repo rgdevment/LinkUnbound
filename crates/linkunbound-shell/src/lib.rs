@@ -15,6 +15,7 @@ pub mod single;
 pub mod tray;
 pub mod units;
 pub mod waking;
+pub mod window_events;
 
 use std::rc::Rc;
 
