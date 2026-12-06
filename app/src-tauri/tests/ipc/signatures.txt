@@ -25,6 +25,7 @@ notices(licences: bool) -> &'static str
 picker_preview()
 prefs_get() -> Settings
 prefs_set(app: AppHandle, prefs: Preferences) -> Result<Settings, String>
+prefs_shortcut_confirm() -> Settings
 rules_add(kind: String, value: String, browser_id: String, profile_id: Option<String>, private: bool) -> Result<Vec<RuleView>, String>
 rules_apps(kind: String) -> Vec<AppChoice>
 rules_edit(id: String, kind: String, value: String, browser_id: String, profile_id: Option<String>, private: bool) -> Result<Vec<RuleView>, String>

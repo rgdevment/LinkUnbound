@@ -1,4 +1,5 @@
 {
   "tray_settings": "Settings",
-  "tray_quit": "Exit"
+  "tray_quit": "Exit",
+  "shortcut_description": "Open tabear settings"
 }

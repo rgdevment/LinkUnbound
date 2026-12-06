@@ -3,8 +3,9 @@
 mod contracts;
 
 pub use contracts::{
-    Appearance, Arrival, Browsers, COLOUR, Channel, Clipboard, Dressing, Event, Focus, Fonts,
-    Icons, Keyboard, LinkSource, MENU_BAR_TEMPLATE, OpenWith, Placing, Tray, WindowEvents,
+    Appearance, Arrival, Browsers, COLOUR, Channel, Claim, Clipboard, Dressing, Event, Focus,
+    Fonts, Icons, Keyboard, LinkSource, MENU_BAR_TEMPLATE, OpenWith, Placing, Shortcut, Tray,
+    WindowEvents,
 };
 pub use linkunbound_platform::Current;
 
@@ -43,6 +44,15 @@ mod conformance_tests {
     fn the_system_and_the_double_keep_the_link_source_contract() {
         conformance::link_source(&Current);
         conformance::link_source(&fake::System::<fake::OtherLike>::new());
+    }
+
+    #[test]
+    fn the_system_and_the_double_keep_the_shortcut_contract() {
+        conformance::shortcut(&Current);
+        conformance::shortcut(&fake::System::<fake::WindowsLike>::new());
+        conformance::shortcut(
+            &fake::System::<fake::OtherLike>::new().answering_claims([super::Claim::Refused]),
+        );
     }
 
     #[test]

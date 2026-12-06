@@ -410,7 +410,8 @@
       "text_size": "normal",
       "theme": "system"
     },
-    "shortcut_held": "Ctrl+Alt+B"
+    "shortcut_held": "Ctrl+Alt+B",
+    "shortcut_waits": "needsConfirmation"
   },
   "prefs_set": {
     "installs_here": true,
@@ -430,7 +431,29 @@
       "text_size": "normal",
       "theme": "system"
     },
-    "shortcut_held": "Ctrl+Alt+B"
+    "shortcut_held": "Ctrl+Alt+B",
+    "shortcut_waits": "needsConfirmation"
+  },
+  "prefs_shortcut_confirm": {
+    "installs_here": true,
+    "language": "en",
+    "prefs": {
+      "density": "normal",
+      "edge_warning_dismissed": false,
+      "font": null,
+      "high_contrast": false,
+      "locale": "system",
+      "looks_for_updates": true,
+      "notify_on_rule": true,
+      "picker_position": "pointer",
+      "picker_style": "bear",
+      "schema_version": 0,
+      "shortcut": "Alt+Shift+L",
+      "text_size": "normal",
+      "theme": "system"
+    },
+    "shortcut_held": "Ctrl+Alt+B",
+    "shortcut_waits": "needsConfirmation"
   },
   "rules_add": [
     {
@@ -668,7 +691,8 @@
       "text_size": "normal",
       "theme": "system"
     },
-    "shortcut_held": "Ctrl+Alt+B"
+    "shortcut_held": "Ctrl+Alt+B",
+    "shortcut_waits": "needsConfirmation"
   },
   "welcome_close": null,
   "welcome_show": null,

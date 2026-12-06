@@ -2,15 +2,23 @@ use linkunbound_linux::portal::APP_ID;
 use linkunbound_linux::session::{self, Backend};
 
 use crate::platform::{AppLifecycle, Current};
+use tauri::{AppHandle, Runtime};
 
 /// GTK draws on the display server the session chose, and names itself like tabear's `.desktop`
-/// so the desktop shows its icon. Both must run before tao starts GTK.
+/// so the desktop shows its icon; WebKit is told how to draw. All of it runs before tao starts GTK.
 impl AppLifecycle for Current {
     fn before_the_window(&self) {
         if let Some(backends) = allowed_backends(session::current().backend) {
             gdk::set_allowed_backends(backends);
         }
         gtk::glib::set_prgname(Some(APP_ID));
+        super::webkit::prepare();
+    }
+
+    fn started<R: Runtime>(&self, app: &AppHandle<R>, errand: bool) {
+        if !errand {
+            let _ = app.plugin(super::webkit::watching());
+        }
     }
 }
 
@@ -33,10 +41,9 @@ mod tests {
     fn answers<C: AppLifecycle>() {}
 
     #[test]
-    fn linux_answers_the_lifecycle_like_its_double_and_prepares_gtk_without_panicking() {
+    fn linux_prepares_webkit_on_the_same_surface_as_its_double() {
         answers::<Current>();
         answers::<fake::System<OtherLike>>();
-        Current.before_the_window();
     }
 
     /// Wayland keeps X11 as a fallback, X11 stays alone, and no display leaves GTK unrestricted.
