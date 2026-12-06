@@ -5,14 +5,18 @@ use std::process::{Child, Command};
 /// Both names a compositor reads the token under: Wayland's and the older startup notification's.
 const TOKEN_NAMES: [&str; 2] = ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"];
 
-/// The token goes to the child alone: this process's own environment is never written.
+/// The token goes to the child alone: this process's own environment is never written. Without
+/// one the child gets neither name, since the resident may still hold the spent token it was
+/// started with, and a token is good once.
 fn command(exe: &str, args: &[String], token: Option<&str>) -> Command {
     let mut command = Command::new(exe);
     command.args(args);
-    if let Some(token) = token.filter(|token| !token.is_empty()) {
-        for name in TOKEN_NAMES {
-            command.env(name, token);
-        }
+    let token = token.filter(|token| !token.is_empty());
+    for name in TOKEN_NAMES {
+        match token {
+            Some(token) => command.env(name, token),
+            None => command.env_remove(name),
+        };
     }
     command
 }
@@ -67,9 +71,17 @@ mod tests {
     }
 
     #[test]
-    fn without_a_token_the_child_gets_the_environment_as_it_is() {
-        assert!(handed(None).is_empty());
-        assert!(handed(Some("")).is_empty(), "an empty token is no token");
+    fn without_a_token_the_child_gets_no_spent_one_from_us() {
+        let mut removed: Vec<_> = TOKEN_NAMES
+            .iter()
+            .map(|name| ((*name).to_owned(), None))
+            .collect();
+        removed.sort();
+        for token in [None, Some("")] {
+            let mut got = handed(token);
+            got.sort();
+            assert_eq!(got, removed, "{token:?}");
+        }
     }
 
     #[test]
