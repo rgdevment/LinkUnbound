@@ -273,13 +273,13 @@ fn present(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>, arrival
     true
 }
 
-/// The picker is summoned by a click and answered with the keyboard, so it has
-/// to be in front and hold the focus; winit hands over neither on its own.
+/// The system's own window (an XID on X11, also what Focus takes the keyboard with), which winit hides.
 fn native_handle(window: &slint::Window) -> Option<isize> {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     match window.window_handle().window_handle().ok()?.as_raw() {
         RawWindowHandle::Win32(win32) => Some(win32.hwnd.get()),
         RawWindowHandle::AppKit(appkit) => Some(appkit.ns_view.as_ptr() as isize),
+        RawWindowHandle::Xlib(xlib) => isize::try_from(xlib.window).ok(),
         _ => None,
     }
 }

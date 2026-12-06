@@ -87,7 +87,7 @@ pub fn system_set_registered(enabled: bool) -> Result<SystemState, String> {
     Current.set_registered(enabled)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn system_set_startup(enabled: bool) -> Result<SystemState, String> {
     Current.set_starts_with_system(enabled)
 }
