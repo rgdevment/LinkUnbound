@@ -12,6 +12,8 @@ export interface Platform {
   readonly buildTreeRegisters: boolean;
   /// Whether to look for what an earlier install left behind: tabear 1.x and the Homebrew cask.
   readonly findsLeftovers: boolean;
+  /// Whether the page may blur what lies behind it: WebKitGTK draws `backdrop-filter` slowly.
+  readonly blursBehind: boolean;
 }
 
 /// The system this window runs on, read each time so a test can change it.

@@ -16,7 +16,14 @@ const systems = Object.entries(modules)
     })),
   );
 
-const KEYS = ["buildTreeRegisters", "choosing", "findsLeftovers", "localeVariant", "name"];
+const KEYS = [
+  "blursBehind",
+  "buildTreeRegisters",
+  "choosing",
+  "findsLeftovers",
+  "localeVariant",
+  "name",
+];
 
 describe("every system file", () => {
   it("covers windows, macos and linux", () => {
@@ -31,11 +38,17 @@ describe("every system file", () => {
     expect(["in-system-settings", "by-its-own-prompt"]).toContain(value.choosing);
     expect(typeof value.buildTreeRegisters).toBe("boolean");
     expect(typeof value.findsLeftovers).toBe("boolean");
+    expect(typeof value.blursBehind).toBe("boolean");
   });
 });
 
-it("linux is windows apart from its name", () => {
-  expect(linux).toEqual({ ...windows, name: "linux" });
+it("linux is windows apart from its name and the blur", () => {
+  expect(linux).toEqual({ ...windows, name: "linux", blursBehind: false });
+});
+
+it("only linux does without the blur behind the page", () => {
+  const without = systems.filter((s) => !s.value.blursBehind).map((s) => s.file);
+  expect(without).toEqual(["linux"]);
 });
 
 describe("the system the window runs on", () => {
