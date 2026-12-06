@@ -21,13 +21,23 @@ mod tests {
     use crate::platform::{Current, Placing};
 
     #[test]
-    fn a_system_with_no_screen_to_ask_places_nothing() {
-        assert_eq!(Current.cursor(), None);
-        assert_eq!(Current.work_area_at(10, 10), None);
+    fn past_x11_the_compositor_places_the_picker() {
+        if !linkunbound_linux::session::current().x11_only_features() {
+            assert_eq!(Current.cursor(), None);
+            assert_eq!(Current.work_area_at(10, 10), None);
+        }
     }
 
     #[test]
-    fn a_system_with_no_screen_to_ask_places_in_pixels_and_paints_its_own_shadow_like_its_double() {
+    fn past_x11_even_a_point_off_every_screen_has_no_work_area() {
+        if !linkunbound_linux::session::current().x11_only_features() {
+            assert_eq!(Current.work_area_at(i32::MAX, i32::MIN), None);
+            assert_eq!(Current.work_area_at(-1, -1), None);
+        }
+    }
+
+    #[test]
+    fn places_in_pixels_and_paints_its_own_shadow_like_its_double() {
         const { assert!(!<Current as Placing>::IN_POINTS) };
         const { assert!(!<Current as Placing>::SWALLOWS_THE_DRAG_RELEASE) };
         assert_eq!(

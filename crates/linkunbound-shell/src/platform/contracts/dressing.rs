@@ -24,4 +24,9 @@ pub trait Dressing {
     fn never_activates(&self, _window: isize) {}
 
     fn stack(&self, head: isize, paws: isize, picker: isize);
+
+    /// The bear is windows of its own beside the picker, so it shows only where they can be placed.
+    fn shows_the_bear(&self) -> bool {
+        true
+    }
 }
