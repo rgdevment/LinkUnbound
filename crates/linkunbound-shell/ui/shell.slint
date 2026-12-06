@@ -143,6 +143,19 @@ export component Picker inherits Window {
         visible: false;
     }
 
+    // Slint's own clipboard is reached only through a text field: this one is never shown or focused.
+    clip := TextInput {
+        visible: false;
+        enabled: false;
+        width: 0px;
+        height: 0px;
+    }
+    public function copy-through(text: string) {
+        clip.text = text;
+        clip.select-all();
+        clip.copy();
+    }
+
     // Three columns of cards; four rows on screen and the rest scroll.
     property <length> cards-room: min(min(4, max(1, Math.ceil(root.count / 3))) * (Measures.card + 6px) + 10px, max(Measures.card + 16px, root.body-most));
 

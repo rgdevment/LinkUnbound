@@ -1,4 +1,7 @@
 use crate::platform::{Current, Focus};
+use slint::winit_030::winit::event::WindowEvent;
+
+pub(super) fn heard(_event: &WindowEvent) {}
 
 /// Always in front: a picker is never dismissed for a focus loss nobody reports.
 impl Focus for Current {

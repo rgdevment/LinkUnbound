@@ -2,12 +2,13 @@
 
 use super::{
     Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Event, Focus, Fonts, Icons,
-    Keyboard, LinkSource, OpenWith, Placing, Tray,
+    Keyboard, LinkSource, OpenWith, Placing, Tray, WindowEvents,
 };
 use crate::opener::Offered;
 use interprocess::local_socket::{ListenerOptions, Name};
 use linkunbound_core::fonts::Family;
 use linkunbound_core::{Browser, Origin};
+use slint::winit_030::winit::event::WindowEvent;
 use std::cell::{Cell, RefCell};
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
@@ -28,6 +29,7 @@ pub trait Profile {
     const IN_FRONT_UNTIL_TOLD: bool;
     const TINT: f32;
     const TOLD_BY_THE_SENDER: bool;
+    const COPIES_THROUGH_THE_WINDOW: bool;
 }
 
 impl Profile for WindowsLike {
@@ -44,6 +46,7 @@ impl Profile for WindowsLike {
     const IN_FRONT_UNTIL_TOLD: bool = false;
     const TINT: f32 = 0.77;
     const TOLD_BY_THE_SENDER: bool = false;
+    const COPIES_THROUGH_THE_WINDOW: bool = false;
 }
 
 impl Profile for MacLike {
@@ -60,6 +63,7 @@ impl Profile for MacLike {
     const IN_FRONT_UNTIL_TOLD: bool = false;
     const TINT: f32 = 0.5;
     const TOLD_BY_THE_SENDER: bool = false;
+    const COPIES_THROUGH_THE_WINDOW: bool = false;
 }
 
 impl Profile for OtherLike {
@@ -76,6 +80,7 @@ impl Profile for OtherLike {
     const IN_FRONT_UNTIL_TOLD: bool = true;
     const TINT: f32 = 0.77;
     const TOLD_BY_THE_SENDER: bool = false;
+    const COPIES_THROUGH_THE_WINDOW: bool = false;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -117,6 +122,7 @@ pub struct System<P = OtherLike> {
     digits: Vec<(char, u32)>,
     copies: bool,
     copied: RefCell<Vec<String>>,
+    events_heard: Cell<usize>,
     system_font: Option<String>,
     families: Vec<Family>,
     offered: Vec<(String, Offered)>,
@@ -165,6 +171,7 @@ impl<P> Default for System<P> {
             digits: Vec::new(),
             copies: false,
             copied: RefCell::new(Vec::new()),
+            events_heard: Cell::new(0),
             system_font: None,
             families: Vec::new(),
             offered: Vec::new(),
@@ -375,6 +382,11 @@ impl<P> System<P> {
     }
 
     #[must_use]
+    pub fn events_heard(&self) -> usize {
+        self.events_heard.get()
+    }
+
+    #[must_use]
     pub fn copied(&self) -> Vec<String> {
         self.copied.borrow().clone()
     }
@@ -580,12 +592,20 @@ impl<P: Profile> Keyboard for System<P> {
     }
 }
 
-impl<P> Clipboard for System<P> {
+impl<P: Profile> Clipboard for System<P> {
+    const COPIES_THROUGH_THE_WINDOW: bool = P::COPIES_THROUGH_THE_WINDOW;
+
     fn copy_text(&self, text: &str) -> bool {
         if self.copies {
             self.copied.borrow_mut().push(text.to_owned());
         }
         self.copies
+    }
+}
+
+impl<P> WindowEvents for System<P> {
+    fn heard(&self, _event: &WindowEvent) {
+        self.events_heard.set(self.events_heard.get() + 1);
     }
 }
 
