@@ -1,6 +1,17 @@
 use crate::platform::{AppLifecycle, Current};
+use tauri::{AppHandle, Runtime};
 
-impl AppLifecycle for Current {}
+impl AppLifecycle for Current {
+    fn before_the_window(&self) {
+        super::webkit::prepare();
+    }
+
+    fn started<R: Runtime>(&self, app: &AppHandle<R>, errand: bool) {
+        if !errand {
+            let _ = app.plugin(super::webkit::watching());
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -10,9 +21,8 @@ mod tests {
     fn answers<C: AppLifecycle>() {}
 
     #[test]
-    fn linux_needs_nothing_while_the_app_lives_on_the_same_surface_as_its_double() {
+    fn linux_prepares_webkit_on_the_same_surface_as_its_double() {
         answers::<Current>();
         answers::<fake::System<OtherLike>>();
-        Current.before_the_window();
     }
 }

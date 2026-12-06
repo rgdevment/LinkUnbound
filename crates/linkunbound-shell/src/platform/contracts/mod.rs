@@ -11,6 +11,7 @@ mod keyboard;
 mod link_source;
 mod open_with;
 mod placing;
+mod shortcut;
 mod tray;
 mod window_events;
 
@@ -27,5 +28,6 @@ pub use keyboard::Keyboard;
 pub use link_source::LinkSource;
 pub use open_with::OpenWith;
 pub use placing::Placing;
+pub use shortcut::{Claim, Shortcut};
 pub use tray::{COLOUR, MENU_BAR_TEMPLATE, Tray};
 pub use window_events::WindowEvents;

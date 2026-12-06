@@ -2,6 +2,14 @@ use crate::platform::Registration;
 use crate::system::{Association, Health, SystemState};
 use linkunbound_platform::System;
 
+fn health(bundled: bool, default: bool) -> Health {
+    match (bundled, default) {
+        (false, _) => Health::BuildTree,
+        (true, true) => Health::Fine,
+        (true, false) => Health::NotRegistered,
+    }
+}
+
 impl Registration for System {
     fn reconcile(&self) {}
 
@@ -14,17 +22,19 @@ impl Registration for System {
     }
 
     fn state(&self) -> SystemState {
+        let bundled = linkunbound_linux::is_bundled();
+        let default = linkunbound_linux::is_default_browser();
         SystemState {
-            registered: linkunbound_linux::is_bundled(),
-            is_default: linkunbound_linux::is_default_browser(),
+            health: health(bundled, default),
+            registered: bundled,
+            is_default: default,
             associations: linkunbound_linux::association_report()
                 .into_iter()
                 .map(|(scheme, held)| Association { scheme, held })
                 .collect(),
             starts_with_system: linkunbound_linux::startup::is_on(),
             startup_is_ours: true,
-            health: Health::NotRegistered,
-            registered_path: None,
+            registered_path: linkunbound_linux::desktop_id(),
             edge_installed: false,
         }
     }
@@ -43,39 +53,52 @@ impl Registration for System {
     }
 
     fn open_default_apps(&self) -> Result<(), String> {
-        Err("notOnThisPlatform".to_owned())
+        linkunbound_linux::open_default_apps()
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::health;
     use crate::platform::{Current, Registration};
     use crate::system::Health;
 
-    /// Nothing here can be the default or start with the system yet, and the window already
-    /// translates the refusal.
     #[test]
-    fn a_system_with_no_registration_says_so_and_changes_nothing() {
+    fn each_state_gets_the_verdict_the_screen_draws() {
+        assert_eq!(health(true, true), Health::Fine);
+        assert_eq!(health(true, false), Health::NotRegistered);
+        assert_eq!(health(false, false), Health::BuildTree);
+        assert_eq!(
+            health(false, true),
+            Health::BuildTree,
+            "whatever the account says, a build is not the copy it names"
+        );
+    }
+
+    /// A test binary is not the installed copy: registering is refused rather than tried, so the
+    /// tests never change the browser of whoever runs them.
+    #[test]
+    fn a_build_is_reported_and_refused_rather_than_registered() {
         Current.reconcile();
         assert!(Current.register_for_the_installer());
-        assert!(!Current.is_default());
         let state = Current.state();
+        assert_eq!(state.health, Health::BuildTree);
         assert!(!state.registered);
-        assert!(!state.is_default);
-        assert!(state.associations.is_empty());
-        assert!(state.startup_is_ours);
-        assert_eq!(state.health, Health::NotRegistered);
-        assert!(state.registered_path.is_none());
         assert!(!state.edge_installed);
-        for refused in [
-            Current.set_registered(true),
-            Current.set_registered(false),
-            Current.register_anyway(),
-        ] {
-            assert_eq!(refused.err().as_deref(), Some("notOnThisPlatform"));
-        }
         assert_eq!(
-            Current.open_default_apps().err().as_deref(),
+            state
+                .associations
+                .iter()
+                .map(|a| a.scheme.as_str())
+                .collect::<Vec<_>>(),
+            ["http", "https"]
+        );
+        assert_eq!(
+            Current.set_registered(true).map(|_| ()),
+            Err("notBundled".to_owned())
+        );
+        assert_eq!(
+            Current.register_anyway().err().as_deref(),
             Some("notOnThisPlatform")
         );
     }
