@@ -4,7 +4,11 @@ import react from "@vitejs/plugin-react";
 import { existsSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { configDefaults } from "vitest/config";
 import { fileProblems } from "./src/localeFiles.ts";
+
+// Stryker instruments the sources in place, and this test reads them as text to find each command.
+const READS_SOURCES = ["src/ipcContract.test.ts"];
 
 /// Fails the build when a language folder lacks a file English has, or has one it does not.
 function localeFiles(): Plugin {
@@ -39,6 +43,9 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: "./src/tests/setup.ts",
     include: ["src/**/*.test.ts?(x)"],
+    exclude: process.env.STRYKER_MUTATOR_WORKER
+      ? [...configDefaults.exclude, ...READS_SOURCES]
+      : configDefaults.exclude,
     env: { TZ: "UTC" },
     css: { include: [/index[.]css/] },
     coverage: {
