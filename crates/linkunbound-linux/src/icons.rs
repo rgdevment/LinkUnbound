@@ -153,3 +153,224 @@ pub(crate) fn kde_theme_in(kdeglobals: &str) -> Option<String> {
 fn theme_named(name: &str) -> Option<String> {
     (!name.is_empty() && !name.contains('/')).then(|| name.to_owned())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use resvg::tiny_skia::Color;
+
+    const NO_SUCH_ICON: &str = "linkunbound-no-such-icon";
+    const WIDE_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="red"/></svg>"#;
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("linkunbound-linux-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("a scratch directory");
+        dir
+    }
+
+    fn png(width: u32, height: u32) -> Vec<u8> {
+        let mut pixmap = Pixmap::new(width, height).expect("a pixmap");
+        pixmap.fill(Color::from_rgba8(255, 0, 0, 255));
+        pixmap.encode_png().expect("an encoded png")
+    }
+
+    fn alpha_at(png: &[u8], x: u32, y: u32) -> u8 {
+        Pixmap::decode_png(png)
+            .expect("a decodable png")
+            .pixel(x, y)
+            .expect("a pixel")
+            .alpha()
+    }
+
+    fn size_of(png: &[u8]) -> (u32, u32) {
+        let pixmap = Pixmap::decode_png(png).expect("a decodable png");
+        (pixmap.width(), pixmap.height())
+    }
+
+    #[test]
+    fn an_absolute_png_or_svg_that_exists_is_used_as_it_is() {
+        let dir = scratch("icons-absolute");
+        for (name, bytes) in [
+            ("a.png", png(4, 4)),
+            ("b.svg", WIDE_SVG.as_bytes().to_vec()),
+            ("c.SVGZ", vec![0]),
+        ] {
+            let path = dir.join(name);
+            std::fs::write(&path, bytes).expect("an icon");
+            assert_eq!(
+                picture_of(&path.to_string_lossy(), 32, "hicolor"),
+                Some(path),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_absolute_image_that_does_not_exist_is_nothing() {
+        let dir = scratch("icons-missing");
+        let path = dir.join("gone.png");
+        assert_eq!(picture_of(&path.to_string_lossy(), 32, "hicolor"), None);
+    }
+
+    #[test]
+    fn the_source_is_trimmed_before_it_is_read() {
+        let dir = scratch("icons-trimmed");
+        let path = dir.join("a.png");
+        std::fs::write(&path, png(4, 4)).expect("an icon");
+        let padded = format!("  {}\n", path.display());
+        assert_eq!(picture_of(&padded, 32, "hicolor"), Some(path));
+    }
+
+    #[test]
+    fn an_absolute_path_that_is_not_an_image_is_looked_up_by_its_file_stem() {
+        let dir = scratch("icons-stem");
+        let path = dir.join(format!("{NO_SUCH_ICON}.xpm"));
+        std::fs::write(&path, "/* XPM */").expect("an icon");
+        assert_eq!(picture_of(&path.to_string_lossy(), 32, "hicolor"), None);
+        let bare = dir.join(NO_SUCH_ICON);
+        std::fs::write(&bare, "x").expect("an icon");
+        assert_eq!(picture_of(&bare.to_string_lossy(), 32, "hicolor"), None);
+    }
+
+    #[test]
+    fn empty_and_unusable_names_are_rejected() {
+        for source in [
+            "",
+            "   ",
+            "\n",
+            "a/b",
+            "sub/dir/name",
+            ".hidden",
+            ".hidden.png",
+            "/",
+        ] {
+            assert_eq!(picture_of(source, 32, "hicolor"), None, "{source:?}");
+        }
+    }
+
+    #[test]
+    fn a_relative_name_with_an_extension_is_looked_up_without_it() {
+        for source in [
+            NO_SUCH_ICON.to_owned(),
+            format!("{NO_SUCH_ICON}.png"),
+            format!("{NO_SUCH_ICON}.svg"),
+            format!("{NO_SUCH_ICON}.xpm"),
+        ] {
+            assert_eq!(picture_of(&source, 32, "hicolor"), None, "{source}");
+        }
+    }
+
+    #[test]
+    fn a_theme_that_does_not_exist_finds_nothing() {
+        assert_eq!(picture_of("firefox", 32, "linkunbound-no-such-theme"), None);
+    }
+
+    #[test]
+    fn a_png_of_another_size_is_rescaled_and_centered_on_the_side() {
+        let dir = scratch("icons-rescale");
+        let path = dir.join("tall.png");
+        std::fs::write(&path, png(10, 20)).expect("an icon");
+        let drawn = drawn(&path, 32).expect("a drawn icon");
+        assert_eq!(size_of(&drawn), (32, 32));
+        assert_eq!(alpha_at(&drawn, 16, 16), 255);
+        assert_eq!(alpha_at(&drawn, 2, 16), 0);
+        assert_eq!(alpha_at(&drawn, 29, 16), 0);
+    }
+
+    #[test]
+    fn a_small_png_grows_to_the_side() {
+        let dir = scratch("icons-grow");
+        let path = dir.join("small.png");
+        std::fs::write(&path, png(2, 2)).expect("an icon");
+        let drawn = drawn(&path, 24).expect("a drawn icon");
+        assert_eq!(size_of(&drawn), (24, 24));
+        assert_eq!(alpha_at(&drawn, 12, 12), 255);
+    }
+
+    #[test]
+    fn a_png_that_already_has_the_side_comes_back_untouched() {
+        let dir = scratch("icons-as-is");
+        let path = dir.join("exact.png");
+        let bytes = png(32, 32);
+        std::fs::write(&path, &bytes).expect("an icon");
+        assert_eq!(drawn(&path, 32), Some(bytes));
+    }
+
+    #[test]
+    fn an_svg_is_rendered_to_the_side_and_centered() {
+        let dir = scratch("icons-svg");
+        let path = dir.join("wide.svg");
+        std::fs::write(&path, WIDE_SVG).expect("an icon");
+        let drawn = drawn(&path, 24).expect("a drawn icon");
+        assert_eq!(size_of(&drawn), (24, 24));
+        assert_eq!(alpha_at(&drawn, 12, 12), 255);
+        assert_eq!(alpha_at(&drawn, 12, 2), 0);
+        assert_eq!(alpha_at(&drawn, 12, 21), 0);
+    }
+
+    #[test]
+    fn a_broken_missing_or_zero_sized_picture_draws_nothing() {
+        let dir = scratch("icons-broken");
+        let bad_png = dir.join("bad.png");
+        let bad_svg = dir.join("bad.svg");
+        let good = dir.join("good.png");
+        std::fs::write(&bad_png, "not a png").expect("a file");
+        std::fs::write(&bad_svg, "not an svg").expect("a file");
+        std::fs::write(&good, png(4, 4)).expect("a file");
+        assert_eq!(drawn(&bad_png, 32), None);
+        assert_eq!(drawn(&bad_svg, 32), None);
+        assert_eq!(drawn(&dir.join("gone.png"), 32), None);
+        assert_eq!(drawn(&good, 0), None);
+    }
+
+    #[test]
+    fn the_icon_for_a_path_is_cached_as_a_png_of_the_side() {
+        let dir = scratch("icons-for");
+        let source = dir.join("wide.svg");
+        std::fs::write(&source, WIDE_SVG).expect("an icon");
+        let cache = dir.join("cache");
+        let made = icon_for(&source.to_string_lossy(), "wide", &cache, 40).expect("a cached icon");
+        assert!(made.starts_with(&cache));
+        assert_eq!(
+            size_of(&std::fs::read(made).expect("the cached file")),
+            (40, 40)
+        );
+        assert_eq!(icon_for(NO_SUCH_ICON, "none", &cache, 40), None);
+    }
+
+    #[test]
+    fn the_kde_theme_is_the_theme_key_of_the_icons_section() {
+        let text = "[General]\nColorScheme=Breeze\n\n[Icons]\nTheme=breeze-dark\n\n[KDE]\nWidgetStyle=Breeze\n";
+        assert_eq!(kde_theme_in(text), Some("breeze-dark".to_owned()));
+    }
+
+    #[test]
+    fn the_kde_theme_tolerates_spaces_around_the_key_and_value() {
+        assert_eq!(
+            kde_theme_in("  [Icons]  \n  Theme = Papirus  \n"),
+            Some("Papirus".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_theme_key_in_another_section_is_ignored() {
+        assert_eq!(
+            kde_theme_in("[General]\nTheme=wrong\n[Icons]\nSize=16\n"),
+            None
+        );
+        assert_eq!(
+            kde_theme_in("[Icons]\nSize=16\n[Other]\nTheme=wrong\n"),
+            None
+        );
+    }
+
+    #[test]
+    fn the_kde_theme_is_nothing_when_missing_empty_or_a_path() {
+        assert_eq!(kde_theme_in(""), None);
+        assert_eq!(kde_theme_in("Theme=loose\n"), None);
+        assert_eq!(kde_theme_in("[Icons]\nTheme=\n"), None);
+        assert_eq!(kde_theme_in("[Icons]\nTheme=../escape\n"), None);
+    }
+}
