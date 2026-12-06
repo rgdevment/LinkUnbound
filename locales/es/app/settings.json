@@ -167,6 +167,7 @@
   "browserDeleteBody": "Se quita del selector y se pierden sus argumentos y su icono. Las reglas que apuntaban a él quedarán sin destino.",
   "deleteGo": "Eliminar",
   "browsersOrder": "En el selector, en este orden",
+  "browsersOrderNote": "Arrastra un navegador para cambiar su lugar en el selector, o pasa el puntero sobre él y usa ↑ ↓. Los perfiles se mueven con sus propias flechas.",
   "browserMine": "Agregado por ti",
   "appsForFiles": "Apps para archivos",
   "appsForFilesNote": "Elige, para cada tipo de archivo, qué apps aparecen en el selector debajo de los navegadores. Ninguna aparece hasta que la elijas.",
