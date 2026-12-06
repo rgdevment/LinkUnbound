@@ -1,6 +1,6 @@
 //! The Background portal once the host registry took tabear, else the XDG autostart file by hand.
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
@@ -18,11 +18,39 @@ const ANSWER_GIVES_UP_AFTER: Duration = Duration::from_secs(120);
 const TURNING_OFF_GIVES_UP_AFTER: Duration = Duration::from_secs(5);
 
 pub fn set(enabled: bool) -> Result<(), String> {
-    if enabled && resident_on(std::env::var_os("PATH").as_deref()).is_none() {
+    set_on(&ThisSession, enabled)
+}
+
+trait Host {
+    fn path(&self) -> Option<OsString>;
+    fn autostart_dir(&self) -> Option<PathBuf>;
+    fn ask(&self, enabled: bool) -> Answer;
+}
+
+struct ThisSession;
+
+impl Host for ThisSession {
+    fn path(&self) -> Option<OsString> {
+        std::env::var_os("PATH")
+    }
+
+    fn autostart_dir(&self) -> Option<PathBuf> {
+        autostart_dir()
+    }
+
+    fn ask(&self, enabled: bool) -> Answer {
+        ask_the_portal(enabled)
+    }
+}
+
+fn set_on(host: &impl Host, enabled: bool) -> Result<(), String> {
+    if enabled && resident_on(host.path().as_deref()).is_none() {
         return Err("noResident".to_owned());
     }
-    let dir = autostart_dir().ok_or_else(|| "internal: no home folder".to_owned())?;
-    match next_step(enabled, ask_the_portal(enabled)) {
+    let dir = host
+        .autostart_dir()
+        .ok_or_else(|| "internal: no home folder".to_owned())?;
+    match next_step(enabled, host.ask(enabled)) {
         Step::Done => Ok(()),
         Step::Refuse(why) => Err(why.to_owned()),
         Step::Write => write_entry(&dir),
@@ -435,5 +463,169 @@ mod tests {
     fn a_relative_folder_in_the_path_is_skipped() {
         let path = std::env::join_paths(["bin", "."]).expect("a path");
         assert_eq!(resident_on(Some(&path)), None);
+    }
+
+    struct Fake {
+        path: Option<OsString>,
+        dir: Option<PathBuf>,
+        answer: Answer,
+        asked: std::cell::Cell<Option<bool>>,
+    }
+
+    impl Fake {
+        fn new(path: Option<OsString>, dir: Option<PathBuf>, answer: Answer) -> Self {
+            Self {
+                path,
+                dir,
+                answer,
+                asked: std::cell::Cell::new(None),
+            }
+        }
+    }
+
+    impl Host for Fake {
+        fn path(&self) -> Option<OsString> {
+            self.path.clone()
+        }
+
+        fn autostart_dir(&self) -> Option<PathBuf> {
+            self.dir.clone()
+        }
+
+        fn ask(&self, enabled: bool) -> Answer {
+            self.asked.set(Some(enabled));
+            self.answer
+        }
+    }
+
+    fn path_with_resident(folder: &Folder) -> OsString {
+        program_in(&folder.dir, 0o755);
+        std::env::join_paths([folder.dir.as_path()]).expect("a path")
+    }
+
+    fn path_without_resident() -> OsString {
+        std::env::join_paths([Path::new("/lub-nowhere")]).expect("a path")
+    }
+
+    #[test]
+    fn turning_on_without_a_resident_fails_and_never_asks_the_portal() {
+        let folder = Folder::new("on-no-resident");
+        let fake = Fake::new(
+            Some(path_without_resident()),
+            Some(folder.dir.clone()),
+            Answer::Unregistered,
+        );
+        assert_eq!(set_on(&fake, true), Err("noResident".to_owned()));
+        assert_eq!(fake.asked.get(), None);
+        assert!(!folder.dir.exists());
+    }
+
+    #[test]
+    fn turning_on_with_no_path_at_all_finds_no_resident() {
+        let folder = Folder::new("on-no-path");
+        let fake = Fake::new(None, Some(folder.dir.clone()), Answer::Unregistered);
+        assert_eq!(set_on(&fake, true), Err("noResident".to_owned()));
+        assert_eq!(fake.asked.get(), None);
+        assert!(!folder.dir.exists());
+    }
+
+    #[test]
+    fn turning_off_without_a_resident_still_asks_and_removes_the_entry() {
+        let folder = Folder::new("off-no-resident");
+        write_entry(&folder.dir).expect("written");
+        assert!(is_on_in(&folder.dir));
+        let fake = Fake::new(
+            Some(path_without_resident()),
+            Some(folder.dir.clone()),
+            Answer::Unregistered,
+        );
+        assert_eq!(set_on(&fake, false), Ok(()));
+        assert_eq!(fake.asked.get(), Some(false));
+        assert!(!is_on_in(&folder.dir));
+    }
+
+    #[test]
+    fn turning_on_without_an_autostart_folder_is_an_internal_error() {
+        let folder = Folder::made("on-no-dir");
+        let fake = Fake::new(
+            Some(path_with_resident(&folder)),
+            None,
+            Answer::Unregistered,
+        );
+        let error = set_on(&fake, true).expect_err("no folder");
+        assert!(error.starts_with("internal"), "{error}");
+        assert_eq!(fake.asked.get(), None);
+    }
+
+    #[test]
+    fn turning_on_with_an_unregistered_host_writes_the_entry() {
+        let folder = Folder::made("on-unregistered");
+        let dir = folder.dir.join("autostart");
+        let fake = Fake::new(
+            Some(path_with_resident(&folder)),
+            Some(dir.clone()),
+            Answer::Unregistered,
+        );
+        assert_eq!(set_on(&fake, true), Ok(()));
+        assert_eq!(fake.asked.get(), Some(true));
+        assert!(is_on_in(&dir));
+    }
+
+    #[test]
+    fn turning_on_when_the_portal_granted_autostart_writes_nothing_by_hand() {
+        let folder = Folder::made("on-granted");
+        let dir = folder.dir.join("autostart");
+        let fake = Fake::new(
+            Some(path_with_resident(&folder)),
+            Some(dir.clone()),
+            Answer::Said { autostart: true },
+        );
+        assert_eq!(set_on(&fake, true), Ok(()));
+        assert_eq!(fake.asked.get(), Some(true));
+        assert!(!is_on_in(&dir));
+        assert!(!dir.exists());
+    }
+
+    #[test]
+    fn turning_on_when_the_portal_declined_or_refused_fails_and_writes_nothing() {
+        for answer in [Answer::Declined, Answer::Said { autostart: false }] {
+            let folder = Folder::made("on-declined");
+            let dir = folder.dir.join("autostart");
+            let fake = Fake::new(Some(path_with_resident(&folder)), Some(dir.clone()), answer);
+            assert_eq!(set_on(&fake, true), Err("startupDeclined".to_owned()));
+            assert_eq!(fake.asked.get(), Some(true));
+            assert!(!is_on_in(&dir));
+            assert!(!dir.exists());
+        }
+    }
+
+    #[test]
+    fn turning_on_when_the_portal_stays_silent_fails_and_writes_nothing() {
+        let folder = Folder::made("on-silent");
+        let dir = folder.dir.join("autostart");
+        let fake = Fake::new(
+            Some(path_with_resident(&folder)),
+            Some(dir.clone()),
+            Answer::Silent,
+        );
+        assert_eq!(set_on(&fake, true), Err("startupNoAnswer".to_owned()));
+        assert_eq!(fake.asked.get(), Some(true));
+        assert!(!is_on_in(&dir));
+        assert!(!dir.exists());
+    }
+
+    #[test]
+    fn turning_off_removes_an_existing_entry_whatever_the_portal_said() {
+        for answer in ANSWERS.into_iter().chain([Answer::Declined]) {
+            let folder = Folder::made("off-any-answer");
+            let dir = folder.dir.join("autostart");
+            write_entry(&dir).expect("written");
+            assert!(is_on_in(&dir));
+            let fake = Fake::new(Some(path_with_resident(&folder)), Some(dir.clone()), answer);
+            assert_eq!(set_on(&fake, false), Ok(()));
+            assert_eq!(fake.asked.get(), Some(false));
+            assert!(!is_on_in(&dir));
+            assert!(!entry_in(&dir).exists());
+        }
     }
 }

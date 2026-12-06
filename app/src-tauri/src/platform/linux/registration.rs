@@ -49,7 +49,7 @@ impl Registration for System {
 
 #[cfg(test)]
 mod tests {
-    use crate::platform::{Autostart, Current, Registration};
+    use crate::platform::{Current, Registration};
     use crate::system::Health;
 
     /// Nothing here can be the default or start with the system yet, and the window already
@@ -63,7 +63,6 @@ mod tests {
         assert!(!state.registered);
         assert!(!state.is_default);
         assert!(state.associations.is_empty());
-        assert!(!state.starts_with_system);
         assert!(state.startup_is_ours);
         assert_eq!(state.health, Health::NotRegistered);
         assert!(state.registered_path.is_none());
@@ -72,8 +71,6 @@ mod tests {
             Current.set_registered(true),
             Current.set_registered(false),
             Current.register_anyway(),
-            Current.set_starts_with_system(true),
-            Current.set_starts_with_system(false),
         ] {
             assert_eq!(refused.err().as_deref(), Some("notOnThisPlatform"));
         }
