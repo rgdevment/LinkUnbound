@@ -1,9 +1,29 @@
 use crate::platform::{Current, Focus};
+use linkunbound_linux::activation;
+use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::event::WindowEvent;
+use slint::winit_030::winit::event_loop::AsyncRequestSerial;
+use slint::winit_030::winit::platform::startup_notify::WindowExtStartupNotify;
+use std::sync::{Mutex, PoisonError};
 
-pub(super) fn heard(_event: &WindowEvent) {}
+/// Only the answer to the latest request: a late one belongs to a picker already gone.
+static ASKED: Mutex<Option<AsyncRequestSerial>> = Mutex::new(None);
 
-/// Always in front: a picker is never dismissed for a focus loss nobody reports.
+fn asked() -> std::sync::MutexGuard<'static, Option<AsyncRequestSerial>> {
+    ASKED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+pub(super) fn heard(event: &WindowEvent) {
+    match event {
+        WindowEvent::Focused(focused) => linkunbound_linux::focus::noticed(*focused),
+        WindowEvent::ActivationTokenDone { serial, token } if *asked() == Some(*serial) => {
+            activation::keep_for_the_browser(token.clone().into_raw());
+        }
+        _ => {}
+    }
+}
+
+/// Only the picker's own focus is known: a front lost is what dismisses it.
 impl Focus for Current {
     const TAKES_THE_FRONT_BACK: bool = false;
     const YIELDS_AFTER_A_NOTICE: bool = false;
@@ -28,50 +48,39 @@ impl Focus for Current {
         linkunbound_linux::let_whoever_opens_next_come_forward();
     }
 
-    /// No token is read, kept or handed on yet: every window opens without one.
     fn token_we_came_with(&self) -> Option<String> {
-        None
+        activation::came_with()
     }
 
-    fn keep_for_the_next_window(&self, _token: String) {}
+    fn keep_for_the_next_window(&self, token: String) {
+        activation::keep(token);
+    }
 
     fn token_for_whoever_opens_next(&self) -> Option<String> {
-        None
+        activation::take_for_the_browser()
+    }
+
+    /// The token arrives later, in `ActivationTokenDone`; a browser chosen before it starts without.
+    fn picker_is_up(&self, window: &slint::Window) {
+        activation::forget_the_browsers();
+        let serial = window
+            .with_winit_window(WindowExtStartupNotify::request_activation_token)
+            .and_then(Result::ok);
+        *asked() = serial;
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::platform::fake::{self, OtherLike};
     use crate::platform::{Current, Focus};
 
+    /// The focus and the tokens live in `linkunbound_linux`, where their tests own them.
     #[test]
-    fn a_system_with_no_window_manager_asked_holds_the_front_like_its_untold_double() {
+    fn nothing_is_taken_back_and_no_other_window_is_named() {
         const {
             assert!(!<Current as Focus>::TAKES_THE_FRONT_BACK);
             assert!(!<Current as Focus>::YIELDS_AFTER_A_NOTICE);
         };
-        assert_eq!(
-            <Current as Focus>::TAKES_THE_FRONT_BACK,
-            <fake::System<OtherLike> as Focus>::TAKES_THE_FRONT_BACK
-        );
-        assert_eq!(
-            <Current as Focus>::YIELDS_AFTER_A_NOTICE,
-            <fake::System<OtherLike> as Focus>::YIELDS_AFTER_A_NOTICE
-        );
-        let double = fake::System::<OtherLike>::new();
-        Current.take_the_keyboard(1);
-        Current.let_whoever_opens_next_come_forward();
-        Current.keep_for_the_next_window("kwin-4".to_owned());
-        assert_eq!(Current.token_we_came_with(), None);
-        assert_eq!(Current.token_for_whoever_opens_next(), None);
-        for window in [0, 1, 7] {
-            assert!(Current.is_in_front(window));
-            assert_eq!(Current.is_in_front(window), double.is_in_front(window));
-        }
-        assert!(Current.front_is_ours());
         assert_eq!(Current.front_window(), 0);
-        assert_eq!(Current.front_is_ours(), double.front_is_ours());
-        assert_eq!(Current.front_window(), double.front_window());
     }
 }
