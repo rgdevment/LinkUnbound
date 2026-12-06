@@ -91,7 +91,6 @@ async fn listen() {
     };
     {
         let mut look = lock(&CELL.look);
-        look.scheme = Some(ColorScheme::NoPreference);
         for (key, value) in all.remove(APPEARANCE_NAMESPACE).unwrap_or_default() {
             apply(&mut look, &key, value);
         }
