@@ -197,11 +197,155 @@ fn window_background_is_light(kdeglobals: &str) -> Option<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ashpd::zbus::Variant;
+
+    fn variant(value: impl Into<Variant<'static>>) -> OwnedVariant {
+        OwnedVariant::try_from(value.into()).unwrap()
+    }
+
+    fn applied(key: &str, value: OwnedVariant) -> Look {
+        let mut look = Look::default();
+        apply(&mut look, key, value);
+        look
+    }
 
     #[test]
     fn asking_never_hangs_whether_or_not_a_portal_is_there() {
         let _ = windows_are_light();
         let _ = reduces_transparency();
         let _ = accent();
+    }
+
+    #[test]
+    fn a_color_scheme_of_zero_one_and_two_is_no_preference_dark_and_light() {
+        for (raw, scheme) in [
+            (0u32, ColorScheme::NoPreference),
+            (1, ColorScheme::PreferDark),
+            (2, ColorScheme::PreferLight),
+        ] {
+            assert_eq!(applied(COLOR_SCHEME_KEY, variant(raw)).scheme, Some(scheme));
+        }
+    }
+
+    #[test]
+    fn a_contrast_of_one_is_high_and_zero_is_not() {
+        assert!(applied(CONTRAST_KEY, variant(1u32)).high_contrast);
+        assert!(!applied(CONTRAST_KEY, variant(0u32)).high_contrast);
+    }
+
+    #[test]
+    fn a_contrast_back_to_zero_clears_high_contrast() {
+        let mut look = Look {
+            high_contrast: true,
+            ..Look::default()
+        };
+        apply(&mut look, CONTRAST_KEY, variant(0u32));
+        assert!(!look.high_contrast);
+    }
+
+    #[test]
+    fn an_accent_in_range_is_stored_as_f32() {
+        let look = applied(ACCENT_COLOR_SCHEME_KEY, variant((0.25f64, 0.5f64, 1.0f64)));
+        assert_eq!(look.accent, Some([0.25, 0.5, 1.0]));
+    }
+
+    #[test]
+    fn an_accent_out_of_range_is_none_and_clears_the_previous_one() {
+        let mut look = Look {
+            accent: Some([0.1, 0.2, 0.3]),
+            ..Look::default()
+        };
+        apply(
+            &mut look,
+            ACCENT_COLOR_SCHEME_KEY,
+            variant((-1.0f64, -1.0f64, -1.0f64)),
+        );
+        assert_eq!(look.accent, None);
+    }
+
+    #[test]
+    fn an_unknown_key_leaves_the_look_unchanged() {
+        assert_eq!(applied("something-else", variant(1u32)), Look::default());
+    }
+
+    #[test]
+    fn a_value_of_the_wrong_type_leaves_the_look_unchanged() {
+        for key in [COLOR_SCHEME_KEY, CONTRAST_KEY, ACCENT_COLOR_SCHEME_KEY] {
+            assert_eq!(applied(key, variant("text")), Look::default());
+        }
+    }
+
+    #[test]
+    fn an_accent_accepts_zero_and_one_and_rejects_a_hair_above() {
+        assert_eq!(accent_from((0.0, 0.0, 0.0)), Some([0.0, 0.0, 0.0]));
+        assert_eq!(accent_from((1.0, 1.0, 1.0)), Some([1.0, 1.0, 1.0]));
+        assert_eq!(accent_from((1.01, 0.0, 0.0)), None);
+        assert_eq!(accent_from((0.0, 0.0, 1.01)), None);
+        assert_eq!(accent_from((0.0, -0.01, 0.0)), None);
+    }
+
+    #[test]
+    fn a_dark_or_light_preference_decides_without_asking_kde() {
+        assert!(!is_light(ColorScheme::PreferDark, || panic!("asked")));
+        assert!(is_light(ColorScheme::PreferLight, || panic!("asked")));
+    }
+
+    #[test]
+    fn no_preference_follows_what_kde_says() {
+        assert!(is_light(ColorScheme::NoPreference, || Some(true)));
+        assert!(!is_light(ColorScheme::NoPreference, || Some(false)));
+    }
+
+    #[test]
+    fn no_preference_without_an_answer_from_kde_is_light() {
+        assert!(is_light(ColorScheme::NoPreference, || None));
+    }
+
+    #[test]
+    fn a_light_kde_window_background_is_light() {
+        let text = "[Colors:Window]
+BackgroundNormal=239,240,241
+";
+        assert_eq!(window_background_is_light(text), Some(true));
+    }
+
+    #[test]
+    fn a_dark_kde_window_background_is_not_light() {
+        let text = "[General]
+Name=Breeze
+[Colors:Window]
+BackgroundNormal=49,54,59
+";
+        assert_eq!(window_background_is_light(text), Some(false));
+    }
+
+    #[test]
+    fn a_background_under_another_section_is_ignored() {
+        let text = "[Colors:View]
+BackgroundNormal=239,240,241
+[Colors:Window]
+ForegroundNormal=0,0,0
+";
+        assert_eq!(window_background_is_light(text), None);
+    }
+
+    #[test]
+    fn malformed_kde_channels_give_no_answer() {
+        for value in ["239,240", "300,0,0", "a,b,c", "1,2,3,4", ""] {
+            let text = format!(
+                "[Colors:Window]
+BackgroundNormal={value}
+"
+            );
+            assert_eq!(window_background_is_light(&text), None, "{value}");
+        }
+    }
+
+    #[test]
+    fn spaces_around_the_equals_sign_and_channels_are_accepted() {
+        let text = "[Colors:Window]
+  BackgroundNormal = 239, 240 ,241 
+";
+        assert_eq!(window_background_is_light(text), Some(true));
     }
 }
