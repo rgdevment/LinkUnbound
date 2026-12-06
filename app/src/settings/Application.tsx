@@ -80,7 +80,7 @@ export default function Application({
   const [settings, setSettings] = useState<Settings | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
-  const [settling, setSettling] = useState(false);
+  const [settling, setSettling] = useState(0);
   const [askedAt, setAskedAt] = useState<number | null>(null);
 
   useEffect(() => {
@@ -123,7 +123,7 @@ export default function Application({
   };
 
   const askAgainOnceTheResidentHasIt = () => {
-    setSettling(true);
+    setSettling((pending) => pending + 1);
     setTimeout(() => {
       void invoke<Settings>("prefs_get")
         .then((next) => {
@@ -131,7 +131,7 @@ export default function Application({
           if (next.shortcut_waits === "needsConfirmation") setAskedAt(Date.now());
         })
         .catch(noop)
-        .finally(() => setSettling(false));
+        .finally(() => setSettling((pending) => pending - 1));
     }, RESIDENT_ANSWERS_WITHIN);
   };
 
@@ -153,7 +153,7 @@ export default function Application({
   const waits = settings.shortcut_waits ?? null;
   const taken = prefs.shortcut !== null && shortcut_held === null && waits === null;
   const heldAs =
-    !settling &&
+    settling === 0 &&
     waits === null &&
     prefs.shortcut !== null &&
     shortcut_held !== null &&

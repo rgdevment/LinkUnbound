@@ -55,10 +55,6 @@ impl Store {
 
     // The `shortcut` file keeps the spelling alone, so a settings window of any version reads it.
     pub fn note_shortcut(&self, claim: &Claim) {
-        self.hold_shortcut(match claim {
-            Claim::Held(said) => Some(said),
-            _ => None,
-        });
         match ShortcutWaits::of(claim) {
             Some(waits) => {
                 let _ = save_atomically(&self.waits_path(), waits.word());
@@ -67,6 +63,10 @@ impl Store {
                 let _ = fs::remove_file(self.waits_path());
             }
         }
+        self.hold_shortcut(match claim {
+            Claim::Held(said) => Some(said),
+            _ => None,
+        });
     }
 
     #[must_use]

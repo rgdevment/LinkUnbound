@@ -47,6 +47,15 @@ mod conformance_tests {
     }
 
     #[test]
+    fn the_system_and_the_double_keep_the_shortcut_contract() {
+        conformance::shortcut(&Current);
+        conformance::shortcut(&fake::System::<fake::WindowsLike>::new());
+        conformance::shortcut(
+            &fake::System::<fake::OtherLike>::new().answering_claims([super::Claim::Refused]),
+        );
+    }
+
+    #[test]
     fn the_system_and_the_double_keep_the_browsers_contract() {
         conformance::browsers(&Current);
         conformance::browsers(&fake::System::<fake::WindowsLike>::new());

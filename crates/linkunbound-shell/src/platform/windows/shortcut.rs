@@ -13,13 +13,3 @@ impl Shortcut for Current {
         crate::hotkey::pressed()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::platform::{Current, conformance};
-
-    #[test]
-    fn it_keeps_the_shortcut_contract() {
-        conformance::shortcut(&Current);
-    }
-}
