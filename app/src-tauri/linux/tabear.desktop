@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+{{#if comment}}
+Comment={{comment}}
+{{/if}}
+Exec=linkunbound-shell %u
+Icon={{icon}}
+Terminal=false
+StartupNotify=true
+StartupWMClass=dev.rgdevment.linkunbound
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;
