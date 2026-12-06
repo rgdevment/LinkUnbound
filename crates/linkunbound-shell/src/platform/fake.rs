@@ -27,6 +27,7 @@ pub trait Profile {
     const TEMPLATE: bool;
     const IN_FRONT_UNTIL_TOLD: bool;
     const TINT: f32;
+    const TOLD_BY_THE_SENDER: bool;
 }
 
 impl Profile for WindowsLike {
@@ -42,6 +43,7 @@ impl Profile for WindowsLike {
     const TEMPLATE: bool = false;
     const IN_FRONT_UNTIL_TOLD: bool = false;
     const TINT: f32 = 0.77;
+    const TOLD_BY_THE_SENDER: bool = false;
 }
 
 impl Profile for MacLike {
@@ -57,6 +59,7 @@ impl Profile for MacLike {
     const TEMPLATE: bool = true;
     const IN_FRONT_UNTIL_TOLD: bool = false;
     const TINT: f32 = 0.5;
+    const TOLD_BY_THE_SENDER: bool = false;
 }
 
 impl Profile for OtherLike {
@@ -72,6 +75,7 @@ impl Profile for OtherLike {
     const TEMPLATE: bool = false;
     const IN_FRONT_UNTIL_TOLD: bool = true;
     const TINT: f32 = 0.77;
+    const TOLD_BY_THE_SENDER: bool = false;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -90,6 +94,10 @@ pub struct System<P = OtherLike> {
     icons: Vec<String>,
     asked_icons: RefCell<Vec<(String, String, u32)>>,
     clicked_in: Option<Origin>,
+    sent_from: Option<Origin>,
+    came_with: Option<String>,
+    kept_tokens: RefCell<Vec<String>>,
+    next_token: Option<String>,
     programs: Vec<(String, String)>,
     watched: Cell<usize>,
     cursor: Option<(i32, i32)>,
@@ -134,6 +142,10 @@ impl<P> Default for System<P> {
             icons: Vec::new(),
             asked_icons: RefCell::new(Vec::new()),
             clicked_in: None,
+            sent_from: None,
+            came_with: None,
+            kept_tokens: RefCell::new(Vec::new()),
+            next_token: None,
             programs: Vec::new(),
             watched: Cell::new(0),
             cursor: None,
@@ -195,6 +207,25 @@ impl<P> System<P> {
     pub fn clicked_in_from(mut self, origin: Origin) -> Self {
         self.clicked_in = Some(origin);
         self
+    }
+
+    /// What the short process finds and sends: the app it was clicked in and its token.
+    #[must_use]
+    pub fn sent_by(mut self, origin: Option<Origin>, token: Option<&str>) -> Self {
+        self.sent_from = origin;
+        self.came_with = token.map(str::to_owned);
+        self
+    }
+
+    #[must_use]
+    pub fn handing_on(mut self, token: impl Into<String>) -> Self {
+        self.next_token = Some(token.into());
+        self
+    }
+
+    #[must_use]
+    pub fn kept_tokens(&self) -> Vec<String> {
+        self.kept_tokens.borrow().clone()
     }
 
     #[must_use]
@@ -393,8 +424,10 @@ impl<P: Profile> Icons for System<P> {
     }
 }
 
-impl<P> LinkSource for System<P> {
+impl<P: Profile> LinkSource for System<P> {
     type Watching = ();
+
+    const TOLD_BY_THE_SENDER: bool = P::TOLD_BY_THE_SENDER;
 
     fn watch(&self) {
         self.watched.set(self.watched.get() + 1);
@@ -402,6 +435,10 @@ impl<P> LinkSource for System<P> {
 
     fn clicked_in(&self) -> Option<Origin> {
         self.clicked_in.clone()
+    }
+
+    fn sent_from(&self) -> Option<Origin> {
+        self.sent_from.clone()
     }
 
     fn program_of(&self, origin: &Origin) -> Option<String> {
@@ -451,6 +488,18 @@ impl<P: Profile> Focus for System<P> {
 
     fn let_whoever_opens_next_come_forward(&self) {
         self.yielded.set(self.yielded.get() + 1);
+    }
+
+    fn token_we_came_with(&self) -> Option<String> {
+        self.came_with.clone()
+    }
+
+    fn keep_for_the_next_window(&self, token: String) {
+        self.kept_tokens.borrow_mut().push(token);
+    }
+
+    fn token_for_whoever_opens_next(&self) -> Option<String> {
+        self.next_token.clone()
     }
 }
 
@@ -608,10 +657,10 @@ impl<P> Channel for System<P> {
         self.sockets_opened.borrow_mut().push(socket.to_owned());
     }
 
-    fn hand_over_at(&self, socket: &str, url: &str) -> bool {
+    fn hand_over_at(&self, socket: &str, line: &str) -> bool {
         self.handed_over
             .borrow_mut()
-            .push((socket.to_owned(), url.to_owned()));
+            .push((socket.to_owned(), line.to_owned()));
         self.resident
     }
 }

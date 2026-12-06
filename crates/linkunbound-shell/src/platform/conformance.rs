@@ -52,6 +52,13 @@ pub fn link_source<S: LinkSource>(system: &S) {
     let nobody = Origin::named("linkunbound-conformance-no-such-app");
     assert_eq!(system.program_of(&nobody), None);
     let _ = system.clicked_in();
+    if !S::TOLD_BY_THE_SENDER {
+        assert_eq!(
+            system.sent_from(),
+            None,
+            "nobody asks a sender it will not believe"
+        );
+    }
 }
 
 pub fn keyboard<S: Keyboard>(system: &S) {
