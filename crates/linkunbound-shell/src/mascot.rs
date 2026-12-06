@@ -189,9 +189,7 @@ pub fn listen(picker: &Picker) {
         }
     });
     let handle = picker.as_weak();
-    picker
-        .window()
-        .on_winit_window_event(move |_, event| bear_follows(&handle, event));
+    linkunbound_shell::window_events::listen(picker, move |event| bear_follows(&handle, event));
 }
 
 fn bear_follows(picker: &slint::Weak<Picker>, event: &WindowEvent) -> EventResult {

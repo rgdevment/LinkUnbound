@@ -1,5 +1,8 @@
 use crate::platform::Keyboard;
 use linkunbound_platform::System;
+use slint::winit_030::winit::event::WindowEvent;
+
+pub(super) fn heard(_event: &WindowEvent) {}
 
 impl Keyboard for System {
     const COMMAND_IS_META: bool = false;

@@ -4,7 +4,7 @@ mod contracts;
 
 pub use contracts::{
     Appearance, Arrival, Browsers, COLOUR, Channel, Clipboard, Dressing, Event, Focus, Fonts,
-    Icons, Keyboard, LinkSource, MENU_BAR_TEMPLATE, OpenWith, Placing, Tray,
+    Icons, Keyboard, LinkSource, MENU_BAR_TEMPLATE, OpenWith, Placing, Tray, WindowEvents,
 };
 pub use linkunbound_platform::Current;
 

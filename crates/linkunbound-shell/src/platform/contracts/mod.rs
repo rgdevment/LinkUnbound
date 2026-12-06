@@ -12,6 +12,7 @@ mod link_source;
 mod open_with;
 mod placing;
 mod tray;
+mod window_events;
 
 pub use appearance::Appearance;
 pub use arrival::{Arrival, Event};
@@ -27,3 +28,4 @@ pub use link_source::LinkSource;
 pub use open_with::OpenWith;
 pub use placing::Placing;
 pub use tray::{COLOUR, MENU_BAR_TEMPLATE, Tray};
+pub use window_events::WindowEvents;
