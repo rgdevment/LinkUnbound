@@ -263,8 +263,59 @@ mod tests {
     }
 
     #[test]
-    fn a_theme_that_does_not_exist_finds_nothing() {
-        assert_eq!(picture_of("firefox", 32, "linkunbound-no-such-theme"), None);
+    fn a_theme_that_does_not_exist_falls_back_to_hicolor() {
+        let root = scratch("icons-hicolor");
+        let theme = root.join("share/icons/hicolor");
+        let apps = theme.join("32x32/apps");
+        std::fs::create_dir_all(&apps).expect("a theme directory");
+        std::fs::write(
+            theme.join("index.theme"),
+            "[Icon Theme]\nName=Hicolor\nDirectories=32x32/apps\n\n[32x32/apps]\nSize=32\nType=Fixed\n",
+        )
+        .expect("an index");
+        let expected = apps.join(format!("{NO_SUCH_ICON}.png"));
+        std::fs::write(&expected, png(32, 32)).expect("an icon");
+        let home = root.join("home");
+        let output = std::process::Command::new(std::env::current_exe().expect("the test binary"))
+            .args([
+                "--exact",
+                "icons::tests::an_isolated_lookup_sees_only_the_fixture_theme",
+                "--ignored",
+                "--quiet",
+            ])
+            .env("XDG_DATA_DIRS", root.join("share"))
+            .env("XDG_DATA_HOME", home.join(".local/share"))
+            .env("HOME", &home)
+            .env("LINKUNBOUND_ICONS_ISOLATED", &expected)
+            .output()
+            .expect("a child test process");
+        let report = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(output.status.success(), "{report}");
+        assert!(report.contains("1 passed"), "{report}");
+    }
+
+    #[test]
+    #[ignore = "run in folders of its own by a_theme_that_does_not_exist_falls_back_to_hicolor"]
+    fn an_isolated_lookup_sees_only_the_fixture_theme() {
+        let Some(expected) = std::env::var_os("LINKUNBOUND_ICONS_ISOLATED") else {
+            return;
+        };
+        assert_eq!(
+            picture_of(NO_SUCH_ICON, 32, "linkunbound-no-such-theme"),
+            Some(PathBuf::from(expected))
+        );
+        assert_eq!(
+            picture_of(
+                &format!("{NO_SUCH_ICON}-other"),
+                32,
+                "linkunbound-no-such-theme"
+            ),
+            None
+        );
     }
 
     #[test]
