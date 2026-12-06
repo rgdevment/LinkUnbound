@@ -559,6 +559,9 @@ fn arrived(raw: String) {
     };
     ui.catch_up();
     let handed = Handed::read(&raw);
+    if let Some(token) = handed.token.clone() {
+        Current.keep_for_the_next_window(token);
+    }
     if preview::shown_for(&ui, &handed.url) {
         return;
     }
@@ -572,9 +575,6 @@ fn arrived(raw: String) {
     if let Some(fired) = answered_by_rule(&url, source.as_ref()) {
         announce(&ui, &fired);
         return;
-    }
-    if let Some(token) = handed.token {
-        Current.keep_for_the_next_window(token);
     }
     // A link that only queued leaves the picker's settle alone: restarting it would have the
     // picker take the front back from wherever the person had just gone.

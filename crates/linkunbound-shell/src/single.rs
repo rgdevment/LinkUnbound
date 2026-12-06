@@ -22,9 +22,10 @@ fn address() -> String {
 /// Teams link, so this sits far above anything a browser would follow.
 pub(crate) const LONGEST_LINK: u64 = 256 * 1024;
 
-/// Read to the end of the line, never split: `|` is legal inside a URL.
-pub fn hand_over(url: &str) -> bool {
-    Current.hand_over_at(&address(), url)
+/// `line` is what `handed` spells; the resident reads it to the end and `handed` splits it on
+/// tabs alone, since `|` is legal inside a URL.
+pub fn hand_over(line: &str) -> bool {
+    Current.hand_over_at(&address(), line)
 }
 
 /// Hands each link to `arrived` on the listener thread. A callback rather than a
