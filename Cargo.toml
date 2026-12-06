@@ -16,7 +16,8 @@ linkunbound-mac = { path = "crates/linkunbound-mac" }
 linkunbound-platform = { path = "crates/linkunbound-platform" }
 linkunbound-win = { path = "crates/linkunbound-win" }
 linkunbound-shell = { path = "crates/linkunbound-shell" }
-slint = { version = "1.17", default-features = false, features = [
+# Slint 1.19 moves to muda 0.21 while Tauri 2.11 stays on 0.19: two muda break the macOS link.
+slint = { version = "~1.18", default-features = false, features = [
   "compat-1-2",
   "backend-winit",
   "raw-window-handle-06",
@@ -24,7 +25,7 @@ slint = { version = "1.17", default-features = false, features = [
   "std",
   "unstable-winit-030",
 ] }
-slint-build = "1.17"
+slint-build = "~1.18"
 tray-icon = "0.24"
 global-hotkey = "0.10"
 muda = "0.19"
