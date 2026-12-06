@@ -115,6 +115,7 @@ pub struct System<P = OtherLike> {
     blends: bool,
     see_through: bool,
     tint: Option<f32>,
+    accent: Option<[f32; 3]>,
     native_glass: bool,
     system_rounds: bool,
     worn: RefCell<Vec<(isize, Worn)>>,
@@ -168,6 +169,7 @@ impl<P> Default for System<P> {
             blends: false,
             see_through: false,
             tint: None,
+            accent: None,
             native_glass: false,
             system_rounds: false,
             worn: RefCell::new(Vec::new()),
@@ -275,6 +277,12 @@ impl<P> System<P> {
         self.blends = blends;
         self.see_through = see_through;
         self.tint = Some(tint);
+        self
+    }
+
+    #[must_use]
+    pub fn with_accent(mut self, accent: Option<[f32; 3]>) -> Self {
+        self.accent = accent;
         self
     }
 
@@ -559,6 +567,10 @@ impl<P: Profile> Appearance for System<P> {
 
     fn tint(&self) -> f32 {
         self.tint.unwrap_or(P::TINT)
+    }
+
+    fn accent(&self) -> Option<[f32; 3]> {
+        self.accent
     }
 }
 
@@ -906,6 +918,28 @@ mod tests {
         assert!(!silent.shift_is_down());
         assert!(!silent.copy_text("https://example.com"));
         assert!(silent.copied().is_empty());
+    }
+
+    #[test]
+    fn the_accent_it_was_given_comes_back_and_none_is_the_default() {
+        assert_eq!(System::<OtherLike>::new().accent(), None);
+        let system = System::<OtherLike>::new().with_accent(Some([0.1, 0.2, 0.3]));
+        assert_eq!(system.accent(), Some([0.1, 0.2, 0.3]));
+        assert_eq!(system.with_accent(None).accent(), None);
+    }
+
+    #[test]
+    fn an_accent_inside_the_range_conforms() {
+        use crate::platform::conformance;
+        conformance::appearance(&System::<OtherLike>::new().with_accent(Some([0.0, 0.5, 1.0])));
+        conformance::appearance(&System::<OtherLike>::new().with_accent(None));
+    }
+
+    #[test]
+    #[should_panic(expected = "an accent of")]
+    fn an_accent_channel_out_of_range_does_not_conform() {
+        use crate::platform::conformance;
+        conformance::appearance(&System::<OtherLike>::new().with_accent(Some([0.5, 1.5, 0.5])));
     }
 
     #[test]

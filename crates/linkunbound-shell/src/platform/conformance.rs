@@ -140,6 +140,12 @@ pub fn appearance(system: &impl Appearance) {
     let tint = system.tint();
     assert!(tint > 0.0 && tint < 1.0, "a tint of {tint}");
     let _ = (system.blends(), system.see_through());
+    if let Some(accent) = system.accent() {
+        assert!(
+            accent.iter().all(|channel| (0.0..=1.0).contains(channel)),
+            "an accent of {accent:?}"
+        );
+    }
 }
 
 /// A system with no material wears none, and none of it reaches a window that is not there.

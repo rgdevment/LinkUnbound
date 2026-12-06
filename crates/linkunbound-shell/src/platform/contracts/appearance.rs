@@ -12,4 +12,7 @@ pub trait Appearance {
     /// How much of the picker's tone is laid over the material: Acrylic comes milky, Liquid
     /// Glass and menu vibrancy let far more of the desktop through.
     fn tint(&self) -> f32;
+
+    /// Each channel in `0.0..=1.0`; `None` keeps the picker's own blue.
+    fn accent(&self) -> Option<[f32; 3]>;
 }

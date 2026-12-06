@@ -40,6 +40,7 @@ fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool)
     palette.set_solid(solid);
     palette.set_clear(clear);
     palette.set_tint(system.tint());
+    accent::wear(&palette, system.accent());
     palette.set_glass_corner(if S::ROUNDS_ITS_OWN_CORNER {
         corner_of(picker) as f32
     } else if solid && !system.system_rounds() {
@@ -183,6 +184,8 @@ pub fn put_away(picker: &Picker) {
         ui.mascot.hide();
     }
 }
+
+mod accent;
 
 #[cfg(test)]
 mod host_baselines;

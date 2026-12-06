@@ -74,9 +74,21 @@ export global Palette {
     out property <brush> row-edge: contrast ? (light ? #00000024 : #ffffff26) : transparent;
     out property <brush> shade: light ? #14192d : #000000;
     out property <brush> accent-ink: light ? #FFFFFF : #12141B;
-    // The mascot's blue marks what is chosen; violet is the private window.
-    out property <brush> brand: light ? #3E6BE0 : #7FA2FF;
-    out property <brush> brand-soft: light ? #3E6BE01f : #7FA2FF24;
+    // Contrast keeps the picker's own blue, which is tuned for it.
+    in property <bool> has-accent: false;
+    in property <color> accent-on-light: #3E6BE0;
+    in property <color> accent-on-dark: #7FA2FF;
+    in property <color> ink-on-accent-light: #FFFFFF;
+    in property <color> ink-on-accent-dark: #FFFFFF;
+    property <bool> follows-accent: has-accent && !contrast;
+    // The picker's blue, or the system's accent, marks what is chosen; violet is the private window.
+    out property <brush> brand: follows-accent
+        ? (light ? accent-on-light : accent-on-dark)
+        : (light ? #3E6BE0 : #7FA2FF);
+    out property <brush> brand-soft: follows-accent
+        ? (light ? accent-on-light.with-alpha(31 / 255) : accent-on-dark.with-alpha(36 / 255))
+        : (light ? #3E6BE01f : #7FA2FF24);
+    out property <brush> brand-ink: follows-accent ? (light ? ink-on-accent-light : ink-on-accent-dark) : #FFFFFF;
     out property <brush> secret: light ? #7A4FE0 : #B79BFF;
     out property <brush> secret-soft: light ? #7A4FE024 : #B79BFF29;
     out property <brush> hair: contrast ? (light ? #00000030 : #ffffff33) : (light ? #00000012 : #ffffff17);
@@ -313,7 +325,7 @@ export component KeyCap inherits Rectangle {
         text: root.key;
         font-size: Measures.text-note;
         font-weight: Measures.weight-strong;
-        color: root.lit ? #FFFFFF : Palette.key-ink;
+        color: root.lit ? Palette.brand-ink : Palette.key-ink;
         horizontal-alignment: center;
         vertical-alignment: center;
         width: 100%;

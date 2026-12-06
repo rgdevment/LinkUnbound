@@ -1,6 +1,6 @@
 use crate::platform::{Appearance, Current};
 
-/// The portal's scheme and contrast, blended, with the tone laid as milky as over Acrylic.
+/// The portal's scheme, contrast and accent, blended, with the tone laid as milky as over Acrylic.
 impl Appearance for Current {
     fn light_windows(&self) -> bool {
         linkunbound_linux::windows_are_light()
@@ -12,6 +12,10 @@ impl Appearance for Current {
 
     fn tint(&self) -> f32 {
         0.77
+    }
+
+    fn accent(&self) -> Option<[f32; 3]> {
+        linkunbound_linux::appearance::accent()
     }
 }
 
@@ -37,5 +41,10 @@ mod tests {
             Current.see_through(),
             !linkunbound_linux::reduces_transparency()
         );
+    }
+
+    #[test]
+    fn linux_lends_the_accent_the_portal_says() {
+        assert_eq!(Current.accent(), linkunbound_linux::appearance::accent());
     }
 }
