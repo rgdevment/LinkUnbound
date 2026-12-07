@@ -1,4 +1,4 @@
-use linkunbound_platform::{Current, LocalFiles};
+use linkunbound_platform::{BarePaths, Current, LocalFiles};
 use percent_encoding::percent_decode_str;
 use url::Url;
 
@@ -356,9 +356,7 @@ pub fn host_for_rules(raw: &str) -> Option<String> {
 pub fn document_named(said: &str) -> Option<String> {
     let url = match Url::parse(said) {
         Ok(url) if url.scheme() == "file" => url,
-        _ if looks_like_a_drive_path(said)
-            || (said.starts_with('/') && !said.starts_with("//")) =>
-        {
+        _ if looks_like_a_drive_path(said) || looks_like_a_posix_path(said) => {
             Url::from_file_path(said).ok()?
         }
         _ => return None,
@@ -382,11 +380,26 @@ fn launchable_file_on<S: LocalFiles>(system: &S, raw: &str) -> Option<String> {
             }
             url.to_file_path().ok()?
         }
-        // Explorer hands the shell a bare path, not a URL.
-        _ if S::BARE_DRIVE_PATHS && looks_like_a_drive_path(raw) => std::path::PathBuf::from(raw),
+        // Explorer and `xdg-open` hand the shell a bare path, not a URL.
+        _ if is_a_bare_path(S::BARE_PATHS, raw) => std::path::PathBuf::from(raw),
         _ => return None,
     };
     local_web_file_on(system, &path)
+}
+
+/// Only the shape the system's own desktop writes: a drive path on Linux or an absolute path on
+/// Windows is a typo or someone else's, and is left alone.
+fn is_a_bare_path(shape: BarePaths, raw: &str) -> bool {
+    match shape {
+        BarePaths::Never => false,
+        BarePaths::Drive => looks_like_a_drive_path(raw),
+        BarePaths::Posix => looks_like_a_posix_path(raw),
+    }
+}
+
+/// `//host/share` is left out: POSIX lets an implementation read two leading slashes its own way.
+fn looks_like_a_posix_path(raw: &str) -> bool {
+    raw.starts_with('/') && !raw.starts_with("//")
 }
 
 fn looks_like_a_drive_path(raw: &str) -> bool {
@@ -1319,11 +1332,14 @@ mod tests {
         );
     }
 
-    /// The same document reaches every system's rules through the double. A bare drive path is
-    /// only taken where the temporary folder has a drive, so that branch is tried on Windows.
+    /// The same document reaches every system's rules through the double. The temporary folder
+    /// decides which bare path this run can show: a drive path on Windows, a POSIX one elsewhere.
     mod local_files_through_the_double {
-        use super::super::{launchable_file_on, local_web_file_on, looks_like_a_drive_path};
-        use linkunbound_platform::fake::{self, MacLike, OtherLike, WindowsLike};
+        use super::super::{
+            is_a_bare_path, launchable_file_on, local_web_file_on, looks_like_a_drive_path,
+        };
+        use linkunbound_platform::BarePaths;
+        use linkunbound_platform::fake::{self, LinuxLike, MacLike, OtherLike, WindowsLike};
         use std::path::PathBuf;
         use url::Url;
 
@@ -1401,6 +1417,55 @@ mod tests {
                 assert_eq!(launchable_file_on(&windows, &raw), Some(as_link(&page)));
             } else {
                 assert_eq!(launchable_file_on(&windows, &raw), None);
+            }
+        }
+
+        /// Linux reads the path its desktop writes and Windows leaves it alone, and the other way
+        /// round: the temporary folder decides which of the two this run can show.
+        #[test]
+        fn a_bare_posix_path_is_read_only_where_the_desktop_writes_one() {
+            let page = scratch("bare-linux.html");
+            let notes = scratch("bare-linux.txt");
+            let root = page.parent().expect("a folder").to_path_buf();
+            let raw = page.to_string_lossy().into_owned();
+            let linux = fake::System::<LinuxLike>::new().with_local_root(&root);
+            let windows = fake::System::<WindowsLike>::new().with_local_root(&root);
+            if is_a_bare_path(BarePaths::Posix, &raw) {
+                assert_eq!(launchable_file_on(&linux, &raw), Some(as_link(&page)));
+                assert_eq!(launchable_file_on(&windows, &raw), None);
+            } else {
+                assert_eq!(launchable_file_on(&linux, &raw), None);
+            }
+            assert_eq!(launchable_file_on(&linux, &notes.to_string_lossy()), None);
+        }
+
+        /// A POSIX desktop writes an absolute path; `//host` and other shapes are not one.
+        #[test]
+        fn a_posix_path_is_bare_only_when_absolute_and_not_a_double_slash() {
+            for raw in ["/home/a/p.html", "/p.html", "/"] {
+                assert!(is_a_bare_path(BarePaths::Posix, raw), "{raw}");
+            }
+            for raw in ["//host/x.html", r"C:\x.html", "p.html", "./p.html", ""] {
+                assert!(!is_a_bare_path(BarePaths::Posix, raw), "{raw}");
+            }
+        }
+
+        /// A drive path is what Explorer writes; an absolute POSIX path is not one.
+        #[test]
+        fn a_drive_path_is_bare_only_with_a_drive_letter_and_a_separator() {
+            for raw in [r"C:\x.html", "C:/x.html", r"d:\a\b.htm"] {
+                assert!(is_a_bare_path(BarePaths::Drive, raw), "{raw}");
+            }
+            for raw in ["/home/a/p.html", "C:x.html", "C:", "p.html", ""] {
+                assert!(!is_a_bare_path(BarePaths::Drive, raw), "{raw}");
+            }
+        }
+
+        /// A system that hands over no bare path reads none, whatever the shape.
+        #[test]
+        fn no_path_is_bare_where_the_system_hands_none_over() {
+            for raw in ["/home/a/p.html", r"C:\x.html", "C:/x.html", "p.html", ""] {
+                assert!(!is_a_bare_path(BarePaths::Never, raw), "{raw}");
             }
         }
     }

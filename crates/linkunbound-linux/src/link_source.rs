@@ -91,7 +91,7 @@ fn unit_says(unit: &str) -> Option<Placed> {
     if unit.starts_with("org.gnome.Shell@") && unit.ends_with(".service") {
         return Some(Placed::NotYetMovedOutOfGnomeShell);
     }
-    if unit.starts_with("app-ptyxis-spawn-") && unit.ends_with(".scope") {
+    if is_a_ptyxis_tab(unit) {
         return Some(Placed::App(PTYXIS.to_owned()));
     }
     let id = app_id_of(unit).or_else(|| {
@@ -103,6 +103,15 @@ fn unit_says(unit: &str) -> Option<Placed> {
         return Some(Placed::Nobody);
     }
     Some(Placed::App(id))
+}
+
+/// Ptyxis puts each tab in a scope of its own named after itself, not after its `.desktop`:
+/// `ptyxis-spawn-<uuid>.scope` straight under `app.slice` (Ubuntu 26.04), or with the `app-` prefix.
+fn is_a_ptyxis_tab(unit: &str) -> bool {
+    let unit = unit.strip_prefix("app-").unwrap_or(unit);
+    unit.strip_prefix("ptyxis-spawn-")
+        .and_then(|rest| rest.strip_suffix(".scope"))
+        .is_some_and(|id| !id.is_empty())
 }
 
 fn app_id_of(unit: &str) -> Option<String> {
@@ -359,6 +368,25 @@ mod tests {
             in_app_slice("app-ptyxis-spawn-0f3c1c1e-6a53-4a8e-9a5e-0c1d2e3f4a5b.scope"),
             app("org.gnome.Ptyxis")
         );
+    }
+
+    /// The line Ubuntu 26.04 wrote for a Ptyxis tab: no `app-`, and no `.desktop` id at all.
+    #[test]
+    fn a_ptyxis_tab_without_the_app_prefix_is_ptyxis() {
+        assert_eq!(
+            placed_in(
+                "0::/user.slice/user-1000.slice/user@1000.service/app.slice/ptyxis-spawn-e5dd4626-1708-4dc9-bad3-7da0164db145.scope
+"
+            ),
+            app("org.gnome.Ptyxis")
+        );
+    }
+
+    #[test]
+    fn a_ptyxis_spawn_scope_with_nothing_after_it_is_not_ptyxis() {
+        assert_eq!(in_app_slice("ptyxis-spawn-.scope"), Placed::Unknown);
+        assert_eq!(in_app_slice("app-ptyxis-spawn-.scope"), Placed::Unknown);
+        assert_eq!(in_app_slice("ptyxis-spawn-1.service"), Placed::Unknown);
     }
 
     #[test]
