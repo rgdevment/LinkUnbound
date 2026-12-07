@@ -108,11 +108,15 @@ impl Ui {
             .is_some_and(|one| matches!(one.stage, "starting" | "getting" | "installing"));
         // An install the window started is followed here too: the file is the same.
         if busy && !self.progress_watch.running() {
-            let ui = Rc::clone(self);
+            let weak = Rc::downgrade(self);
             self.progress_watch.start(
                 slint::TimerMode::Repeated,
                 Duration::from_millis(300),
-                move || ui.refresh_strip(),
+                move || {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.refresh_strip();
+                    }
+                },
             );
         }
         if !busy {
