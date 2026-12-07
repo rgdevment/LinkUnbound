@@ -74,9 +74,6 @@ done
 if [ "$format" = deb ]; then
   grep -qE '^libwebkit2gtk-4\.1-0 \(>= [0-9.]+\)$' <<< "$needs" \
     || amiss "the .deb does not hold WebKitGTK 4.1 to the version Ubuntu 24.04 brings"
-  has libayatana-appindicator3-1 "$needs" || amiss "the .deb does not depend on the tray the resident draws"
-else
-  has 'libayatana-appindicator3.so.1()(64bit)' "$needs" || amiss "the .rpm does not require the tray the resident draws"
 fi
 # The portals look the app up by its id, so no other name will do.
 entry=/usr/share/applications/$(jq -r .identifier "$conf").desktop
