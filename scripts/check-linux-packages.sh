@@ -89,7 +89,7 @@ fi
 # Without it, removing the package leaves the resident and the settings running.
 if [ "$format" = deb ]; then
   removal=$(dpkg-deb --info "$package" prerm 2> /dev/null)
-  dpkg-deb --ctrl-tarfile "$package" | tar -tvf - 2> /dev/null | grep -qE '^-..x.* \./prerm$' \
+  dpkg-deb --ctrl-tarfile "$package" | tar -tvf - 2> /dev/null | grep -qE '^-..x.* (\./)?prerm$' \
     || amiss "the .deb's prerm is not executable, so dpkg would refuse to remove it"
 else
   removal=$(rpm -qp --scripts "$package" 2> /dev/null | sed -n '/^preuninstall scriptlet/,/^[a-z]* *scriptlet/p')
