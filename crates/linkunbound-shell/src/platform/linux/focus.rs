@@ -90,8 +90,8 @@ impl Focus for Current {
         linkunbound_linux::focus::noticed(false);
         activation::forget_the_browsers();
         *asked() = None;
-        BROWSER_TOKEN_WAITS.store(true, Ordering::Relaxed);
         let made = window.has_winit_window();
+        BROWSER_TOKEN_WAITS.store(!made, Ordering::Relaxed);
         ready_the_link_token(made);
         if made {
             ask_for_the_browser_token(window);
