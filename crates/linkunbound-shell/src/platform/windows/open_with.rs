@@ -74,4 +74,23 @@ mod tests {
             )
         );
     }
+
+    #[test]
+    fn an_app_chosen_before_and_after_an_update_of_its_package_is_listed_once() {
+        let arc = crate::opener::Offered {
+            key: ARC.to_owned(),
+            name: "Arc".to_owned(),
+            icon: String::new(),
+            package: None,
+        };
+        let chosen = [
+            "thebrowsercompany.arc_1.120.0.1_x64__ttt1ap7aakyb4/arc.exe",
+            "thebrowsercompany.arc_1.128.0.436_x64__ttt1ap7aakyb4/arc.exe",
+        ]
+        .map(str::to_owned);
+        assert_eq!(
+            crate::opener::chosen_of(std::slice::from_ref(&arc), &chosen),
+            [arc]
+        );
+    }
 }

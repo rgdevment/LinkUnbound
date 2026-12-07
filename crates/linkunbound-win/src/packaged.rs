@@ -24,9 +24,7 @@ pub(crate) fn family_of(full_name: &str) -> Option<String> {
         .then(|| format!("{name}_{publisher}"))
 }
 
-/// The family of a package's own folder, `Name_Version_Arch_Resource_Publisher`, which an update
-/// renames: only when its version reads as one, so a folder of somebody's that happens to hold
-/// four underscores is left as it is.
+/// A package's own folder by its family, only when its version reads as one.
 pub(crate) fn family_of_folder(folder: &str) -> Option<String> {
     let version = folder.split('_').nth(1)?;
     let is_version = version
@@ -43,8 +41,7 @@ fn family_of_aumid(aumid: &str) -> Option<String> {
     (plain(name) && plain(publisher) && plain(app)).then(|| family.to_lowercase())
 }
 
-/// The family a Store program shares with the alias under `Microsoft\WindowsApps\<family>`, or
-/// the one a packaged app's own id names.
+/// The family a Store program, its alias under `Microsoft\WindowsApps` or its app id names.
 #[must_use]
 pub fn package_of(program: &str) -> Option<String> {
     if let Some(family) = family_of_aumid(program) {

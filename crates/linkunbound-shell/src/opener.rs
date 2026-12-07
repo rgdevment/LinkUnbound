@@ -94,7 +94,7 @@ pub fn current_id(id: &str) -> String {
 
 /// Of what is offered, the apps chosen, in the order they were chosen: one chosen that Windows
 /// no longer offers for the type is left out, and one chosen twice is listed once.
-fn chosen_of(offered: &[Offered], chosen: &[String]) -> Vec<Offered> {
+pub(crate) fn chosen_of(offered: &[Offered], chosen: &[String]) -> Vec<Offered> {
     let mut found: Vec<Offered> = Vec::new();
     for key in chosen.iter().map(|key| current_key(key)) {
         if let Some(app) = offered.iter().find(|app| app.key == key)
