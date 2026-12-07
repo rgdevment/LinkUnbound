@@ -8,16 +8,17 @@ use slint::winit_030::{EventResult, WinitWindowAccessor};
 pub fn listen(picker: &Picker, bear: impl Fn(&WindowEvent) -> EventResult + 'static) {
     picker
         .window()
-        .on_winit_window_event(move |_, event| hand_on(&Current, &bear, event));
+        .on_winit_window_event(move |window, event| hand_on(&Current, &bear, window, event));
 }
 
 fn hand_on(
     system: &impl WindowEvents,
     bear: &impl Fn(&WindowEvent) -> EventResult,
+    window: &slint::Window,
     event: &WindowEvent,
 ) -> EventResult {
     let answered = bear(event);
-    system.heard(event);
+    system.heard(window, event);
     answered
 }
 
@@ -44,13 +45,20 @@ mod tests {
 
     #[test]
     fn the_bear_hears_first_and_its_answer_stands() {
+        i_slint_backend_testing::init_no_event_loop();
+        let picker = Picker::new().expect("a window");
         let system = fake::System::<OtherLike>::new();
         let bear_heard = Cell::new(0);
         let bear = |_: &WindowEvent| {
             bear_heard.set(bear_heard.get() + 1);
             EventResult::Propagate
         };
-        let answered = hand_on(&system, &bear, &WindowEvent::Focused(true));
+        let answered = hand_on(
+            &system,
+            &bear,
+            slint::ComponentHandle::window(&picker),
+            &WindowEvent::Focused(true),
+        );
         assert!(matches!(answered, EventResult::Propagate));
         assert_eq!((bear_heard.get(), system.events_heard()), (1, 1));
     }

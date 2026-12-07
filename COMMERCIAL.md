@@ -75,7 +75,8 @@ screen, or the
 the public page its binaries are downloaded from. That licence does not cover
 embedded systems, nor a product that exposes Slint's API to its own users;
 those need Slint's commercial licence, bought from SixtyFPS, not from this
-project.
+project. Its winit backend ships modified, under the same licences; the source of
+that copy, and what changed in it, is in `vendor/`.
 
 **MPL-2.0** covers one crate in the binaries, `option-ext`, which Tauri
 reaches through `dirs`. The MPL is copyleft per file: the source of that crate,

@@ -93,19 +93,14 @@ fn sent(request: Result<VoidCookie<'_, RustConnection>, ConnectionError>) {
     }
 }
 
-/// The window manager may be managing the window already, or still about to: it is asked, and the property is set too.
+/// The WM may manage the window already or be about to: the property is set and it is asked too.
 fn skip_taskbar(display: &Display, window: Window) {
     let atoms = &display.atoms;
-    let skips = [
+    let states = [
         atoms._NET_WM_STATE_SKIP_TASKBAR,
         atoms._NET_WM_STATE_SKIP_PAGER,
+        atoms._NET_WM_STATE_ABOVE,
     ];
-    ask(
-        display,
-        window,
-        atoms._NET_WM_STATE,
-        [1, skips[0], skips[1], 1, 0],
-    );
     let held: Vec<Atom> = display
         .conn
         .get_property(false, window, atoms._NET_WM_STATE, AtomEnum::ATOM, 0, 64)
@@ -113,7 +108,7 @@ fn skip_taskbar(display: &Display, window: Window) {
         .and_then(|cookie| cookie.reply().ok())
         .and_then(|reply| reply.value32().map(Iterator::collect))
         .unwrap_or_default();
-    let missing = missing_from(&held, &skips);
+    let missing = missing_from(&held, &states);
     if !missing.is_empty() {
         sent(display.conn.change_property32(
             PropMode::APPEND,
@@ -123,6 +118,26 @@ fn skip_taskbar(display: &Display, window: Window) {
             &missing,
         ));
     }
+    for data in adding(&states) {
+        ask(display, window, atoms._NET_WM_STATE, data);
+    }
+}
+
+fn adding(states: &[Atom]) -> Vec<[u32; 5]> {
+    const ADD: u32 = 1;
+    const FROM_AN_APPLICATION: u32 = 1;
+    states
+        .chunks(2)
+        .map(|pair| {
+            [
+                ADD,
+                pair[0],
+                pair.get(1).copied().unwrap_or(0),
+                FROM_AN_APPLICATION,
+                0,
+            ]
+        })
+        .collect()
 }
 
 fn missing_from(held: &[Atom], wanted: &[Atom]) -> Vec<Atom> {
@@ -172,6 +187,13 @@ mod tests {
         assert_eq!(missing_from(&[], &[7, 8]), vec![7, 8]);
         assert_eq!(missing_from(&[3, 8], &[7, 8]), vec![7]);
         assert!(missing_from(&[8, 7, 3], &[7, 8]).is_empty());
+    }
+
+    #[test]
+    fn the_states_go_two_to_a_message_and_an_odd_one_alone() {
+        assert_eq!(adding(&[7, 8, 9]), vec![[1, 7, 8, 1, 0], [1, 9, 0, 1, 0]]);
+        assert_eq!(adding(&[7, 8]), vec![[1, 7, 8, 1, 0]]);
+        assert!(adding(&[]).is_empty());
     }
 
     #[test]

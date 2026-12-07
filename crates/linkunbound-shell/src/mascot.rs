@@ -193,6 +193,9 @@ pub fn listen(picker: &Picker) {
 }
 
 fn bear_follows(picker: &slint::Weak<Picker>, event: &WindowEvent) -> EventResult {
+    if let WindowEvent::ScaleFactorChanged { .. } = event {
+        crate::redrawn::after_the_listener();
+    }
     if let WindowEvent::Moved(at) = event
         && let (Some(picker), Some(ui)) = (picker.upgrade(), crate::ui())
     {

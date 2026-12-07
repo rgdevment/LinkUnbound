@@ -101,6 +101,8 @@ pub(crate) mod x11 {
             _NET_WM_STATE,
             _NET_WM_STATE_SKIP_TASKBAR,
             _NET_WM_STATE_SKIP_PAGER,
+            _NET_WM_STATE_ABOVE,
+            _NET_ACTIVE_WINDOW,
             _NET_WM_WINDOW_TYPE,
             _NET_WM_WINDOW_TYPE_UTILITY,
             _NET_WM_WINDOW_TYPE_NOTIFICATION,
