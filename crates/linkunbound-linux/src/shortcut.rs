@@ -1,6 +1,7 @@
 //! The global shortcut on Wayland, through the GlobalShortcuts portal on the portal's thread.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
@@ -10,6 +11,7 @@ use ashpd::desktop::global_shortcuts::{
     NewShortcut, Shortcut,
 };
 use ashpd::desktop::{CreateSessionOptions, ResponseError, Session};
+use ashpd::zbus::wire::OwnedVariant;
 use futures_util::StreamExt;
 use linkunbound_core::Claim;
 use tokio::sync::mpsc::{
@@ -19,6 +21,9 @@ use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
 use crate::portal;
+
+mod trigger;
+pub use trigger::xdg_trigger;
 
 pub const ID: &str = "open-settings";
 const ASKING_GIVES_UP_AFTER: Duration = Duration::from_secs(5);
@@ -31,77 +36,14 @@ const REOPENING_WAITS: [Duration; 3] = [
     Duration::from_secs(3),
 ];
 
-#[must_use]
-pub fn xdg_trigger(spelled: &str) -> Option<String> {
-    let mut modifiers: Vec<&'static str> = Vec::new();
-    let mut key = None;
-    for part in spelled.split('+').map(str::trim) {
-        match modifier(part) {
-            Some(named) if !modifiers.contains(&named) => modifiers.push(named),
-            Some(_) => {}
-            None if key.is_none() => key = Some(keysym(part)?),
-            None => return None,
-        }
-    }
-    let key = key?;
-    Some(
-        modifiers
-            .into_iter()
-            .chain([key.as_str()])
-            .collect::<Vec<_>>()
-            .join("+"),
-    )
-}
+/// Where newer portals hand the token of the press that activated the shortcut.
+const ACTIVATION_TOKEN_KEY: &str = "activation_token";
 
-fn modifier(part: &str) -> Option<&'static str> {
-    Some(match part.to_ascii_uppercase().as_str() {
-        "CTRL" | "CONTROL" => "CTRL",
-        "ALT" | "OPTION" => "ALT",
-        "SHIFT" => "SHIFT",
-        "SUPER" | "META" | "COMMAND" | "CMD" | "WIN" => "LOGO",
-        _ => return None,
-    })
-}
-
-fn keysym(part: &str) -> Option<String> {
-    let upper = part.to_ascii_uppercase();
-    let bare = upper
-        .strip_prefix("KEY")
-        .or_else(|| upper.strip_prefix("DIGIT"))
-        .filter(|rest| rest.len() == 1)
-        .unwrap_or(&upper);
-    let mut chars = bare.chars();
-    if let (Some(only), None) = (chars.next(), chars.next())
-        && only.is_ascii_alphanumeric()
-    {
-        return Some(only.to_ascii_lowercase().to_string());
-    }
-    if let Some(number) = bare.strip_prefix('F')
-        && !number.starts_with('0')
-        && let Ok(n) = number.parse::<u8>()
-        && (1..=24).contains(&n)
-    {
-        return Some(format!("F{n}"));
-    }
-    let named = match bare {
-        "SPACE" => "space",
-        "ENTER" | "RETURN" => "Return",
-        "ESCAPE" | "ESC" => "Escape",
-        "TAB" => "Tab",
-        "MINUS" | "-" => "minus",
-        "EQUAL" | "=" => "equal",
-        "COMMA" | "," => "comma",
-        "PERIOD" | "." => "period",
-        "SLASH" | "/" => "slash",
-        "SEMICOLON" | ";" => "semicolon",
-        "QUOTE" | "'" => "apostrophe",
-        "BACKQUOTE" | "`" => "grave",
-        "BRACKETLEFT" | "[" => "bracketleft",
-        "BRACKETRIGHT" | "]" => "bracketright",
-        "BACKSLASH" | "\\" => "backslash",
-        _ => return None,
-    };
-    Some(named.to_owned())
+fn token_in(options: &HashMap<String, OwnedVariant>) -> Option<String> {
+    let value = options.get(ACTIVATION_TOKEN_KEY)?.try_clone().ok()?;
+    String::try_from(value)
+        .ok()
+        .filter(|token| !token.trim().is_empty())
 }
 
 fn answer_of(bound: Option<&str>, asked: bool) -> Claim {
@@ -442,7 +384,13 @@ impl Open {
         let hearing = tokio::task::spawn_local(async move {
             let mut activated = std::pin::pin!(activated);
             while let Some(activation) = activated.next().await {
-                if activation.shortcut_id() == ID && press.send(()).is_err() {
+                if activation.shortcut_id() != ID {
+                    continue;
+                }
+                if let Some(token) = token_in(activation.options()) {
+                    crate::settings_app::keep_for_settings(token);
+                }
+                if press.send(()).is_err() {
                     return;
                 }
             }
@@ -645,6 +593,30 @@ impl Drop for Open {
 mod tests {
     use super::*;
 
+    fn options(pairs: &[(&str, ashpd::zbus::Variant<'static>)]) -> HashMap<String, OwnedVariant> {
+        pairs
+            .iter()
+            .map(|(key, value)| {
+                let owned = OwnedVariant::try_from(value.try_clone().unwrap()).unwrap();
+                ((*key).to_owned(), owned)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_press_brings_its_token_when_the_portal_has_one() {
+        use ashpd::zbus::Variant;
+        let given = options(&[(ACTIVATION_TOKEN_KEY, Variant::from("kwin-7"))]);
+        assert_eq!(token_in(&given).as_deref(), Some("kwin-7"));
+        assert_eq!(token_in(&HashMap::new()), None);
+        let blank = options(&[(ACTIVATION_TOKEN_KEY, Variant::from("  "))]);
+        assert_eq!(token_in(&blank), None);
+        let not_text = options(&[(ACTIVATION_TOKEN_KEY, Variant::from(7_u32))]);
+        assert_eq!(token_in(&not_text), None);
+        let elsewhere = options(&[("activation-token", Variant::from("kwin-7"))]);
+        assert_eq!(token_in(&elsewhere), None);
+    }
+
     fn keeper() -> (
         Keeper,
         UnboundedReceiver<Order>,
@@ -667,133 +639,6 @@ mod tests {
             } => (trigger, description, asked, confirmed),
             Order::Release | Order::Returned => panic!("expected a hold order"),
         }
-    }
-
-    #[test]
-    fn every_letter_becomes_its_lowercase_keysym() {
-        for letter in 'A'..='Z' {
-            assert_eq!(
-                xdg_trigger(&format!("Ctrl+{letter}")),
-                Some(format!("CTRL+{}", letter.to_ascii_lowercase()))
-            );
-        }
-    }
-
-    #[test]
-    fn every_key_spelling_of_a_letter_becomes_its_lowercase_keysym() {
-        assert_eq!(xdg_trigger("KeyL"), Some("l".to_owned()));
-        assert_eq!(xdg_trigger("Ctrl+KeyL"), Some("CTRL+l".to_owned()));
-    }
-
-    #[test]
-    fn every_digit_becomes_itself_bare_or_spelled_as_a_digit_key() {
-        for digit in 0..=9 {
-            assert_eq!(
-                xdg_trigger(&format!("Ctrl+{digit}")),
-                Some(format!("CTRL+{digit}"))
-            );
-            assert_eq!(
-                xdg_trigger(&format!("Ctrl+Digit{digit}")),
-                Some(format!("CTRL+{digit}"))
-            );
-        }
-    }
-
-    #[test]
-    fn every_function_key_up_to_f24_keeps_its_name() {
-        for n in 1..=24 {
-            assert_eq!(xdg_trigger(&format!("Alt+F{n}")), Some(format!("ALT+F{n}")));
-        }
-    }
-
-    #[test]
-    fn a_lone_function_key_has_no_modifiers() {
-        assert_eq!(xdg_trigger("F9"), Some("F9".to_owned()));
-    }
-
-    #[test]
-    fn named_keys_use_their_xkb_names() {
-        assert_eq!(xdg_trigger("Ctrl+Space"), Some("CTRL+space".to_owned()));
-        assert_eq!(xdg_trigger("Ctrl+Escape"), Some("CTRL+Escape".to_owned()));
-        assert_eq!(xdg_trigger("Ctrl+Enter"), Some("CTRL+Return".to_owned()));
-        assert_eq!(xdg_trigger("Ctrl+Tab"), Some("CTRL+Tab".to_owned()));
-    }
-
-    #[test]
-    fn punctuation_keys_use_their_xkb_names() {
-        let cases = [
-            ("Minus", "minus"),
-            ("Equal", "equal"),
-            ("Comma", "comma"),
-            ("Period", "period"),
-            ("Slash", "slash"),
-            ("Semicolon", "semicolon"),
-            ("Quote", "apostrophe"),
-            ("Backquote", "grave"),
-            ("BracketLeft", "bracketleft"),
-            ("BracketRight", "bracketright"),
-            ("Backslash", "backslash"),
-        ];
-        for (spelled, keysym) in cases {
-            assert_eq!(
-                xdg_trigger(&format!("Ctrl+{spelled}")),
-                Some(format!("CTRL+{keysym}"))
-            );
-        }
-    }
-
-    #[test]
-    fn modifiers_use_the_names_of_the_xdg_spec() {
-        assert_eq!(xdg_trigger("Ctrl+A"), Some("CTRL+a".to_owned()));
-        assert_eq!(xdg_trigger("Control+A"), Some("CTRL+a".to_owned()));
-        assert_eq!(xdg_trigger("Alt+A"), Some("ALT+a".to_owned()));
-        assert_eq!(xdg_trigger("Shift+A"), Some("SHIFT+a".to_owned()));
-        assert_eq!(xdg_trigger("Super+A"), Some("LOGO+a".to_owned()));
-        assert_eq!(xdg_trigger("Meta+A"), Some("LOGO+a".to_owned()));
-    }
-
-    #[test]
-    fn modifiers_keep_the_order_they_were_spelled_in() {
-        assert_eq!(xdg_trigger("Ctrl+Shift+L"), Some("CTRL+SHIFT+l".to_owned()));
-        assert_eq!(xdg_trigger("Alt+Shift+L"), Some("ALT+SHIFT+l".to_owned()));
-        assert_eq!(
-            xdg_trigger("Control+Alt+Digit1"),
-            Some("CTRL+ALT+1".to_owned())
-        );
-    }
-
-    #[test]
-    fn a_trigger_is_read_regardless_of_case() {
-        assert_eq!(xdg_trigger("ctrl+shift+l"), Some("CTRL+SHIFT+l".to_owned()));
-    }
-
-    #[test]
-    fn a_repeated_modifier_is_named_once() {
-        assert_eq!(xdg_trigger("Ctrl+Control+L"), Some("CTRL+l".to_owned()));
-    }
-
-    #[test]
-    fn a_trigger_without_a_key_is_refused() {
-        assert_eq!(xdg_trigger(""), None);
-        assert_eq!(xdg_trigger("Shift"), None);
-        assert_eq!(xdg_trigger("Ctrl+Shift"), None);
-    }
-
-    #[test]
-    fn a_trigger_with_two_keys_is_refused() {
-        assert_eq!(xdg_trigger("Ctrl+A+B"), None);
-    }
-
-    #[test]
-    fn an_unknown_key_is_refused() {
-        assert_eq!(xdg_trigger("Ctrl+Banana"), None);
-    }
-
-    #[test]
-    fn function_keys_out_of_range_or_padded_are_refused() {
-        assert_eq!(xdg_trigger("F0"), None);
-        assert_eq!(xdg_trigger("F25"), None);
-        assert_eq!(xdg_trigger("F01"), None);
     }
 
     #[test]

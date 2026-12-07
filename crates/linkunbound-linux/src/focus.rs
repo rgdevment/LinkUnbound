@@ -100,6 +100,13 @@ fn server_time(display: &Display) -> Option<u32> {
     )
 }
 
+/// The time a window manager's focus-stealing guard measures an ask against: an older one, like
+/// the last input a process saw, loses to whatever the person touched since.
+#[must_use]
+pub fn x11_server_time() -> Option<u32> {
+    server_time(display()?)
+}
+
 fn stamped_on(clock: Window, mut events: impl Iterator<Item = Event>) -> Option<u32> {
     events.find_map(|event| match event {
         Event::PropertyNotify(notify) if notify.window == clock => Some(notify.time),

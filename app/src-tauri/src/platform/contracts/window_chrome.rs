@@ -5,4 +5,8 @@ pub trait WindowChrome {
     fn dress<R: Runtime>(&self, window: &WebviewWindow<R>, dark: Option<bool>);
 
     fn drop_the_title_icon<R: Runtime>(&self, window: &WebviewWindow<R>);
+
+    /// Brings an open window over whatever covers it, beyond what `set_focus` gets past the
+    /// window manager, with the leave the input asking for it carried when there is one.
+    fn bring_forward<R: Runtime>(&self, window: &WebviewWindow<R>, leave: Option<&str>);
 }

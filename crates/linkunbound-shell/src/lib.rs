@@ -12,6 +12,7 @@ pub mod opener;
 pub mod place;
 pub mod platform;
 mod reach;
+pub mod settings_start;
 pub mod shortcut;
 pub mod single;
 pub mod tray;

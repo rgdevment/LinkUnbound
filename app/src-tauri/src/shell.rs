@@ -61,7 +61,14 @@ pub fn page_in(args: &[String]) -> Option<&'static str> {
         .then_some("browsers")
 }
 
-pub fn open_settings<R: Runtime>(app: &AppHandle<R>, theme: Theme, page: Option<&str>) {
+/// `leave` is the token the input asking for it carried, handed on by the resident: an open
+/// window covered by another needs it to come up over it.
+pub fn open_settings<R: Runtime>(
+    app: &AppHandle<R>,
+    theme: Theme,
+    page: Option<&str>,
+    leave: Option<&str>,
+) {
     if let Some(window) = app.get_webview_window(SETTINGS) {
         if let Some(page) = page {
             let _ = window.eval(format!("location.hash = '{page}'"));
@@ -69,6 +76,12 @@ pub fn open_settings<R: Runtime>(app: &AppHandle<R>, theme: Theme, page: Option<
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+        // A first run's welcome, still unanswered, stays over settings and takes the leave.
+        let front = app
+            .get_webview_window(WELCOME)
+            .filter(|welcome| welcome.is_visible().unwrap_or(false))
+            .unwrap_or(window);
+        Current.bring_forward(&front, leave);
         return;
     }
     if BUILDING.swap(true, Ordering::AcqRel) {

@@ -13,6 +13,10 @@ impl Arrival for Current {
         linkunbound_mac::is_bundled()
     }
 
+    fn leave_for_settings(&self) -> Option<String> {
+        None
+    }
+
     /// winit activates the app as its loop starts, taking the keyboard from whatever the person typed into.
     fn before_the_first_window(&self) -> Result<(), slint::PlatformError> {
         use slint::winit_030::winit::event_loop::EventLoop;

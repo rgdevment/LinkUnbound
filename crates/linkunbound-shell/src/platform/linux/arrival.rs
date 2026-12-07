@@ -26,6 +26,11 @@ impl Arrival for Current {
         linkunbound_linux::is_bundled()
     }
 
+    /// The tray's or the shortcut's token; in a second copy a launcher started, its own.
+    fn leave_for_settings(&self) -> Option<String> {
+        linkunbound_linux::settings_app::token_for_settings()
+    }
+
     /// winit talks to the display server the session chose, and every window carries tabear's
     /// app id and the activation token its link arrived with. Prepared once, on the thread that
     /// runs Slint's loop (winit allows one loop per process): a second call answers what the

@@ -10,6 +10,9 @@ impl WindowChrome for Current {
             linkunbound_win::strip_title_icon(hwnd.0 as isize);
         }
     }
+
+    /// `set_focus` already brings it up here.
+    fn bring_forward<R: Runtime>(&self, _window: &WebviewWindow<R>, _leave: Option<&str>) {}
 }
 
 #[cfg(test)]
