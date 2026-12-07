@@ -17,7 +17,8 @@ linkunbound-mac = { path = "crates/linkunbound-mac" }
 linkunbound-platform = { path = "crates/linkunbound-platform" }
 linkunbound-win = { path = "crates/linkunbound-win" }
 linkunbound-shell = { path = "crates/linkunbound-shell" }
-slint = { version = "1.17", default-features = false, features = [
+# Slint 1.19 moves to muda 0.21 while Tauri 2.11 stays on 0.19: two muda break the macOS link.
+slint = { version = "~1.18", default-features = false, features = [
   "compat-1-2",
   "backend-winit",
   "raw-window-handle-06",
@@ -25,7 +26,7 @@ slint = { version = "1.17", default-features = false, features = [
   "std",
   "unstable-winit-030",
 ] }
-slint-build = "1.17"
+slint-build = "~1.18"
 tray-icon = "0.24"
 global-hotkey = "0.10"
 muda = "0.19"
@@ -38,16 +39,18 @@ interprocess = "2.4"
 tauri = { version = "~2.11", default-features = false, features = ["wry", "compression"] }
 tauri-build = { version = "2", features = [] }
 tauri-plugin-single-instance = "2"
-tauri-plugin-global-shortcut = "2"
 tauri-plugin-opener = "2"
 # Without `zip`: the updater only unzips v1-style Windows bundles, and ours ship the bare installer.
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "system-proxy"] }
-reqwest = { version = "0.12", default-features = false, features = [
+# rustls with ring, the provider Tauri's updater already installs, so no second crypto backend comes in.
+reqwest = { version = "0.13", default-features = false, features = [
   "blocking",
-  "rustls-tls-native-roots",
+  "rustls-no-provider",
   "charset",
   "http2",
+  "system-proxy",
 ] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

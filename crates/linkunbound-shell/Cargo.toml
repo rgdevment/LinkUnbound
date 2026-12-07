@@ -50,7 +50,7 @@ required-features = ["e2e-seam"]
 test = false
 
 [dev-dependencies]
-i-slint-backend-testing = "1.17"
+i-slint-backend-testing = "~1.18"
 # The tests run the real binary, which has to be built with the seam: a package may name itself
 # here, and Cargo then turns the feature on for its tests and for nothing else. The double comes
 # along for the look's tests.
