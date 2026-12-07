@@ -33,14 +33,19 @@ thread_local! {
     static KEEPER: RefCell<Option<Keeper>> = const { RefCell::new(None) };
 }
 
-/// Only the portal writes it: a key an X11 grab held was never approved by the desktop.
+/// Only the portal writes it, with the key it approved: a key an X11 grab held was never approved
+/// by the desktop. Quitting leaves it, so the next run binds that key again without a dialog.
 const PORTAL_HELD: &str = "shortcut-portal-held";
 
+/// An empty mark is one an older build left: the key it approved is the one the resident held.
+/// The approval stands for the app, not for one key, so a key changed since still binds unasked.
 fn held_before_in(dir: &Path) -> Option<String> {
-    if dir.join(PORTAL_HELD).exists() {
+    let approved = std::fs::read_to_string(dir.join(PORTAL_HELD)).ok()?;
+    let approved = approved.trim();
+    if approved.is_empty() {
         Store::at(dir).shortcut_held()
     } else {
-        None
+        Some(approved.to_owned())
     }
 }
 
@@ -50,9 +55,9 @@ fn held_before() -> Option<String> {
 
 fn note_portal_answer_in(dir: &Path, claim: &Claim) {
     match claim {
-        Claim::Held(_) => {
+        Claim::Held(held) => {
             let _ = std::fs::create_dir_all(dir);
-            let _ = std::fs::write(dir.join(PORTAL_HELD), "");
+            let _ = std::fs::write(dir.join(PORTAL_HELD), held);
         }
         Claim::Refused | Claim::Off | Claim::Taken => {
             let _ = std::fs::remove_file(dir.join(PORTAL_HELD));
@@ -168,6 +173,21 @@ fn settled_on<H: Holder>(route: Route, holder: &mut Option<H>) -> Option<Claim> 
     }
 }
 
+/// Nothing is noted: the approval the portal keeps is still good on the next run.
+fn let_go_on<H: Holder>(route: Route, holder: &mut Option<H>) {
+    match route {
+        Route::Grab => {
+            let _ = crate::hotkey::claim(None);
+        }
+        Route::Portal => {
+            if let Some(holder) = holder {
+                holder.release();
+            }
+        }
+        Route::Nowhere => {}
+    }
+}
+
 fn pressed_on<H: Holder>(route: Route, holder: Option<&H>) -> bool {
     match route {
         Route::Grab => crate::hotkey::pressed(),
@@ -199,6 +219,11 @@ impl Shortcut for Current {
 
     fn pressed(&self) -> bool {
         KEEPER.with_borrow(|keeper| pressed_on(route(), keeper.as_ref()))
+    }
+
+    fn let_go(&self) {
+        let route = route();
+        KEEPER.with_borrow_mut(|keeper| let_go_on(route, keeper));
     }
 }
 
@@ -632,5 +657,97 @@ mod tests {
             Claim::NeedsConfirmation
         );
         Holder::release(&mut keeper);
+    }
+
+    #[test]
+    fn the_portal_mark_holds_the_approved_key() {
+        let dir = scratch("mark-content");
+        note_portal_answer_in(&dir, &held());
+        assert_eq!(
+            std::fs::read_to_string(dir.join(PORTAL_HELD)).unwrap(),
+            "Ctrl+Shift+L"
+        );
+    }
+
+    #[test]
+    fn quitting_keeps_the_portal_key_to_bind_again_on_the_next_run() {
+        let dir = scratch("quit-round-trip");
+        Store::at(&dir).note_shortcut(&held());
+        note_portal_answer_in(&dir, &held());
+        Store::at(&dir).note_shortcut(&Claim::Off);
+        assert_eq!(held_before_in(&dir), Some("Ctrl+Shift+L".to_owned()));
+    }
+
+    #[test]
+    fn an_empty_mark_from_an_older_build_falls_back_to_the_held_key() {
+        let dir = scratch("legacy-with-key");
+        Store::at(&dir).note_shortcut(&held());
+        std::fs::write(dir.join(PORTAL_HELD), "").unwrap();
+        assert_eq!(held_before_in(&dir), Store::at(&dir).shortcut_held());
+        assert!(held_before_in(&dir).is_some());
+    }
+
+    #[test]
+    fn an_empty_mark_with_no_held_key_is_nothing() {
+        let dir = scratch("legacy-without-key");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(PORTAL_HELD), "").unwrap();
+        assert_eq!(held_before_in(&dir), None);
+    }
+
+    #[test]
+    fn a_blank_mark_falls_back_like_an_empty_one() {
+        let dir = scratch("blank-mark");
+        Store::at(&dir).note_shortcut(&held());
+        std::fs::write(dir.join(PORTAL_HELD), " \n\t ").unwrap();
+        assert_eq!(held_before_in(&dir), Store::at(&dir).shortcut_held());
+        assert!(held_before_in(&dir).is_some());
+    }
+
+    #[test]
+    fn a_mark_with_trailing_whitespace_is_read_trimmed() {
+        let dir = scratch("trimmed-mark");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(PORTAL_HELD), "CTRL+l\n").unwrap();
+        assert_eq!(held_before_in(&dir), Some("CTRL+l".to_owned()));
+    }
+
+    #[test]
+    fn a_missing_mark_is_nothing_even_with_a_held_key() {
+        let dir = scratch("missing-mark");
+        Store::at(&dir).note_shortcut(&held());
+        assert_eq!(held_before_in(&dir), None);
+    }
+
+    #[test]
+    fn letting_go_through_the_portal_releases_the_holder_once() {
+        let mut holder = Some(Fake::replying(held()));
+        let_go_on(Route::Portal, &mut holder);
+        let holder = holder.unwrap();
+        assert_eq!(holder.releases, 1);
+        assert!(holder.claims.is_empty());
+    }
+
+    #[test]
+    fn letting_go_through_the_portal_without_a_holder_does_nothing() {
+        let mut holder: Option<Fake> = None;
+        let_go_on(Route::Portal, &mut holder);
+        assert!(holder.is_none());
+    }
+
+    #[test]
+    fn letting_go_with_nowhere_to_hold_releases_nothing() {
+        let mut holder = Some(Fake::replying(held()));
+        let_go_on(Route::Nowhere, &mut holder);
+        assert_eq!(holder.unwrap().releases, 0);
+    }
+
+    #[test]
+    fn letting_go_of_a_grab_leaves_the_holder_alone() {
+        let mut holder = Some(Fake::replying(held()));
+        let_go_on(Route::Grab, &mut holder);
+        let holder = holder.unwrap();
+        assert_eq!(holder.releases, 0);
+        assert!(holder.claims.is_empty());
     }
 }

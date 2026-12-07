@@ -36,7 +36,7 @@ pub fn heard(system: &impl Shortcut, store: &Store) -> bool {
 }
 
 pub fn let_go(system: &impl Shortcut, store: &Store) {
-    let _ = system.claim(None, false);
+    system.let_go();
     store.note_shortcut(&Claim::Off);
 }
 
@@ -131,5 +131,19 @@ mod tests {
         store.ask_for_the_shortcut();
         let _holding = Holding::here(&store);
         assert!(!store.shortcut_asked());
+    }
+
+    #[test]
+    fn letting_go_of_a_held_key_asks_the_desktop_for_none_and_forgets_it() {
+        let store = scratch("let-go-held");
+        let desktop = fake::System::<OtherLike>::new()
+            .answering_claims([Claim::Held("CTRL+SHIFT+l".to_owned())]);
+        hold(&desktop, &store, Some("Ctrl+Shift+L"));
+        assert_eq!(store.shortcut_held().as_deref(), Some("CTRL+SHIFT+l"));
+
+        let_go(&desktop, &store);
+        assert_eq!(desktop.claims().last(), Some(&(None, false)));
+        assert_eq!(store.shortcut_held(), None);
+        assert_eq!(store.shortcut_waits(), None);
     }
 }

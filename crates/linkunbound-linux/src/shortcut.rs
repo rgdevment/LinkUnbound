@@ -165,6 +165,25 @@ fn settle(end: &BindEnd, listed_after: Option<&str>, asked: bool) -> Claim {
     }
 }
 
+/// KDE keeps a shortcut the person refused with no key, and binds it again at once without a
+/// dialog: asked again, only the desktop's shortcut settings can give it a key. A key cleared in
+/// the dialog itself answers the same, and the settings are the right place for it too.
+fn opens_the_settings(end: &BindEnd, asked: bool, version: u32) -> bool {
+    asked
+        && version >= CONFIGURES_FROM_VERSION
+        && matches!(end, BindEnd::Answered(Some(bound)) if filled(Some(bound)).is_none())
+}
+
+/// `None` opens the settings; the key the person gives there comes later as a change.
+fn after_bind(
+    end: &BindEnd,
+    listed_after: Option<&str>,
+    asked: bool,
+    version: u32,
+) -> Option<Claim> {
+    (!opens_the_settings(end, asked, version)).then(|| settle(end, listed_after, asked))
+}
+
 fn still_confirmed(before: bool, claim: &Claim) -> bool {
     match claim {
         Claim::Held(_) => true,
@@ -533,15 +552,7 @@ impl Open {
         match next_step(here, asked, confirmed, self.portal.version()) {
             Step::Answer(claim) => claim,
             Step::Configure => {
-                let _ = timeout(
-                    ASKING_GIVES_UP_AFTER,
-                    self.portal.configure_shortcuts(
-                        &self.session,
-                        None,
-                        ConfigureShortcutsOptions::default(),
-                    ),
-                )
-                .await;
+                self.configure().await;
                 answer_of(
                     listed
                         .or_else(|| self.held_by_this_session.clone())
@@ -589,7 +600,31 @@ impl Open {
             BindEnd::Answered(_) | BindEnd::Cancelled => None,
             BindEnd::Unclear | BindEnd::DialogStillOpen => self.bound().await,
         };
-        settle(&end, listed_after.as_deref(), asked)
+        if let Some(claim) = after_bind(&end, listed_after.as_deref(), asked, self.portal.version())
+        {
+            return claim;
+        }
+        if self.configure().await {
+            Claim::NeedsConfirmation
+        } else {
+            settle(&end, None, asked)
+        }
+    }
+
+    /// Whether the desktop took the call: a backend without the settings answers an error.
+    async fn configure(&self) -> bool {
+        matches!(
+            timeout(
+                ASKING_GIVES_UP_AFTER,
+                self.portal.configure_shortcuts(
+                    &self.session,
+                    None,
+                    ConfigureShortcutsOptions::default(),
+                ),
+            )
+            .await,
+            Ok(Ok(_))
+        )
     }
 
     async fn close(self) {
@@ -1351,5 +1386,92 @@ mod tests {
             keeper.claim("ALT+l", false, None, String::new),
             Claim::NeedsConfirmation
         );
+    }
+
+    fn every_end() -> Vec<BindEnd> {
+        vec![
+            BindEnd::Answered(Some(String::new())),
+            BindEnd::Answered(Some("  ".to_owned())),
+            BindEnd::Answered(Some("CTRL+l".to_owned())),
+            BindEnd::Answered(None),
+            BindEnd::Cancelled,
+            BindEnd::Unclear,
+            BindEnd::DialogStillOpen,
+        ]
+    }
+
+    #[test]
+    fn asked_again_and_bound_with_no_key_opens_the_settings_from_version_two() {
+        for version in [2, 3] {
+            for bound in [String::new(), "  ".to_owned()] {
+                assert!(
+                    opens_the_settings(&BindEnd::Answered(Some(bound.clone())), true, version),
+                    "{bound:?} v{version}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_settings_do_not_open_on_version_one_nor_when_not_asked() {
+        for bound in [String::new(), "  ".to_owned()] {
+            let end = BindEnd::Answered(Some(bound));
+            assert!(!opens_the_settings(&end, true, 1));
+            assert!(!opens_the_settings(&end, false, 1));
+            assert!(!opens_the_settings(&end, false, 2));
+            assert!(!opens_the_settings(&end, false, 3));
+        }
+    }
+
+    #[test]
+    fn the_settings_never_open_for_an_end_other_than_a_blank_answer() {
+        let others = [
+            BindEnd::Answered(Some("CTRL+l".to_owned())),
+            BindEnd::Answered(None),
+            BindEnd::Cancelled,
+            BindEnd::Unclear,
+            BindEnd::DialogStillOpen,
+        ];
+        for end in others {
+            for asked in [false, true] {
+                for version in [1, 2, 3] {
+                    assert!(
+                        !opens_the_settings(&end, asked, version),
+                        "{end:?} asked={asked} v{version}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn after_bind_is_none_only_when_the_settings_open() {
+        for end in every_end() {
+            for asked in [false, true] {
+                for version in [1, 2, 3] {
+                    let after = after_bind(&end, Some("ALT+x"), asked, version);
+                    if opens_the_settings(&end, asked, version) {
+                        assert_eq!(after, None, "{end:?} asked={asked} v{version}");
+                    } else {
+                        assert_eq!(
+                            after,
+                            Some(settle(&end, Some("ALT+x"), asked)),
+                            "{end:?} asked={asked} v{version}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn after_bind_settles_a_blank_answer_as_refused_when_the_settings_cannot_open() {
+        let end = BindEnd::Answered(Some(String::new()));
+        assert_eq!(after_bind(&end, None, true, 1), Some(Claim::Refused));
+        assert_eq!(
+            after_bind(&end, None, false, 2),
+            Some(Claim::NeedsConfirmation)
+        );
+        assert_eq!(after_bind(&end, None, true, 2), None);
     }
 }
