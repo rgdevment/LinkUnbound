@@ -1,5 +1,6 @@
 //! The xdg-activation tokens tabear holds, each good once: taken, never read.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 /// Files sets both; Dolphin and KWin's panel only the first; a terminal neither.
@@ -26,6 +27,8 @@ impl Slot {
 
 static PENDING: Slot = Slot::new();
 
+static ARMED: AtomicBool = AtomicBool::new(false);
+
 static FOR_THE_BROWSER: Slot = Slot::new();
 
 pub fn came_with() -> Option<String> {
@@ -42,9 +45,23 @@ pub fn keep(token: String) {
     PENDING.keep(token);
 }
 
-/// Slint 1.18 builds the window's attributes once, so a later token waits here for its patch.
+/// Only the next window made after the picker came up takes it: a notice made first would spend it.
+pub fn arm_the_next_window() {
+    ARMED.store(true, Ordering::Relaxed);
+}
+
+/// The picker's window already exists, so the token can no longer reach it.
+pub fn drop_pending() {
+    ARMED.store(false, Ordering::Relaxed);
+    drop(PENDING.take());
+}
+
 pub fn take_pending() -> Option<String> {
-    PENDING.take()
+    taken_if(ARMED.swap(false, Ordering::Relaxed), &PENDING)
+}
+
+fn taken_if(armed: bool, slot: &Slot) -> Option<String> {
+    if armed { slot.take() } else { None }
 }
 
 pub fn keep_for_the_browser(token: String) {
@@ -138,10 +155,27 @@ mod tests {
     }
 
     #[test]
+    fn an_unarmed_window_leaves_the_token_for_the_armed_one() {
+        let slot = Slot::new();
+        slot.keep("kwin-4".to_owned());
+        assert_eq!(taken_if(false, &slot), None);
+        assert_eq!(taken_if(true, &slot).as_deref(), Some("kwin-4"));
+        assert_eq!(taken_if(true, &slot), None);
+    }
+
+    #[test]
     fn the_global_slots_are_independent_and_give_each_token_once() {
         keep("pending-1".to_owned());
         keep_for_the_browser("browser-1".to_owned());
+        assert_eq!(take_pending(), None);
+        arm_the_next_window();
         assert_eq!(take_pending().as_deref(), Some("pending-1"));
+        arm_the_next_window();
+        assert_eq!(take_pending(), None);
+        keep("pending-2".to_owned());
+        assert_eq!(take_pending(), None, "arming lasts one window");
+        arm_the_next_window();
+        drop_pending();
         assert_eq!(take_pending(), None);
         assert_eq!(take_for_the_browser().as_deref(), Some("browser-1"));
         assert_eq!(take_for_the_browser(), None);

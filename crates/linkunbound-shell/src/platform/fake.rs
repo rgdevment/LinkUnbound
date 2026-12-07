@@ -650,7 +650,7 @@ impl<P: Profile> Clipboard for System<P> {
 }
 
 impl<P> WindowEvents for System<P> {
-    fn heard(&self, _event: &WindowEvent) {
+    fn heard(&self, _window: &slint::Window, _event: &WindowEvent) {
         self.events_heard.set(self.events_heard.get() + 1);
     }
 }

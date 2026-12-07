@@ -4,22 +4,45 @@ use slint::winit_030::WinitWindowAccessor;
 use slint::winit_030::winit::event::WindowEvent;
 use slint::winit_030::winit::event_loop::AsyncRequestSerial;
 use slint::winit_030::winit::platform::startup_notify::WindowExtStartupNotify;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 /// Only the answer to the latest request: a late one belongs to a picker already gone.
 static ASKED: Mutex<Option<AsyncRequestSerial>> = Mutex::new(None);
 
+static BROWSER_TOKEN_WAITS: AtomicBool = AtomicBool::new(false);
+
 fn asked() -> std::sync::MutexGuard<'static, Option<AsyncRequestSerial>> {
     ASKED.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-pub(super) fn heard(event: &WindowEvent) {
+pub(super) fn heard(window: &slint::Window, event: &WindowEvent) {
     match event {
-        WindowEvent::Focused(focused) => linkunbound_linux::focus::noticed(*focused),
+        WindowEvent::Focused(focused) => {
+            linkunbound_linux::focus::noticed(*focused);
+            if *focused && BROWSER_TOKEN_WAITS.swap(false, Ordering::Relaxed) {
+                ask_for_the_browser_token(window);
+            }
+        }
         WindowEvent::ActivationTokenDone { serial, token } if *asked() == Some(*serial) => {
             activation::keep_for_the_browser(token.clone().into_raw());
         }
         _ => {}
+    }
+}
+
+/// Compositors lend a token only to the surface holding the keyboard.
+fn ask_for_the_browser_token(window: &slint::Window) {
+    *asked() = window
+        .with_winit_window(WindowExtStartupNotify::request_activation_token)
+        .and_then(Result::ok);
+}
+
+fn ready_the_link_token(window_exists: bool) {
+    if window_exists {
+        activation::drop_pending();
+    } else {
+        activation::arm_the_next_window();
     }
 }
 
@@ -61,21 +84,20 @@ impl Focus for Current {
         activation::take_for_the_browser()
     }
 
-    /// The token arrives later, in `ActivationTokenDone`; a browser chosen before it starts without.
-    /// On Wayland the window was made anew and the old one's focus loss may never be heard: the
+    /// On Wayland the window is made anew and the old one's focus loss may never be heard: the
     /// focus starts unheard, so a stale one cannot arm the dismissal before this window holds it.
     fn picker_is_up(&self, window: &slint::Window) {
         linkunbound_linux::focus::noticed(false);
         activation::forget_the_browsers();
-        let serial = window
-            .with_winit_window(WindowExtStartupNotify::request_activation_token)
-            .and_then(Result::ok);
-        *asked() = serial;
+        *asked() = None;
+        BROWSER_TOKEN_WAITS.store(true, Ordering::Relaxed);
+        ready_the_link_token(window.has_winit_window());
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::ready_the_link_token;
     use crate::platform::{Current, Focus, NO_WINDOW};
     use slint::winit_030::winit::event::WindowEvent;
 
@@ -105,36 +127,52 @@ mod tests {
     }
 
     #[test]
-    fn a_window_winit_does_not_back_asks_nothing_and_hands_no_token_on() {
+    fn a_window_already_made_drops_the_token_it_can_no_longer_take() {
+        ready_the_link_token(true);
+        assert_eq!(linkunbound_linux::activation::take_pending(), None);
+    }
+
+    fn a_picker() -> crate::Picker {
         i_slint_backend_testing::init_no_event_loop();
-        let picker = crate::Picker::new().expect("a window");
-        Current.picker_is_up(slint::ComponentHandle::window(&picker));
+        crate::Picker::new().expect("a window")
+    }
+
+    #[test]
+    fn a_window_winit_does_not_back_asks_nothing_and_hands_no_token_on() {
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        Current.picker_is_up(window);
+        super::heard(window, &WindowEvent::Focused(true));
         assert_eq!(*super::asked(), None);
         assert_eq!(Current.token_for_whoever_opens_next(), None);
     }
 
     #[test]
     fn a_focus_heard_before_is_not_kept_by_a_new_picker() {
-        i_slint_backend_testing::init_no_event_loop();
-        let picker = crate::Picker::new().expect("a window");
-        super::heard(&WindowEvent::Focused(true));
-        Current.picker_is_up(slint::ComponentHandle::window(&picker));
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        super::heard(window, &WindowEvent::Focused(true));
+        Current.picker_is_up(window);
         assert!(!Current.front_is_ours());
         assert!(!Current.is_in_front(NO_WINDOW));
     }
 
     #[test]
     fn the_stand_in_follows_the_focus_heard_and_nothing_else() {
-        super::heard(&WindowEvent::Focused(true));
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        super::heard(window, &WindowEvent::Focused(true));
         crate::platform::conformance::focus(&Current);
-        super::heard(&WindowEvent::Focused(false));
+        super::heard(window, &WindowEvent::Focused(false));
         crate::platform::conformance::focus(&Current);
     }
 
     #[test]
     fn what_the_picker_hears_besides_its_focus_is_let_pass() {
-        super::heard(&WindowEvent::Focused(true));
-        super::heard(&WindowEvent::Focused(false));
-        super::heard(&WindowEvent::CloseRequested);
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        super::heard(window, &WindowEvent::Focused(true));
+        super::heard(window, &WindowEvent::Focused(false));
+        super::heard(window, &WindowEvent::CloseRequested);
     }
 }
