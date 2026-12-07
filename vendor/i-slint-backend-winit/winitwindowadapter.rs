@@ -518,7 +518,10 @@ impl WinitWindowAdapter {
             touch_finger_ids: Default::default(),
         });
 
-        self_rc.shared_backend_data.register_inactive_window((self_rc.clone()) as _);
+        // LinkUnbound: a Wayland toplevel made before its first show() never gets the keyboard.
+        if !self_rc.shared_backend_data.is_wayland {
+            self_rc.shared_backend_data.register_inactive_window((self_rc.clone()) as _);
+        }
 
         self_rc
     }
