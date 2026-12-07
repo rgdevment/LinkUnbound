@@ -1,15 +1,24 @@
 //! Who holds the keyboard: only the picker hears its focus, so the view asked about is the picker.
 
-use crate::placing::x11::display;
+use crate::placing::x11::{Display, display};
 use crate::session::{self, Backend};
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock, PoisonError};
+use std::time::Duration;
 use x11rb::connection::Connection;
-use x11rb::protocol::xproto::{Atom, ClientMessageEvent, ConnectionExt as _, EventMask, Window};
+use x11rb::protocol::Event;
+use x11rb::protocol::xproto::{
+    AtomEnum, ClientMessageEvent, ConnectionExt as _, CreateWindowAux, EventMask, MapState,
+    PropMode, Window, WindowClass,
+};
+use x11rb::wrapper::ConnectionExt as _;
 
 static PICKER_FOCUSED: AtomicBool = AtomicBool::new(false);
 
 const FROM_AN_APPLICATION: u32 = 1;
+
+const MAP_CHECKS: u32 = 50;
+const MAP_CHECK_EVERY: Duration = Duration::from_millis(10);
 
 pub fn noticed(focused: bool) {
     PICKER_FOCUSED.store(focused, Ordering::Relaxed);
@@ -22,18 +31,26 @@ fn on_x11(view: isize) -> Option<Window> {
     Window::try_from(view).ok().filter(|&window| window != 0)
 }
 
-/// What winit's `focus_window` sends; on Wayland no client may ask.
+/// On Wayland no client may ask.
 pub fn take_the_keyboard(view: isize) {
     if let Some(window) = on_x11(view) {
-        ask_for_the_front(window);
+        let _ = std::thread::Builder::new()
+            .name("x11-front".into())
+            .spawn(move || ask_once_mapped(window));
     }
 }
 
-fn ask_for_the_front(window: Window) {
-    let (Some(display), Some(active)) = (display(), net_active_window()) else {
-        return;
-    };
-    let event = ClientMessageEvent::new(32, window, active, the_ask());
+/// Asked before it is mapped, or with no time, a window manager's focus-stealing guard refuses.
+fn ask_once_mapped(window: Window) {
+    let Some(display) = display() else { return };
+    let mut checks = 0;
+    while !is_viewable(display, window) && checks < MAP_CHECKS {
+        std::thread::sleep(MAP_CHECK_EVERY);
+        checks += 1;
+    }
+    let time = server_time(display).unwrap_or(x11rb::CURRENT_TIME);
+    let event =
+        ClientMessageEvent::new(32, window, display.atoms._NET_ACTIVE_WINDOW, the_ask(time));
     let mask = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
     if display
         .conn
@@ -44,19 +61,67 @@ fn ask_for_the_front(window: Window) {
     }
 }
 
-const fn the_ask() -> [u32; 5] {
-    [FROM_AN_APPLICATION, x11rb::CURRENT_TIME, 0, 0, 0]
+const fn the_ask(time: u32) -> [u32; 5] {
+    [FROM_AN_APPLICATION, time, 0, 0, 0]
 }
 
-fn net_active_window() -> Option<Atom> {
-    static ATOM: OnceLock<Option<Atom>> = OnceLock::new();
-    *ATOM.get_or_init(|| {
-        let display = display()?;
-        let cookie = display
+fn is_viewable(display: &Display, window: Window) -> bool {
+    display
+        .conn
+        .get_window_attributes(window)
+        .ok()
+        .and_then(|cookie| cookie.reply().ok())
+        .is_some_and(|attributes| attributes.map_state == MapState::VIEWABLE)
+}
+
+/// The server's clock, read off the `PropertyNotify` an empty append to a window of ours brings.
+fn server_time(display: &Display) -> Option<u32> {
+    static TURN: Mutex<()> = Mutex::new(());
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let clock = clock_window(display)?;
+    display
+        .conn
+        .change_property8(
+            PropMode::APPEND,
+            clock,
+            AtomEnum::WM_NAME,
+            AtomEnum::STRING,
+            &[],
+        )
+        .ok()?
+        .check()
+        .ok()?;
+    std::iter::from_fn(|| display.conn.poll_for_event().ok().flatten()).find_map(
+        |event| match event {
+            Event::PropertyNotify(notify) if notify.window == clock => Some(notify.time),
+            _ => None,
+        },
+    )
+}
+
+fn clock_window(display: &Display) -> Option<Window> {
+    static CLOCK: OnceLock<Option<Window>> = OnceLock::new();
+    *CLOCK.get_or_init(|| {
+        let id = display.conn.generate_id().ok()?;
+        display
             .conn
-            .intern_atom(false, b"_NET_ACTIVE_WINDOW")
+            .create_window(
+                x11rb::COPY_DEPTH_FROM_PARENT,
+                id,
+                display.root,
+                -1,
+                -1,
+                1,
+                1,
+                0,
+                WindowClass::INPUT_ONLY,
+                x11rb::COPY_FROM_PARENT,
+                &CreateWindowAux::new().event_mask(EventMask::PROPERTY_CHANGE),
+            )
+            .ok()?
+            .check()
             .ok()?;
-        Some(cookie.reply().ok()?.atom)
+        Some(id)
     })
 }
 
@@ -65,8 +130,7 @@ fn input_focus() -> Option<Window> {
     Some(display.conn.get_input_focus().ok()?.reply().ok()?.focus)
 }
 
-/// A grab, like the one dragging the bear takes, reports a focus loss to winit but leaves the
-/// server's input focus where it was.
+/// A grab, like dragging the bear, reports a focus loss to winit but leaves the input focus be.
 fn in_front(asked: Option<(Window, Window)>, heard: bool) -> bool {
     asked.map_or(heard, |(view, focus)| view == focus)
 }
@@ -99,7 +163,12 @@ mod tests {
         noticed(false);
         assert!(!front_is_ours());
         assert_eq!(front_application(), 0);
-        assert_eq!(the_ask()[0], FROM_AN_APPLICATION);
+    }
+
+    #[test]
+    fn the_ask_comes_from_an_application_stamped_with_the_time_given() {
+        assert_eq!(the_ask(4_242), [FROM_AN_APPLICATION, 4_242, 0, 0, 0]);
+        assert_eq!(the_ask(x11rb::CURRENT_TIME)[1], 0);
     }
 
     #[test]
