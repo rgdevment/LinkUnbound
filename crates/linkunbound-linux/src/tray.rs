@@ -28,15 +28,9 @@ pub struct Host {
 
 impl Host {
     #[must_use]
-    pub fn put_up(settings: &str, quit: &str, rgba: (u32, u32, &[u8])) -> Option<Self> {
+    pub fn put_up(settings: &str, quit: &str, pictures: &[(u32, u32, Vec<u8>)]) -> Option<Self> {
         let (heard, chosen) = mpsc::channel();
-        let item = Item {
-            settings: settings.to_owned(),
-            quit: quit.to_owned(),
-            visible: true,
-            icon: argb(rgba)?,
-            chosen: heard,
-        };
+        let item = Item::new(settings, quit, pictures, heard)?;
         let (orders, inbox) = unbounded_channel();
         portal::run(move || serve(item, inbox)).then_some(Self { orders, chosen })
     }
@@ -75,11 +69,33 @@ struct Item {
     settings: String,
     quit: String,
     visible: bool,
-    icon: Icon,
+    pictures: Vec<Icon>,
     chosen: Sender<Chosen>,
 }
 
 impl Item {
+    fn new(
+        settings: &str,
+        quit: &str,
+        pictures: &[(u32, u32, Vec<u8>)],
+        chosen: Sender<Chosen>,
+    ) -> Option<Self> {
+        let pictures: Vec<Icon> = pictures
+            .iter()
+            .filter_map(|(width, height, rgba)| argb((*width, *height, rgba)))
+            .collect();
+        if pictures.is_empty() {
+            return None;
+        }
+        Some(Self {
+            settings: settings.to_owned(),
+            quit: quit.to_owned(),
+            visible: true,
+            pictures,
+            chosen,
+        })
+    }
+
     fn obey(&mut self, order: Order) {
         match order {
             Order::Show(visible) => self.visible = visible,
@@ -112,8 +128,9 @@ impl ksni::Tray for Item {
         }
     }
 
+    /// No `icon_name`: hosts would prefer it, and the packages install no size between 32 and 128.
     fn icon_pixmap(&self) -> Vec<Icon> {
-        vec![self.icon.clone()]
+        self.pictures.clone()
     }
 
     fn tool_tip(&self) -> ToolTip {
@@ -183,7 +200,7 @@ mod tests {
             settings: "Settings".to_owned(),
             quit: "Quit".to_owned(),
             visible: true,
-            icon: argb((1, 1, &[1, 2, 3, 4])).unwrap(),
+            pictures: vec![argb((1, 1, &[1, 2, 3, 4])).unwrap()],
             chosen: heard,
         };
         (item, chosen)
@@ -236,9 +253,18 @@ mod tests {
     }
 
     #[test]
-    fn putting_up_with_a_bad_picture_gives_nothing() {
-        assert!(Host::put_up("Settings", "Quit", (2, 2, &[0; 3])).is_none());
-        assert!(Host::put_up("Settings", "Quit", (0, 0, &[])).is_none());
+    fn putting_up_with_no_good_picture_gives_nothing() {
+        let bad = [(2, 2, vec![0; 3]), (0, 0, Vec::new())];
+        assert!(Host::put_up("Settings", "Quit", &bad).is_none());
+        assert!(Host::put_up("Settings", "Quit", &[]).is_none());
+    }
+
+    #[test]
+    fn the_good_pictures_are_offered_in_order_and_the_bad_ones_left_out() {
+        let pictures = [(1, 1, vec![0; 4]), (2, 2, vec![0; 3]), (2, 2, vec![0; 16])];
+        let item = Item::new("Settings", "Quit", &pictures, mpsc::channel().0).unwrap();
+        let widths: Vec<_> = item.icon_pixmap().iter().map(|icon| icon.width).collect();
+        assert_eq!(widths, [1, 2]);
     }
 
     #[test]
