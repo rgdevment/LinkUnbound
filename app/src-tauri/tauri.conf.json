@@ -56,6 +56,9 @@
     "linux": {
       "deb": {
         "desktopTemplate": "linux/tabear.desktop",
+        "files": {
+          "/usr/share/applications/dev.rgdevment.linkunbound.desktop": "linux/dev.rgdevment.linkunbound.desktop"
+        },
         "depends": [
           "libwebkit2gtk-4.1-0 (>= 2.44.0)",
           "libxdo3",
@@ -64,6 +67,9 @@
       },
       "rpm": {
         "desktopTemplate": "linux/tabear.desktop",
+        "files": {
+          "/usr/share/applications/dev.rgdevment.linkunbound.desktop": "linux/dev.rgdevment.linkunbound.desktop"
+        },
         "depends": [
           "libxdo.so.4()(64bit)",
           "libayatana-appindicator3.so.1()(64bit)"
