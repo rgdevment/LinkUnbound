@@ -26,6 +26,7 @@ mod mascot;
 mod notice;
 mod offer;
 mod preview;
+mod redrawn;
 use detected::catalogue;
 use handle::{asked_about, front_is_ours, native_handle};
 
@@ -164,6 +165,7 @@ struct Shown {
     /// would lose a click they already made. Each keeps the app it came from: read when
     /// it is finally shown, the front is whatever the previous answer just opened.
     waiting: std::collections::VecDeque<Arrival>,
+    icon_side: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -243,35 +245,18 @@ fn present(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>, arrival
         held.url = Some(url);
         held.rows = listed;
         held.source = source;
+        held.icon_side = physical_icon_side(picker);
     }
     if let Some(ui) = ui() {
         ui.refresh_strip();
     }
     look::put_in_place(picker);
-    let asked_at = physical_icon_side(picker);
     let _ = picker.show();
     if let Some(ui) = ui() {
         ui.appeared.set(Some(std::time::Instant::now()));
     }
     look::dress_the_window(picker);
-    // The window reports a scale of one until it exists, which is only now: the first picker of
-    // a session on a dense display was placed for a window two thirds its size, and drew icons
-    // asked for at the wrong side.
-    let drawn_at = physical_icon_side(picker);
-    if drawn_at != asked_at {
-        look::put_in_place(picker);
-        let held = shown.borrow();
-        let redrawn = rows(drawn_at, held.url.as_deref().unwrap_or_default());
-        if let Some(url) = held.url.as_deref() {
-            let label = held.source.as_ref().map(|origin| origin.label.as_str());
-            dress(picker, words, url, label, &redrawn);
-        }
-        drop(held);
-        shown.borrow_mut().rows = redrawn;
-        if let Some(ui) = ui() {
-            ui.refresh_strip();
-        }
-    }
+    redrawn::for_the_scale(picker, words, shown);
     true
 }
 
