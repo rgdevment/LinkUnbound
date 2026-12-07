@@ -1,18 +1,18 @@
 {
-  "version": "2.17.0",
-  "notes": "https://github.com/rgdevment/LinkUnbound/releases/tag/v2.17.0",
+  "version": "2.17.2",
+  "notes": "https://github.com/rgdevment/LinkUnbound/releases/tag/v2.17.2",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.17.0/tabear-installer-2.17.0-windows-x86_64.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVNjNWhBeXFDcTZFM1JBZ0RuUW9BMENVZVVORngzK2NOQVoyMlJVRW1hQjFnVS9uMWU3UVl4RG5lUi9zSXE4OEpHak5TZnhCUkdRWmRGeURRdDRKMUFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDk4NDY3CWZpbGU6dGFiZWFyLWluc3RhbGxlci0yLjE3LjAtd2luZG93cy14ODZfNjQuZXhlCXZlcnNpb246Mi4xNy4wCkhvdjhpNFA3RGpZZCs3QU02MnZpOVd0RVJjbGs2alcvWmZ4VTVtUDM1ZDQ1UThPYUw5NUVKU3IzMUIrNjA0c3pRVVJmbFFyV1lKMTF5VndtNUNrT0NBPT0K"
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.17.2/tabear-installer-2.17.2-windows-x86_64.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVVjSldGamFQUFI1UzRDM2U5ejZMcWUyRzd0ek41UXNIbjZ6UWl6NnBJRW5BZVJrMDR1TnJyVVQvNlRXVFVVSjUvbDA3S0Z0YW1McDhKNkVGUTV0RUEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjY3MzkwCWZpbGU6dGFiZWFyLWluc3RhbGxlci0yLjE3LjItd2luZG93cy14ODZfNjQuZXhlCXZlcnNpb246Mi4xNy4yCkU4NnNiaURmTW4rOC9XQ3Y1MUQ2TEtqZE1oVy8wdlRGejl1VTB5eVIxc1M3cjA1UFEyMDRZcnlwd01STHdhcWhZYzVWY3lyYUtJN3JlVGhGVWl6R0JRPT0K"
     },
     "darwin-aarch64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.17.0/tabear-2.17.0-macos-aarch64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVVFRkI4ZDJTZlQyQm9BZThNU0VCMkRPNVpIRG1za1hwS1c1Um1kcGliUGVRcyszcW1BT3h5MnkzdGtUaE5aL1NOU2JLSEJsaHFZZ002Nmx0TnFkQWdnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDk4NDY3CWZpbGU6dGFiZWFyLTIuMTcuMC1tYWNvcy1hYXJjaDY0LmFwcC50YXIuZ3oJdmVyc2lvbjoyLjE3LjAKRS9pWGx1SDB4RFFkQytGTjh5Q0hPakdnbHhlMHRKKzg1SjYrSEhXK3BScThiRnVpSnJ6Q3RmYm1Gb3dRNHJ5enA1T0I2R2ZXRVRnelhDT1VWL2JNQWc9PQo="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.17.2/tabear-2.17.2-macos-aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVNpU2FnL2crcE5sM3k5d1lOdER3eTVrS2R4WUhyL0d4ell2U0tlbDkvcWhabWN0SVpSVzV2enJLL1FHQlUwcXFxTzBVblBZUTkvT1IrNG43NDdxQXdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjY3MzkwCWZpbGU6dGFiZWFyLTIuMTcuMi1tYWNvcy1hYXJjaDY0LmFwcC50YXIuZ3oJdmVyc2lvbjoyLjE3LjIKdHBWbVdyK2JOUThjYXBZUGY3cXRUVGpESkEzNXVtNVVFWEl0ME1LaVQ5RXE3ZHgyMFpFMFJuVkQ0V1hVMjJRUHRhZHhsRDFBZXhDcExuaWlqVXdERHc9PQo="
     },
     "darwin-x86_64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.17.0/tabear-2.17.0-macos-x86_64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVWVlYXY2b0MzYVM4eDJueG01VUlrUWg2Yi9HcnpTdEwvUzNtV096cm92Szc0WG14YmxhQmd5NjFnS2Q5UTVnd1JHZVp4dEluNTFUR0I3VGR2NGV6cncwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NDk4NDY3CWZpbGU6dGFiZWFyLTIuMTcuMC1tYWNvcy14ODZfNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMTcuMAo5aWpPK2srRy8vbGhKbjhlQ2t2K0dCaWk5NVZWa05PK25SUDRKZUc3TXdwaGxsUFhaWXpWckdmRWVkRnZ1ei9uV1A4dFpLcHVQOUtzR0hReDQ1bHNBUT09Cg=="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.17.2/tabear-2.17.2-macos-x86_64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVWMxR0lCK2E2TmMwcndCS090RWowL09hakgwOU00akRORDBEMDI4Z3VjdVpWVXltU1BSM1dsM1gyelc1Mi9kdEN3NVJDcjZrcExKQUhtbEEzbklSRndFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjY3MzkxCWZpbGU6dGFiZWFyLTIuMTcuMi1tYWNvcy14ODZfNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMTcuMgoxSnd5eE1RRzJXRjVFTGZGeThsb3YzNjYyNWNvU3JwREw3YlptVVdqM0xUeS91NHV5TEpMNk8rZkNKRnY4UWkzNWZyMDBKSVBDTHh4MzhJV1YyWENBdz09Cg=="
     }
   }
 }
