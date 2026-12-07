@@ -160,6 +160,7 @@ mod tests {
     use super::{heard_alone, ready_the_link_token};
     use crate::platform::{Current, Focus, NO_WINDOW};
     use slint::winit_030::winit::event::WindowEvent;
+    use slint::winit_030::winit::keyboard::{Key, NamedKey};
 
     /// The focus and the tokens live in `linkunbound_linux`, where their tests own them.
     #[test]
@@ -238,5 +239,59 @@ mod tests {
         super::heard(window, &WindowEvent::Focused(true));
         super::heard(window, &WindowEvent::Focused(false));
         super::heard(window, &WindowEvent::CloseRequested);
+    }
+
+    #[test]
+    fn the_modifiers_are_told_from_the_keys_that_choose() {
+        for key in [
+            NamedKey::Shift,
+            NamedKey::Control,
+            NamedKey::Alt,
+            NamedKey::AltGraph,
+            NamedKey::Super,
+            NamedKey::Meta,
+            NamedKey::Hyper,
+            NamedKey::CapsLock,
+            NamedKey::NumLock,
+            NamedKey::ScrollLock,
+        ] {
+            assert!(super::is_a_modifier(&Key::Named(key)), "{key:?}");
+        }
+        for key in [
+            Key::Named(NamedKey::Enter),
+            Key::Named(NamedKey::ArrowDown),
+            Key::Named(NamedKey::Escape),
+            Key::Character("1".into()),
+        ] {
+            assert!(!super::is_a_modifier(&key), "{key:?}");
+        }
+    }
+
+    /// Keys, clicks and touches carry a device id winit only builds unsafely, so only the events
+    /// that cannot choose are built here.
+    #[test]
+    fn a_focus_or_a_close_chooses_nothing() {
+        assert!(!super::may_choose(&WindowEvent::Focused(true)));
+        assert!(!super::may_choose(&WindowEvent::Focused(false)));
+        assert!(!super::may_choose(&WindowEvent::CloseRequested));
+    }
+
+    #[test]
+    fn asking_for_an_input_without_a_winit_window_keeps_the_token_for_the_browser() {
+        let _turn = heard_alone();
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        linkunbound_linux::activation::drop_pending();
+        linkunbound_linux::activation::forget_the_browsers();
+        super::heard(window, &WindowEvent::Focused(true));
+        assert!(Current.front_is_ours());
+        linkunbound_linux::activation::keep_for_the_browser("kept".to_owned());
+        super::ask_for_this_input(window);
+        assert_eq!(*super::asked(), None);
+        assert_eq!(
+            Current.token_for_whoever_opens_next().as_deref(),
+            Some("kept")
+        );
+        super::heard(window, &WindowEvent::Focused(false));
     }
 }

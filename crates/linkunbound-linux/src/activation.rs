@@ -187,5 +187,30 @@ mod tests {
         assert_eq!(take_for_the_browser(), None);
         keep("  ".to_owned());
         assert_eq!(take_pending(), None);
+
+        // A rule brings up no window: the link's own token goes to the browser, then the slot.
+        keep("link".to_owned());
+        keep_for_the_browser("browser-3".to_owned());
+        assert_eq!(take_for_the_browser().as_deref(), Some("link"));
+        assert_eq!(take_for_the_browser().as_deref(), Some("browser-3"));
+        assert_eq!(take_for_the_browser(), None);
+        assert_eq!(take_pending(), None, "the link's token went once");
+
+        // A picker is armed: the link's token is the window's, not the browser's.
+        keep("link-2".to_owned());
+        keep_for_the_browser("browser-4".to_owned());
+        arm_the_next_window();
+        assert_eq!(take_for_the_browser().as_deref(), Some("browser-4"));
+        assert_eq!(take_for_the_browser(), None);
+        assert_eq!(take_pending().as_deref(), Some("link-2"));
+
+        // The window came to exist without taking it: only the browser's own token is left.
+        keep("link-3".to_owned());
+        keep_for_the_browser("browser-5".to_owned());
+        arm_the_next_window();
+        drop_pending();
+        assert_eq!(take_for_the_browser().as_deref(), Some("browser-5"));
+        assert_eq!(take_for_the_browser(), None);
+        assert_eq!(take_pending(), None);
     }
 }
