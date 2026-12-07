@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use futures_util::StreamExt;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
+use tokio::sync::watch;
 
 /// The id the portal knows tabear by: the `identifier` of the settings app.
 pub const APP_ID: &str = "dev.rgdevment.linkunbound";
@@ -33,6 +34,18 @@ where
         }))
         .is_ok()
     })
+}
+
+fn returned() -> &'static watch::Sender<u64> {
+    static RETURNS: OnceLock<watch::Sender<u64>> = OnceLock::new();
+    RETURNS.get_or_init(|| watch::channel(0).0)
+}
+
+/// Changes each time the portal comes back, once it has been told again who tabear is: a
+/// session asked for before that would be filed under an id the portal guessed.
+#[must_use]
+pub fn returns() -> watch::Receiver<u64> {
+    returned().subscribe()
 }
 
 fn start() -> Option<UnboundedSender<Job>> {
@@ -90,6 +103,7 @@ async fn register_again_when_the_portal_returns() {
     while let Some(change) = owners.next().await {
         if change.args().is_ok_and(|args| args.new_owner().is_some()) {
             register().await;
+            returned().send_modify(|count| *count = count.wrapping_add(1));
         }
     }
 }
@@ -123,5 +137,10 @@ mod tests {
     #[test]
     fn the_id_is_one_the_portal_accepts() {
         assert!(ashpd::AppID::try_from(APP_ID).is_ok());
+    }
+
+    #[test]
+    fn a_fresh_returns_receiver_has_no_pending_change() {
+        assert!(matches!(returns().has_changed(), Ok(false)));
     }
 }
