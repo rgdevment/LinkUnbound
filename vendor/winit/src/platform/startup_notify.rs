@@ -49,6 +49,10 @@ pub trait WindowExtStartupNotify {
     /// LinkUnbound: on Wayland, a token for the latest key, click or touch on this window, made
     /// with its serial and returned at once. `None` elsewhere, or when none could be had.
     fn activation_token_now(&self) -> Option<ActivationToken>;
+
+    /// LinkUnbound: as `activation_token_now`, naming the keyboard enter that gave this window
+    /// the focus. Mutter honours it for as long as the window keeps the focus.
+    fn activation_token_for_the_focus_now(&self) -> Option<ActivationToken>;
 }
 
 pub trait WindowAttributesExtStartupNotify {
@@ -79,6 +83,10 @@ impl WindowExtStartupNotify for Window {
 
     fn activation_token_now(&self) -> Option<ActivationToken> {
         self.window.activation_token_now()
+    }
+
+    fn activation_token_for_the_focus_now(&self) -> Option<ActivationToken> {
+        self.window.activation_token_for_the_focus_now()
     }
 }
 

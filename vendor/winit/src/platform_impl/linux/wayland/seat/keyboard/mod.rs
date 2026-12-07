@@ -72,7 +72,7 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
                         let mut window = window.lock().unwrap();
                         let was_unfocused = !window.has_focus();
                         window.add_seat_focus(data.seat.id());
-                        window.note_input(serial, &data.seat);
+                        window.note_focus(serial, &data.seat);
                         was_unfocused
                     },
                     None => return,

@@ -6,6 +6,8 @@ use linkunbound_shell::{
     CLASSIC_CORNER, CORNER, HALO, Look, Notice, Palette, Picker, font, measure, place,
 };
 use slint::ComponentHandle;
+use slint::winit_030::WinitWindowAccessor;
+use std::time::{Duration, Instant};
 
 pub fn obey(picker: &Picker, notice: &Notice, prefs: &Preferences) {
     font::wear(picker, notice, prefs.chosen_font());
@@ -180,10 +182,81 @@ pub fn follow(picker: &Picker) {
 }
 
 pub fn put_away(picker: &Picker) {
+    let_go_of_the_held(picker);
     let _ = picker.hide();
     if let Some(ui) = crate::ui() {
         ui.mascot.hide();
     }
+}
+
+/// Past this, a browser that never came forward no longer keeps the keyboard from the person.
+const HELD_AT_MOST: Duration = Duration::from_millis(1500);
+const HELD_LOOKED_AT_EVERY: Duration = Duration::from_millis(30);
+
+thread_local! {
+    static HOLDING: slint::Timer = slint::Timer::default();
+}
+
+/// Put away after a choice. Where the browser's leave is honoured only while the picker holds
+/// the keyboard, the picker stays up unseen, takes no click, and goes once the browser takes
+/// the keyboard or the wait runs out.
+pub fn put_away_chosen(picker: &Picker) {
+    if !Current.holds_the_picker_for_the_browser() || !picker.window().is_visible() {
+        put_away(picker);
+        return;
+    }
+    let _ = picker
+        .window()
+        .with_winit_window(|winit| winit.set_cursor_hittest(false));
+    picker.set_away(true);
+    Current.picker_held(true);
+    if let Some(ui) = crate::ui() {
+        ui.mascot.hide();
+        ui.watch.stop();
+    }
+    let since = Instant::now();
+    let weak = picker.as_weak();
+    HOLDING.with(|holding| {
+        holding.start(
+            slint::TimerMode::Repeated,
+            HELD_LOOKED_AT_EVERY,
+            move || {
+                if !lets_go(Current.front_is_ours(), since.elapsed()) {
+                    return;
+                }
+                if let Some(picker) = weak.upgrade() {
+                    put_away(&picker);
+                }
+            },
+        );
+    });
+}
+
+fn lets_go(holds_the_keyboard: bool, held_for: Duration) -> bool {
+    !holds_the_keyboard || held_for >= HELD_AT_MOST
+}
+
+/// Whether the picker is up for a new link to queue behind. A held one is let go first: it was
+/// already answered, and the link is shown at once.
+pub fn up_and_not_held(picker: &Picker) -> bool {
+    let_go_of_the_held(picker);
+    picker.window().is_visible()
+}
+
+pub fn is_held() -> bool {
+    HOLDING.with(slint::Timer::running)
+}
+
+/// A held picker is hidden for real before anything else asks for it, so the next link never
+/// finds it unseen or has it put away under it.
+pub fn let_go_of_the_held(picker: &Picker) {
+    if !is_held() {
+        return;
+    }
+    HOLDING.with(slint::Timer::stop);
+    let _ = picker.hide();
+    picker.set_away(false);
+    Current.picker_held(false);
 }
 
 mod accent;

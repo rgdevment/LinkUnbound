@@ -160,6 +160,26 @@ pub fn front_application() -> isize {
 
 pub fn let_whoever_opens_next_come_forward() {}
 
+/// The desktops whose compositor is Mutter, as `XDG_CURRENT_DESKTOP` names them.
+const ON_MUTTER: [&str; 2] = ["GNOME", "Pantheon"];
+
+fn runs_on_mutter(desktops: &str) -> bool {
+    desktops
+        .split(':')
+        .any(|desktop| ON_MUTTER.contains(&desktop))
+}
+
+/// Mutter honours a browser's token only while the window it names still holds the keyboard,
+/// and the browser asks it up to a few hundred milliseconds after the choice, so the picker has
+/// to outlive it. KWin and X11 need no such wait.
+pub fn the_picker_waits_for_the_browser() -> bool {
+    static WAITS: OnceLock<bool> = OnceLock::new();
+    *WAITS.get_or_init(|| {
+        session::current().backend == Backend::Wayland
+            && runs_on_mutter(&std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default())
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -209,6 +229,16 @@ mod tests {
         ];
         assert_eq!(stamped_on(7, events.clone().into_iter()), Some(4_242));
         assert_eq!(stamped_on(8, events.into_iter()), None);
+    }
+
+    #[test]
+    fn mutter_is_told_by_the_desktops_it_runs() {
+        for desktops in ["GNOME", "ubuntu:GNOME", "GNOME-Classic:GNOME", "Pantheon"] {
+            assert!(runs_on_mutter(desktops), "{desktops}");
+        }
+        for desktops in ["", "KDE", "X-Cinnamon", "GNOME-Flashback", "XFCE"] {
+            assert!(!runs_on_mutter(desktops), "{desktops}");
+        }
     }
 
     #[test]

@@ -25,6 +25,7 @@ pub fn shown_for(ui: &Rc<Ui>, raw: &str) -> bool {
     if raw != PREVIEW {
         return false;
     }
+    crate::look::let_go_of_the_held(&ui.picker);
     if ui.picker.window().is_visible() && ui.picker.get_preview() {
         crate::look::put_away(&ui.picker);
         ui.catch_up();

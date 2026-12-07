@@ -13,6 +13,12 @@ static ASKED: Mutex<Option<AsyncRequestSerial>> = Mutex::new(None);
 
 static BROWSER_TOKEN_WAITS: AtomicBool = AtomicBool::new(false);
 
+/// A leave went to the browser last launched: only then is holding the picker worth it.
+static TOKEN_HANDED: AtomicBool = AtomicBool::new(false);
+
+/// The picker is held unseen for the browser: what it hears asks for no leave.
+static HELD: AtomicBool = AtomicBool::new(false);
+
 fn asked() -> std::sync::MutexGuard<'static, Option<AsyncRequestSerial>> {
     ASKED.lock().unwrap_or_else(PoisonError::into_inner)
 }
@@ -67,12 +73,23 @@ fn is_a_modifier(key: &Key) -> bool {
 /// The event is heard before the picker acts on it, so the browser it may launch gets a token
 /// naming this very input: KWin refuses one older than the last key or click, and Mutter one
 /// without a serial. Where none comes, as on X11, the one asked on the focus stays.
+///
+/// Where the picker waits for the browser (Mutter), the token names the keyboard enter instead:
+/// Mutter honours that one as long as the held picker keeps the focus, after a click as after a
+/// key, where a click's serial needs the pointer over a picker that no longer takes it.
 fn ask_for_this_input(window: &slint::Window) {
-    if !linkunbound_linux::front_is_ours() {
+    if !linkunbound_linux::front_is_ours() || HELD.load(Ordering::Relaxed) {
         return;
     }
+    let for_the_focus = linkunbound_linux::focus::the_picker_waits_for_the_browser();
     let token = window
-        .with_winit_window(WindowExtStartupNotify::activation_token_now)
+        .with_winit_window(|winit| {
+            if for_the_focus {
+                winit.activation_token_for_the_focus_now()
+            } else {
+                winit.activation_token_now()
+            }
+        })
         .flatten();
     if let Some(token) = token {
         *asked() = None;
@@ -130,7 +147,20 @@ impl Focus for Current {
     }
 
     fn token_for_whoever_opens_next(&self) -> Option<String> {
-        activation::take_for_the_browser()
+        let token = activation::take_for_the_browser();
+        TOKEN_HANDED.store(token.is_some(), Ordering::Relaxed);
+        token
+    }
+
+    /// Only for a browser handed a leave, and only by a picker that holds the keyboard to lend.
+    fn holds_the_picker_for_the_browser(&self) -> bool {
+        TOKEN_HANDED.swap(false, Ordering::Relaxed)
+            && linkunbound_linux::focus::the_picker_waits_for_the_browser()
+            && linkunbound_linux::front_is_ours()
+    }
+
+    fn picker_held(&self, held: bool) {
+        HELD.store(held, Ordering::Relaxed);
     }
 
     /// On Wayland the window is made anew and the old one's focus loss may never be heard: the
@@ -138,6 +168,8 @@ impl Focus for Current {
     fn picker_is_up(&self, window: &slint::Window) {
         linkunbound_linux::focus::noticed(false);
         activation::forget_the_browsers();
+        TOKEN_HANDED.store(false, Ordering::Relaxed);
+        HELD.store(false, Ordering::Relaxed);
         *asked() = None;
         let made = window.has_winit_window();
         BROWSER_TOKEN_WAITS.store(!made, Ordering::Relaxed);

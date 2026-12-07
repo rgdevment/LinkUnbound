@@ -388,6 +388,19 @@ impl Window {
         }
     }
 
+    // LinkUnbound: see the Wayland window's `activation_token_for_the_focus_now`.
+    #[inline]
+    pub(crate) fn activation_token_for_the_focus_now(
+        &self,
+    ) -> Option<crate::window::ActivationToken> {
+        match self {
+            #[cfg(wayland_platform)]
+            Self::Wayland(window) => window.activation_token_for_the_focus_now(),
+            #[cfg(x11_platform)]
+            Self::X(_) => None,
+        }
+    }
+
     #[inline]
     pub fn set_min_inner_size(&self, dimensions: Option<Size>) {
         x11_or_wayland!(match self; Window(w) => w.set_min_inner_size(dimensions))

@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use sctk::reexports::client::protocol::wl_display::WlDisplay;
+use sctk::reexports::client::protocol::wl_seat::WlSeat;
 use sctk::reexports::client::protocol::wl_surface::WlSurface;
 use sctk::reexports::client::{Connection, Dispatch, Proxy, QueueHandle};
 // LinkUnbound: for `Window::activation_token_now`.
@@ -572,11 +573,21 @@ impl Window {
     // when the compositor has no xdg-activation, nothing was typed or clicked here yet, or no
     // token came back within the roundtrip.
     pub fn activation_token_now(&self) -> Option<ActivationToken> {
+        let named = self.window_state.lock().unwrap().latest_input()?;
+        self.token_naming(named)
+    }
+
+    // LinkUnbound: as `activation_token_now`, naming the keyboard enter instead, which Mutter
+    // honours while this window keeps the focus.
+    pub fn activation_token_for_the_focus_now(&self) -> Option<ActivationToken> {
+        let named = self.window_state.lock().unwrap().focus_input()?;
+        self.token_naming(named)
+    }
+
+    // LinkUnbound: see `activation_token_now`.
+    fn token_naming(&self, (input, seat): (u32, WlSeat)) -> Option<ActivationToken> {
         let xdg_activation = self.xdg_activation.as_ref()?;
-        let (connection, (input, seat)) = {
-            let state = self.window_state.lock().unwrap();
-            (state.connection.clone(), state.latest_input()?)
-        };
+        let connection = self.window_state.lock().unwrap().connection.clone();
         let mut queue = connection.new_event_queue::<TokenNow>();
         let xdg_activation_token = xdg_activation.get_activation_token(&queue.handle(), ());
         xdg_activation_token.set_serial(input, &seat);

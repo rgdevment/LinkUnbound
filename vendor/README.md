@@ -87,13 +87,16 @@ event that arrives after the picker has already launched and hidden.
 **What changed:** each change is marked `LinkUnbound:`.
 
 - `wayland/window/state.rs`: `WindowState` keeps the serial and seat of the latest keyboard
-  enter, key, button press or touch down on the window (`note_input`, `latest_input`).
+  enter, key, button press or touch down on the window (`note_input`, `latest_input`), and
+  apart, those of the keyboard enter that gave it the focus (`note_focus`, `focus_input`).
 - `wayland/seat/keyboard/mod.rs`, `seat/pointer/mod.rs` and `seat/touch/mod.rs`: those
   events write it.
 - `wayland/window/mod.rs`: `request_activation_token` adds `set_serial` when there is one,
   and the new `activation_token_now` asks for a token on a queue of its own and waits one
   roundtrip for it, so the token is in hand inside the event that chose.
-- `platform_impl/linux/mod.rs` and `platform/startup_notify.rs`: `activation_token_now` on
+  `activation_token_for_the_focus_now` does the same naming the keyboard enter, which Mutter
+  honours for as long as the window keeps the focus, after a click as after a key.
+- `platform_impl/linux/mod.rs` and `platform/startup_notify.rs`: both on
   `WindowExtStartupNotify`, `None` on X11.
 
 Everything else is the crate as published on crates.io (`.cargo_vcs_info.json` names the

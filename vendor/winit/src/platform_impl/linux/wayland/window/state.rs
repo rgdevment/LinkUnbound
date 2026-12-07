@@ -99,6 +99,10 @@ pub struct WindowState {
     // answers. KWin and Mutter refuse a token that carries no serial.
     latest_input: Option<(u32, WlSeat)>,
 
+    // LinkUnbound: the serial of the keyboard enter that gave this window the focus, which
+    // Mutter accepts for as long as the window keeps it, whatever was typed or clicked since.
+    focus_input: Option<(u32, WlSeat)>,
+
     /// The scale factor of the window.
     scale_factor: f64,
 
@@ -203,6 +207,7 @@ impl WindowState {
             frame_callback_state: FrameCallbackState::None,
             seat_focus: Default::default(),
             latest_input: None,
+            focus_input: None,
             has_pending_move: None,
             ime_allowed: false,
             ime_purpose: ImePurpose::Normal,
@@ -1025,6 +1030,19 @@ impl WindowState {
     #[inline]
     pub fn latest_input(&self) -> Option<(u32, WlSeat)> {
         self.latest_input.clone()
+    }
+
+    // LinkUnbound: kept for the activation token, see `focus_input`.
+    #[inline]
+    pub fn note_focus(&mut self, serial: u32, seat: &WlSeat) {
+        self.focus_input = Some((serial, seat.clone()));
+        self.note_input(serial, seat);
+    }
+
+    // LinkUnbound: the focus an activation token is asked for.
+    #[inline]
+    pub fn focus_input(&self) -> Option<(u32, WlSeat)> {
+        self.focus_input.clone()
     }
 
     /// Remove seat focus from the window.
