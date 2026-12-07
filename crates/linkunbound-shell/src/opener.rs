@@ -34,14 +34,13 @@ fn is_this_app(key: &str) -> bool {
 /// The apps worth a row: not one of the browsers already listed, under its program or its name,
 /// and not this app, which would only hand the document back to itself.
 fn worth_a_row(offered: Vec<Offered>, browsers: &[Browser]) -> Vec<Offered> {
-    let programs: Vec<String> = browsers.iter().map(|b| Current.key_of(&b.exe)).collect();
     offered
         .into_iter()
         .filter(|app| {
             !is_this_app(&app.key)
-                && !programs
+                && !browsers
                     .iter()
-                    .any(|program| program.eq_ignore_ascii_case(&app.key))
+                    .any(|b| Current.is_program_of(&app.key, &b.exe))
                 && !browsers
                     .iter()
                     .any(|b| b.name.eq_ignore_ascii_case(&app.name))

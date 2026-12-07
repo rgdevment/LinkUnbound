@@ -23,6 +23,10 @@ impl OpenWith for System {
         linkunbound_win::app_key(exe)
     }
 
+    fn is_program_of(&self, key: &str, exe: &str) -> bool {
+        linkunbound_win::is_program_of(key, exe)
+    }
+
     fn is_this_package(&self, key: &str) -> bool {
         linkunbound_win::is_this_package(key)
     }
