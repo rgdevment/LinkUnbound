@@ -45,6 +45,10 @@ pub trait WindowExtStartupNotify {
     ///
     /// The token will be delivered inside
     fn request_activation_token(&self) -> Result<AsyncRequestSerial, NotSupportedError>;
+
+    /// LinkUnbound: on Wayland, a token for the latest key, click or touch on this window, made
+    /// with its serial and returned at once. `None` elsewhere, or when none could be had.
+    fn activation_token_now(&self) -> Option<ActivationToken>;
 }
 
 pub trait WindowAttributesExtStartupNotify {
@@ -71,6 +75,10 @@ impl EventLoopExtStartupNotify for ActiveEventLoop {
 impl WindowExtStartupNotify for Window {
     fn request_activation_token(&self) -> Result<AsyncRequestSerial, NotSupportedError> {
         self.window.request_activation_token()
+    }
+
+    fn activation_token_now(&self) -> Option<ActivationToken> {
+        self.window.activation_token_now()
     }
 }
 

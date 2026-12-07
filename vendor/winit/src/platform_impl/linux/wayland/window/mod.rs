@@ -7,7 +7,11 @@ use std::sync::{Arc, Mutex};
 
 use sctk::reexports::client::protocol::wl_display::WlDisplay;
 use sctk::reexports::client::protocol::wl_surface::WlSurface;
-use sctk::reexports::client::{Proxy, QueueHandle};
+use sctk::reexports::client::{Connection, Dispatch, Proxy, QueueHandle};
+// LinkUnbound: for `Window::activation_token_now`.
+use sctk::reexports::protocols::xdg::activation::v1::client::xdg_activation_token_v1::{
+    Event as XdgActivationTokenEvent, XdgActivationTokenV1,
+};
 
 use sctk::compositor::{CompositorState, Region, SurfaceData};
 use sctk::reexports::protocols::xdg::activation::v1::client::xdg_activation_v1::XdgActivationV1;
@@ -24,7 +28,7 @@ use crate::platform_impl::{
     Fullscreen, MonitorHandle as PlatformMonitorHandle, OsError, PlatformIcon,
 };
 use crate::window::{
-    Cursor, CursorGrabMode, ImePurpose, ResizeDirection, Theme, UserAttentionType,
+    ActivationToken, Cursor, CursorGrabMode, ImePurpose, ResizeDirection, Theme, UserAttentionType,
     WindowAttributes, WindowButtons, WindowLevel,
 };
 
@@ -553,10 +557,36 @@ impl Window {
 
         let data = XdgActivationTokenData::Obtain((self.window_id, serial));
         let xdg_activation_token = xdg_activation.get_activation_token(&self.queue_handle, data);
+        // LinkUnbound: the token names the latest input on this window.
+        if let Some((input, seat)) = self.window_state.lock().unwrap().latest_input() {
+            xdg_activation_token.set_serial(input, &seat);
+        }
         xdg_activation_token.set_surface(self.surface());
         xdg_activation_token.commit();
 
         Ok(serial)
+    }
+
+    // LinkUnbound: a token for the latest input on this window, asked on a queue of its own and
+    // waited for with one roundtrip, so it can be handed on inside the event that chose. `None`
+    // when the compositor has no xdg-activation, nothing was typed or clicked here yet, or no
+    // token came back within the roundtrip.
+    pub fn activation_token_now(&self) -> Option<ActivationToken> {
+        let xdg_activation = self.xdg_activation.as_ref()?;
+        let (connection, (input, seat)) = {
+            let state = self.window_state.lock().unwrap();
+            (state.connection.clone(), state.latest_input()?)
+        };
+        let mut queue = connection.new_event_queue::<TokenNow>();
+        let xdg_activation_token = xdg_activation.get_activation_token(&queue.handle(), ());
+        xdg_activation_token.set_serial(input, &seat);
+        xdg_activation_token.set_surface(self.surface());
+        xdg_activation_token.commit();
+        let mut now = TokenNow(None);
+        let answered = queue.roundtrip(&mut now);
+        xdg_activation_token.destroy();
+        answered.ok()?;
+        now.0.map(ActivationToken::from_raw)
     }
 
     #[inline]
@@ -758,6 +788,24 @@ impl TryFrom<&str> for Theme {
             Ok(Self::Light)
         } else {
             Err(())
+        }
+    }
+}
+
+// LinkUnbound: the state of `Window::activation_token_now`'s own queue.
+struct TokenNow(Option<String>);
+
+impl Dispatch<XdgActivationTokenV1, ()> for TokenNow {
+    fn event(
+        now: &mut Self,
+        _: &XdgActivationTokenV1,
+        event: XdgActivationTokenEvent,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let XdgActivationTokenEvent::Done { token } = event {
+            now.0 = Some(token);
         }
     }
 }

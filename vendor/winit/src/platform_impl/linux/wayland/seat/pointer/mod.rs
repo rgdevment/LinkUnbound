@@ -158,6 +158,12 @@ impl PointerHandler for WinitState {
                     // Update the last button serial.
                     pointer.winit_data().inner.lock().unwrap().latest_button_serial = serial;
 
+                    // LinkUnbound: a press is kept for the activation token, see
+                    // `WindowState::latest_input`. Mutter matches a token to the press.
+                    if matches!(kind, PointerEventKind::Press { .. }) {
+                        window.note_input(serial, seat);
+                    }
+
                     let button = wayland_button_to_winit(button);
                     let state = if matches!(kind, PointerEventKind::Press { .. }) {
                         ElementState::Pressed

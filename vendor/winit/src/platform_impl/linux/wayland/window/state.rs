@@ -94,6 +94,11 @@ pub struct WindowState {
     /// Seats that has keyboard focus on that window.
     seat_focus: HashSet<ObjectId>,
 
+    // LinkUnbound: the serial of the latest keyboard enter, key, button press or touch down on
+    // this window, and the seat it came from, so an activation token can name the input it
+    // answers. KWin and Mutter refuse a token that carries no serial.
+    latest_input: Option<(u32, WlSeat)>,
+
     /// The scale factor of the window.
     scale_factor: f64,
 
@@ -197,6 +202,7 @@ impl WindowState {
             frame: None,
             frame_callback_state: FrameCallbackState::None,
             seat_focus: Default::default(),
+            latest_input: None,
             has_pending_move: None,
             ime_allowed: false,
             ime_purpose: ImePurpose::Normal,
@@ -1007,6 +1013,18 @@ impl WindowState {
     #[inline]
     pub fn add_seat_focus(&mut self, seat: ObjectId) {
         self.seat_focus.insert(seat);
+    }
+
+    // LinkUnbound: kept for the activation token, see `latest_input`.
+    #[inline]
+    pub fn note_input(&mut self, serial: u32, seat: &WlSeat) {
+        self.latest_input = Some((serial, seat.clone()));
+    }
+
+    // LinkUnbound: the input an activation token is asked for.
+    #[inline]
+    pub fn latest_input(&self) -> Option<(u32, WlSeat)> {
+        self.latest_input.clone()
     }
 
     /// Remove seat focus from the window.

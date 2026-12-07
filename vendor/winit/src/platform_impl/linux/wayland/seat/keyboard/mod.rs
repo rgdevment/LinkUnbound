@@ -19,6 +19,7 @@ use crate::keyboard::ModifiersState;
 use crate::platform_impl::common::xkb::Context;
 use crate::platform_impl::wayland::event_loop::sink::EventSink;
 use crate::platform_impl::wayland::state::WinitState;
+use crate::platform_impl::wayland::window::WindowState;
 use crate::platform_impl::wayland::{self, DeviceId, WindowId};
 
 impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
@@ -61,7 +62,8 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
                     warn!("unknown keymap format 0x{:x}", value)
                 },
             },
-            WlKeyboardEvent::Enter { surface, .. } => {
+            // LinkUnbound: the serial is kept, see `WindowState::latest_input`.
+            WlKeyboardEvent::Enter { serial, surface, .. } => {
                 let window_id = wayland::make_wid(&surface);
 
                 // Mark the window as focused.
@@ -70,6 +72,7 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
                         let mut window = window.lock().unwrap();
                         let was_unfocused = !window.has_focus();
                         window.add_seat_focus(data.seat.id());
+                        window.note_input(serial, &data.seat);
                         was_unfocused
                     },
                     None => return,
@@ -131,8 +134,11 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
                     state.events_sink.push_window_event(WindowEvent::Focused(false), window_id);
                 }
             },
-            WlKeyboardEvent::Key { key, state: WEnum::Value(WlKeyState::Pressed), .. } => {
+            // LinkUnbound: the serial is kept, see `WindowState::latest_input`.
+            WlKeyboardEvent::Key { serial, key, state: WEnum::Value(WlKeyState::Pressed), .. } => {
                 let key = key + 8;
+
+                note_input(&state.windows, data, serial);
 
                 key_input(
                     keyboard_state,
@@ -203,8 +209,11 @@ impl Dispatch<WlKeyboard, KeyboardData, WinitState> for WinitState {
                     })
                     .ok();
             },
-            WlKeyboardEvent::Key { key, state: WEnum::Value(WlKeyState::Released), .. } => {
+            // LinkUnbound: the serial is kept, see `WindowState::latest_input`.
+            WlKeyboardEvent::Key { serial, key, state: WEnum::Value(WlKeyState::Released), .. } => {
                 let key = key + 8;
+
+                note_input(&state.windows, data, serial);
 
                 key_input(
                     keyboard_state,
@@ -355,6 +364,18 @@ pub struct KeyboardData {
 impl KeyboardData {
     pub fn new(seat: WlSeat) -> Self {
         Self { window_id: Default::default(), seat }
+    }
+}
+
+// LinkUnbound: kept on the focused window for the activation token it may ask for.
+fn note_input(
+    windows: &std::cell::RefCell<ahash::AHashMap<WindowId, std::sync::Arc<Mutex<WindowState>>>>,
+    data: &KeyboardData,
+    serial: u32,
+) {
+    let Some(window_id) = *data.window_id.lock().unwrap() else { return };
+    if let Some(window) = windows.borrow().get(&window_id) {
+        window.lock().unwrap().note_input(serial, &data.seat);
     }
 }
 
