@@ -43,7 +43,9 @@ impl TrayHost for Host {
     }
 
     fn drain(&self, asks: &Sender<Asked>) {
-        forward(self.chosen(), asks);
+        forward(self.chosen(), asks, || {
+            let _ = linkunbound_linux::settings_app::close_settings();
+        });
     }
 }
 
@@ -54,8 +56,16 @@ const fn asked(chosen: Chosen) -> Asked {
     }
 }
 
-fn forward(chosen: impl IntoIterator<Item = Chosen>, asks: &Sender<Asked>) {
+/// Quitting takes the settings window along: «Quit» left it open on its own.
+fn forward(
+    chosen: impl IntoIterator<Item = Chosen>,
+    asks: &Sender<Asked>,
+    quit_settings: impl Fn(),
+) {
     for what in chosen {
+        if what == Chosen::Quit {
+            quit_settings();
+        }
         if asks.send(asked(what)).is_err() {
             return;
         }
@@ -69,6 +79,7 @@ mod tests {
     use crate::platform::{Asked, COLOUR, Current, Tray, TrayHost as _};
     use linkunbound_core::Language;
     use linkunbound_linux::tray::Chosen;
+    use std::cell::Cell;
     use std::sync::mpsc::channel;
 
     #[test]
@@ -115,12 +126,30 @@ mod tests {
     #[test]
     fn the_choices_are_forwarded_in_the_order_they_came() {
         let (asks, heard) = channel();
-        forward([Chosen::Quit, Chosen::Settings, Chosen::Quit], &asks);
+        forward([Chosen::Quit, Chosen::Settings, Chosen::Quit], &asks, || {});
         drop(asks);
         assert_eq!(
             heard.iter().collect::<Vec<_>>(),
             [Asked::Quit, Asked::Settings, Asked::Quit]
         );
+    }
+
+    #[test]
+    fn each_quit_tells_settings_before_the_resident_hears_it_and_settings_alone_does_not() {
+        let (asks, heard) = channel();
+        let told = Cell::new(0);
+        forward([Chosen::Settings], &asks, || told.set(told.get() + 1));
+        assert_eq!(told.get(), 0);
+        forward([Chosen::Quit], &asks, || {
+            assert_eq!(
+                heard.try_iter().last(),
+                Some(Asked::Settings),
+                "not yet heard"
+            );
+            told.set(told.get() + 1);
+        });
+        assert_eq!(told.get(), 1);
+        assert_eq!(heard.try_recv(), Ok(Asked::Quit));
     }
 
     #[test]
@@ -134,6 +163,7 @@ mod tests {
                 (taken < 5).then_some(Chosen::Settings)
             }),
             &asks,
+            || {},
         );
         assert_eq!(taken, 1);
     }

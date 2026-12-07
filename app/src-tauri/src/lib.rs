@@ -717,6 +717,18 @@ enum Errand {
     Update,
 }
 
+/// The resident quit and tells settings to go with it; only `--quit` itself says so.
+fn quits(args: &[String]) -> bool {
+    args.iter().any(|one| one == linkunbound_core::QUIT)
+}
+
+/// An update being installed finishes on its own and relaunches: leaving now would cut it short.
+fn quit_with_the_resident<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    if !app.state::<Updating>().0.is_held() {
+        app.exit(0);
+    }
+}
+
 fn errand_in(args: &[String]) -> Option<Errand> {
     args.iter().find_map(|one| match one.as_str() {
         "--look" => Some(Errand::Look),
@@ -828,6 +840,10 @@ pub fn run() {
         builder
     } else {
         builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if quits(&args) {
+                quit_with_the_resident(app);
+                return;
+            }
             shell::open_settings(app, store().prefs().theme, shell::page_in(&args));
         }))
     };
@@ -836,6 +852,12 @@ pub fn run() {
         .setup(move |app| {
             if let Some(errand) = errand {
                 run_errand(app.handle().clone(), errand);
+                return Ok(());
+            }
+
+            // Nothing was open for the resident to close: this copy started only to be told so.
+            if quits(&args) {
+                app.handle().exit(0);
                 return Ok(());
             }
 
@@ -886,7 +908,7 @@ pub fn run() {
 mod tests {
     use super::{
         Edit, Errand, Store, added, duplicated_in, edited, errand_in, far_along, free_id,
-        hidden_in, keep_in, ordered, readable, rescanned, spoken, without,
+        hidden_in, keep_in, ordered, quits, readable, rescanned, spoken, without,
     };
     use crate::editing::seen;
     use linkunbound_core::{Language, Locale, Preferences, Profile};
@@ -911,6 +933,19 @@ mod tests {
             None,
             "not a flag"
         );
+    }
+
+    /// Only the resident's own word closes settings; a page or an errand never does.
+    #[test]
+    fn quitting_is_read_off_the_arguments_and_nothing_else_quits() {
+        let args = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!(quits(&args(&[
+            "linkunbound-settings",
+            linkunbound_core::QUIT
+        ])));
+        assert!(!quits(&args(&["linkunbound-settings"])));
+        assert!(!quits(&args(&["linkunbound-settings", "--browsers"])));
+        assert!(!quits(&args(&["linkunbound-settings", "quit"])));
     }
 
     /// A copy that lands at the end of a long list reads as a browser somebody else added, and
