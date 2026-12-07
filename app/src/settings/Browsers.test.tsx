@@ -356,6 +356,40 @@ describe("browsers", () => {
     expect(await screen.findByText(/no reporta ningún navegador instalado/)).toBeInTheDocument();
   });
 
+  /// Neither of these two has a second profile, so only the browsers themselves can be reordered.
+  it("says rows can be reordered when there are two browsers", async () => {
+    answers([ODD, MINE]);
+    render(<Browsers />);
+    expect(await screen.findByText(/Arrastra para reordenar/)).toBeInTheDocument();
+  });
+
+  it("says rows can be reordered when a single browser has two profiles", async () => {
+    answers([CHROME]);
+    render(<Browsers />);
+    expect(await screen.findByText(/Arrastra para reordenar/)).toBeInTheDocument();
+  });
+
+  it("says nothing about reordering a single browser without profiles", async () => {
+    answers([ODD]);
+    render(<Browsers />);
+    await screen.findByText("Navegador raro");
+    expect(screen.queryByText(/Arrastra para reordenar/)).toBeNull();
+  });
+
+  it("says nothing about reordering a single browser with one profile", async () => {
+    answers([EDGE]);
+    render(<Browsers />);
+    await screen.findByText("Microsoft Edge");
+    expect(screen.queryByText(/Arrastra para reordenar/)).toBeNull();
+  });
+
+  it("says nothing about reordering an empty list", async () => {
+    answers([]);
+    render(<Browsers />);
+    await screen.findByRole("button", { name: "Agregar un navegador" });
+    expect(screen.queryByText(/Arrastra para reordenar/)).toBeNull();
+  });
+
   it("offers the path of an added browser for editing", async () => {
     render(<Browsers />);
     await userEvent.click(

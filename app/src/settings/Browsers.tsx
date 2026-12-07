@@ -533,7 +533,7 @@ export default function Browsers() {
 
       <Section title={t("browsersOrder")}>
         <Card>
-          {list.length > 1 && (
+          {(list.length > 1 || list.some((b) => b.profile_names.length > 1)) && (
             <p className="px-3.5 pt-3 pb-2.5 text-sm text-muted">{t("browsersOrderNote")}</p>
           )}
           {list.map((b, at) =>
