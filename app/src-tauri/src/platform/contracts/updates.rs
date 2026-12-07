@@ -3,6 +3,9 @@ use tauri::{AppHandle, Runtime};
 pub trait Updates {
     const CHECKS_FOR_A_MOUNT: bool;
 
+    /// Whether this system takes its releases from tabear's own feed.
+    const OFFERS_RELEASES: bool = true;
+
     fn translated(&self) -> bool;
 
     fn installed<R: Runtime>(

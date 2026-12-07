@@ -75,5 +75,5 @@ unsafe_code = "deny"
 all = { level = "deny", priority = -1 }
 
 [patch.crates-io]
-# macOS drops the alpha of every pixel without it; vendor/README.md says why and when it goes.
+# macOS and Wayland drop the alpha of every pixel without it; vendor/README.md says why and when it goes.
 softbuffer = { path = "vendor/softbuffer" }

@@ -99,7 +99,8 @@ impl WaylandBuffer {
             width,
             height,
             width * 4,
-            wl_shm::Format::Xrgb8888,
+            // LinkUnbound: Xrgb8888 drops the alpha, and see-through pixels come out black.
+            wl_shm::Format::Argb8888,
             qh,
             released.clone(),
         );
@@ -139,7 +140,8 @@ impl WaylandBuffer {
                 width,
                 height,
                 width * 4,
-                wl_shm::Format::Xrgb8888,
+                // LinkUnbound: as in `new`.
+                wl_shm::Format::Argb8888,
                 &self.qh,
                 self.released.clone(),
             );

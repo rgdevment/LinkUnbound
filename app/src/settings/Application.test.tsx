@@ -353,3 +353,20 @@ describe("what moved to the appearance page", () => {
     expect(screen.queryByRole("button", { name: "Vista previa" })).toBeNull();
   });
 });
+
+describe("on Linux", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+    answers();
+    Object.defineProperty(navigator, "platform", { value: "Linux x86_64", configurable: true });
+  });
+  afterEach(() => {
+    Object.defineProperty(navigator, "platform", { value: "", configurable: true });
+  });
+
+  it("offers nothing about updates", async () => {
+    mount();
+    await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
+    expect(screen.queryByText("Actualizaciones")).not.toBeInTheDocument();
+  });
+});
