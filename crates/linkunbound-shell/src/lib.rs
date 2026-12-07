@@ -260,6 +260,24 @@ fn image_for(path: Option<&str>) -> slint::Image {
         .unwrap_or_default()
 }
 
+/// The rows alone, leaving what the person already chose in the picker as it is.
+pub fn show_rows(window: &Picker, rows: &[Listed]) {
+    let keys = keys_for(rows);
+    let listed: Vec<Destination> = rows
+        .iter()
+        .zip(keys)
+        .map(|(row, key)| Destination {
+            key: key.map(String::from).unwrap_or_default().into(),
+            name: row.name.clone().into(),
+            short: short_name(&row.name).into(),
+            profile: row.profile.clone().into(),
+            icon: image_for(row.icon.as_deref()),
+            can_private: row.can_private,
+        })
+        .collect();
+    window.set_rows(Rc::new(slint::VecModel::from(listed)).into());
+}
+
 pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, rows: &[Listed]) {
     window.set_icon_side(f32::from(u16::try_from(ICON_SIDE).unwrap_or(24)));
     let (host, trail) = split(url);
@@ -304,20 +322,7 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
         slint::SharedString::new()
     });
 
-    let keys = keys_for(rows);
-    let listed: Vec<Destination> = rows
-        .iter()
-        .zip(keys)
-        .map(|(row, key)| Destination {
-            key: key.map(String::from).unwrap_or_default().into(),
-            name: row.name.clone().into(),
-            short: short_name(&row.name).into(),
-            profile: row.profile.clone().into(),
-            icon: image_for(row.icon.as_deref()),
-            can_private: row.can_private,
-        })
-        .collect();
-    window.set_rows(Rc::new(slint::VecModel::from(listed)).into());
+    show_rows(window, rows);
 
     let said = reaches(words, url, &matched, &site, source);
     let all: Vec<Reach> = said

@@ -256,7 +256,7 @@ fn present(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>, arrival
         ui.appeared.set(Some(std::time::Instant::now()));
     }
     look::dress_the_window(picker);
-    redrawn::for_the_scale(picker, words, shown);
+    redrawn::just_shown(picker, words, shown);
     true
 }
 
