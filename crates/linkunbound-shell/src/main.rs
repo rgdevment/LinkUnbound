@@ -205,8 +205,8 @@ fn claims_the_window(shown: &mut Shown, arrival: Arrival, attended: bool) -> Opt
 /// Past this many, the oldest goes: nobody clicks that many links while a picker is up.
 const WAITING_ROOM: usize = 12;
 
-/// Only a picker that holds the front is being looked at; one that is up without it is being
-/// clicked past. Shown means Slint's flag, which a window behind another still carries.
+/// Only a picker that holds the front is being looked at; one up without it is clicked past.
+/// Slint's shown flag stays on behind another window; a picker held for the browser is let go.
 fn attended(picker: &Picker) -> bool {
     look::up_and_not_held(picker)
         && asked_about(picker.window()).is_some_and(|ours| Current.is_in_front(ours))

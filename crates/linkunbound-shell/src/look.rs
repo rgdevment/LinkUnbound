@@ -224,8 +224,12 @@ pub fn put_away_chosen(picker: &Picker) {
                 if !lets_go(Current.front_is_ours(), since.elapsed()) {
                     return;
                 }
-                if let Some(picker) = weak.upgrade() {
-                    put_away(&picker);
+                match weak.upgrade() {
+                    Some(picker) => put_away(&picker),
+                    None => {
+                        HOLDING.with(slint::Timer::stop);
+                        Current.picker_held(false);
+                    }
                 }
             },
         );
