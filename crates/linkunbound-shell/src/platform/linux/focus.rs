@@ -1,8 +1,9 @@
 use crate::platform::{Current, Focus};
 use linkunbound_linux::activation;
 use slint::winit_030::WinitWindowAccessor;
-use slint::winit_030::winit::event::WindowEvent;
+use slint::winit_030::winit::event::{TouchPhase, WindowEvent};
 use slint::winit_030::winit::event_loop::AsyncRequestSerial;
+use slint::winit_030::winit::keyboard::{Key, NamedKey};
 use slint::winit_030::winit::platform::startup_notify::WindowExtStartupNotify;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -11,6 +12,12 @@ use std::sync::{Mutex, PoisonError};
 static ASKED: Mutex<Option<AsyncRequestSerial>> = Mutex::new(None);
 
 static BROWSER_TOKEN_WAITS: AtomicBool = AtomicBool::new(false);
+
+/// A leave went to the browser last launched: only then is holding the picker worth it.
+static TOKEN_HANDED: AtomicBool = AtomicBool::new(false);
+
+/// The picker is held unseen for the browser: what it hears asks for no leave.
+static HELD: AtomicBool = AtomicBool::new(false);
 
 fn asked() -> std::sync::MutexGuard<'static, Option<AsyncRequestSerial>> {
     ASKED.lock().unwrap_or_else(PoisonError::into_inner)
@@ -27,7 +34,66 @@ pub(super) fn heard(window: &slint::Window, event: &WindowEvent) {
         WindowEvent::ActivationTokenDone { serial, token } if *asked() == Some(*serial) => {
             activation::keep_for_the_browser(token.clone().into_raw());
         }
+        _ if may_choose(event) => ask_for_this_input(window),
         _ => {}
+    }
+}
+
+/// What can choose a row: a key going down, a click let go, a finger lifted.
+fn may_choose(event: &WindowEvent) -> bool {
+    match event {
+        WindowEvent::KeyboardInput { event, .. } => {
+            event.state.is_pressed() && !event.repeat && !is_a_modifier(&event.logical_key)
+        }
+        WindowEvent::MouseInput { state, .. } => !state.is_pressed(),
+        WindowEvent::Touch(touch) => touch.phase == TouchPhase::Ended,
+        _ => false,
+    }
+}
+
+/// KWin counts no press of these as an interaction, so a token asked on one adds nothing.
+fn is_a_modifier(key: &Key) -> bool {
+    matches!(
+        key,
+        Key::Named(
+            NamedKey::Shift
+                | NamedKey::Control
+                | NamedKey::Alt
+                | NamedKey::AltGraph
+                | NamedKey::Super
+                | NamedKey::Meta
+                | NamedKey::Hyper
+                | NamedKey::CapsLock
+                | NamedKey::NumLock
+                | NamedKey::ScrollLock
+        )
+    )
+}
+
+/// The event is heard before the picker acts on it, so the browser it may launch gets a token
+/// naming this very input: KWin refuses one older than the last key or click, and Mutter one
+/// without a serial. Where none comes, as on X11, the one asked on the focus stays.
+///
+/// Where the picker waits for the browser (Mutter), the token names the keyboard enter instead:
+/// Mutter honours that one as long as the held picker keeps the focus, after a click as after a
+/// key, where a click's serial needs the pointer over a picker that no longer takes it.
+fn ask_for_this_input(window: &slint::Window) {
+    if !linkunbound_linux::front_is_ours() || HELD.load(Ordering::Relaxed) {
+        return;
+    }
+    let for_the_focus = linkunbound_linux::focus::the_picker_waits_for_the_browser();
+    let token = window
+        .with_winit_window(|winit| {
+            if for_the_focus {
+                winit.activation_token_for_the_focus_now()
+            } else {
+                winit.activation_token_now()
+            }
+        })
+        .flatten();
+    if let Some(token) = token {
+        *asked() = None;
+        activation::keep_for_the_browser(token.into_raw());
     }
 }
 
@@ -81,7 +147,20 @@ impl Focus for Current {
     }
 
     fn token_for_whoever_opens_next(&self) -> Option<String> {
-        activation::take_for_the_browser()
+        let token = activation::take_for_the_browser();
+        TOKEN_HANDED.store(token.is_some(), Ordering::Relaxed);
+        token
+    }
+
+    /// Only for a browser handed a leave, and only by a picker that holds the keyboard to lend.
+    fn holds_the_picker_for_the_browser(&self) -> bool {
+        TOKEN_HANDED.swap(false, Ordering::Relaxed)
+            && linkunbound_linux::focus::the_picker_waits_for_the_browser()
+            && linkunbound_linux::front_is_ours()
+    }
+
+    fn picker_held(&self, held: bool) {
+        HELD.store(held, Ordering::Relaxed);
     }
 
     /// On Wayland the window is made anew and the old one's focus loss may never be heard: the
@@ -89,6 +168,8 @@ impl Focus for Current {
     fn picker_is_up(&self, window: &slint::Window) {
         linkunbound_linux::focus::noticed(false);
         activation::forget_the_browsers();
+        TOKEN_HANDED.store(false, Ordering::Relaxed);
+        HELD.store(false, Ordering::Relaxed);
         *asked() = None;
         let made = window.has_winit_window();
         BROWSER_TOKEN_WAITS.store(!made, Ordering::Relaxed);
@@ -111,6 +192,7 @@ mod tests {
     use super::{heard_alone, ready_the_link_token};
     use crate::platform::{Current, Focus, NO_WINDOW};
     use slint::winit_030::winit::event::WindowEvent;
+    use slint::winit_030::winit::keyboard::{Key, NamedKey};
 
     /// The focus and the tokens live in `linkunbound_linux`, where their tests own them.
     #[test]
@@ -189,5 +271,105 @@ mod tests {
         super::heard(window, &WindowEvent::Focused(true));
         super::heard(window, &WindowEvent::Focused(false));
         super::heard(window, &WindowEvent::CloseRequested);
+    }
+
+    #[test]
+    fn the_modifiers_are_told_from_the_keys_that_choose() {
+        for key in [
+            NamedKey::Shift,
+            NamedKey::Control,
+            NamedKey::Alt,
+            NamedKey::AltGraph,
+            NamedKey::Super,
+            NamedKey::Meta,
+            NamedKey::Hyper,
+            NamedKey::CapsLock,
+            NamedKey::NumLock,
+            NamedKey::ScrollLock,
+        ] {
+            assert!(super::is_a_modifier(&Key::Named(key)), "{key:?}");
+        }
+        for key in [
+            Key::Named(NamedKey::Enter),
+            Key::Named(NamedKey::ArrowDown),
+            Key::Named(NamedKey::Escape),
+            Key::Character("1".into()),
+        ] {
+            assert!(!super::is_a_modifier(&key), "{key:?}");
+        }
+    }
+
+    /// Keys, clicks and touches carry a device id winit only builds unsafely, so only the events
+    /// that cannot choose are built here.
+    #[test]
+    fn a_focus_or_a_close_chooses_nothing() {
+        assert!(!super::may_choose(&WindowEvent::Focused(true)));
+        assert!(!super::may_choose(&WindowEvent::Focused(false)));
+        assert!(!super::may_choose(&WindowEvent::CloseRequested));
+    }
+
+    #[test]
+    fn asking_for_an_input_without_a_winit_window_keeps_the_token_for_the_browser() {
+        let _turn = heard_alone();
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        linkunbound_linux::activation::drop_pending();
+        linkunbound_linux::activation::forget_the_browsers();
+        super::heard(window, &WindowEvent::Focused(true));
+        assert!(Current.front_is_ours());
+        linkunbound_linux::activation::keep_for_the_browser("kept".to_owned());
+        super::ask_for_this_input(window);
+        assert_eq!(*super::asked(), None);
+        assert_eq!(
+            Current.token_for_whoever_opens_next().as_deref(),
+            Some("kept")
+        );
+        super::heard(window, &WindowEvent::Focused(false));
+    }
+
+    #[test]
+    fn no_picker_is_held_for_a_browser_that_was_handed_no_leave() {
+        let _turn = heard_alone();
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        linkunbound_linux::activation::drop_pending();
+        linkunbound_linux::activation::forget_the_browsers();
+        super::heard(window, &WindowEvent::Focused(true));
+        assert_eq!(Current.token_for_whoever_opens_next(), None);
+        assert!(!Current.holds_the_picker_for_the_browser());
+        super::heard(window, &WindowEvent::Focused(false));
+    }
+
+    #[test]
+    fn a_new_picker_forgets_the_leave_handed_to_the_last_browser() {
+        let _turn = heard_alone();
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        super::TOKEN_HANDED.store(true, std::sync::atomic::Ordering::Relaxed);
+        Current.picker_is_up(window);
+        assert!(!Current.holds_the_picker_for_the_browser());
+    }
+
+    #[test]
+    fn a_held_picker_asks_for_no_leave_and_a_new_one_is_not_held() {
+        let _turn = heard_alone();
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        linkunbound_linux::activation::drop_pending();
+        linkunbound_linux::activation::forget_the_browsers();
+        super::heard(window, &WindowEvent::Focused(true));
+        linkunbound_linux::activation::keep_for_the_browser("kept".to_owned());
+        Current.picker_held(true);
+        super::ask_for_this_input(window);
+        assert_eq!(*super::asked(), None);
+        assert!(super::HELD.load(std::sync::atomic::Ordering::Relaxed));
+        assert_eq!(
+            Current.token_for_whoever_opens_next().as_deref(),
+            Some("kept")
+        );
+        Current.picker_is_up(window);
+        assert!(!super::HELD.load(std::sync::atomic::Ordering::Relaxed));
+        super::heard(window, &WindowEvent::Focused(false));
+        Current.picker_held(false);
     }
 }

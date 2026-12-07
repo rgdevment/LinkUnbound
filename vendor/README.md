@@ -73,3 +73,45 @@ opens the picker with the keyboard, and that the browser chosen from it comes to
 **Updating Slint meanwhile:** the patch only applies while Slint asks for
 `i-slint-backend-winit` 1.18.1. On a newer Slint, Cargo warns that it is unused: copy the new
 version here, carry the `LinkUnbound:` changes over, and update this note.
+
+## winit 0.30.13
+
+**Why:** on Wayland, the browser chosen in the picker stayed behind the window in front when
+it was already running. The token tabear hands it was asked by winit with `set_surface` alone,
+and both compositors refuse such a token: KWin stores it with serial 0, and `mayActivate` wants
+one no older than the last key, click or touch; Mutter's `token_can_activate` wants a seat and
+a serial that is the keyboard enter, a key held, the last key let go, or a press on that
+surface. winit keeps no serial of the keyboard at all, and asks for a token only through an
+event that arrives after the picker has already launched and hidden.
+
+**What changed:** each change is marked `LinkUnbound:`.
+
+- `wayland/window/state.rs`: `WindowState` keeps the serial and seat of the latest keyboard
+  enter, key, button press or touch down on the window (`note_input`, `latest_input`), and
+  apart, those of the keyboard enter that gave it the focus (`note_focus`, `focus_input`).
+- `wayland/seat/keyboard/mod.rs`, `seat/pointer/mod.rs` and `seat/touch/mod.rs`: those
+  events write it.
+- `wayland/window/mod.rs`: `request_activation_token` adds `set_serial` when there is one,
+  and the new `activation_token_now` asks for a token on a queue of its own and waits one
+  roundtrip for it, so the token is in hand inside the event that chose.
+  `activation_token_for_the_focus_now` does the same naming the keyboard enter, which Mutter
+  honours for as long as the window keeps the focus, after a click as after a key.
+- `platform_impl/linux/mod.rs` and `platform/startup_notify.rs`: both on
+  `WindowExtStartupNotify`, `None` on X11.
+
+Everything else is the crate as published on crates.io (`.cargo_vcs_info.json` names the
+upstream commit), minus its `Cargo.lock`.
+
+**Changed on:** 2026-12-07.
+
+**Licence:** Apache-2.0, its text in `LICENSE` beside it. It was already listed in the
+third-party notices as a dependency of Slint.
+
+**When it goes:** once a released winit asks for activation tokens with the serial of the
+latest input and offers a way to have one inside the event that chose, and Slint depends on
+it. Then delete `vendor/winit` and its `[patch.crates-io]` entry, and check on KDE Wayland
+that a browser already open comes to the front when chosen from the picker.
+
+**Updating Slint meanwhile:** the patch only applies while Slint asks for winit 0.30.13. On
+a newer one, Cargo warns that it is unused: copy the new version here, carry the
+`LinkUnbound:` changes over, and update this note.

@@ -56,6 +56,8 @@ export component Picker inherits Window {
     in property <string> update-button;
     in property <string> update-later;
     in property <string> update-link;
+    // Chosen from and held for the browser it handed a leave to: nothing shows.
+    in property <bool> away: false;
     in property <string> copy-label;
     in property <string> close-label;
     in property <int> update-far: 0;
@@ -197,6 +199,9 @@ export component Picker inherits Window {
     }
 
     keys := FocusScope {
+        // Faded, not hidden: a hidden scope gives up the focus, and the next picker would open
+        // without it. What the keys choose meanwhile is refused in Rust.
+        opacity: root.away ? 0 : 1;
         // Shift is held, not toggled: the mask lights while it is down.
         key-pressed(event) => {
             root.private-on = event.modifiers.shift || root.pinned-private;

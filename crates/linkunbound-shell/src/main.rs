@@ -205,10 +205,10 @@ fn claims_the_window(shown: &mut Shown, arrival: Arrival, attended: bool) -> Opt
 /// Past this many, the oldest goes: nobody clicks that many links while a picker is up.
 const WAITING_ROOM: usize = 12;
 
-/// Only a picker that holds the front is being looked at; one that is up without it is being
-/// clicked past. Shown means Slint's flag, which a window behind another still carries.
+/// Only a picker that holds the front is being looked at; one up without it is clicked past.
+/// Slint's shown flag stays on behind another window; a picker held for the browser is let go.
 fn attended(picker: &Picker) -> bool {
-    picker.window().is_visible()
+    look::up_and_not_held(picker)
         && asked_about(picker.window()).is_some_and(|ours| Current.is_in_front(ours))
 }
 
@@ -704,7 +704,7 @@ fn main() -> Result<(), slint::PlatformError> {
         let handle = picker.as_weak();
         let shown = Rc::clone(&shown);
         picker.on_open(move |index, private| {
-            let Some(window) = handle.upgrade() else {
+            let Some(window) = handle.upgrade().filter(|_| !look::is_held()) else {
                 return;
             };
             if ui().is_some_and(|ui| too_soon(ui.appeared.get())) || preview::answered(&window) {
@@ -741,7 +741,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     }
                     let words = ui().map(|ui| ui.words.get());
                     if kept::remember(&url, chosen, private, reach, source) {
-                        look::put_away(&window);
+                        look::put_away_chosen(&window);
                         drop(held);
                         if let Some(words) = words {
                             next_in_line(&window, &words, &shown);

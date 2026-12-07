@@ -872,6 +872,15 @@ mod tests {
         conformance::link_source(&System::<WindowsLike>::new());
     }
 
+    /// Only a system whose compositor wants the picker kept says so; the rest put it away.
+    #[test]
+    fn a_system_that_says_nothing_holds_no_picker_for_the_browser() {
+        let quiet = System::<OtherLike>::new();
+        assert!(!quiet.holds_the_picker_for_the_browser());
+        quiet.picker_held(true);
+        assert!(!quiet.holds_the_picker_for_the_browser());
+    }
+
     #[test]
     fn the_double_keeps_the_contracts_of_the_keyboard_and_the_clipboard() {
         use crate::platform::conformance;

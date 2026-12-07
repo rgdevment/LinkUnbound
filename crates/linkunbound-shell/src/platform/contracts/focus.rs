@@ -30,4 +30,14 @@ pub trait Focus {
 
     /// Where the leave for the browser has to be asked of the window itself.
     fn picker_is_up(&self, _window: &slint::Window) {}
+
+    /// Whether the picker just chosen from has to stay up, unseen and with the keyboard, until
+    /// the browser it handed a leave to comes forward: where the compositor honours the leave
+    /// only while the window it names still holds the keyboard.
+    fn holds_the_picker_for_the_browser(&self) -> bool {
+        false
+    }
+
+    /// The picker is held unseen, or let go: the keys it hears meanwhile choose nothing.
+    fn picker_held(&self, _held: bool) {}
 }

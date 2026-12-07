@@ -6,6 +6,8 @@ use linkunbound_shell::{
     CLASSIC_CORNER, CORNER, HALO, Look, Notice, Palette, Picker, font, measure, place,
 };
 use slint::ComponentHandle;
+use slint::winit_030::WinitWindowAccessor;
+use std::time::{Duration, Instant};
 
 pub fn obey(picker: &Picker, notice: &Notice, prefs: &Preferences) {
     font::wear(picker, notice, prefs.chosen_font());
@@ -180,10 +182,93 @@ pub fn follow(picker: &Picker) {
 }
 
 pub fn put_away(picker: &Picker) {
+    let_go_of_the_held(picker);
     let _ = picker.hide();
     if let Some(ui) = crate::ui() {
         ui.mascot.hide();
     }
+}
+
+/// Past this, a browser that never came forward no longer keeps the keyboard from the person.
+const HELD_AT_MOST: Duration = Duration::from_millis(1500);
+const HELD_LOOKED_AT_EVERY: Duration = Duration::from_millis(30);
+
+thread_local! {
+    static HOLDING: slint::Timer = slint::Timer::default();
+}
+
+/// Put away after a choice. Where the browser's leave is honoured only while the picker holds
+/// the keyboard, the picker stays up unseen, takes no click, and goes once the browser takes
+/// the keyboard or the wait runs out.
+pub fn put_away_chosen(picker: &Picker) {
+    if Current.holds_the_picker_for_the_browser() && picker.window().is_visible() {
+        hold(picker);
+    } else {
+        put_away(picker);
+    }
+}
+
+fn hold(picker: &Picker) {
+    let _ = picker
+        .window()
+        .with_winit_window(|winit| winit.set_cursor_hittest(false));
+    picker.set_away(true);
+    Current.picker_held(true);
+    if let Some(ui) = crate::ui() {
+        ui.mascot.hide();
+        ui.watch.stop();
+    }
+    let since = Instant::now();
+    let weak = picker.as_weak();
+    HOLDING.with(|holding| {
+        holding.start(
+            slint::TimerMode::Repeated,
+            HELD_LOOKED_AT_EVERY,
+            move || look_at_the_held(weak.upgrade(), since),
+        );
+    });
+}
+
+/// Each look at a held picker: it goes once the browser has the keyboard or the wait is over,
+/// and a picker no longer there ends the hold without one.
+fn look_at_the_held(picker: Option<Picker>, since: Instant) {
+    if !lets_go(Current.front_is_ours(), since.elapsed()) {
+        return;
+    }
+    match picker {
+        Some(picker) => put_away(&picker),
+        None => {
+            HOLDING.with(slint::Timer::stop);
+            Current.picker_held(false);
+        }
+    }
+}
+
+fn lets_go(holds_the_keyboard: bool, held_for: Duration) -> bool {
+    !holds_the_keyboard || held_for >= HELD_AT_MOST
+}
+
+/// Whether the picker is up for a new link to queue behind. A held one is let go first: it was
+/// already answered, and the link is shown at once.
+pub fn up_and_not_held(picker: &Picker) -> bool {
+    let_go_of_the_held(picker);
+    picker.window().is_visible()
+}
+
+pub fn is_held() -> bool {
+    HOLDING.with(slint::Timer::running)
+}
+
+/// A held picker is hidden for real before anything else asks for it, so the next link never
+/// finds it unseen or has it put away under it.
+pub fn let_go_of_the_held(picker: &Picker) {
+    if !is_held() {
+        return;
+    }
+    HOLDING.with(slint::Timer::stop);
+    let _ = picker.hide();
+    picker.set_away(false);
+    Current.picker_held(false);
 }
 
 mod accent;
@@ -196,13 +281,134 @@ mod tests {
     use super::{corner_of, dress_for, obey, place_for, settle, style, wear_backdrop};
     use linkunbound_core::PickerStyle;
     use linkunbound_shell::platform::fake::{MacLike, OtherLike, System, WindowsLike, Worn};
-    use linkunbound_shell::platform::{Appearance, Current, Dressing};
+    use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus};
     use linkunbound_shell::{CLASSIC_CORNER, CORNER, HALO, Palette, Picker};
     use slint::ComponentHandle;
 
     fn picker() -> Picker {
         i_slint_backend_testing::init_no_event_loop();
         Picker::new().expect("a window")
+    }
+
+    #[test]
+    fn the_held_picker_is_let_go_once_the_browser_has_the_keyboard_or_the_wait_is_over() {
+        use super::{HELD_AT_MOST, lets_go};
+        use std::time::Duration;
+        assert!(lets_go(false, Duration::ZERO));
+        assert!(lets_go(false, HELD_AT_MOST));
+        assert!(!lets_go(true, Duration::ZERO));
+        assert!(!lets_go(true, HELD_AT_MOST - Duration::from_millis(1)));
+        assert!(lets_go(true, HELD_AT_MOST));
+        assert!(lets_go(true, HELD_AT_MOST + Duration::from_millis(1)));
+    }
+
+    #[test]
+    fn nothing_is_held_at_rest_and_letting_go_of_nothing_changes_nothing() {
+        let picker = picker();
+        assert!(!super::is_held());
+        picker.show().expect("shown");
+        super::let_go_of_the_held(&picker);
+        assert!(!super::is_held());
+        assert!(picker.window().is_visible());
+        assert!(!picker.get_away());
+    }
+
+    #[test]
+    fn a_picker_not_held_is_up_as_its_window_is() {
+        let picker = picker();
+        assert!(!super::up_and_not_held(&picker));
+        picker.show().expect("shown");
+        assert!(super::up_and_not_held(&picker));
+        assert!(picker.window().is_visible());
+        picker.hide().expect("hidden");
+        assert!(!super::up_and_not_held(&picker));
+    }
+
+    /// Long enough ago that the wait is over whatever the focus says.
+    fn held_long_ago() -> std::time::Instant {
+        std::time::Instant::now()
+            .checked_sub(super::HELD_AT_MOST * 2)
+            .expect("an instant")
+    }
+
+    #[test]
+    fn a_held_picker_fades_and_stays_up_until_let_go() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        assert!(super::is_held());
+        assert!(picker.get_away());
+        assert!(picker.window().is_visible());
+        super::let_go_of_the_held(&picker);
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+        assert!(!picker.window().is_visible());
+    }
+
+    #[test]
+    fn a_new_link_finds_no_held_picker_to_queue_behind() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        assert!(!super::up_and_not_held(&picker));
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+    }
+
+    #[test]
+    fn putting_away_a_held_picker_ends_the_hold() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        super::put_away(&picker);
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+        assert!(!picker.window().is_visible());
+    }
+
+    #[test]
+    fn a_look_once_the_wait_is_over_puts_the_held_picker_away() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        super::look_at_the_held(Some(picker.clone_strong()), held_long_ago());
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+        assert!(!picker.window().is_visible());
+    }
+
+    #[test]
+    fn a_look_while_the_wait_lasts_and_the_keyboard_is_held_keeps_the_picker() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        let holds = Current.front_is_ours();
+        super::look_at_the_held(Some(picker.clone_strong()), std::time::Instant::now());
+        assert_eq!(super::is_held(), holds);
+        super::let_go_of_the_held(&picker);
+    }
+
+    #[test]
+    fn a_look_at_a_picker_no_longer_there_ends_the_hold() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        super::look_at_the_held(None, held_long_ago());
+        assert!(!super::is_held());
+        super::let_go_of_the_held(&picker);
+    }
+
+    #[test]
+    fn a_choice_where_nothing_waits_for_the_browser_puts_the_picker_away_at_once() {
+        if Current.holds_the_picker_for_the_browser() {
+            return;
+        }
+        let picker = picker();
+        picker.show().expect("shown");
+        super::put_away_chosen(&picker);
+        assert!(!picker.window().is_visible());
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
     }
 
     /// The corner DWM rounds to; what each system answers is pinned in its own folder.
