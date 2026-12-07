@@ -167,6 +167,7 @@
   "browserDeleteBody": "It leaves the picker and its arguments and icon are lost. Rules pointing at it will be left without a destination.",
   "deleteGo": "Delete",
   "browsersOrder": "In the picker, in this order",
+  "browsersOrderNote": "Drag to reorder, or point at a row and use ↑ ↓.",
   "browserMine": "Added by you",
   "appsForFiles": "Apps for files",
   "appsForFilesNote": "Choose, for each type of file, which apps appear in the picker below the browsers. None appear until you choose them.",
