@@ -318,7 +318,16 @@ fn chosen(running: Option<&Path>, there: impl Fn(&Path) -> bool) -> Kept {
     Kept::plain(Route::Download)
 }
 
+/// ring is the provider Tauri's updater installs.
+/// rustls deprecates it for lacking post-quantum key exchange; we keep it so one backend serves both.
+#[expect(deprecated, reason = "ring stays the one crypto backend")]
+fn install_ring() {
+    // Fails only when a provider is already in place, which is the one wanted.
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
 fn client() -> Option<reqwest::blocking::Client> {
+    install_ring();
     reqwest::blocking::Client::builder()
         .timeout(PATIENCE)
         .user_agent(concat!("tabear/", env!("CARGO_PKG_VERSION")))

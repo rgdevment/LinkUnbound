@@ -25,7 +25,7 @@ also under About → Licence texts.
 | `scheduler` | 0.28.0 | MIT |
 | `uc.micro` | 3.0.0 | MIT |
 
-## In the core (364 crates)
+## In the core (361 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -45,17 +45,17 @@ also under About → Licence texts.
 | `bitflags` | 2.13.2 | MIT OR Apache-2.0 |
 | `block2` | 0.5.1 | MIT |
 | `block2` | 0.6.2 | MIT |
-| `brotli-decompressor` | 6.3.2 | BSD-3-Clause/MIT |
-| `brotli` | 9.1.3 | BSD-3-Clause AND MIT |
+| `brotli-decompressor` | 6.4.2 | BSD-3-Clause/MIT |
+| `brotli` | 9.1.5 | BSD-3-Clause AND MIT |
 | `bytemuck` | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | `byteorder-lite` | 0.1.0 | Unlicense OR MIT |
-| `byteorder` | 1.5.0 | Unlicense OR MIT |
+| `byteorder` | 1.5.1 | Unlicense OR MIT |
 | `bytes` | 1.12.2 | MIT |
 | `cfb` | 0.14.0 | MIT |
 | `cfb` | 0.7.3 | MIT |
 | `cfg-if` | 1.0.5 | MIT OR Apache-2.0 |
 | `chrono` | 0.4.45 | MIT OR Apache-2.0 |
-| `clipboard-win` | 5.4.3 | BSL-1.0 |
+| `clipboard-win` | 5.5.0 | BSL-1.0 |
 | `clru` | 0.6.3 | MIT |
 | `color_quant` | 1.1.0 | MIT |
 | `const-field-offset` | 0.2.1 | MIT OR Apache-2.0 |
@@ -120,12 +120,12 @@ also under About → Licence texts.
 | `h2` | 0.4.21 | MIT |
 | `harfrust` | 0.12.0 | MIT |
 | `hashbrown` | 0.16.1 | MIT OR Apache-2.0 |
-| `hashbrown` | 0.17.1 | MIT OR Apache-2.0 |
+| `hashbrown` | 0.17.2 | MIT OR Apache-2.0 |
 | `heck` | 0.5.0 | MIT OR Apache-2.0 |
 | `htmlparser` | 0.2.1 | MIT OR Apache-2.0 |
 | `http-body-util` | 0.1.5 | MIT |
 | `http-body` | 1.1.0 | MIT |
-| `http` | 1.5.0 | MIT OR Apache-2.0 |
+| `http` | 1.6.0 | MIT OR Apache-2.0 |
 | `httparse` | 1.10.1 | MIT OR Apache-2.0 |
 | `hyper-rustls` | 0.27.10 | Apache-2.0 OR ISC OR MIT |
 | `hyper-util` | 0.1.21 | MIT |
@@ -151,14 +151,14 @@ also under About → Licence texts.
 | `icu_segmenter` | 2.4.0 | Unicode-3.0 |
 | `idna_adapter` | 1.2.2 | Apache-2.0 OR MIT |
 | `idna` | 1.1.0 | MIT OR Apache-2.0 |
-| `image-webp` | 0.2.4 | MIT OR Apache-2.0 |
+| `image-webp` | 0.2.5 | MIT OR Apache-2.0 |
 | `image` | 0.25.10 | MIT OR Apache-2.0 |
 | `imagesize` | 0.15.0 | MIT |
 | `imgref` | 1.12.3 | CC0-1.0 OR Apache-2.0 |
 | `indexmap` | 2.14.2 | Apache-2.0 OR MIT |
 | `infer` | 0.19.0 | MIT |
 | `infer` | 0.22.0 | MIT |
-| `interprocess` | 2.4.10 | 0BSD OR Apache-2.0 |
+| `interprocess` | 2.4.11 | 0BSD OR Apache-2.0 |
 | `ipnet` | 2.12.3 | MIT OR Apache-2.0 |
 | `itoa` | 1.0.19 | MIT OR Apache-2.0 |
 | `json-patch` | 4.2.0 | MIT/Apache-2.0 |
@@ -176,7 +176,7 @@ also under About → Licence texts.
 | `lyon_extra` | 1.1.0 | MIT OR Apache-2.0 |
 | `lyon_geom` | 1.0.20 | MIT OR Apache-2.0 |
 | `lyon_path` | 1.0.19 | MIT OR Apache-2.0 |
-| `memchr` | 2.8.3 | Unlicense OR MIT |
+| `memchr` | 2.8.4 | Unlicense OR MIT |
 | `memmap2` | 0.9.12 | MIT OR Apache-2.0 |
 | `memoffset` | 0.9.1 | MIT |
 | `mime` | 0.3.18 | MIT OR Apache-2.0 |
@@ -212,7 +212,7 @@ also under About → Licence texts.
 | `osakit` | 0.3.1 | MIT OR Apache-2.0 |
 | `parking_lot_core` | 0.9.12 | MIT OR Apache-2.0 |
 | `parking_lot` | 0.12.5 | MIT OR Apache-2.0 |
-| `parlance` | 0.1.1 | Apache-2.0 OR MIT |
+| `parlance` | 0.1.2 | Apache-2.0 OR MIT |
 | `parley_data` | 0.11.1 | Apache-2.0 OR MIT |
 | `parley` | 0.11.1 | Apache-2.0 OR MIT |
 | `percent-encoding` | 2.3.2 | MIT OR Apache-2.0 |
@@ -229,7 +229,7 @@ also under About → Licence texts.
 | `potential_utf` | 0.1.6 | Unicode-3.0 |
 | `powerfmt` | 0.2.1 | MIT OR Apache-2.0 |
 | `psl-types` | 2.0.11 | MIT/Apache-2.0 |
-| `psl` | 2.1.267 | MIT/Apache-2.0 |
+| `psl` | 2.1.272 | MIT/Apache-2.0 |
 | `pulldown-cmark` | 0.13.6 | MIT |
 | `pxfm` | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
 | `quick-error` | 2.0.1 | MIT/Apache-2.0 |
@@ -240,21 +240,17 @@ also under About → Licence texts.
 | `regex-automata` | 0.4.19 | MIT OR Apache-2.0 |
 | `regex-syntax` | 0.8.12 | MIT OR Apache-2.0 |
 | `regex` | 1.13.2 | MIT OR Apache-2.0 |
-| `reqwest` | 0.12.28 | MIT OR Apache-2.0 |
 | `reqwest` | 0.13.5 | MIT OR Apache-2.0 |
 | `resvg` | 0.48.1 | Apache-2.0 OR MIT |
 | `rgb` | 0.8.53 | MIT |
 | `ring` | 0.17.14 | Apache-2.0 AND ISC |
 | `roxmltree` | 0.21.2 | MIT OR Apache-2.0 |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
-| `rustls-native-certs` | 0.8.5 | Apache-2.0 OR ISC OR MIT |
 | `rustls-pki-types` | 1.16.0 | MIT OR Apache-2.0 |
 | `rustls-platform-verifier` | 0.7.1 | MIT OR Apache-2.0 |
 | `rustls-webpki` | 0.103.17 | ISC |
-| `rustls` | 0.23.46 | Apache-2.0 OR ISC OR MIT |
-| `ryu` | 1.0.23 | Apache-2.0 OR BSL-1.0 |
+| `rustls` | 0.23.48 | Apache-2.0 OR ISC OR MIT |
 | `same-file` | 1.0.6 | Unlicense/MIT |
-| `schannel` | 0.1.30 | MIT |
 | `scoped-tls-hkt` | 0.1.5 | MIT/Apache-2.0 |
 | `scopeguard` | 1.2.0 | MIT OR Apache-2.0 |
 | `security-framework-sys` | 2.17.0 | MIT OR Apache-2.0 |
@@ -263,7 +259,6 @@ also under About → Licence texts.
 | `serde_core` | 1.0.229 | MIT OR Apache-2.0 |
 | `serde_json` | 1.0.154 | MIT OR Apache-2.0 |
 | `serde_spanned` | 1.1.3 | MIT OR Apache-2.0 |
-| `serde_urlencoded` | 0.7.1 | MIT/Apache-2.0 |
 | `serde_with` | 3.25.0 | MIT OR Apache-2.0 |
 | `serde-untagged` | 0.1.9 | MIT OR Apache-2.0 |
 | `serde` | 1.0.229 | MIT OR Apache-2.0 |
@@ -286,7 +281,7 @@ also under About → Licence texts.
 | `subtle` | 2.6.1 | BSD-3-Clause |
 | `svgtypes` | 0.16.2 | Apache-2.0 OR MIT |
 | `swash` | 0.2.10 | Apache-2.0 OR MIT |
-| `sync_wrapper` | 1.0.2 | Apache-2.0 |
+| `sync_wrapper` | 1.0.3 | Apache-2.0 |
 | `sys-locale` | 0.3.2 | MIT OR Apache-2.0 |
 | `system-configuration-sys` | 0.6.0 | MIT OR Apache-2.0 |
 | `system-configuration` | 0.7.0 | MIT OR Apache-2.0 |
@@ -357,6 +352,7 @@ also under About → Licence texts.
 | `windows-future` | 0.2.1 | MIT OR Apache-2.0 |
 | `windows-future` | 0.3.2 | MIT OR Apache-2.0 |
 | `windows-link` | 0.1.3 | MIT OR Apache-2.0 |
+| `windows-link` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-link` | 0.2.1 | MIT OR Apache-2.0 |
 | `windows-numerics` | 0.2.0 | MIT OR Apache-2.0 |
 | `windows-numerics` | 0.3.1 | MIT OR Apache-2.0 |
@@ -365,6 +361,7 @@ also under About → Licence texts.
 | `windows-result` | 0.4.1 | MIT OR Apache-2.0 |
 | `windows-strings` | 0.4.2 | MIT OR Apache-2.0 |
 | `windows-strings` | 0.5.1 | MIT OR Apache-2.0 |
+| `windows-sys` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.52.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.59.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.60.2 | MIT OR Apache-2.0 |
