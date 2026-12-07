@@ -18,7 +18,7 @@ use crate::{app_icon_data, app_icons_dir, catalogue, icon_data, store};
 #[derive(Serialize)]
 pub struct RuleView {
     id: String,
-    /// As stored, so the screen can offer to change it without matching names.
+    /// As stored, an app's as it reads today, so the screen can offer to change it by id.
     browser_id: String,
     profile_id: Option<String>,
     kind: &'static str,
@@ -101,7 +101,7 @@ fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
     let profile_gone = found.is_some() && rule.target.profile_id.is_some() && profile.is_none();
     RuleView {
         id: rule.id.clone(),
-        browser_id: rule.target.browser_id.clone(),
+        browser_id: opener::current_id(&rule.target.browser_id),
         profile_id: rule.target.profile_id.clone(),
         kind,
         covers,
@@ -245,7 +245,7 @@ fn rule_from(
 fn app_rule_from(
     kind: &str,
     value: &str,
-    target: Target,
+    mut target: Target,
     private: bool,
     browsers: &[Browser],
 ) -> Result<Rule, &'static str> {
@@ -258,6 +258,7 @@ fn app_rule_from(
     let kind = file_type_named(value.trim())
         .filter(|kind| local_web_file_extensions().contains(&kind.as_str()))
         .ok_or("ruleValueNotFileType")?;
+    target.browser_id = opener::current_id(&target.browser_id);
     let key = target
         .browser_id
         .strip_prefix(opener::APP)

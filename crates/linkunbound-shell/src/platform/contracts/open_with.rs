@@ -8,6 +8,11 @@ pub trait OpenWith {
 
     fn key_of(&self, exe: &str) -> String;
 
+    /// A key saved by an older version, as an offered app's key reads today.
+    fn current_key(&self, saved: &str) -> String {
+        saved.to_owned()
+    }
+
     /// The family of the package `exe` comes from, never kept.
     fn package_of(&self, _exe: &str) -> Option<String> {
         None
