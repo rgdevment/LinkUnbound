@@ -88,7 +88,7 @@ body:
       description: |
         **Settings → About → Save report** writes one file with the version, your rules, the
         system and the error log, without the addresses you visit. The log on its own is `errors.log`, in
-        `%LOCALAPPDATA%\LinkUnbound` on Windows and `~/Library/Application Support/LinkUnbound`
+        `%USERPROFILE%\.tabear` on Windows (`%LOCALAPPDATA%\LinkUnbound` in earlier versions) and `~/Library/Application Support/LinkUnbound`
         on a Mac. It keeps the latest 200 errors, never the links you open: an address is cut
         to its scheme and host, and your user name is left out.
       placeholder: "Paste the report, or the lines around the moment it happened."

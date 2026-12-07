@@ -2,6 +2,7 @@
 
 mod detect;
 pub mod fonts;
+mod home;
 mod icons;
 mod native;
 mod packaged;
@@ -9,6 +10,7 @@ mod registration;
 mod startup;
 
 pub use detect::installed_browsers;
+pub use home::{bring_the_data_home, tuck_the_home};
 pub use icons::cached_or_extract as icon_for;
 pub use native::{
     FileApp, app_key, apps_for, attach_parent_console, blends_windows, copy_text, current_key,

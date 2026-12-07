@@ -4,6 +4,7 @@ mod browser;
 mod config;
 mod detect;
 pub mod fonts;
+pub mod home;
 mod hostile;
 mod i18n;
 mod icons;
@@ -72,7 +73,9 @@ pub use rule::{
 };
 pub use seen::{APPS_SEEN, SeenApp};
 pub use star::{Asking, asking};
-pub use store::{Store, StoreError, data_dir, seconds_now, unmarked};
+pub use store::{
+    Store, StoreError, data_dir, own_dir, seconds_now, shared_home, store_dir, unmarked,
+};
 pub use url::{
     OWN_SCHEME, contains_address, document_named, ends_with_address, extension_of,
     first_folder_name_of, first_folder_of, host_for_rules, host_of, is_launchable, is_own_scheme,

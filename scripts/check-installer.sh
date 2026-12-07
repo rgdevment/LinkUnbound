@@ -58,6 +58,25 @@ want 'Rename "$SMPROGRAMS\${HOMENAME}.lnk" "$SMPROGRAMS\${PRODUCTNAME}.lnk"' \
 want 'Delete "$SMPROGRAMS\${HOMENAME}.lnk"' \
   "drop LinkUnbound.lnk when it is the one left over"
 
+want 'FindFirst $R5 $R6 "$LOCALAPPDATA\Packages\rgdevment.LinkUnbound-BrowserPicker_*"' \
+  "look for a Store copy before touching the data it shares"
+want '${If} $R6 == ""' \
+  "touch the shared data only when no Store copy is installed"
+want '!insertmacro ForgetSettingsIn "$PROFILE\.tabear"' \
+  "take its own files from the shared folder when asked to delete the data"
+want '!insertmacro ForgetSettingsIn "$LOCALAPPDATA\${HOMENAME}"' \
+  "take its own files from the folder 2.x kept them in when asked to delete the data"
+for one in rules.json preferences.json browsers.json shortcut theme locale edge_warning_dismissed \
+  global_hotkey picked apps-seen.json errors.log rules.1x.json browsers.1x.json preferences.unread.json \
+  rules.lock preferences.lock browsers.lock update.json updating.json .sources.json .sources.lock \
+  .tucked lives-in.txt MOVED.txt '*.tmp'; do
+  want "Delete \"\${DIR}\\$one\"" "take $one by name when asked to delete the data"
+done
+want 'RMDir "${DIR}"' "leave each data folder standing unless it is already empty"
+stray=$(grep -oiE 'RmDir( /[A-Za-z]+)* /r "[^"]*"' "$flat" \
+  | grep -iE '(\.tabear|\$\{HOMENAME\}|\$\{DIR\})"$' || true)
+[ -z "$stray" ] || amiss "the generated installer deletes a whole data folder at once: $stray"
+
 cli=$(node -p 'require("./app/package-lock.json").packages["node_modules/@tauri-apps/cli"]?.version ?? ""' 2>/dev/null || true)
 want "; From the installer.nsi of @tauri-apps/cli ${cli:-?}" \
   "come from the installer.nsi of the CLI the lockfile names; bring the template up to that version"

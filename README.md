@@ -291,7 +291,7 @@ No. tabear does not track or transmit anything. Links are routed in memory and n
 No. tabear works fully offline. The only network request is a lightweight update check against the release feed the project publishes on GitHub — no user data sent. The app works perfectly without a connection.
 
 **Where is my data stored?**
-Everything stays on your machine — `%LOCALAPPDATA%\LinkUnbound\` on Windows, `~/Library/Application Support/LinkUnbound/` on macOS. Browser list (`browsers.json`), rules (`rules.json`), preferences (`preferences.json`), what the last update check found (`update.json`) and extracted icons. Removing the program keeps the rules and browsers unless you ask otherwise.
+Everything stays on your machine — `%USERPROFILE%\.tabear\` on Windows, the same folder for the Store build and the installer's, `~/Library/Application Support/LinkUnbound/` on macOS. Browser list (`browsers.json`), rules (`rules.json`), preferences (`preferences.json`), what the last update check found (`update.json`) and extracted icons. Removing the program keeps the rules and browsers unless you ask otherwise.
 
 **Does it work with any browser?**
 Yes. tabear detects all browsers registered with the operating system. You can also add custom browsers manually with any executable path and arguments.

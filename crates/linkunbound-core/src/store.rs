@@ -103,7 +103,10 @@ const WAITED_FOR_THE_LOCK: Duration = Duration::from_secs(2);
 /// The system's own file lock, not a file's presence: it goes with the process that held it,
 /// so one that died never locks the set out, and nothing has to guess from a date when a lock
 /// was abandoned.
-fn guarded<T>(path: &Path, work: impl FnOnce() -> Result<T, StoreError>) -> Result<T, StoreError> {
+pub(crate) fn guarded<T>(
+    path: &Path,
+    work: impl FnOnce() -> Result<T, StoreError>,
+) -> Result<T, StoreError> {
     let lock = path.with_extension("lock");
     let fail = |source| StoreError::Write {
         path: lock.clone(),
@@ -204,18 +207,60 @@ pub fn seconds_now() -> Option<u64> {
         .map(|since| since.as_secs())
 }
 
-/// Where the 1.x line kept its files, so an upgrade finds them where they are.
+pub(crate) const OWN: &str = "LinkUnbound";
+
+/// The folder every build shares once it is there; until then the one 1.x and 2.x kept.
 #[must_use]
 pub fn data_dir() -> PathBuf {
-    data_dir_on(&Current)
+    static SHARED: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    if let Some(shared) = SHARED.get() {
+        return shared.clone();
+    }
+    let found = data_dir_on(&Current);
+    if shared_home_on(&Current).is_some_and(|shared| shared == found) && found.is_dir() {
+        let _ = SHARED.set(found.clone());
+    }
+    found
+}
+
+/// This build's own folder, which no other build reads: a Store build's lands in its package.
+#[must_use]
+pub fn own_dir() -> PathBuf {
+    under(Current.data_base())
+}
+
+#[must_use]
+pub fn shared_home() -> Option<PathBuf> {
+    shared_home_on(&Current)
+}
+
+#[must_use]
+pub fn store_dir() -> Option<PathBuf> {
+    Current
+        .data_base()
+        .and_then(|local| crate::home::store_dir_in(&local))
+}
+
+fn shared_home_on(system: &impl Folders) -> Option<PathBuf> {
+    system
+        .shared_base()
+        .map(|base| base.join(crate::home::HOME))
 }
 
 fn data_dir_on(system: &impl Folders) -> PathBuf {
-    under(system.data_base())
+    let own = under(system.data_base());
+    let Some(shared) = shared_home_on(system) else {
+        return own;
+    };
+    crate::home::usual_of(&shared, &own, || {
+        system
+            .data_base()
+            .and_then(|local| crate::home::store_dir_in(&local))
+    })
 }
 
 fn under(base: Option<PathBuf>) -> PathBuf {
-    base.unwrap_or_else(std::env::temp_dir).join("LinkUnbound")
+    base.unwrap_or_else(std::env::temp_dir).join(OWN)
 }
 
 #[derive(Debug, Clone)]
@@ -528,13 +573,6 @@ mod tests {
     fn the_files_live_in_a_directory_of_their_own() {
         let home = under(Some(PathBuf::from("/somewhere")));
         assert_eq!(home, Path::new("/somewhere").join("LinkUnbound"));
-    }
-
-    #[test]
-    fn the_data_lives_where_the_readme_says() {
-        let dir = data_dir();
-        assert!(dir.is_absolute());
-        assert!(dir.ends_with("LinkUnbound"));
     }
 
     #[test]
@@ -1086,5 +1124,111 @@ mod tests {
         fs::write(store.picked_path(), "yesterday").expect("written");
         assert_eq!(store.picked_at(), None);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    struct Bases {
+        data: Option<PathBuf>,
+        shared: Option<PathBuf>,
+    }
+
+    impl Folders for Bases {
+        fn data_base(&self) -> Option<PathBuf> {
+            self.data.clone()
+        }
+
+        fn shared_base(&self) -> Option<PathBuf> {
+            self.shared.clone()
+        }
+    }
+
+    fn bases(name: &str) -> (PathBuf, Bases) {
+        let root = scratch(name);
+        let data = root.join("local");
+        let profile = root.join("profile");
+        fs::create_dir_all(&data).expect("a local data folder");
+        fs::create_dir_all(&profile).expect("a profile folder");
+        let both = Bases {
+            data: Some(data),
+            shared: Some(profile),
+        };
+        (root, both)
+    }
+
+    #[test]
+    fn without_a_shared_base_the_data_dir_is_the_builds_own() {
+        let (root, system) = bases("dir-no-shared");
+        let system = Bases {
+            shared: None,
+            ..system
+        };
+        fs::create_dir_all(root.join("profile").join(".tabear")).expect("a shared folder");
+
+        assert_eq!(data_dir_on(&system), root.join("local").join("LinkUnbound"));
+        assert_eq!(shared_home_on(&system), None);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn without_any_base_the_own_dir_is_under_the_temporary_folder() {
+        let system = Bases {
+            data: None,
+            shared: None,
+        };
+
+        assert_eq!(
+            data_dir_on(&system),
+            std::env::temp_dir().join("LinkUnbound")
+        );
+    }
+
+    #[test]
+    fn with_a_shared_base_and_nothing_anywhere_the_data_dir_is_the_shared_one() {
+        let (root, system) = bases("dir-nothing");
+
+        assert_eq!(data_dir_on(&system), root.join("profile").join(".tabear"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn an_own_folder_holding_settings_stays_the_data_dir_until_the_shared_one_exists() {
+        let (root, system) = bases("dir-old-holds");
+        let own = root.join("local").join("LinkUnbound");
+        fs::create_dir_all(&own).expect("own");
+        fs::write(own.join("rules.json"), "{}").expect("rules");
+
+        assert_eq!(data_dir_on(&system), own);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_store_folder_holding_settings_makes_the_own_folder_the_data_dir() {
+        let (root, system) = bases("dir-store-holds");
+        let store = root
+            .join("local")
+            .join("Packages")
+            .join(crate::home::STORE_FAMILY)
+            .join("LocalCache")
+            .join("Local")
+            .join("LinkUnbound");
+        fs::create_dir_all(&store).expect("store");
+        fs::write(store.join("preferences.json"), "{}").expect("prefs");
+
+        assert_eq!(data_dir_on(&system), root.join("local").join("LinkUnbound"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn once_the_shared_folder_exists_it_is_the_data_dir_even_if_the_old_one_holds() {
+        let (root, system) = bases("dir-shared-exists");
+        let own = root.join("local").join("LinkUnbound");
+        let shared = root.join("profile").join(".tabear");
+        fs::create_dir_all(&own).expect("own");
+        fs::write(own.join("rules.json"), "{}").expect("rules");
+        fs::create_dir_all(&shared).expect("shared");
+        fs::write(shared.join("rules.json"), "{}").expect("shared rules");
+
+        assert_eq!(data_dir_on(&system), shared);
+        assert_eq!(shared_home_on(&system), Some(shared));
+        let _ = fs::remove_dir_all(&root);
     }
 }
