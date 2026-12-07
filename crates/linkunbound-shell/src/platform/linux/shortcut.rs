@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::path::Path;
 
 use linkunbound_core::{Language, Store, data_dir};
 use linkunbound_linux::session::{self, Session};
@@ -32,6 +33,40 @@ thread_local! {
     static KEEPER: RefCell<Option<Keeper>> = const { RefCell::new(None) };
 }
 
+/// Only the portal writes it: a key an X11 grab held was never approved by the desktop.
+const PORTAL_HELD: &str = "shortcut-portal-held";
+
+fn held_before_in(dir: &Path) -> Option<String> {
+    if dir.join(PORTAL_HELD).exists() {
+        Store::at(dir).shortcut_held()
+    } else {
+        None
+    }
+}
+
+fn held_before() -> Option<String> {
+    held_before_in(&data_dir())
+}
+
+fn note_portal_answer_in(dir: &Path, claim: &Claim) {
+    match claim {
+        Claim::Held(_) => {
+            let _ = std::fs::create_dir_all(dir);
+            let _ = std::fs::write(dir.join(PORTAL_HELD), "");
+        }
+        Claim::Refused | Claim::Off | Claim::Taken => {
+            let _ = std::fs::remove_file(dir.join(PORTAL_HELD));
+        }
+        Claim::NeedsConfirmation | Claim::Unsupported => {}
+    }
+}
+
+fn note_portal_answer(route: Route, claim: Option<&Claim>) {
+    if let (Route::Portal, Some(claim)) = (route, claim) {
+        note_portal_answer_in(&data_dir(), claim);
+    }
+}
+
 fn description() -> String {
     let prefs = Store::at(data_dir()).prefs();
     Language::chosen(&prefs.locale)
@@ -41,15 +76,27 @@ fn description() -> String {
 }
 
 trait Holder {
-    fn claim(&mut self, trigger: &str, asked: bool, description: fn() -> String) -> Claim;
+    fn claim(
+        &mut self,
+        trigger: &str,
+        asked: bool,
+        held_before: Option<&str>,
+        description: fn() -> String,
+    ) -> Claim;
     fn release(&mut self);
     fn settled(&mut self) -> Option<Claim>;
     fn pressed(&self) -> bool;
 }
 
 impl Holder for Keeper {
-    fn claim(&mut self, trigger: &str, asked: bool, description: fn() -> String) -> Claim {
-        Self::claim(self, trigger, asked, description)
+    fn claim(
+        &mut self,
+        trigger: &str,
+        asked: bool,
+        held_before: Option<&str>,
+        description: fn() -> String,
+    ) -> Claim {
+        Self::claim(self, trigger, asked, held_before, description)
     }
 
     fn release(&mut self) {
@@ -65,26 +112,36 @@ impl Holder for Keeper {
     }
 }
 
+#[derive(Clone, Copy)]
+struct Wanted<'a> {
+    spelled: Option<&'a str>,
+    asked: bool,
+    held_before: fn() -> Option<String>,
+}
+
 fn claim_on<H: Holder>(
     route: Route,
     holder: &mut Option<H>,
     start: impl FnOnce() -> Option<H>,
-    wanted: Option<&str>,
-    asked: bool,
+    wanted: &Wanted<'_>,
 ) -> Claim {
     match route {
-        Route::Grab => crate::hotkey::claim(wanted),
-        Route::Nowhere => wanted.map_or(Claim::Off, |_| Claim::Unsupported),
-        Route::Portal => through_the_portal(holder, start, wanted, asked),
+        Route::Grab => crate::hotkey::claim(wanted.spelled),
+        Route::Nowhere => wanted.spelled.map_or(Claim::Off, |_| Claim::Unsupported),
+        Route::Portal => through_the_portal(holder, start, wanted),
     }
 }
 
 fn through_the_portal<H: Holder>(
     holder: &mut Option<H>,
     start: impl FnOnce() -> Option<H>,
-    wanted: Option<&str>,
-    asked: bool,
+    wanted: &Wanted<'_>,
 ) -> Claim {
+    let Wanted {
+        spelled: wanted,
+        asked,
+        held_before,
+    } = *wanted;
     let trigger = wanted.map(xdg_trigger);
     let Some(Some(trigger)) = trigger else {
         if let Some(holder) = holder {
@@ -100,7 +157,7 @@ fn through_the_portal<H: Holder>(
         *holder = start();
     }
     holder.as_mut().map_or(Claim::Unsupported, |holder| {
-        holder.claim(&trigger, asked, description)
+        holder.claim(&trigger, asked, held_before().as_deref(), description)
     })
 }
 
@@ -121,11 +178,23 @@ fn pressed_on<H: Holder>(route: Route, holder: Option<&H>) -> bool {
 
 impl Shortcut for Current {
     fn claim(&self, wanted: Option<&str>, asked: bool) -> Claim {
-        KEEPER.with_borrow_mut(|keeper| claim_on(route(), keeper, Keeper::start, wanted, asked))
+        let wanted = Wanted {
+            spelled: wanted,
+            asked,
+            held_before,
+        };
+        let route = route();
+        let claim =
+            KEEPER.with_borrow_mut(|keeper| claim_on(route, keeper, Keeper::start, &wanted));
+        note_portal_answer(route, Some(&claim));
+        claim
     }
 
     fn settled(&self) -> Option<Claim> {
-        KEEPER.with_borrow_mut(|keeper| settled_on(route(), keeper))
+        let route = route();
+        let claim = KEEPER.with_borrow_mut(|keeper| settled_on(route, keeper));
+        note_portal_answer(route, claim.as_ref());
+        claim
     }
 
     fn pressed(&self) -> bool {
@@ -170,7 +239,7 @@ mod tests {
     }
 
     struct Fake {
-        claims: Vec<(String, bool)>,
+        claims: Vec<(String, bool, Option<String>)>,
         releases: usize,
         answers: Vec<Claim>,
         down: bool,
@@ -190,8 +259,15 @@ mod tests {
     }
 
     impl Holder for Fake {
-        fn claim(&mut self, trigger: &str, asked: bool, _description: fn() -> String) -> Claim {
-            self.claims.push((trigger.to_owned(), asked));
+        fn claim(
+            &mut self,
+            trigger: &str,
+            asked: bool,
+            held_before: Option<&str>,
+            _description: fn() -> String,
+        ) -> Claim {
+            self.claims
+                .push((trigger.to_owned(), asked, held_before.map(str::to_owned)));
             self.reply.clone()
         }
 
@@ -216,6 +292,26 @@ mod tests {
         Claim::Held("Ctrl+Shift+L".to_owned())
     }
 
+    fn nothing_before() -> Option<String> {
+        None
+    }
+
+    fn something_before() -> Option<String> {
+        Some("CTRL+SHIFT+l".to_owned())
+    }
+
+    fn panics_when_read() -> Option<String> {
+        panic!("the held-before lookup must not run on this route")
+    }
+
+    fn wanted(spelled: Option<&str>, asked: bool) -> Wanted<'_> {
+        Wanted {
+            spelled,
+            asked,
+            held_before: nothing_before,
+        }
+    }
+
     #[test]
     fn the_portal_starts_the_holder_once_and_forwards_the_translated_trigger() {
         let starts = Cell::new(0);
@@ -227,14 +323,13 @@ mod tests {
                 starts.set(starts.get() + 1);
                 Some(Fake::replying(held()))
             },
-            Some("Ctrl+Shift+L"),
-            true,
+            &wanted(Some("Ctrl+Shift+L"), true),
         );
         assert_eq!(claim, held());
         assert_eq!(starts.get(), 1);
         assert_eq!(
             holder.unwrap().claims,
-            vec![("CTRL+SHIFT+l".to_owned(), true)]
+            vec![("CTRL+SHIFT+l".to_owned(), true, None)]
         );
     }
 
@@ -250,8 +345,7 @@ mod tests {
                     starts.set(starts.get() + 1);
                     Some(Fake::replying(held()))
                 },
-                Some("Ctrl+Shift+L"),
-                asked,
+                &wanted(Some("Ctrl+Shift+L"), asked),
             );
         }
         assert_eq!(starts.get(), 1);
@@ -265,8 +359,7 @@ mod tests {
             Route::Portal,
             &mut holder,
             || None,
-            Some("Ctrl+Shift+L"),
-            false,
+            &wanted(Some("Ctrl+Shift+L"), false),
         );
         assert_eq!(claim, Claim::Unsupported);
         assert!(holder.is_none());
@@ -275,7 +368,7 @@ mod tests {
     #[test]
     fn asking_for_no_shortcut_through_the_portal_releases_the_holder() {
         let mut holder = Some(Fake::replying(held()));
-        let claim = claim_on(Route::Portal, &mut holder, || None, None, false);
+        let claim = claim_on(Route::Portal, &mut holder, || None, &wanted(None, false));
         assert_eq!(claim, Claim::Off);
         assert_eq!(holder.unwrap().releases, 1);
     }
@@ -291,8 +384,7 @@ mod tests {
                 starts.set(starts.get() + 1);
                 Some(Fake::replying(held()))
             },
-            None,
-            false,
+            &wanted(None, false),
         );
         assert_eq!(claim, Claim::Off);
         assert_eq!(starts.get(), 0);
@@ -310,8 +402,7 @@ mod tests {
                 starts.set(starts.get() + 1);
                 None
             },
-            Some("Ctrl+Banana"),
-            false,
+            &wanted(Some("Ctrl+Banana"), false),
         );
         assert_eq!(claim, Claim::Taken);
         assert_eq!(starts.get(), 0);
@@ -327,8 +418,7 @@ mod tests {
             Route::Portal,
             &mut holder,
             || Some(Fake::replying(held())),
-            Some("Ctrl+Banana"),
-            false,
+            &wanted(Some("Ctrl+Banana"), false),
         );
         assert_eq!(claim, Claim::Taken);
         assert!(holder.is_none());
@@ -337,9 +427,14 @@ mod tests {
     #[test]
     fn nowhere_is_unsupported_for_a_shortcut_and_off_for_none() {
         let mut holder = Some(Fake::replying(held()));
-        let wanted = claim_on(Route::Nowhere, &mut holder, || None, Some("Ctrl+L"), false);
-        let none = claim_on(Route::Nowhere, &mut holder, || None, None, false);
-        assert_eq!(wanted, Claim::Unsupported);
+        let spelled = claim_on(
+            Route::Nowhere,
+            &mut holder,
+            || None,
+            &wanted(Some("Ctrl+L"), false),
+        );
+        let none = claim_on(Route::Nowhere, &mut holder, || None, &wanted(None, false));
+        assert_eq!(spelled, Claim::Unsupported);
         assert_eq!(none, Claim::Off);
         let holder = holder.unwrap();
         assert_eq!(holder.releases, 0);
@@ -350,7 +445,7 @@ mod tests {
     fn the_grab_route_with_no_shortcut_is_off() {
         let mut holder: Option<Fake> = None;
         assert_eq!(
-            claim_on(Route::Grab, &mut holder, || None, None, false),
+            claim_on(Route::Grab, &mut holder, || None, &wanted(None, false)),
             Claim::Off
         );
     }
@@ -399,6 +494,130 @@ mod tests {
     }
 
     #[test]
+    fn the_portal_forwards_what_the_desktop_held_before_to_the_holder() {
+        let mut holder = Some(Fake::replying(held()));
+        let claim = claim_on(
+            Route::Portal,
+            &mut holder,
+            || None,
+            &Wanted {
+                spelled: Some("Ctrl+Shift+L"),
+                asked: false,
+                held_before: something_before,
+            },
+        );
+        assert_eq!(claim, held());
+        assert_eq!(
+            holder.unwrap().claims,
+            vec![(
+                "CTRL+SHIFT+l".to_owned(),
+                false,
+                Some("CTRL+SHIFT+l".to_owned())
+            )]
+        );
+    }
+
+    #[test]
+    fn the_portal_does_not_read_what_was_held_before_when_it_claims_nothing() {
+        let mut holder: Option<Fake> = None;
+        let off = Wanted {
+            spelled: None,
+            asked: false,
+            held_before: panics_when_read,
+        };
+        assert_eq!(
+            claim_on(Route::Portal, &mut holder, || None, &off),
+            Claim::Off
+        );
+        let banana = Wanted {
+            spelled: Some("Ctrl+Banana"),
+            asked: false,
+            held_before: panics_when_read,
+        };
+        assert_eq!(
+            claim_on(Route::Portal, &mut holder, || None, &banana),
+            Claim::Taken
+        );
+    }
+
+    #[test]
+    fn nowhere_does_not_read_what_was_held_before() {
+        let mut holder: Option<Fake> = None;
+        let wanted = Wanted {
+            spelled: Some("Ctrl+L"),
+            asked: false,
+            held_before: panics_when_read,
+        };
+        assert_eq!(
+            claim_on(Route::Nowhere, &mut holder, || None, &wanted),
+            Claim::Unsupported
+        );
+    }
+
+    #[test]
+    fn the_held_before_lookup_reads_the_store_without_failing() {
+        let _ = held_before();
+    }
+
+    fn scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "linkunbound-portal-held-{name}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    #[test]
+    fn a_key_held_by_an_x11_grab_is_not_taken_as_approved_by_the_portal() {
+        let dir = scratch("grab");
+        Store::at(&dir).note_shortcut(&held());
+        assert_eq!(held_before_in(&dir), None);
+    }
+
+    #[test]
+    fn a_key_the_portal_held_is_read_back_as_held_before() {
+        let dir = scratch("portal");
+        Store::at(&dir).note_shortcut(&held());
+        note_portal_answer_in(&dir, &held());
+        assert_eq!(held_before_in(&dir), Some("Ctrl+Shift+L".to_owned()));
+    }
+
+    #[test]
+    fn a_refused_off_or_taken_answer_forgets_the_portal_approval() {
+        for claim in [Claim::Refused, Claim::Off, Claim::Taken] {
+            let dir = scratch("forget");
+            Store::at(&dir).note_shortcut(&held());
+            note_portal_answer_in(&dir, &held());
+            note_portal_answer_in(&dir, &claim);
+            Store::at(&dir).note_shortcut(&held());
+            assert_eq!(held_before_in(&dir), None, "{claim:?}");
+        }
+    }
+
+    #[test]
+    fn an_unsettled_or_unsupported_answer_keeps_the_portal_approval() {
+        for claim in [Claim::NeedsConfirmation, Claim::Unsupported] {
+            let dir = scratch("keep");
+            note_portal_answer_in(&dir, &held());
+            note_portal_answer_in(&dir, &claim);
+            Store::at(&dir).note_shortcut(&held());
+            assert_eq!(
+                held_before_in(&dir),
+                Some("Ctrl+Shift+L".to_owned()),
+                "{claim:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn only_the_portal_route_notes_an_answer() {
+        note_portal_answer(Route::Grab, Some(&Claim::Refused));
+        note_portal_answer(Route::Nowhere, None);
+        note_portal_answer(Route::Portal, None);
+    }
+
+    #[test]
     fn the_description_is_not_empty() {
         assert!(!description().is_empty());
     }
@@ -409,7 +628,7 @@ mod tests {
         assert_eq!(Holder::settled(&mut keeper), None);
         assert!(!Holder::pressed(&keeper));
         assert_eq!(
-            Holder::claim(&mut keeper, "CTRL+l", false, description),
+            Holder::claim(&mut keeper, "CTRL+l", false, None, description),
             Claim::NeedsConfirmation
         );
         Holder::release(&mut keeper);

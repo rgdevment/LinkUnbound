@@ -9,7 +9,7 @@ use ashpd::desktop::global_shortcuts::{
     BindShortcutsOptions, ConfigureShortcutsOptions, GlobalShortcuts, ListShortcutsOptions,
     NewShortcut, Shortcut,
 };
-use ashpd::desktop::{CreateSessionOptions, Session};
+use ashpd::desktop::{CreateSessionOptions, ResponseError, Session};
 use futures_util::StreamExt;
 use linkunbound_core::Claim;
 use tokio::sync::mpsc::{
@@ -119,12 +119,57 @@ enum Step {
     Configure,
 }
 
-/// Binding a shortcut already bound keeps the person's old keys, so the desktop's settings open.
-fn next_step(bound: Option<&str>, asked: bool, version: u32) -> Step {
-    match answer_of(bound, false) {
-        claim if !asked => Step::Answer(claim),
-        Claim::Held(_) if version >= CONFIGURES_FROM_VERSION => Step::Configure,
-        _ => Step::Bind,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Here<'a> {
+    listed: Option<&'a str>,
+    held_by_this_session: Option<&'a str>,
+    bound_by_this_session: bool,
+}
+
+fn filled(trigger: Option<&str>) -> Option<&str> {
+    trigger.filter(|trigger| !trigger.trim().is_empty())
+}
+
+/// Only a bind in this session brings `Activated`; KDE lists past binds, GNOME lists none.
+fn next_step(here: Here<'_>, asked: bool, confirmed: bool, version: u32) -> Step {
+    if asked {
+        return if filled(here.held_by_this_session).is_some() && version >= CONFIGURES_FROM_VERSION
+        {
+            Step::Configure
+        } else {
+            Step::Bind
+        };
+    }
+    if !here.bound_by_this_session && (filled(here.listed).is_some() || confirmed) {
+        Step::Bind
+    } else {
+        Step::Answer(answer_of(here.listed, false))
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum BindEnd {
+    Answered(Option<String>),
+    Cancelled,
+    /// GNOME 48 ends a bind it made with code 2.
+    Unclear,
+    DialogStillOpen,
+}
+
+fn settle(end: &BindEnd, listed_after: Option<&str>, asked: bool) -> Claim {
+    match end {
+        BindEnd::Answered(bound) => answer_of(bound.as_deref(), asked),
+        BindEnd::Cancelled => Claim::Refused,
+        BindEnd::Unclear => answer_of(listed_after, asked),
+        BindEnd::DialogStillOpen => answer_of(listed_after, false),
+    }
+}
+
+fn still_confirmed(before: bool, claim: &Claim) -> bool {
+    match claim {
+        Claim::Held(_) => true,
+        Claim::Refused | Claim::Off => false,
+        Claim::NeedsConfirmation | Claim::Taken | Claim::Unsupported => before,
     }
 }
 
@@ -157,6 +202,7 @@ enum Order {
         trigger: String,
         description: String,
         asked: bool,
+        confirmed: bool,
     },
     Release,
     Returned,
@@ -197,20 +243,27 @@ impl Keeper {
         }
     }
 
+    /// `held_before` is what the desktop held last run: it is bound again unasked, without a dialog.
     pub fn claim(
         &mut self,
         trigger: &str,
         asked: bool,
+        held_before: Option<&str>,
         description: impl FnOnce() -> String,
     ) -> Claim {
         let same = self.trigger.as_deref() == Some(trigger);
+        let unasked_guess = || match held_before {
+            Some(held) if !asked => Claim::Held(held.to_owned()),
+            _ => Claim::NeedsConfirmation,
+        };
         if same && !asked {
-            return self.last.clone().unwrap_or(Claim::NeedsConfirmation);
+            return self.last.clone().unwrap_or_else(unasked_guess);
         }
         let order = Order::Hold {
             trigger: trigger.to_owned(),
             description: description(),
             asked,
+            confirmed: held_before.is_some(),
         };
         if self.orders.send(order).is_err() {
             self.trigger = None;
@@ -219,7 +272,8 @@ impl Keeper {
         }
         let meanwhile = match &self.last {
             Some(Claim::Held(held)) if same => Claim::Held(held.clone()),
-            _ => Claim::NeedsConfirmation,
+            _ if same => Claim::NeedsConfirmation,
+            _ => unasked_guess(),
         };
         if !same {
             self.trigger = Some(trigger.to_owned());
@@ -279,10 +333,12 @@ async fn keep(
     let holding: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let mut open: Option<Open> = None;
     let mut described = String::new();
+    let mut confirmed = false;
     while let Some(order) = orders.recv().await {
         match order {
             Order::Release => {
                 holding.replace(None);
+                confirmed = false;
                 if let Some(open) = open.take() {
                     open.close().await;
                 }
@@ -291,16 +347,19 @@ async fn keep(
                 trigger,
                 description,
                 asked,
+                confirmed: before,
             } => {
                 holding.replace(Some(trigger.clone()));
                 described.clone_from(&description);
+                confirmed |= before;
                 if open.is_none() {
                     open = Open::start(&holding, &answer, &press).await;
                 }
-                let claim = match &open {
-                    Some(open) => open.hold(&trigger, &description, asked).await,
+                let claim = match open.as_mut() {
+                    Some(open) => open.hold(&trigger, &description, asked, confirmed).await,
                     None => Claim::Unsupported,
                 };
+                confirmed = still_confirmed(confirmed, &claim);
                 let _ = answer.send((trigger, claim));
             }
             Order::Returned => {
@@ -317,10 +376,11 @@ async fn keep(
                                 break;
                             }
                         }
-                        let claim = match &open {
-                            Some(open) => open.hold(&trigger, &described, false).await,
+                        let claim = match open.as_mut() {
+                            Some(open) => open.hold(&trigger, &described, false, confirmed).await,
                             None => answer_of(None, false),
                         };
+                        confirmed = still_confirmed(confirmed, &claim);
                         let _ = answer.send((trigger, claim));
                     }
                 }
@@ -339,6 +399,8 @@ async fn forget(open: Option<Open>) {
 struct Open {
     portal: GlobalShortcuts,
     session: Session<GlobalShortcuts>,
+    bound_by_this_session: bool,
+    held_by_this_session: Option<String>,
     listeners: [JoinHandle<()>; 2],
 }
 
@@ -352,13 +414,7 @@ impl Open {
             .await
             .ok()?
             .ok()?;
-        let session = timeout(
-            ASKING_GIVES_UP_AFTER,
-            portal.create_session(CreateSessionOptions::default()),
-        )
-        .await
-        .ok()?
-        .ok()?;
+        let session = Self::new_session(&portal).await?;
         let Some((activated, changed)) = Self::subscribe(&portal).await else {
             let _ = timeout(ASKING_GIVES_UP_AFTER, session.close()).await;
             return None;
@@ -394,8 +450,31 @@ impl Open {
         Some(Self {
             portal,
             session,
+            bound_by_this_session: false,
+            held_by_this_session: None,
             listeners: [hearing, following],
         })
+    }
+
+    async fn new_session(portal: &GlobalShortcuts) -> Option<Session<GlobalShortcuts>> {
+        timeout(
+            ASKING_GIVES_UP_AFTER,
+            portal.create_session(CreateSessionOptions::default()),
+        )
+        .await
+        .ok()?
+        .ok()
+    }
+
+    async fn renew_session(&mut self) -> bool {
+        let Some(fresh) = Self::new_session(&self.portal).await else {
+            return false;
+        };
+        let spent = std::mem::replace(&mut self.session, fresh);
+        let _ = timeout(ASKING_GIVES_UP_AFTER, spent.close()).await;
+        self.bound_by_this_session = false;
+        self.held_by_this_session = None;
+        true
     }
 
     async fn subscribe(
@@ -438,9 +517,20 @@ impl Open {
         }
     }
 
-    async fn hold(&self, trigger: &str, description: &str, asked: bool) -> Claim {
-        let bound = self.bound().await;
-        match next_step(bound.as_deref(), asked, self.portal.version()) {
+    async fn hold(
+        &mut self,
+        trigger: &str,
+        description: &str,
+        asked: bool,
+        confirmed: bool,
+    ) -> Claim {
+        let listed = self.bound().await;
+        let here = Here {
+            listed: listed.as_deref(),
+            held_by_this_session: self.held_by_this_session.as_deref(),
+            bound_by_this_session: self.bound_by_this_session,
+        };
+        match next_step(here, asked, confirmed, self.portal.version()) {
             Step::Answer(claim) => claim,
             Step::Configure => {
                 let _ = timeout(
@@ -452,13 +542,29 @@ impl Open {
                     ),
                 )
                 .await;
-                answer_of(bound.as_deref(), false)
+                answer_of(
+                    listed
+                        .or_else(|| self.held_by_this_session.clone())
+                        .as_deref(),
+                    false,
+                )
             }
-            Step::Bind => self.bind(trigger, description).await,
+            Step::Bind if self.bound_by_this_session && !self.renew_session().await => {
+                Claim::NeedsConfirmation
+            }
+            Step::Bind => {
+                let claim = self.bind(trigger, description, asked).await;
+                self.bound_by_this_session = true;
+                self.held_by_this_session = match &claim {
+                    Claim::Held(held) => Some(held.clone()),
+                    _ => None,
+                };
+                claim
+            }
         }
     }
 
-    async fn bind(&self, trigger: &str, description: &str) -> Claim {
+    async fn bind(&self, trigger: &str, description: &str, asked: bool) -> Claim {
         let wanted = [NewShortcut::new(ID, description).preferred_trigger(trigger)];
         let bound = timeout(
             ANSWER_GIVES_UP_AFTER,
@@ -470,13 +576,20 @@ impl Open {
             ),
         )
         .await;
-        match bound {
-            Err(_) => answer_of(self.bound().await.as_deref(), false),
-            Ok(Err(_)) => Claim::Refused,
-            Ok(Ok(request)) => request.response().map_or(Claim::Refused, |bound| {
-                answer_of(ours(bound.shortcuts()), true)
-            }),
-        }
+        let end = match bound {
+            Err(_) => BindEnd::DialogStillOpen,
+            Ok(Err(_)) => BindEnd::Unclear,
+            Ok(Ok(request)) => match request.response() {
+                Ok(bound) => BindEnd::Answered(ours(bound.shortcuts()).map(str::to_owned)),
+                Err(ashpd::Error::Response(ResponseError::Cancelled)) => BindEnd::Cancelled,
+                Err(_) => BindEnd::Unclear,
+            },
+        };
+        let listed_after = match end {
+            BindEnd::Answered(_) | BindEnd::Cancelled => None,
+            BindEnd::Unclear | BindEnd::DialogStillOpen => self.bound().await,
+        };
+        settle(&end, listed_after.as_deref(), asked)
     }
 
     async fn close(self) {
@@ -509,13 +622,14 @@ mod tests {
         (Keeper::with(orders, heard, presses), inbox, answer, press)
     }
 
-    fn held_order(order: Order) -> (String, String, bool) {
+    fn held_order(order: Order) -> (String, String, bool, bool) {
         match order {
             Order::Hold {
                 trigger,
                 description,
                 asked,
-            } => (trigger, description, asked),
+                confirmed,
+            } => (trigger, description, asked, confirmed),
             Order::Release | Order::Returned => panic!("expected a hold order"),
         }
     }
@@ -667,58 +781,241 @@ mod tests {
         assert_eq!(answer_of(None, true), Claim::Refused);
     }
 
+    fn here<'a>(listed: Option<&'a str>, held: Option<&'a str>, bound: bool) -> Here<'a> {
+        Here {
+            listed,
+            held_by_this_session: held,
+            bound_by_this_session: bound,
+        }
+    }
+
     #[test]
-    fn an_unbound_shortcut_is_never_bound_unasked() {
+    fn filled_keeps_a_trigger_with_text_and_drops_a_blank_or_missing_one() {
+        assert_eq!(filled(Some("CTRL+l")), Some("CTRL+l"));
+        assert_eq!(filled(Some("")), None);
+        assert_eq!(filled(Some(" \t ")), None);
+        assert_eq!(filled(None), None);
+    }
+
+    #[test]
+    fn asked_with_a_trigger_held_by_this_session_opens_the_settings_from_version_two() {
+        for version in 2..=3 {
+            assert_eq!(
+                next_step(here(None, Some("CTRL+l"), true), true, false, version),
+                Step::Configure
+            );
+            assert_eq!(
+                next_step(
+                    here(Some("CTRL+l"), Some("CTRL+l"), true),
+                    true,
+                    true,
+                    version
+                ),
+                Step::Configure
+            );
+        }
+    }
+
+    #[test]
+    fn asked_with_a_trigger_held_by_this_session_binds_on_version_one() {
+        assert_eq!(
+            next_step(here(Some("CTRL+l"), Some("CTRL+l"), true), true, false, 1),
+            Step::Bind
+        );
+    }
+
+    #[test]
+    fn asked_without_a_trigger_held_by_this_session_binds_even_if_the_desktop_lists_one() {
+        for version in 1..=3 {
+            for confirmed in [false, true] {
+                assert_eq!(
+                    next_step(here(Some("CTRL+l"), None, false), true, confirmed, version),
+                    Step::Bind
+                );
+                assert_eq!(
+                    next_step(here(None, None, true), true, confirmed, version),
+                    Step::Bind
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn asked_with_a_blank_trigger_held_by_this_session_binds() {
         for version in 1..=3 {
             assert_eq!(
-                next_step(None, false, version),
+                next_step(here(Some("CTRL+l"), Some("  "), true), true, true, version),
+                Step::Bind
+            );
+            assert_eq!(
+                next_step(here(None, Some(""), true), true, true, version),
+                Step::Bind
+            );
+        }
+    }
+
+    #[test]
+    fn unasked_binds_a_listed_trigger_this_session_has_not_bound() {
+        for version in 1..=3 {
+            for confirmed in [false, true] {
+                assert_eq!(
+                    next_step(here(Some("CTRL+l"), None, false), false, confirmed, version),
+                    Step::Bind
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn unasked_binds_a_confirmed_shortcut_this_session_has_not_bound() {
+        for version in 1..=3 {
+            assert_eq!(
+                next_step(here(None, None, false), false, true, version),
+                Step::Bind
+            );
+            assert_eq!(
+                next_step(here(Some("  "), None, false), false, true, version),
+                Step::Bind
+            );
+        }
+    }
+
+    #[test]
+    fn unasked_with_nothing_listed_and_nothing_confirmed_waits_for_confirmation() {
+        for version in 1..=3 {
+            assert_eq!(
+                next_step(here(None, None, false), false, false, version),
+                Step::Answer(Claim::NeedsConfirmation)
+            );
+            assert_eq!(
+                next_step(here(Some(" "), None, false), false, false, version),
                 Step::Answer(Claim::NeedsConfirmation)
             );
         }
     }
 
     #[test]
-    fn an_unbound_shortcut_is_bound_when_asked() {
+    fn unasked_after_this_session_bound_answers_with_what_is_listed() {
         for version in 1..=3 {
-            assert_eq!(next_step(None, true, version), Step::Bind);
+            for confirmed in [false, true] {
+                assert_eq!(
+                    next_step(here(Some("CTRL+l"), None, true), false, confirmed, version),
+                    Step::Answer(Claim::Held("CTRL+l".to_owned()))
+                );
+                assert_eq!(
+                    next_step(here(None, None, true), false, confirmed, version),
+                    Step::Answer(Claim::NeedsConfirmation)
+                );
+                assert_eq!(
+                    next_step(
+                        here(Some(""), Some("CTRL+l"), true),
+                        false,
+                        confirmed,
+                        version
+                    ),
+                    Step::Answer(Claim::NeedsConfirmation)
+                );
+            }
         }
     }
 
     #[test]
-    fn a_bound_shortcut_unasked_answers_with_its_trigger_for_any_version() {
-        for version in 1..=3 {
+    fn a_bind_that_was_answered_is_settled_by_the_answer_and_whether_it_was_asked() {
+        let end = BindEnd::Answered(Some("CTRL+l".to_owned()));
+        for asked in [false, true] {
             assert_eq!(
-                next_step(Some("CTRL+l"), false, version),
-                Step::Answer(Claim::Held("CTRL+l".to_owned()))
+                settle(&end, Some("ALT+x"), asked),
+                Claim::Held("CTRL+l".to_owned())
+            );
+        }
+        let nothing = BindEnd::Answered(None);
+        assert_eq!(
+            settle(&nothing, Some("ALT+x"), false),
+            Claim::NeedsConfirmation
+        );
+        assert_eq!(settle(&nothing, Some("ALT+x"), true), Claim::Refused);
+        let blank = BindEnd::Answered(Some(" ".to_owned()));
+        assert_eq!(settle(&blank, None, true), Claim::Refused);
+    }
+
+    #[test]
+    fn a_cancelled_bind_is_refused_whatever_is_listed_after() {
+        for asked in [false, true] {
+            assert_eq!(
+                settle(&BindEnd::Cancelled, Some("CTRL+l"), asked),
+                Claim::Refused
+            );
+            assert_eq!(settle(&BindEnd::Cancelled, None, asked), Claim::Refused);
+        }
+    }
+
+    #[test]
+    fn an_unclear_bind_is_settled_by_what_is_listed_after_and_whether_it_was_asked() {
+        for asked in [false, true] {
+            assert_eq!(
+                settle(&BindEnd::Unclear, Some("CTRL+l"), asked),
+                Claim::Held("CTRL+l".to_owned())
+            );
+        }
+        assert_eq!(
+            settle(&BindEnd::Unclear, None, false),
+            Claim::NeedsConfirmation
+        );
+        assert_eq!(settle(&BindEnd::Unclear, None, true), Claim::Refused);
+        assert_eq!(settle(&BindEnd::Unclear, Some(" "), true), Claim::Refused);
+    }
+
+    #[test]
+    fn a_bind_whose_dialog_is_still_open_never_refuses() {
+        for asked in [false, true] {
+            assert_eq!(
+                settle(&BindEnd::DialogStillOpen, Some("CTRL+l"), asked),
+                Claim::Held("CTRL+l".to_owned())
+            );
+            assert_eq!(
+                settle(&BindEnd::DialogStillOpen, None, asked),
+                Claim::NeedsConfirmation
             );
         }
     }
 
     #[test]
-    fn a_bound_shortcut_asked_is_bound_again_on_version_one() {
-        assert_eq!(next_step(Some("CTRL+l"), true, 1), Step::Bind);
+    fn a_held_claim_confirms_whatever_was_confirmed_before() {
+        let held = Claim::Held("CTRL+l".to_owned());
+        assert!(still_confirmed(false, &held));
+        assert!(still_confirmed(true, &held));
     }
 
     #[test]
-    fn a_bound_shortcut_asked_opens_the_desktop_settings_from_version_two() {
-        assert_eq!(next_step(Some("CTRL+l"), true, 2), Step::Configure);
-        assert_eq!(next_step(Some("CTRL+l"), true, 3), Step::Configure);
+    fn a_refused_or_off_claim_withdraws_the_confirmation() {
+        for claim in [Claim::Refused, Claim::Off] {
+            assert!(!still_confirmed(true, &claim));
+            assert!(!still_confirmed(false, &claim));
+        }
     }
 
     #[test]
-    fn a_blank_bound_trigger_asked_is_bound_even_on_version_two() {
-        assert_eq!(next_step(Some("  "), true, 2), Step::Bind);
+    fn a_portal_not_up_yet_or_an_unsettled_claim_keeps_the_confirmation_as_it_was() {
+        for claim in [Claim::NeedsConfirmation, Claim::Taken, Claim::Unsupported] {
+            assert!(still_confirmed(true, &claim));
+            assert!(!still_confirmed(false, &claim));
+        }
     }
 
     #[test]
     fn the_first_claim_sends_a_hold_order_and_waits_for_confirmation() {
         let (mut keeper, mut inbox, _answer, _press) = keeper();
-        let claim = keeper.claim("CTRL+l", false, || "Open settings".to_owned());
+        let claim = keeper.claim("CTRL+l", false, None, || "Open settings".to_owned());
         assert_eq!(claim, Claim::NeedsConfirmation);
         let order = inbox.try_recv().expect("a hold order");
         assert_eq!(
             held_order(order),
-            ("CTRL+l".to_owned(), "Open settings".to_owned(), false)
+            (
+                "CTRL+l".to_owned(),
+                "Open settings".to_owned(),
+                false,
+                false
+            )
         );
         assert!(inbox.try_recv().is_err());
     }
@@ -726,14 +1023,14 @@ mod tests {
     #[test]
     fn the_same_trigger_unasked_sends_nothing_and_returns_the_settled_answer() {
         let (mut keeper, mut inbox, answer, _press) = keeper();
-        keeper.claim("CTRL+l", false, String::new);
+        keeper.claim("CTRL+l", false, None, String::new);
         inbox.try_recv().expect("the first order");
         answer
             .send(("CTRL+l".to_owned(), Claim::Held("CTRL+l".to_owned())))
             .unwrap();
         assert_eq!(keeper.settled(), Some(Claim::Held("CTRL+l".to_owned())));
         let mut called = false;
-        let claim = keeper.claim("CTRL+l", false, || {
+        let claim = keeper.claim("CTRL+l", false, None, || {
             called = true;
             String::new()
         });
@@ -745,10 +1042,10 @@ mod tests {
     #[test]
     fn the_same_trigger_unasked_before_any_answer_still_needs_confirmation() {
         let (mut keeper, mut inbox, _answer, _press) = keeper();
-        keeper.claim("CTRL+l", false, String::new);
+        keeper.claim("CTRL+l", false, None, String::new);
         inbox.try_recv().expect("the first order");
         assert_eq!(
-            keeper.claim("CTRL+l", false, String::new),
+            keeper.claim("CTRL+l", false, None, String::new),
             Claim::NeedsConfirmation
         );
         assert!(inbox.try_recv().is_err());
@@ -757,15 +1054,15 @@ mod tests {
     #[test]
     fn asking_with_the_same_trigger_sends_an_asked_hold_and_keeps_the_previous_held() {
         let (mut keeper, mut inbox, answer, _press) = keeper();
-        keeper.claim("CTRL+l", false, String::new);
+        keeper.claim("CTRL+l", false, None, String::new);
         inbox.try_recv().expect("the first order");
         answer
             .send(("CTRL+l".to_owned(), Claim::Held("CTRL+l".to_owned())))
             .unwrap();
         keeper.settled();
-        let claim = keeper.claim("CTRL+l", true, || "Open settings".to_owned());
+        let claim = keeper.claim("CTRL+l", true, None, || "Open settings".to_owned());
         assert_eq!(claim, Claim::Held("CTRL+l".to_owned()));
-        let (trigger, _, asked) = held_order(inbox.try_recv().expect("an asked order"));
+        let (trigger, _, asked, _) = held_order(inbox.try_recv().expect("an asked order"));
         assert_eq!(trigger, "CTRL+l");
         assert!(asked);
     }
@@ -773,19 +1070,19 @@ mod tests {
     #[test]
     fn a_different_trigger_sends_a_hold_and_forgets_the_last_answer() {
         let (mut keeper, mut inbox, answer, _press) = keeper();
-        keeper.claim("CTRL+l", false, String::new);
+        keeper.claim("CTRL+l", false, None, String::new);
         inbox.try_recv().expect("the first order");
         answer
             .send(("CTRL+l".to_owned(), Claim::Held("CTRL+l".to_owned())))
             .unwrap();
         keeper.settled();
-        let claim = keeper.claim("ALT+l", false, String::new);
+        let claim = keeper.claim("ALT+l", false, None, String::new);
         assert_eq!(claim, Claim::NeedsConfirmation);
-        let (trigger, _, asked) = held_order(inbox.try_recv().expect("a new order"));
+        let (trigger, _, asked, _) = held_order(inbox.try_recv().expect("a new order"));
         assert_eq!(trigger, "ALT+l");
         assert!(!asked);
         assert_eq!(
-            keeper.claim("ALT+l", false, String::new),
+            keeper.claim("ALT+l", false, None, String::new),
             Claim::NeedsConfirmation
         );
     }
@@ -793,13 +1090,13 @@ mod tests {
     #[test]
     fn an_answer_for_a_stale_trigger_is_dropped() {
         let (mut keeper, _inbox, answer, _press) = keeper();
-        keeper.claim("ALT+l", false, String::new);
+        keeper.claim("ALT+l", false, None, String::new);
         answer
             .send(("CTRL+l".to_owned(), Claim::Held("CTRL+l".to_owned())))
             .unwrap();
         assert_eq!(keeper.settled(), None);
         assert_eq!(
-            keeper.claim("ALT+l", false, String::new),
+            keeper.claim("ALT+l", false, None, String::new),
             Claim::NeedsConfirmation
         );
     }
@@ -807,7 +1104,7 @@ mod tests {
     #[test]
     fn settled_skips_stale_answers_and_returns_the_current_one() {
         let (mut keeper, _inbox, answer, _press) = keeper();
-        keeper.claim("ALT+l", false, String::new);
+        keeper.claim("ALT+l", false, None, String::new);
         answer.send(("CTRL+l".to_owned(), Claim::Refused)).unwrap();
         answer.send(("ALT+l".to_owned(), Claim::Taken)).unwrap();
         assert_eq!(keeper.settled(), Some(Claim::Taken));
@@ -816,14 +1113,14 @@ mod tests {
     #[test]
     fn settled_has_nothing_when_nothing_was_heard() {
         let (mut keeper, _inbox, _answer, _press) = keeper();
-        keeper.claim("ALT+l", false, String::new);
+        keeper.claim("ALT+l", false, None, String::new);
         assert_eq!(keeper.settled(), None);
     }
 
     #[test]
     fn releasing_sends_one_release_order_and_a_second_sends_nothing() {
         let (mut keeper, mut inbox, _answer, _press) = keeper();
-        keeper.claim("CTRL+l", false, String::new);
+        keeper.claim("CTRL+l", false, None, String::new);
         inbox.try_recv().expect("the hold order");
         keeper.release();
         assert!(matches!(inbox.try_recv(), Ok(Order::Release)));
@@ -841,7 +1138,7 @@ mod tests {
     #[test]
     fn after_releasing_presses_are_not_reported_and_answers_are_dropped() {
         let (mut keeper, _inbox, answer, press) = keeper();
-        keeper.claim("CTRL+l", false, String::new);
+        keeper.claim("CTRL+l", false, None, String::new);
         keeper.release();
         press.send(()).unwrap();
         assert!(!keeper.pressed());
@@ -854,7 +1151,7 @@ mod tests {
     #[test]
     fn several_presses_are_reported_once() {
         let (mut keeper, _inbox, _answer, press) = keeper();
-        keeper.claim("CTRL+l", false, String::new);
+        keeper.claim("CTRL+l", false, None, String::new);
         press.send(()).unwrap();
         press.send(()).unwrap();
         press.send(()).unwrap();
@@ -874,11 +1171,11 @@ mod tests {
         let (mut keeper, inbox, _answer, _press) = keeper();
         drop(inbox);
         assert_eq!(
-            keeper.claim("CTRL+l", false, String::new),
+            keeper.claim("CTRL+l", false, None, String::new),
             Claim::Unsupported
         );
         assert_eq!(
-            keeper.claim("CTRL+l", false, String::new),
+            keeper.claim("CTRL+l", false, None, String::new),
             Claim::Unsupported
         );
     }
@@ -905,7 +1202,7 @@ mod tests {
         inbox: &mut UnboundedReceiver<Order>,
         answer: &Sender<AnswerForTrigger>,
     ) {
-        keeper.claim("CTRL+l", false, String::new);
+        keeper.claim("CTRL+l", false, None, String::new);
         inbox.try_recv().expect("the first order");
         answer
             .send(("CTRL+l".to_owned(), Claim::Held("CTRL+l".to_owned())))
@@ -922,7 +1219,7 @@ mod tests {
             .unwrap();
         assert_eq!(keeper.settled(), Some(Claim::NeedsConfirmation));
         assert_eq!(
-            keeper.claim("CTRL+l", false, String::new),
+            keeper.claim("CTRL+l", false, None, String::new),
             Claim::NeedsConfirmation
         );
         assert!(inbox.try_recv().is_err());
@@ -936,9 +1233,9 @@ mod tests {
             .send(("CTRL+l".to_owned(), Claim::NeedsConfirmation))
             .unwrap();
         keeper.settled();
-        let claim = keeper.claim("CTRL+l", true, || "Open settings".to_owned());
+        let claim = keeper.claim("CTRL+l", true, None, || "Open settings".to_owned());
         assert_eq!(claim, Claim::NeedsConfirmation);
-        let (trigger, _, asked) = held_order(inbox.try_recv().expect("an asked order"));
+        let (trigger, _, asked, _) = held_order(inbox.try_recv().expect("an asked order"));
         assert_eq!(trigger, "CTRL+l");
         assert!(asked);
     }
@@ -956,9 +1253,103 @@ mod tests {
             .unwrap();
         assert_eq!(keeper.settled(), Some(Claim::Held("CTRL+l".to_owned())));
         assert_eq!(
-            keeper.claim("CTRL+l", false, String::new),
+            keeper.claim("CTRL+l", false, None, String::new),
             Claim::Held("CTRL+l".to_owned())
         );
         assert!(inbox.try_recv().is_err());
+    }
+
+    fn confirmed_of(order: Order) -> bool {
+        held_order(order).3
+    }
+
+    #[test]
+    fn a_hold_order_is_confirmed_only_when_the_desktop_held_something_before() {
+        for asked in [false, true] {
+            for (before, expected) in [(Some("CTRL+l"), true), (None, false)] {
+                let (mut keeper, mut inbox, _answer, _press) = keeper();
+                keeper.claim("CTRL+l", asked, before, String::new);
+                assert_eq!(confirmed_of(inbox.try_recv().expect("an order")), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn a_new_trigger_unasked_with_a_held_before_is_held_meanwhile() {
+        let (mut keeper, mut inbox, _answer, _press) = keeper();
+        let claim = keeper.claim("CTRL+l", false, Some("CTRL+k"), String::new);
+        assert_eq!(claim, Claim::Held("CTRL+k".to_owned()));
+        assert!(inbox.try_recv().is_ok());
+    }
+
+    #[test]
+    fn a_new_trigger_unasked_without_a_held_before_needs_confirmation_meanwhile() {
+        let (mut keeper, _inbox, _answer, _press) = keeper();
+        assert_eq!(
+            keeper.claim("CTRL+l", false, None, String::new),
+            Claim::NeedsConfirmation
+        );
+    }
+
+    #[test]
+    fn a_new_trigger_asked_never_uses_the_held_before_meanwhile() {
+        let (mut keeper, mut inbox, _answer, _press) = keeper();
+        let claim = keeper.claim("CTRL+l", true, Some("CTRL+k"), String::new);
+        assert_eq!(claim, Claim::NeedsConfirmation);
+        let (_, _, asked, confirmed) = held_order(inbox.try_recv().expect("an order"));
+        assert!(asked);
+        assert!(confirmed);
+    }
+
+    #[test]
+    fn the_same_trigger_unasked_before_any_answer_is_held_before_when_given() {
+        let (mut keeper, mut inbox, _answer, _press) = keeper();
+        keeper.claim("CTRL+l", false, None, String::new);
+        inbox.try_recv().expect("the first order");
+        assert_eq!(
+            keeper.claim("CTRL+l", false, Some("CTRL+k"), String::new),
+            Claim::Held("CTRL+k".to_owned())
+        );
+        assert!(inbox.try_recv().is_err());
+    }
+
+    #[test]
+    fn the_same_trigger_asked_before_any_answer_ignores_the_held_before() {
+        let (mut keeper, mut inbox, _answer, _press) = keeper();
+        keeper.claim("CTRL+l", false, None, String::new);
+        inbox.try_recv().expect("the first order");
+        assert_eq!(
+            keeper.claim("CTRL+l", true, Some("CTRL+k"), String::new),
+            Claim::NeedsConfirmation
+        );
+        assert!(confirmed_of(inbox.try_recv().expect("an asked order")));
+    }
+
+    #[test]
+    fn the_same_trigger_asked_after_a_needs_confirmation_does_not_use_the_held_before() {
+        let (mut keeper, mut inbox, answer, _press) = keeper();
+        settled_held(&mut keeper, &mut inbox, &answer);
+        answer
+            .send(("CTRL+l".to_owned(), Claim::NeedsConfirmation))
+            .unwrap();
+        keeper.settled();
+        assert_eq!(
+            keeper.claim("CTRL+l", true, Some("CTRL+k"), String::new),
+            Claim::NeedsConfirmation
+        );
+    }
+
+    #[test]
+    fn a_different_trigger_unasked_with_a_held_before_forgets_the_last_answer_and_guesses_it() {
+        let (mut keeper, mut inbox, answer, _press) = keeper();
+        settled_held(&mut keeper, &mut inbox, &answer);
+        assert_eq!(
+            keeper.claim("ALT+l", false, Some("ALT+l"), String::new),
+            Claim::Held("ALT+l".to_owned())
+        );
+        assert_eq!(
+            keeper.claim("ALT+l", false, None, String::new),
+            Claim::NeedsConfirmation
+        );
     }
 }
