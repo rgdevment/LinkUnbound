@@ -51,9 +51,12 @@ activation token its link arrived with.
 Everything else is the crate as published on crates.io (`.cargo_vcs_info.json` names the
 upstream commit), minus its `Cargo.lock`.
 
-**Licence:** GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0,
-the texts in `LICENSES/`, the same terms tabear already takes Slint under. It was already
-listed in the third-party notices as part of Slint.
+**Licence:** the modified copy is distributed under the same terms as the original:
+GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0, copyright
+SixtyFPS GmbH. The three texts are in `LICENSES/`, and every file keeps its copyright line and
+SPDX header untouched; the changed lines are only the ones marked `LinkUnbound:`, in
+`lib.rs` and `winitwindowadapter.rs`. It was already listed in the third-party notices as part
+of Slint.
 
 **When it goes:** once a released Slint makes Wayland windows on their first `show()` and
 runs the hook on every window it makes. Then delete `vendor/i-slint-backend-winit` and its
