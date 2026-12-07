@@ -21,7 +21,7 @@ pub use browsers::Browsers;
 pub use channel::Channel;
 pub use clipboard::Clipboard;
 pub use dressing::Dressing;
-pub use focus::Focus;
+pub use focus::{Focus, NO_WINDOW};
 pub use fonts::Fonts;
 pub use icons::Icons;
 pub use keyboard::Keyboard;

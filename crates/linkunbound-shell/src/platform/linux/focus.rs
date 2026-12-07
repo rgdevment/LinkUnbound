@@ -27,6 +27,7 @@ pub(super) fn heard(event: &WindowEvent) {
 impl Focus for Current {
     const TAKES_THE_FRONT_BACK: bool = false;
     const YIELDS_AFTER_A_NOTICE: bool = false;
+    const HEARS_ITS_OWN_FOCUS: bool = true;
 
     fn take_the_keyboard(&self, window: isize) {
         linkunbound_linux::take_the_keyboard(window);
@@ -61,7 +62,10 @@ impl Focus for Current {
     }
 
     /// The token arrives later, in `ActivationTokenDone`; a browser chosen before it starts without.
+    /// On Wayland the window was made anew and the old one's focus loss may never be heard: the
+    /// focus starts unheard, so a stale one cannot arm the dismissal before this window holds it.
     fn picker_is_up(&self, window: &slint::Window) {
+        linkunbound_linux::focus::noticed(false);
         activation::forget_the_browsers();
         let serial = window
             .with_winit_window(WindowExtStartupNotify::request_activation_token)
@@ -72,7 +76,7 @@ impl Focus for Current {
 
 #[cfg(test)]
 mod tests {
-    use crate::platform::{Current, Focus};
+    use crate::platform::{Current, Focus, NO_WINDOW};
     use slint::winit_030::winit::event::WindowEvent;
 
     /// The focus and the tokens live in `linkunbound_linux`, where their tests own them.
@@ -81,6 +85,7 @@ mod tests {
         const {
             assert!(!<Current as Focus>::TAKES_THE_FRONT_BACK);
             assert!(!<Current as Focus>::YIELDS_AFTER_A_NOTICE);
+            assert!(<Current as Focus>::HEARS_ITS_OWN_FOCUS);
         };
         assert_eq!(Current.front_window(), 0);
     }
@@ -106,6 +111,24 @@ mod tests {
         Current.picker_is_up(slint::ComponentHandle::window(&picker));
         assert_eq!(*super::asked(), None);
         assert_eq!(Current.token_for_whoever_opens_next(), None);
+    }
+
+    #[test]
+    fn a_focus_heard_before_is_not_kept_by_a_new_picker() {
+        i_slint_backend_testing::init_no_event_loop();
+        let picker = crate::Picker::new().expect("a window");
+        super::heard(&WindowEvent::Focused(true));
+        Current.picker_is_up(slint::ComponentHandle::window(&picker));
+        assert!(!Current.front_is_ours());
+        assert!(!Current.is_in_front(NO_WINDOW));
+    }
+
+    #[test]
+    fn the_stand_in_follows_the_focus_heard_and_nothing_else() {
+        super::heard(&WindowEvent::Focused(true));
+        crate::platform::conformance::focus(&Current);
+        super::heard(&WindowEvent::Focused(false));
+        crate::platform::conformance::focus(&Current);
     }
 
     #[test]

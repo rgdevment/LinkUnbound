@@ -1,8 +1,8 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
 use super::{
-    Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Fonts, Icons, Keyboard,
-    LinkSource, OpenWith, Placing, Shortcut, Tray,
+    Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Focus, Fonts, Icons, Keyboard,
+    LinkSource, NO_WINDOW, OpenWith, Placing, Shortcut, Tray,
 };
 use interprocess::local_socket::ListenerOptions;
 use linkunbound_core::Origin;
@@ -101,6 +101,13 @@ pub fn open_with(system: &impl OpenWith) {
     }
     assert!(!system.is_this_package("linkunbound-conformance-no-such-package"));
     assert_eq!(system.key_of(""), system.key_of(""));
+}
+
+/// A system that hears its own focus answers for the stand-in with that focus alone.
+pub fn focus<S: Focus>(system: &S) {
+    if S::HEARS_ITS_OWN_FOCUS {
+        assert_eq!(system.is_in_front(NO_WINDOW), system.front_is_ours());
+    }
 }
 
 pub fn fonts(system: &impl Fonts) {

@@ -23,6 +23,7 @@ pub trait Profile {
     const SWALLOWS_THE_DRAG_RELEASE: bool;
     const TAKES_THE_FRONT_BACK: bool;
     const YIELDS_AFTER_A_NOTICE: bool;
+    const HEARS_ITS_OWN_FOCUS: bool;
     const ROUNDS_ITS_OWN_CORNER: bool;
     const COMMAND_IS_META: bool;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool;
@@ -40,6 +41,7 @@ impl Profile for WindowsLike {
     const SWALLOWS_THE_DRAG_RELEASE: bool = false;
     const TAKES_THE_FRONT_BACK: bool = true;
     const YIELDS_AFTER_A_NOTICE: bool = false;
+    const HEARS_ITS_OWN_FOCUS: bool = false;
     const ROUNDS_ITS_OWN_CORNER: bool = false;
     const COMMAND_IS_META: bool = false;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = false;
@@ -57,6 +59,7 @@ impl Profile for MacLike {
     const SWALLOWS_THE_DRAG_RELEASE: bool = true;
     const TAKES_THE_FRONT_BACK: bool = false;
     const YIELDS_AFTER_A_NOTICE: bool = true;
+    const HEARS_ITS_OWN_FOCUS: bool = false;
     const ROUNDS_ITS_OWN_CORNER: bool = true;
     const COMMAND_IS_META: bool = true;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = true;
@@ -74,6 +77,7 @@ impl Profile for OtherLike {
     const SWALLOWS_THE_DRAG_RELEASE: bool = false;
     const TAKES_THE_FRONT_BACK: bool = false;
     const YIELDS_AFTER_A_NOTICE: bool = false;
+    const HEARS_ITS_OWN_FOCUS: bool = false;
     const ROUNDS_ITS_OWN_CORNER: bool = false;
     const COMMAND_IS_META: bool = false;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = false;
@@ -515,6 +519,7 @@ impl<P: Profile> Placing for System<P> {
 impl<P: Profile> Focus for System<P> {
     const TAKES_THE_FRONT_BACK: bool = P::TAKES_THE_FRONT_BACK;
     const YIELDS_AFTER_A_NOTICE: bool = P::YIELDS_AFTER_A_NOTICE;
+    const HEARS_ITS_OWN_FOCUS: bool = P::HEARS_ITS_OWN_FOCUS;
 
     fn take_the_keyboard(&self, window: isize) {
         self.front.set(Some(window));
@@ -822,6 +827,9 @@ mod tests {
             assert!(!<System<OtherLike> as Focus>::TAKES_THE_FRONT_BACK);
             assert!(<System<MacLike> as Focus>::YIELDS_AFTER_A_NOTICE);
             assert!(!<System<OtherLike> as Focus>::YIELDS_AFTER_A_NOTICE);
+            assert!(!<System<WindowsLike> as Focus>::HEARS_ITS_OWN_FOCUS);
+            assert!(!<System<MacLike> as Focus>::HEARS_ITS_OWN_FOCUS);
+            assert!(!<System<OtherLike> as Focus>::HEARS_ITS_OWN_FOCUS);
             assert!(<System<MacLike> as Dressing>::ROUNDS_ITS_OWN_CORNER);
             assert!(<System<MacLike> as Keyboard>::COMMAND_IS_META);
             assert!(!<System<OtherLike> as Keyboard>::COMMAND_IS_META);
@@ -866,6 +874,9 @@ mod tests {
         conformance::keyboard(&System::<WindowsLike>::new());
         conformance::keyboard(&System::<MacLike>::new().with_shift_down());
         conformance::keyboard(&System::<OtherLike>::new());
+        conformance::focus(&System::<WindowsLike>::new());
+        conformance::focus(&System::<MacLike>::new());
+        conformance::focus(&System::<OtherLike>::new());
         conformance::clipboard_refuses(&System::<OtherLike>::new());
     }
 
