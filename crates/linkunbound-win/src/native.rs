@@ -992,60 +992,25 @@ mod tests {
 }
 
 /// An app Windows offers for a type of file: the key a rule keeps for it, the name «Open with»
-/// shows, and where its icon is read from.
+/// shows, where its icon is read from, and its package's family, which is never kept.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileApp {
     pub key: String,
     pub name: String,
     pub icon: String,
+    pub package: Option<String>,
 }
 
 /// A program is kept by its folder and file name, never the whole path: further up it carries the
 /// user's name, and a rule ends up in the diagnostic report. The folder tells apart two that ship
-/// the same file, as Chromium's children all ship `chrome.exe`. A packaged app keeps its name. A
-/// program inside a package is kept by the package's family, which an update keeps, where its
-/// folder carries the version: the key then matches the alias its browser entry starts from.
+/// the same file, as Chromium's children all ship `chrome.exe`. A packaged app keeps its name.
 #[must_use]
 pub fn app_key(named: &str) -> String {
-    let steps: Vec<&str> = named.split('\\').collect();
-    let in_package = steps
-        .iter()
-        .position(|step| step.eq_ignore_ascii_case("WindowsApps"))
-        .filter(|at| at + 2 < steps.len())
-        .and_then(|at| crate::packaged::family_of(steps[at + 1]));
-    if let (Some(family), Some(file)) = (in_package, steps.last()) {
-        return format!("{family}/{file}").to_lowercase();
-    }
     let mut parts = named.rsplit('\\');
     match (parts.next(), parts.next()) {
         (Some(file), Some(folder)) => format!("{folder}/{file}").to_lowercase(),
         _ => named.to_owned(),
     }
-}
-
-/// Whether an offered app is the program a browser starts from `exe`. A Store browser starts
-/// from an alias named after its package's family, and the program «Open with» names inside
-/// that package need not share the alias's file name, as DuckDuckGo's does not: there the
-/// package is what tells.
-#[must_use]
-pub fn is_program_of(key: &str, exe: &str) -> bool {
-    let theirs = app_key(exe);
-    if key.eq_ignore_ascii_case(&theirs) {
-        return true;
-    }
-    match (key.split_once('/'), theirs.split_once('/')) {
-        (Some((ours, _)), Some((alias, _))) => ours.eq_ignore_ascii_case(alias) && is_family(alias),
-        _ => false,
-    }
-}
-
-/// `Name_Publisher`: a package name holds no `_`, and a publisher id is 13 letters and digits.
-fn is_family(folder: &str) -> bool {
-    folder.split_once('_').is_some_and(|(name, publisher)| {
-        !name.is_empty()
-            && publisher.len() == 13
-            && publisher.chars().all(|c| c.is_ascii_alphanumeric())
-    })
 }
 
 fn taken(text: windows::core::PWSTR) -> Option<String> {
@@ -1099,6 +1064,7 @@ fn handlers(extension: &str) -> Vec<(FileApp, windows::Win32::UI::Shell::IAssocH
         found.push((
             FileApp {
                 key: app_key(&named),
+                package: crate::packaged::package_of(&named),
                 name,
                 icon,
             },
@@ -1165,29 +1131,20 @@ mod file_apps {
         );
     }
 
-    /// DuckDuckGo from the Store: «Open with» names `WindowsBrowser\DuckDuckGo.exe` inside the
-    /// package's versioned folder, while the browser entry starts its alias `DuckDuckGoBrowser.exe`.
     #[test]
-    fn a_store_browser_is_known_in_open_with_by_its_package() {
-        let program = r"C:\Program Files\WindowsApps\63909DuckDuckGoInc.DuckDuckGoPrivateBrowser_0.182.0.0_x64__qzdjx70tn762j\WindowsBrowser\DuckDuckGo.exe";
-        let alias = r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\63909DuckDuckGoInc.DuckDuckGoPrivateBrowser_qzdjx70tn762j\DuckDuckGoBrowser.exe";
+    fn a_store_browser_keeps_the_key_its_program_always_had() {
         assert_eq!(
-            app_key(program),
-            "63909duckduckgoinc.duckduckgoprivatebrowser_qzdjx70tn762j/duckduckgo.exe",
-            "kept by the family, which an update keeps"
-        );
-        assert!(super::is_program_of(&app_key(program), alias));
-        let arc = r"C:\Program Files\WindowsApps\TheBrowserCompany.Arc_1.128.0.436_x64__ttt1ap7aakyb4\Arc.exe";
-        let arc_alias = r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\TheBrowserCompany.Arc_ttt1ap7aakyb4\Arc.exe";
-        assert_eq!(app_key(arc), app_key(arc_alias));
-        assert!(
-            !super::is_program_of(
-                "application/chrome.exe",
-                r"C:\Program Files\Google\Chrome\Application\new_chrome.exe"
+            app_key(
+                r"C:\Program Files\WindowsApps\63909DuckDuckGoInc.DuckDuckGoPrivateBrowser_0.182.0.0_x64__qzdjx70tn762j\WindowsBrowser\DuckDuckGo.exe"
             ),
-            "only a package's folder stands for the whole app"
+            "windowsbrowser/duckduckgo.exe"
         );
-        assert!(!super::is_program_of(&app_key(program), arc_alias));
+        assert_eq!(
+            app_key(
+                r"C:\Program Files\WindowsApps\TheBrowserCompany.Arc_1.128.0.436_x64__ttt1ap7aakyb4\Arc.exe"
+            ),
+            "thebrowsercompany.arc_1.128.0.436_x64__ttt1ap7aakyb4/arc.exe"
+        );
     }
 
     /// Whatever this machine has installed, the list is well formed and never names a whole path.

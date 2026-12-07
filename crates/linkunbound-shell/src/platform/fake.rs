@@ -944,6 +944,7 @@ mod tests {
             key: "reader".into(),
             name: "Reader".into(),
             icon: String::new(),
+            package: None,
         };
         let system = System::<WindowsLike>::new()
             .offering("pdf", reader.clone())

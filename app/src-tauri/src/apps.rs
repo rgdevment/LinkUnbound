@@ -133,6 +133,7 @@ mod tests {
             key: key.to_owned(),
             name: key.to_owned(),
             icon: String::new(),
+            package: None,
         }
     }
 
