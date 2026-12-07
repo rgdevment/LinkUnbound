@@ -308,6 +308,7 @@
   "unregisterBody": "Deja de ofrecerse como navegador. Es posible que después tengas que elegir otro predeterminado en la configuración de Windows.",
   "doneWith": "Hecho: {{result}}.",
   "aboutTagline": "Elige tú en qué navegador se abre cada enlace.",
+  "updateByPackages": "Tu gestor de paquetes mantiene tabear al día",
   "updateThere": "Versión {{version}} disponible",
   "updateAsk": "Se descarga, se instala y tabear se reinicia solo",
   "updateInstall": "Actualizar",

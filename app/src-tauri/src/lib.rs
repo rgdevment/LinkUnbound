@@ -267,7 +267,9 @@ fn claim(prefs: &Preferences) -> Settings {
         prefs: prefs.clone(),
         shortcut_held: store().shortcut_held(),
         shortcut_waits: store().shortcut_waits(),
-        installs_here: update::self_installs(update::route().route) && !update::from_a_mount(),
+        installs_here: Current::OFFERS_RELEASES
+            && update::self_installs(update::route().route)
+            && !update::from_a_mount(),
     }
 }
 
@@ -349,6 +351,10 @@ async fn update_ready(
     pressed: Option<bool>,
 ) -> Result<Option<update::Ready>, String> {
     let dir = store().dir().to_path_buf();
+    if !Current::OFFERS_RELEASES {
+        update::withdraw(&dir);
+        return Ok(None);
+    }
     let kept = update::route();
     let mut looked = update::looked(&dir);
     let now = update::now();
@@ -466,6 +472,9 @@ async fn install_from(
     from_the_window: bool,
     started: &std::sync::atomic::AtomicBool,
 ) -> Result<(), String> {
+    if !Current::OFFERS_RELEASES {
+        return Err("updateNotHere".to_owned());
+    }
     let kept = update::route();
     if kept.route == update::Route::Store {
         return take_from_the_shop(app).await;

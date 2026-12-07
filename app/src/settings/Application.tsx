@@ -11,6 +11,7 @@ import {
   useSpoken,
   useWords,
 } from "../i18n";
+import { platform } from "../platform";
 import { saidPlainly } from "../refusal";
 import { Card, Line, Section, Switch } from "./parts";
 
@@ -278,30 +279,32 @@ export default function Application({
         </Card>
       </Section>
 
-      <Section title={t("appUpdates")}>
-        <Card>
-          <Line title={t("looksTitle")} note={t("looksNote")}>
-            <Switch
-              on={prefs.looks_for_updates}
-              label={t("looksTitle")}
-              onChange={(looks_for_updates) => apply({ looks_for_updates })}
-            />
-          </Line>
-          {settings.installs_here && (
-            <Line
-              title={t("automaticTitle")}
-              note={prefs.looks_for_updates ? t("automaticNote") : t("automaticNeedsLooking")}
-            >
+      {platform().offersUpdates && (
+        <Section title={t("appUpdates")}>
+          <Card>
+            <Line title={t("looksTitle")} note={t("looksNote")}>
               <Switch
-                on={prefs.updates_automatically === true}
-                disabled={!prefs.looks_for_updates}
-                label={t("automaticTitle")}
-                onChange={setAutomatically}
+                on={prefs.looks_for_updates}
+                label={t("looksTitle")}
+                onChange={(looks_for_updates) => apply({ looks_for_updates })}
               />
             </Line>
-          )}
-        </Card>
-      </Section>
+            {settings.installs_here && (
+              <Line
+                title={t("automaticTitle")}
+                note={prefs.looks_for_updates ? t("automaticNote") : t("automaticNeedsLooking")}
+              >
+                <Switch
+                  on={prefs.updates_automatically === true}
+                  disabled={!prefs.looks_for_updates}
+                  label={t("automaticTitle")}
+                  onChange={setAutomatically}
+                />
+              </Line>
+            )}
+          </Card>
+        </Section>
+      )}
 
       <Section title={t("appRule")}>
         <Card>

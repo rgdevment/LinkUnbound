@@ -14,6 +14,8 @@ export interface Platform {
   readonly findsLeftovers: boolean;
   /// Whether the page may blur what lies behind it: WebKitGTK draws `backdrop-filter` slowly.
   readonly blursBehind: boolean;
+  /// Whether tabear looks for its own releases; a Linux package is updated by the package manager.
+  readonly offersUpdates: boolean;
 }
 
 /// The system this window runs on, read each time so a test can change it.
