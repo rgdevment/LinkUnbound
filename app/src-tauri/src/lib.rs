@@ -717,6 +717,12 @@ fn errand_in(args: &[String]) -> Option<Errand> {
     })
 }
 
+/// The installer no longer closes the other build's window, which would take these and answer 0.
+fn asked_by_the_installer(args: &[String]) -> bool {
+    args.iter()
+        .any(|a| a == "--register" || a == "--unregister")
+}
+
 fn run_errand(app: AppHandle, errand: Errand) {
     // A link that arrives while the errand runs is Launch Services' to give to any process of
     // the bundle; this one passes it on and answers to nothing else.
@@ -815,7 +821,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build());
 
-    let builder = if errand.is_some() {
+    let builder = if errand.is_some() || asked_by_the_installer(&args) {
         builder
     } else {
         builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -876,8 +882,8 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{
-        Edit, Errand, Store, added, duplicated_in, edited, errand_in, far_along, free_id,
-        hidden_in, keep_in, ordered, readable, rescanned, spoken, without,
+        Edit, Errand, Store, added, asked_by_the_installer, duplicated_in, edited, errand_in,
+        far_along, free_id, hidden_in, keep_in, ordered, readable, rescanned, spoken, without,
     };
     use crate::editing::seen;
     use linkunbound_core::{Language, Locale, Preferences, Profile};
@@ -902,6 +908,48 @@ mod tests {
             None,
             "not a flag"
         );
+    }
+
+    /// The installer's flags are read anywhere in the arguments, whole, and nothing else passes for them.
+    #[test]
+    fn the_installer_is_known_by_its_two_flags_alone() {
+        let args = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!(asked_by_the_installer(&args(&[
+            "settings.exe",
+            "--register"
+        ])));
+        assert!(asked_by_the_installer(&args(&[
+            "settings.exe",
+            "--unregister"
+        ])));
+        assert!(asked_by_the_installer(&args(&[
+            "--register",
+            "settings.exe"
+        ])));
+        assert!(asked_by_the_installer(&args(&[
+            "settings.exe",
+            "--hushed",
+            "--unregister"
+        ])));
+        assert!(!asked_by_the_installer(&args(&[])));
+        assert!(!asked_by_the_installer(&args(&["settings.exe"])));
+        assert!(!asked_by_the_installer(&args(&["settings.exe", "--look"])));
+        assert!(!asked_by_the_installer(&args(&[
+            "settings.exe",
+            "https://example.com/register"
+        ])));
+        assert!(!asked_by_the_installer(&args(&[
+            "settings.exe",
+            "--registered"
+        ])));
+        assert!(!asked_by_the_installer(&args(&[
+            "settings.exe",
+            "--register=1"
+        ])));
+        assert!(!asked_by_the_installer(&args(&[
+            "settings.exe",
+            "register"
+        ])));
     }
 
     /// A copy that lands at the end of a long list reads as a browser somebody else added, and
