@@ -41,7 +41,13 @@ fn found_in(read: impl Fn(&str) -> Option<String>) -> Option<String> {
         .find_map(|name| read(name).filter(|token| !token.trim().is_empty()))
 }
 
+/// A link that brings its own token outdates the one a picker asked before, which may be left
+/// from a picker put away unchosen.
 pub fn keep(token: String) {
+    if token.trim().is_empty() {
+        return;
+    }
+    forget_the_browsers();
     PENDING.keep(token);
 }
 
@@ -72,11 +78,13 @@ pub fn forget_the_browsers() {
     drop(FOR_THE_BROWSER.take());
 }
 
-/// A link a rule answers brings up no window, so the token it came with, which names the click
-/// in the app it left, goes to the browser. Once a picker has come up that token is spent or
-/// dropped, and the picker's own is the one left.
+/// The picker's own token names the input that chose, so it goes first. A link a rule answers
+/// brings up no window, and then the token it came with, which names the click in the app it
+/// left, goes to the browser instead.
 pub fn take_for_the_browser() -> Option<String> {
-    taken_if(!ARMED.load(Ordering::Relaxed), &PENDING).or_else(|| FOR_THE_BROWSER.take())
+    FOR_THE_BROWSER
+        .take()
+        .or_else(|| taken_if(!ARMED.load(Ordering::Relaxed), &PENDING))
 }
 
 #[cfg(test)]
@@ -169,13 +177,13 @@ mod tests {
     #[test]
     fn the_global_slots_are_independent_and_give_each_token_once() {
         keep("pending-1".to_owned());
-        keep_for_the_browser("browser-1".to_owned());
         assert_eq!(take_pending(), None);
         arm_the_next_window();
         assert_eq!(take_pending().as_deref(), Some("pending-1"));
         arm_the_next_window();
         assert_eq!(take_pending(), None);
         keep("pending-2".to_owned());
+        keep_for_the_browser("browser-1".to_owned());
         assert_eq!(take_pending(), None, "arming lasts one window");
         arm_the_next_window();
         drop_pending();
@@ -188,19 +196,24 @@ mod tests {
         keep("  ".to_owned());
         assert_eq!(take_pending(), None);
 
-        // A rule brings up no window: the link's own token goes to the browser, then the slot.
-        keep("link".to_owned());
+        // A rule brings up no window: the link's own token goes to the browser, and it outdates
+        // one a picker left behind.
         keep_for_the_browser("browser-3".to_owned());
+        keep("link".to_owned());
         assert_eq!(take_for_the_browser().as_deref(), Some("link"));
-        assert_eq!(take_for_the_browser().as_deref(), Some("browser-3"));
         assert_eq!(take_for_the_browser(), None);
         assert_eq!(take_pending(), None, "the link's token went once");
 
+        // A second link comes while the picker is up: the input that chose outweighs its token.
+        keep("link-b".to_owned());
+        keep_for_the_browser("chosen".to_owned());
+        assert_eq!(take_for_the_browser().as_deref(), Some("chosen"));
+        assert_eq!(take_for_the_browser().as_deref(), Some("link-b"));
+        assert_eq!(take_for_the_browser(), None);
+
         // A picker is armed: the link's token is the window's, not the browser's.
         keep("link-2".to_owned());
-        keep_for_the_browser("browser-4".to_owned());
         arm_the_next_window();
-        assert_eq!(take_for_the_browser().as_deref(), Some("browser-4"));
         assert_eq!(take_for_the_browser(), None);
         assert_eq!(take_pending().as_deref(), Some("link-2"));
 
