@@ -172,6 +172,16 @@ mod tests {
     }
 
     #[test]
+    fn the_server_s_clock_reads_and_an_unmapped_window_is_never_viewable() {
+        let Some(display) = display() else { return };
+        let clock = clock_window(display).expect("a window of ours");
+        assert_eq!(clock_window(display), Some(clock));
+        assert!(server_time(display).is_some_and(|time| time > 0));
+        assert!(!is_viewable(display, clock));
+        ask_once_mapped(clock);
+    }
+
+    #[test]
     fn the_server_s_input_focus_outweighs_what_winit_heard() {
         assert!(in_front(Some((7, 7)), false));
         assert!(!in_front(Some((7, 9)), true));
