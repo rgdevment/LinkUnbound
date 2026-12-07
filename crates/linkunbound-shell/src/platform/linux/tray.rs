@@ -6,14 +6,30 @@ use linkunbound_core::Strings;
 use linkunbound_linux::tray::{Chosen, Host};
 use linkunbound_platform::System;
 
+/// Larger drawings, so a HiDPI panel scales one down instead of the small one up.
+const LARGER: [&[u8]; 2] = [
+    include_bytes!("../../../../../app/src-tauri/icons/128x128.png"),
+    include_bytes!("../../../../../app/src-tauri/icons/256x256.png"),
+];
+
+fn pictures(small: &[u8]) -> Vec<(u32, u32, Vec<u8>)> {
+    std::iter::once(small)
+        .chain(LARGER)
+        .filter_map(image_from_png)
+        .collect()
+}
+
 impl Tray for System {
     const TEMPLATE: bool = false;
 
     type Host = Host;
 
     fn host(&self, words: &Strings) -> Option<Host> {
-        let (width, height, rgba) = image_from_png(self.drawing())?;
-        Host::put_up(words.tray_settings, words.tray_quit, (width, height, &rgba))
+        Host::put_up(
+            words.tray_settings,
+            words.tray_quit,
+            &pictures(self.drawing()),
+        )
     }
 }
 
@@ -48,7 +64,7 @@ fn forward(chosen: impl IntoIterator<Item = Chosen>, asks: &Sender<Asked>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{asked, forward};
+    use super::{asked, forward, pictures};
     use crate::platform::fake::{self, OtherLike};
     use crate::platform::{Asked, COLOUR, Current, Tray, TrayHost as _};
     use linkunbound_core::Language;
@@ -78,6 +94,16 @@ mod tests {
         tray.drain(&asks);
         drop(asks);
         assert_eq!(heard.iter().count(), 0, "nobody clicked");
+    }
+
+    #[test]
+    fn the_panel_is_offered_the_drawing_in_three_sizes_from_the_smallest() {
+        let offered = pictures(Current.drawing());
+        let sizes: Vec<_> = offered.iter().map(|(w, h, _)| (*w, *h)).collect();
+        assert_eq!(sizes, [(32, 32), (128, 128), (256, 256)]);
+        for (width, height, rgba) in offered {
+            assert_eq!(rgba.len(), (width * height * 4) as usize);
+        }
     }
 
     #[test]
