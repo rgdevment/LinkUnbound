@@ -94,12 +94,17 @@ fn server_time(display: &Display) -> Option<u32> {
         .ok()?
         .check()
         .ok()?;
-    std::iter::from_fn(|| display.conn.poll_for_event().ok().flatten()).find_map(
-        |event| match event {
-            Event::PropertyNotify(notify) if notify.window == clock => Some(notify.time),
-            _ => None,
-        },
+    stamped_on(
+        clock,
+        std::iter::from_fn(|| display.conn.poll_for_event().ok().flatten()),
     )
+}
+
+fn stamped_on(clock: Window, mut events: impl Iterator<Item = Event>) -> Option<u32> {
+    events.find_map(|event| match event {
+        Event::PropertyNotify(notify) if notify.window == clock => Some(notify.time),
+        _ => None,
+    })
 }
 
 /// Only a window made is kept: a failed attempt is tried again on the next ask.
@@ -184,6 +189,26 @@ mod tests {
         assert!(server_time(display).is_some_and(|time| time > 0));
         assert!(!is_viewable(display, clock));
         ask_once_mapped(clock);
+    }
+
+    #[test]
+    fn the_time_is_the_one_our_clock_window_was_stamped_with() {
+        use x11rb::protocol::xproto::{FocusInEvent, PropertyNotifyEvent};
+        let stamp = |window, time| {
+            Event::PropertyNotify(PropertyNotifyEvent {
+                window,
+                time,
+                ..PropertyNotifyEvent::default()
+            })
+        };
+        let events = vec![
+            Event::FocusIn(FocusInEvent::default()),
+            stamp(9, 100),
+            stamp(7, 4_242),
+            stamp(7, 5_000),
+        ];
+        assert_eq!(stamped_on(7, events.clone().into_iter()), Some(4_242));
+        assert_eq!(stamped_on(8, events.into_iter()), None);
     }
 
     #[test]
