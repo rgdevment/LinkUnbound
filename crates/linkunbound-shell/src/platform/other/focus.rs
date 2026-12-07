@@ -4,6 +4,7 @@ use crate::platform::{Current, Focus};
 impl Focus for Current {
     const TAKES_THE_FRONT_BACK: bool = false;
     const YIELDS_AFTER_A_NOTICE: bool = false;
+    const HEARS_ITS_OWN_FOCUS: bool = false;
 
     fn take_the_keyboard(&self, _window: isize) {}
 

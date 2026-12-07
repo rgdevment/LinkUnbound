@@ -3,6 +3,7 @@ use crate::platform::{Current, Focus};
 impl Focus for Current {
     const TAKES_THE_FRONT_BACK: bool = false;
     const YIELDS_AFTER_A_NOTICE: bool = true;
+    const HEARS_ITS_OWN_FOCUS: bool = false;
 
     fn take_the_keyboard(&self, window: isize) {
         linkunbound_mac::take_the_keyboard(window);
@@ -47,6 +48,7 @@ mod tests {
         const {
             assert!(!<Current as Focus>::TAKES_THE_FRONT_BACK);
             assert!(<Current as Focus>::YIELDS_AFTER_A_NOTICE);
+            assert!(!<Current as Focus>::HEARS_ITS_OWN_FOCUS);
         };
         assert_eq!(
             <Current as Focus>::TAKES_THE_FRONT_BACK,
@@ -55,6 +57,10 @@ mod tests {
         assert_eq!(
             <Current as Focus>::YIELDS_AFTER_A_NOTICE,
             <fake::System<MacLike> as Focus>::YIELDS_AFTER_A_NOTICE
+        );
+        assert_eq!(
+            <Current as Focus>::HEARS_ITS_OWN_FOCUS,
+            <fake::System<MacLike> as Focus>::HEARS_ITS_OWN_FOCUS
         );
     }
 

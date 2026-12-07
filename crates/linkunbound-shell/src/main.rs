@@ -18,6 +18,7 @@ use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, s
 use slint::{ComponentHandle, Model};
 
 mod detected;
+mod handle;
 mod held;
 mod kept;
 mod look;
@@ -26,6 +27,7 @@ mod notice;
 mod offer;
 mod preview;
 use detected::catalogue;
+use handle::{asked_about, front_is_ours, native_handle};
 
 fn store() -> Store {
     Store::at(data_dir())
@@ -205,7 +207,7 @@ const WAITING_ROOM: usize = 12;
 /// clicked past. Shown means Slint's flag, which a window behind another still carries.
 fn attended(picker: &Picker) -> bool {
     picker.window().is_visible()
-        && native_handle(picker.window()).is_some_and(|ours| Current.is_in_front(ours))
+        && asked_about(picker.window()).is_some_and(|ours| Current.is_in_front(ours))
 }
 
 /// Whether the link went on screen, rather than behind one already being answered.
@@ -271,17 +273,6 @@ fn present(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>, arrival
         }
     }
     true
-}
-
-/// The system's own window (an XID on X11, also what Focus takes the keyboard with), which winit hides.
-fn native_handle(window: &slint::Window) -> Option<isize> {
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    match window.window_handle().window_handle().ok()?.as_raw() {
-        RawWindowHandle::Win32(win32) => Some(win32.hwnd.get()),
-        RawWindowHandle::AppKit(appkit) => Some(appkit.ns_view.as_ptr() as isize),
-        RawWindowHandle::Xlib(xlib) => isize::try_from(xlib.window).ok(),
-        _ => None,
-    }
 }
 
 /// Shows whatever queued up behind the link just dealt with, so nothing a user
@@ -452,10 +443,9 @@ impl Ui {
                     ui.watch.stop();
                     return;
                 }
-                // Without a handle nothing is known yet, and taking that for
-                // "in front" armed the dismissal before the window ever had the
-                // focus: the picker vanished on the tick after it appeared.
-                let Some(ours) = native_handle(ui.picker.window()) else {
+                // Without anything to ask, taking that for "in front" armed the dismissal before
+                // the window ever had the focus: the picker vanished on the tick after it appeared.
+                let Some(ours) = asked_about(ui.picker.window()) else {
                     return;
                 };
                 // The icon has to say what a click would do, and a modifier held while the
@@ -486,7 +476,7 @@ impl Ui {
                     }
                 } else {
                     // The notice is ours and took nothing the person meant to give away.
-                    if Current.front_is_ours() {
+                    if front_is_ours(ui.notice.window()) {
                         return;
                     }
                     // A browser just sent a link is arriving, by a choice or by a rule: the picker

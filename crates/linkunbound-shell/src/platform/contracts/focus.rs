@@ -1,7 +1,13 @@
+/// The stand-in `is_in_front` and `take_the_keyboard` get where the system names no window.
+pub const NO_WINDOW: isize = 0;
+
 pub trait Focus {
     const TAKES_THE_FRONT_BACK: bool;
     /// A constant, not a method another system would leave empty without anyone knowing.
     const YIELDS_AFTER_A_NOTICE: bool;
+    /// Where the system names no window to ask about (Wayland), whether the picker's own focus is
+    /// still heard: `is_in_front` then answers for `NO_WINDOW` with that focus alone.
+    const HEARS_ITS_OWN_FOCUS: bool;
 
     fn take_the_keyboard(&self, window: isize);
 
