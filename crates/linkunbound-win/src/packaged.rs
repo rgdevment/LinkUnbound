@@ -24,9 +24,29 @@ pub(crate) fn family_of(full_name: &str) -> Option<String> {
         .then(|| format!("{name}_{publisher}"))
 }
 
-/// The family a Store program shares with the alias under `Microsoft\WindowsApps\<family>`.
+/// A package's own folder by its family, only when its version reads as one.
+pub(crate) fn family_of_folder(folder: &str) -> Option<String> {
+    let version = folder.split('_').nth(1)?;
+    let is_version = version
+        .split('.')
+        .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()));
+    family_of(folder).filter(|_| is_version)
+}
+
+/// `Name_Publisher!App`, the id «Open with» gives a packaged app it has no program for.
+fn family_of_aumid(aumid: &str) -> Option<String> {
+    let (family, app) = aumid.split_once('!')?;
+    let (name, publisher) = family.split_once('_')?;
+    let plain = |part: &str| !part.is_empty() && !part.contains(['\\', '/', '_', '!']);
+    (plain(name) && plain(publisher) && plain(app)).then(|| family.to_lowercase())
+}
+
+/// The family a Store program, its alias under `Microsoft\WindowsApps` or its app id names.
 #[must_use]
 pub fn package_of(program: &str) -> Option<String> {
+    if let Some(family) = family_of_aumid(program) {
+        return Some(family);
+    }
     let steps: Vec<&str> = program.split('\\').collect();
     if steps.last().is_none_or(|file| file.is_empty()) {
         return None;
@@ -378,6 +398,51 @@ mod tests {
             "",
         ] {
             assert_eq!(package_of(program), None, "{program}");
+        }
+    }
+
+    #[test]
+    fn a_packaged_app_named_by_its_id_has_its_family() {
+        assert_eq!(
+            package_of("Microsoft.Windows.Photos_8wekyb3d8bbwe!App").as_deref(),
+            Some("microsoft.windows.photos_8wekyb3d8bbwe")
+        );
+        assert_eq!(
+            package_of("TheBrowserCompany.Arc_ttt1ap7aakyb4!Arc"),
+            package_of(ARC_PROGRAM)
+        );
+    }
+
+    #[test]
+    fn an_id_that_is_not_a_family_and_an_app_has_no_package() {
+        for named in [
+            "Photos!App",
+            "Name_Pub!",
+            "_Pub!App",
+            "Name_!App",
+            "Name_1.0_x64__pub!App",
+            r"C:\Apps\Name_Pub!App",
+            "Name_Pub!App!More",
+            "Fotos",
+        ] {
+            assert_eq!(package_of(named), None, "{named}");
+        }
+    }
+
+    #[test]
+    fn a_package_folder_is_known_only_by_a_version_that_reads_as_one() {
+        assert_eq!(
+            family_of_folder("thebrowsercompany.arc_1.128.0.436_x64__ttt1ap7aakyb4").as_deref(),
+            Some("thebrowsercompany.arc_ttt1ap7aakyb4")
+        );
+        for folder in [
+            "my_tools_v2__beta",
+            "name__x64__pub",
+            "name_1..0_x64__pub",
+            "name_1.0._x64__pub",
+            "thebrowsercompany.arc_ttt1ap7aakyb4",
+        ] {
+            assert_eq!(family_of_folder(folder), None, "{folder}");
         }
     }
 
