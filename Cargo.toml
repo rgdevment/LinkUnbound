@@ -79,3 +79,5 @@ all = { level = "deny", priority = -1 }
 softbuffer = { path = "vendor/softbuffer" }
 # Linux pickers lose the keyboard on Wayland and the activation token without it; vendor/README.md says why and when it goes.
 i-slint-backend-winit = { path = "vendor/i-slint-backend-winit" }
+# Wayland activation tokens carry no input serial without it, so compositors refuse them; vendor/README.md says why and when it goes.
+winit = { path = "vendor/winit" }
