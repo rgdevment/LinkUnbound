@@ -7,4 +7,9 @@ pub trait Shortcut {
     fn settled(&self) -> Option<Claim>;
 
     fn pressed(&self) -> bool;
+
+    /// Quitting ends the hold, not what the desktop approved: that outlives the run.
+    fn let_go(&self) {
+        let _ = self.claim(None, false);
+    }
 }
