@@ -51,10 +51,12 @@ activation token its link arrived with.
 Everything else is the crate as published on crates.io (`.cargo_vcs_info.json` names the
 upstream commit), minus its `Cargo.lock`.
 
-**Licence:** the modified copy is distributed under the same terms as the original:
-GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0, copyright
-SixtyFPS GmbH. The three texts are in `LICENSES/`, and every file keeps its copyright line and
-SPDX header untouched; the changed lines are only the ones marked `LinkUnbound:`, in
+**Changed on:** 2026-12-07, both changes above.
+
+**Licence:** the copy and the patch on it are distributed under the expression the files
+already carry, `GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0`,
+copyright SixtyFPS GmbH. The three texts are in `LICENSES/`, and every file keeps its copyright
+line and SPDX header untouched; the changed lines are only the ones marked `LinkUnbound:`, in
 `lib.rs` and `winitwindowadapter.rs`. It was already listed in the third-party notices as part
 of Slint.
 
