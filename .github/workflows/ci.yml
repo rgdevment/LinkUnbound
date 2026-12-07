@@ -74,12 +74,12 @@ jobs:
         run: |
           mkdir -p "$TEMP" "$CARGO_TARGET_DIR"
           test -d ../dev-drive/target
-      # The picker pulls in a tray (GTK), a window (winit, Slint) and the settings app (Tauri on WebKitGTK); all of
+      # The picker pulls in a window (winit, Slint) and the settings app (Tauri on GTK and WebKitGTK); all of
       # it has to link, none of it has to run, because the window tests ask Slint's testing backend for a window.
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev xvfb
+          sudo apt-get install -y -qq libgtk-3-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev xvfb
       - uses: ./.github/actions/toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -257,11 +257,11 @@ jobs:
       - name: What a desktop is not needed to build
         if: needs.changes.outputs.rust == 'true'
         run: |
-          # The picker pulls in a tray and a window: tray-icon wants GTK and winit wants the
-          # display libraries. All of it has to link; none of it has to run, because the tests
+          # The picker pulls in a window, and winit and Slint want the display and font
+          # libraries. All of it has to link; none of it has to run, because the tests
           # that need a window ask Slint's testing backend for one instead of the screen.
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev
+          sudo apt-get install -y -qq libgtk-3-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev
           cargo llvm-cov nextest -p linkunbound-platform -p linkunbound-core -p linkunbound-shell --lcov --output-path lcov-rust.info
 
       - name: No picker lines to measure on this branch
