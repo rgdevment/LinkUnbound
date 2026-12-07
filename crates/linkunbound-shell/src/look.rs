@@ -201,10 +201,14 @@ thread_local! {
 /// the keyboard, the picker stays up unseen, takes no click, and goes once the browser takes
 /// the keyboard or the wait runs out.
 pub fn put_away_chosen(picker: &Picker) {
-    if !Current.holds_the_picker_for_the_browser() || !picker.window().is_visible() {
+    if Current.holds_the_picker_for_the_browser() && picker.window().is_visible() {
+        hold(picker);
+    } else {
         put_away(picker);
-        return;
     }
+}
+
+fn hold(picker: &Picker) {
     let _ = picker
         .window()
         .with_winit_window(|winit| winit.set_cursor_hittest(false));
@@ -220,20 +224,24 @@ pub fn put_away_chosen(picker: &Picker) {
         holding.start(
             slint::TimerMode::Repeated,
             HELD_LOOKED_AT_EVERY,
-            move || {
-                if !lets_go(Current.front_is_ours(), since.elapsed()) {
-                    return;
-                }
-                match weak.upgrade() {
-                    Some(picker) => put_away(&picker),
-                    None => {
-                        HOLDING.with(slint::Timer::stop);
-                        Current.picker_held(false);
-                    }
-                }
-            },
+            move || look_at_the_held(weak.upgrade(), since),
         );
     });
+}
+
+/// Each look at a held picker: it goes once the browser has the keyboard or the wait is over,
+/// and a picker no longer there ends the hold without one.
+fn look_at_the_held(picker: Option<Picker>, since: Instant) {
+    if !lets_go(Current.front_is_ours(), since.elapsed()) {
+        return;
+    }
+    match picker {
+        Some(picker) => put_away(&picker),
+        None => {
+            HOLDING.with(slint::Timer::stop);
+            Current.picker_held(false);
+        }
+    }
 }
 
 fn lets_go(holds_the_keyboard: bool, held_for: Duration) -> bool {
@@ -273,7 +281,7 @@ mod tests {
     use super::{corner_of, dress_for, obey, place_for, settle, style, wear_backdrop};
     use linkunbound_core::PickerStyle;
     use linkunbound_shell::platform::fake::{MacLike, OtherLike, System, WindowsLike, Worn};
-    use linkunbound_shell::platform::{Appearance, Current, Dressing};
+    use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus};
     use linkunbound_shell::{CLASSIC_CORNER, CORNER, HALO, Palette, Picker};
     use slint::ComponentHandle;
 
@@ -316,9 +324,83 @@ mod tests {
         assert!(!super::up_and_not_held(&picker));
     }
 
+    /// Long enough ago that the wait is over whatever the focus says.
+    fn held_long_ago() -> std::time::Instant {
+        std::time::Instant::now()
+            .checked_sub(super::HELD_AT_MOST * 2)
+            .expect("an instant")
+    }
+
+    #[test]
+    fn a_held_picker_fades_and_stays_up_until_let_go() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        assert!(super::is_held());
+        assert!(picker.get_away());
+        assert!(picker.window().is_visible());
+        super::let_go_of_the_held(&picker);
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+        assert!(!picker.window().is_visible());
+    }
+
+    #[test]
+    fn a_new_link_finds_no_held_picker_to_queue_behind() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        assert!(!super::up_and_not_held(&picker));
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+    }
+
+    #[test]
+    fn putting_away_a_held_picker_ends_the_hold() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        super::put_away(&picker);
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+        assert!(!picker.window().is_visible());
+    }
+
+    #[test]
+    fn a_look_once_the_wait_is_over_puts_the_held_picker_away() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        super::look_at_the_held(Some(picker.clone_strong()), held_long_ago());
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+        assert!(!picker.window().is_visible());
+    }
+
+    #[test]
+    fn a_look_while_the_wait_lasts_and_the_keyboard_is_held_keeps_the_picker() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        let holds = Current.front_is_ours();
+        super::look_at_the_held(Some(picker.clone_strong()), std::time::Instant::now());
+        assert_eq!(super::is_held(), holds);
+        super::let_go_of_the_held(&picker);
+    }
+
+    #[test]
+    fn a_look_at_a_picker_no_longer_there_ends_the_hold() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        super::look_at_the_held(None, held_long_ago());
+        assert!(!super::is_held());
+        super::let_go_of_the_held(&picker);
+    }
+
     #[test]
     fn a_choice_where_nothing_waits_for_the_browser_puts_the_picker_away_at_once() {
-        if linkunbound_shell::platform::Focus::holds_the_picker_for_the_browser(&Current) {
+        if Current.holds_the_picker_for_the_browser() {
             return;
         }
         let picker = picker();
