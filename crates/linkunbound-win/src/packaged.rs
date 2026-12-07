@@ -24,6 +24,26 @@ pub(crate) fn family_of(full_name: &str) -> Option<String> {
         .then(|| format!("{name}_{publisher}"))
 }
 
+/// The family a Store program shares with the alias under `Microsoft\WindowsApps\<family>`.
+#[must_use]
+pub fn package_of(program: &str) -> Option<String> {
+    let steps: Vec<&str> = program.split('\\').collect();
+    if steps.last().is_none_or(|file| file.is_empty()) {
+        return None;
+    }
+    let at = steps
+        .iter()
+        .position(|step| step.eq_ignore_ascii_case("WindowsApps"))?;
+    let folder = *steps.get(at + 1).filter(|_| at + 2 < steps.len())?;
+    let is_alias = at > 0
+        && steps[at - 1].eq_ignore_ascii_case("Microsoft")
+        && at + 3 == steps.len()
+        && !folder.is_empty();
+    family_of(folder)
+        .or_else(|| is_alias.then(|| folder.to_owned()))
+        .map(|family| family.to_lowercase())
+}
+
 fn version_of(full_name: &str) -> Vec<u32> {
     full_name
         .split('_')
@@ -311,6 +331,54 @@ mod tests {
             family_of("Microsoft.Photos_1.0_neutral_~_8wekyb3d8bbwe").as_deref(),
             Some("Microsoft.Photos_8wekyb3d8bbwe")
         );
+    }
+
+    const DUCK_PROGRAM: &str = r"C:\Program Files\WindowsApps\63909DuckDuckGoInc.DuckDuckGoPrivateBrowser_0.182.0.0_x64__qzdjx70tn762j\WindowsBrowser\DuckDuckGo.exe";
+    const DUCK_ALIAS: &str = r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\63909DuckDuckGoInc.DuckDuckGoPrivateBrowser_qzdjx70tn762j\DuckDuckGoBrowser.exe";
+    const ARC_PROGRAM: &str = r"C:\Program Files\WindowsApps\TheBrowserCompany.Arc_1.128.0.436_x64__ttt1ap7aakyb4\Arc.exe";
+    const ARC_ALIAS: &str = r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\TheBrowserCompany.Arc_ttt1ap7aakyb4\Arc.exe";
+
+    #[test]
+    fn a_store_program_and_its_alias_share_their_package() {
+        assert_eq!(
+            package_of(DUCK_PROGRAM).as_deref(),
+            Some("63909duckduckgoinc.duckduckgoprivatebrowser_qzdjx70tn762j")
+        );
+        assert_eq!(package_of(DUCK_PROGRAM), package_of(DUCK_ALIAS));
+        assert_eq!(
+            package_of(ARC_PROGRAM).as_deref(),
+            Some("thebrowsercompany.arc_ttt1ap7aakyb4")
+        );
+        assert_eq!(package_of(ARC_PROGRAM), package_of(ARC_ALIAS));
+        assert_ne!(package_of(DUCK_PROGRAM), package_of(ARC_PROGRAM));
+    }
+
+    #[test]
+    fn a_package_is_the_same_whatever_the_case_of_the_path() {
+        assert_eq!(
+            package_of(&DUCK_PROGRAM.to_uppercase()),
+            package_of(DUCK_PROGRAM)
+        );
+        assert_eq!(
+            package_of(&ARC_ALIAS.to_uppercase()),
+            package_of(ARC_PROGRAM)
+        );
+    }
+
+    #[test]
+    fn a_program_outside_a_package_has_none() {
+        for program in [
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Apps\My_Browser\browser.exe",
+            r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\python.exe",
+            r"C:\Other\WindowsApps\Name_pubid\app.exe",
+            r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\Name_pubid\deeper\app.exe",
+            r"C:\Program Files\WindowsApps\Name_1.0_x64__pubid",
+            r"C:\Program Files\WindowsApps\Name_1.0_x64__pubid\",
+            "",
+        ] {
+            assert_eq!(package_of(program), None, "{program}");
+        }
     }
 
     #[test]

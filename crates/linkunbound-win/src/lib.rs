@@ -18,6 +18,7 @@ pub use native::{
     source_app, strip_title_icon, take_off_acrylic, take_the_keyboard, tuck_under, wear_acrylic,
     wear_solid, work_area_at, write_line_to_pipe,
 };
+pub use packaged::package_of;
 pub use registration::{
     Registration, acrylic_is_available, association_report, default_apps_page, dwm_rounds_corners,
     is_build_tree, is_default_browser, is_this_package, sweep_legacy_edge_capture,

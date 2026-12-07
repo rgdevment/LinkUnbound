@@ -11,6 +11,7 @@ impl OpenWith for System {
                 key: app.key,
                 name: app.name,
                 icon: app.icon,
+                package: app.package,
             })
             .collect()
     }
@@ -21,6 +22,10 @@ impl OpenWith for System {
 
     fn key_of(&self, exe: &str) -> String {
         linkunbound_win::app_key(exe)
+    }
+
+    fn package_of(&self, exe: &str) -> Option<String> {
+        linkunbound_win::package_of(exe)
     }
 
     fn is_this_package(&self, key: &str) -> bool {

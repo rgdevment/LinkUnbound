@@ -992,12 +992,13 @@ mod tests {
 }
 
 /// An app Windows offers for a type of file: the key a rule keeps for it, the name «Open with»
-/// shows, and where its icon is read from.
+/// shows, where its icon is read from, and its package's family, which is never kept.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileApp {
     pub key: String,
     pub name: String,
     pub icon: String,
+    pub package: Option<String>,
 }
 
 /// A program is kept by its folder and file name, never the whole path: further up it carries the
@@ -1063,6 +1064,7 @@ fn handlers(extension: &str) -> Vec<(FileApp, windows::Win32::UI::Shell::IAssocH
         found.push((
             FileApp {
                 key: app_key(&named),
+                package: crate::packaged::package_of(&named),
                 name,
                 icon,
             },
@@ -1126,6 +1128,22 @@ mod file_apps {
         assert_eq!(
             app_key("Microsoft.Windows.Photos_8wekyb3d8bbwe!App"),
             "Microsoft.Windows.Photos_8wekyb3d8bbwe!App"
+        );
+    }
+
+    #[test]
+    fn a_store_browser_keeps_the_key_its_program_always_had() {
+        assert_eq!(
+            app_key(
+                r"C:\Program Files\WindowsApps\63909DuckDuckGoInc.DuckDuckGoPrivateBrowser_0.182.0.0_x64__qzdjx70tn762j\WindowsBrowser\DuckDuckGo.exe"
+            ),
+            "windowsbrowser/duckduckgo.exe"
+        );
+        assert_eq!(
+            app_key(
+                r"C:\Program Files\WindowsApps\TheBrowserCompany.Arc_1.128.0.436_x64__ttt1ap7aakyb4\Arc.exe"
+            ),
+            "thebrowsercompany.arc_1.128.0.436_x64__ttt1ap7aakyb4/arc.exe"
         );
     }
 

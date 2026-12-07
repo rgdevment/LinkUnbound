@@ -25,27 +25,51 @@ pub struct Offered {
     pub key: String,
     pub name: String,
     pub icon: String,
+    pub package: Option<String>,
 }
 
 fn is_this_app(key: &str) -> bool {
     key.to_ascii_lowercase().ends_with("linkunbound-shell.exe") || Current.is_this_package(key)
 }
 
-/// The apps worth a row: not one of the browsers already listed, under its program or its name,
-/// and not this app, which would only hand the document back to itself.
+/// The browsers already listed, as an offered app would name them.
+struct BrowsersListed<'a> {
+    browsers: &'a [Browser],
+    programs: Vec<String>,
+    packages: Vec<String>,
+}
+
+impl BrowsersListed<'_> {
+    fn has(&self, app: &Offered) -> bool {
+        self.programs
+            .iter()
+            .any(|program| program.eq_ignore_ascii_case(&app.key))
+            || self
+                .browsers
+                .iter()
+                .any(|b| b.name.eq_ignore_ascii_case(&app.name))
+            || app.package.as_deref().is_some_and(|theirs| {
+                self.packages
+                    .iter()
+                    .any(|package| package.eq_ignore_ascii_case(theirs))
+            })
+    }
+}
+
+/// The apps worth a row: not one of the browsers already listed, under its program, its name or
+/// its package, and not this app, which would only hand the document back to itself.
 fn worth_a_row(offered: Vec<Offered>, browsers: &[Browser]) -> Vec<Offered> {
-    let programs: Vec<String> = browsers.iter().map(|b| Current.key_of(&b.exe)).collect();
+    let listed = BrowsersListed {
+        browsers,
+        programs: browsers.iter().map(|b| Current.key_of(&b.exe)).collect(),
+        packages: browsers
+            .iter()
+            .filter_map(|b| Current.package_of(&b.exe))
+            .collect(),
+    };
     offered
         .into_iter()
-        .filter(|app| {
-            !is_this_app(&app.key)
-                && !programs
-                    .iter()
-                    .any(|program| program.eq_ignore_ascii_case(&app.key))
-                && !browsers
-                    .iter()
-                    .any(|b| b.name.eq_ignore_ascii_case(&app.name))
-        })
+        .filter(|app| !is_this_app(&app.key) && !listed.has(app))
         .collect()
 }
 
@@ -195,6 +219,7 @@ mod tests {
             key: key.to_owned(),
             name: name.to_owned(),
             icon: String::new(),
+            package: None,
         }
     }
 
@@ -216,6 +241,55 @@ mod tests {
         );
         let names: Vec<&str> = kept.iter().map(|one| one.name.as_str()).collect();
         assert_eq!(names, ["IrfanView", "Photos"]);
+    }
+
+    fn packaged(key: &str, name: &str, package: Option<&str>) -> Offered {
+        Offered {
+            package: package.map(str::to_owned),
+            ..app(key, name)
+        }
+    }
+
+    #[test]
+    fn an_app_of_a_package_already_listed_is_not_offered_again() {
+        let duck = "63909duckduckgoinc.duckduckgoprivatebrowser_qzdjx70tn762j";
+        let browsers = [browser(
+            "DuckDuckGo Browser",
+            r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\Duck\DuckDuckGoBrowser.exe",
+        )];
+        let listed = super::BrowsersListed {
+            browsers: &browsers,
+            programs: vec!["duck/duckduckgobrowser.exe".to_owned()],
+            packages: vec![duck.to_owned()],
+        };
+        assert!(listed.has(&packaged(
+            "windowsbrowser/duckduckgo.exe",
+            "DuckDuckGo",
+            Some(duck)
+        )));
+        assert!(listed.has(&packaged(
+            "windowsbrowser/duckduckgo.exe",
+            "DuckDuckGo",
+            Some(&duck.to_uppercase())
+        )));
+        assert!(!listed.has(&packaged(
+            "thebrowsercompany.arc/arc.exe",
+            "Arc",
+            Some("thebrowsercompany.arc_ttt1ap7aakyb4")
+        )));
+        assert!(!listed.has(&packaged("irfanview/i_view64.exe", "IrfanView", None)));
+    }
+
+    #[test]
+    fn a_store_browser_program_is_left_out_where_the_system_knows_its_package() {
+        let alias = r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\63909DuckDuckGoInc.DuckDuckGoPrivateBrowser_qzdjx70tn762j\DuckDuckGoBrowser.exe";
+        let offered = vec![packaged(
+            "windowsbrowser/duckduckgo.exe",
+            "DuckDuckGo",
+            Some("63909duckduckgoinc.duckduckgoprivatebrowser_qzdjx70tn762j"),
+        )];
+        let kept = worth_a_row(offered, &[browser("DuckDuckGo Browser", alias)]);
+        assert_eq!(kept.is_empty(), super::Current.package_of(alias).is_some());
     }
 
     #[test]
