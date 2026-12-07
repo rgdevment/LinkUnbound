@@ -223,6 +223,8 @@ fn window_is_resizable(
 }
 
 #[allow(clippy::large_enum_variant)]
+pub type WindowAttributesHook = Rc<dyn Fn(WindowAttributes) -> WindowAttributes>;
+
 enum WinitWindowOrNone {
     HasWindow {
         window: Arc<winit::window::Window>,
@@ -430,6 +432,7 @@ pub struct WinitWindowAdapter {
     >,
 
     winit_window_or_none: RefCell<WinitWindowOrNone>,
+    pub(crate) window_attributes_hook: RefCell<Option<WindowAttributesHook>>,
     window_existence_wakers: RefCell<Vec<core::task::Waker>>,
 
     #[cfg(target_os = "macos")]
@@ -487,6 +490,7 @@ impl WinitWindowAdapter {
             #[cfg(target_os = "macos")]
             transparent: Cell::default(),
             winit_window_or_none: RefCell::new(WinitWindowOrNone::None(window_attributes.into())),
+            window_attributes_hook: Default::default(),
             window_existence_wakers: RefCell::new(Vec::default()),
             size: Cell::default(),
             pending_requested_size: Cell::new(None),
@@ -594,6 +598,11 @@ impl WinitWindowAdapter {
                     window_attributes = window_attributes.with_name(xdg_app_id.clone(), "");
                 }
             }
+        }
+
+        // LinkUnbound: on every window made, not only the adapter's first one.
+        if let Some(hook) = self.window_attributes_hook.borrow().as_ref() {
+            window_attributes = hook(window_attributes);
         }
 
         // Never show the window right away, as we

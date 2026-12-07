@@ -406,7 +406,7 @@ impl BackendBuilder {
 
         Ok(Backend {
             event_loop_state: Default::default(),
-            window_attributes_hook: self.window_attributes_hook,
+            window_attributes_hook: self.window_attributes_hook.map(Rc::from),
             shared_data,
             #[cfg(all(muda, target_os = "macos"))]
             muda_enable_default_menu_bar_bar: self.muda_enable_default_menu_bar_bar,
@@ -722,11 +722,11 @@ pub struct Backend {
     ///
     /// ```rust,no_run
     /// let mut backend = i_slint_backend_winit::Backend::new().unwrap();
-    /// backend.window_attributes_hook = Some(Box::new(|attributes| attributes.with_content_protected(true)));
+    /// backend.window_attributes_hook = Some(std::rc::Rc::new(|attributes| attributes.with_content_protected(true)));
     /// slint::platform::set_platform(Box::new(backend));
     /// ```
-    pub window_attributes_hook:
-        Option<Box<dyn Fn(winit::window::WindowAttributes) -> winit::window::WindowAttributes>>,
+    // LinkUnbound: shared with every adapter, which runs it on each window it makes.
+    pub window_attributes_hook: Option<winitwindowadapter::WindowAttributesHook>,
 
     #[cfg(all(muda, target_os = "macos"))]
     muda_enable_default_menu_bar_bar: bool,
@@ -892,11 +892,7 @@ impl i_slint_core::platform::Platform for Backend {
     }
 
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
-        let mut attrs = WinitWindowAdapter::window_attributes()?;
-
-        if let Some(hook) = &self.window_attributes_hook {
-            attrs = hook(attrs);
-        }
+        let attrs = WinitWindowAdapter::window_attributes()?;
 
         let adapter = create_renderer(&self.shared_data).map_or_else(
             |e| {
@@ -921,6 +917,7 @@ impl i_slint_core::platform::Platform for Backend {
                 ))
             },
         )?;
+        adapter.window_attributes_hook.replace(self.window_attributes_hook.clone());
         Ok(adapter)
     }
 
