@@ -278,6 +278,53 @@ mod tests {
         Picker::new().expect("a window")
     }
 
+    #[test]
+    fn the_held_picker_is_let_go_once_the_browser_has_the_keyboard_or_the_wait_is_over() {
+        use super::{HELD_AT_MOST, lets_go};
+        use std::time::Duration;
+        assert!(lets_go(false, Duration::ZERO));
+        assert!(lets_go(false, HELD_AT_MOST));
+        assert!(!lets_go(true, Duration::ZERO));
+        assert!(!lets_go(true, HELD_AT_MOST - Duration::from_millis(1)));
+        assert!(lets_go(true, HELD_AT_MOST));
+        assert!(lets_go(true, HELD_AT_MOST + Duration::from_millis(1)));
+    }
+
+    #[test]
+    fn nothing_is_held_at_rest_and_letting_go_of_nothing_changes_nothing() {
+        let picker = picker();
+        assert!(!super::is_held());
+        picker.show().expect("shown");
+        super::let_go_of_the_held(&picker);
+        assert!(!super::is_held());
+        assert!(picker.window().is_visible());
+        assert!(!picker.get_away());
+    }
+
+    #[test]
+    fn a_picker_not_held_is_up_as_its_window_is() {
+        let picker = picker();
+        assert!(!super::up_and_not_held(&picker));
+        picker.show().expect("shown");
+        assert!(super::up_and_not_held(&picker));
+        assert!(picker.window().is_visible());
+        picker.hide().expect("hidden");
+        assert!(!super::up_and_not_held(&picker));
+    }
+
+    #[test]
+    fn a_choice_where_nothing_waits_for_the_browser_puts_the_picker_away_at_once() {
+        if linkunbound_shell::platform::Focus::holds_the_picker_for_the_browser(&Current) {
+            return;
+        }
+        let picker = picker();
+        picker.show().expect("shown");
+        super::put_away_chosen(&picker);
+        assert!(!picker.window().is_visible());
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+    }
+
     /// The corner DWM rounds to; what each system answers is pinned in its own folder.
     #[test]
     fn the_corner_dwm_rounds_to_stays_where_it_was() {

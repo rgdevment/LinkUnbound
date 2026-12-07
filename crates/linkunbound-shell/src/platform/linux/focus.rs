@@ -326,4 +326,50 @@ mod tests {
         );
         super::heard(window, &WindowEvent::Focused(false));
     }
+
+    #[test]
+    fn no_picker_is_held_for_a_browser_that_was_handed_no_leave() {
+        let _turn = heard_alone();
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        linkunbound_linux::activation::drop_pending();
+        linkunbound_linux::activation::forget_the_browsers();
+        super::heard(window, &WindowEvent::Focused(true));
+        assert_eq!(Current.token_for_whoever_opens_next(), None);
+        assert!(!Current.holds_the_picker_for_the_browser());
+        super::heard(window, &WindowEvent::Focused(false));
+    }
+
+    #[test]
+    fn a_new_picker_forgets_the_leave_handed_to_the_last_browser() {
+        let _turn = heard_alone();
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        super::TOKEN_HANDED.store(true, std::sync::atomic::Ordering::Relaxed);
+        Current.picker_is_up(window);
+        assert!(!Current.holds_the_picker_for_the_browser());
+    }
+
+    #[test]
+    fn a_held_picker_asks_for_no_leave_and_a_new_one_is_not_held() {
+        let _turn = heard_alone();
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        linkunbound_linux::activation::drop_pending();
+        linkunbound_linux::activation::forget_the_browsers();
+        super::heard(window, &WindowEvent::Focused(true));
+        linkunbound_linux::activation::keep_for_the_browser("kept".to_owned());
+        Current.picker_held(true);
+        super::ask_for_this_input(window);
+        assert_eq!(*super::asked(), None);
+        assert!(super::HELD.load(std::sync::atomic::Ordering::Relaxed));
+        assert_eq!(
+            Current.token_for_whoever_opens_next().as_deref(),
+            Some("kept")
+        );
+        Current.picker_is_up(window);
+        assert!(!super::HELD.load(std::sync::atomic::Ordering::Relaxed));
+        super::heard(window, &WindowEvent::Focused(false));
+        Current.picker_held(false);
+    }
 }
