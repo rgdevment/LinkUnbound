@@ -270,6 +270,24 @@ impl Ui {
 mod tests {
     use super::{ASKING, FAILED, link_for, question};
     use linkunbound_core::Language;
+    use std::rc::Rc;
+    use std::time::Duration;
+
+    #[test]
+    fn the_resident_s_windows_are_gone_once_put_down_even_with_the_pump_holding_them() {
+        let ui = crate::tests::headless_ui();
+        let weak = Rc::downgrade(&ui);
+        let pump = slint::Timer::default();
+        pump.start(
+            slint::TimerMode::Repeated,
+            Duration::from_secs(60),
+            move || {
+                let _ = &ui;
+            },
+        );
+        linkunbound_shell::leave::put_down(&crate::UI, pump);
+        assert!(weak.upgrade().is_none(), "nothing left for exit to drop");
+    }
 
     #[test]
     fn the_question_is_a_strip_in_the_ask_stage_with_the_words_of_each_language() {
