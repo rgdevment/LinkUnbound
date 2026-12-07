@@ -865,9 +865,7 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
-    // The tray hands its events to a global queue rather than a callback, so
-    // this is the one thing still on a clock — and only while the app is idle,
-    // which is exactly when nothing else needs the CPU.
+    // The tray queues its events rather than calling back: the one clock left, ticking while idle.
     let pump = slint::Timer::default();
     let mut ticks = 0u32;
     pump.start(
@@ -898,6 +896,7 @@ fn main() -> Result<(), slint::PlatformError> {
 
     let ran = slint::run_event_loop_until_quit();
     let_go(&Current, &store());
+    linkunbound_shell::leave::put_down(&UI, pump);
     ran
 }
 
