@@ -13,4 +13,8 @@ impl Appearance for Current {
     fn tint(&self) -> f32 {
         0.77
     }
+
+    fn accent(&self) -> Option<[f32; 3]> {
+        None
+    }
 }
