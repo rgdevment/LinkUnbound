@@ -853,7 +853,12 @@ pub fn run() {
                 quit_with_the_resident(app);
                 return;
             }
-            shell::open_settings(app, store().prefs().theme, shell::page_in(&args));
+            shell::open_settings(
+                app,
+                store().prefs().theme,
+                shell::page_in(&args),
+                linkunbound_core::activation_token_in(&args),
+            );
         }))
     };
 
@@ -889,7 +894,8 @@ pub fn run() {
             news::raise(app.handle(), welcoming);
             Current.started(app.handle(), false);
             let theme = store().prefs().theme;
-            shell::open_settings(app.handle(), theme, shell::page_in(&args));
+            // Starting anew, GTK reads the leave off the environment the resident set.
+            shell::open_settings(app.handle(), theme, shell::page_in(&args), None);
             if welcoming {
                 shell::open_welcome(app.handle(), theme);
             }

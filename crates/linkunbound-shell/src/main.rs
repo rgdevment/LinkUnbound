@@ -131,22 +131,22 @@ fn prefs_touched_at() -> Option<std::time::SystemTime> {
         .ok()
 }
 
+/// With the leave to come to the front its input carried, which a covered window needs.
 fn open_settings() {
-    let _ = run_settings(&[]);
+    let _ = start_settings(&[], Current.leave_for_settings().as_deref());
 }
 
 /// The settings binary, beside this one, with whatever it is being sent to do: nothing opens
 /// the window, `--look` and `--update` run their errand with no window at all.
 fn run_settings(args: &[&str]) -> bool {
+    start_settings(args, None)
+}
+
+fn start_settings(args: &[&str], leave: Option<&str>) -> bool {
     let Ok(here) = std::env::current_exe() else {
         return false;
     };
-    let beside = here.with_file_name(format!(
-        "linkunbound-settings{}",
-        std::env::consts::EXE_SUFFIX
-    ));
-    let mut command = std::process::Command::new(beside);
-    command.args(args);
+    let mut command = linkunbound_shell::settings_start::command(&here, args, leave);
     // A debug build of settings is a console program, and the console it would open is a
     // window nobody asked for next to the one they did.
     Current.windowless(&mut command);

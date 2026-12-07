@@ -1,6 +1,7 @@
 //! The global shortcut on Wayland, through the GlobalShortcuts portal on the portal's thread.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
@@ -10,6 +11,7 @@ use ashpd::desktop::global_shortcuts::{
     NewShortcut, Shortcut,
 };
 use ashpd::desktop::{CreateSessionOptions, ResponseError, Session};
+use ashpd::zbus::wire::OwnedVariant;
 use futures_util::StreamExt;
 use linkunbound_core::Claim;
 use tokio::sync::mpsc::{
@@ -30,6 +32,16 @@ const REOPENING_WAITS: [Duration; 3] = [
     Duration::from_secs(1),
     Duration::from_secs(3),
 ];
+
+/// Where newer portals hand the token of the press that activated the shortcut.
+const ACTIVATION_TOKEN_KEY: &str = "activation_token";
+
+fn token_in(options: &HashMap<String, OwnedVariant>) -> Option<String> {
+    let value = options.get(ACTIVATION_TOKEN_KEY)?.try_clone().ok()?;
+    String::try_from(value)
+        .ok()
+        .filter(|token| !token.trim().is_empty())
+}
 
 #[must_use]
 pub fn xdg_trigger(spelled: &str) -> Option<String> {
@@ -442,7 +454,13 @@ impl Open {
         let hearing = tokio::task::spawn_local(async move {
             let mut activated = std::pin::pin!(activated);
             while let Some(activation) = activated.next().await {
-                if activation.shortcut_id() == ID && press.send(()).is_err() {
+                if activation.shortcut_id() != ID {
+                    continue;
+                }
+                if let Some(token) = token_in(activation.options()) {
+                    crate::settings_app::keep_for_settings(token);
+                }
+                if press.send(()).is_err() {
                     return;
                 }
             }
@@ -644,6 +662,30 @@ impl Drop for Open {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn options(pairs: &[(&str, ashpd::zbus::Variant<'static>)]) -> HashMap<String, OwnedVariant> {
+        pairs
+            .iter()
+            .map(|(key, value)| {
+                let owned = OwnedVariant::try_from(value.try_clone().unwrap()).unwrap();
+                ((*key).to_owned(), owned)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_press_brings_its_token_when_the_portal_has_one() {
+        use ashpd::zbus::Variant;
+        let given = options(&[(ACTIVATION_TOKEN_KEY, Variant::from("kwin-7"))]);
+        assert_eq!(token_in(&given).as_deref(), Some("kwin-7"));
+        assert_eq!(token_in(&HashMap::new()), None);
+        let blank = options(&[(ACTIVATION_TOKEN_KEY, Variant::from("  "))]);
+        assert_eq!(token_in(&blank), None);
+        let not_text = options(&[(ACTIVATION_TOKEN_KEY, Variant::from(7_u32))]);
+        assert_eq!(token_in(&not_text), None);
+        let elsewhere = options(&[("activation-token", Variant::from("kwin-7"))]);
+        assert_eq!(token_in(&elsewhere), None);
+    }
 
     fn keeper() -> (
         Keeper,

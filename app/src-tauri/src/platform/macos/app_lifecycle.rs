@@ -44,7 +44,7 @@ fn relay_links<R: Runtime>(window: Option<AppHandle<R>>) {
         }
         Event::Reopened => {
             if let Some(app) = &window {
-                shell::open_settings(app, store().prefs().theme, None);
+                shell::open_settings(app, store().prefs().theme, None, None);
             }
         }
         Event::Launched { .. } => {}
