@@ -771,6 +771,10 @@ impl<P: Profile> Arrival for System<P> {
         self.bundled
     }
 
+    fn leave_for_settings(&self) -> Option<String> {
+        None
+    }
+
     fn before_the_first_window(&self) -> Result<(), slint::PlatformError> {
         Ok(())
     }

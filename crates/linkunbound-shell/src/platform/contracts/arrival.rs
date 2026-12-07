@@ -21,4 +21,8 @@ pub trait Arrival {
     fn before_the_first_window(&self) -> Result<(), slint::PlatformError>;
 
     fn comes_back_after_updates(&self);
+
+    /// The leave to come to the front that settings is opened with: what the input asking for it
+    /// carried, where the system lends one to the process it starts.
+    fn leave_for_settings(&self) -> Option<String>;
 }

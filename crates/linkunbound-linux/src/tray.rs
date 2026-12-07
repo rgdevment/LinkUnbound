@@ -106,7 +106,14 @@ impl Item {
         }
     }
 
+    /// The host's token is only readable inside the event, so it is kept before the resident
+    /// hears of the choice. One the host sends after the event has started is lost to it.
     fn choose(&self, what: Chosen) {
+        if what == Chosen::Settings
+            && let Some(token) = ksni::current_xdg_activation_token()
+        {
+            crate::settings_app::keep_for_settings(token);
+        }
         let _ = self.chosen.send(what);
     }
 }

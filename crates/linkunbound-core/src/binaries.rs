@@ -10,6 +10,23 @@ pub const PREVIEW: &str = "--preview";
 pub const BROWSERS: &str = "--browsers";
 /// What the resident hands settings when it quits, so no window is left behind it.
 pub const QUIT: &str = "--quit";
+/// What the resident hands settings with the leave to come to the front it was given: the
+/// single-instance hand-over carries the arguments, never the environment.
+pub const ACTIVATION_TOKEN: &str = "--activation-token=";
+
+#[must_use]
+pub fn activation_token_arg(token: &str) -> String {
+    format!("{ACTIVATION_TOKEN}{token}")
+}
+
+/// The last token on the command line that holds anything at all.
+#[must_use]
+pub fn activation_token_in(args: &[String]) -> Option<&str> {
+    args.iter().rev().find_map(|one| {
+        one.strip_prefix(ACTIVATION_TOKEN)
+            .filter(|token| !token.trim().is_empty())
+    })
+}
 
 fn named<F: Facts>(beside: &Path, stem: &str) -> PathBuf {
     beside.with_file_name(format!("{stem}{}", F::EXE_SUFFIX))
@@ -70,10 +87,63 @@ pub fn what_is_registered(command: Option<&str>, expected: &Path) -> Registered 
 mod tests {
     #[cfg(windows)]
     use super::settings_binary;
-    use super::{Registered, link_handler, named, what_is_registered};
+    use super::{
+        Registered, activation_token_arg, activation_token_in, link_handler, named,
+        what_is_registered,
+    };
     use linkunbound_platform::fake::{self, MacLike, OtherLike, WindowsLike};
     use linkunbound_platform::{Current, Facts};
     use std::path::{Path, PathBuf};
+
+    fn said(args: &[&str]) -> Vec<String> {
+        args.iter().map(|&one| one.to_owned()).collect()
+    }
+
+    #[test]
+    fn the_token_handed_to_settings_reads_back_as_itself() {
+        let token = "gnome-shell/tabear/2-host_TIME3";
+        let args = said(&["linkunbound-settings", &activation_token_arg(token)]);
+        assert_eq!(activation_token_in(&args), Some(token));
+    }
+
+    #[test]
+    fn no_token_or_a_blank_one_is_no_token() {
+        assert_eq!(activation_token_in(&said(&["linkunbound-settings"])), None);
+        assert_eq!(
+            activation_token_in(&said(&["s", "--activation-token=", "--browsers"])),
+            None
+        );
+        assert_eq!(
+            activation_token_in(&said(&["s", &activation_token_arg("  ")])),
+            None
+        );
+        assert_eq!(
+            activation_token_in(&said(&["s", "--activation-token", "kwin-4"])),
+            None,
+            "the name and the token travel as one argument"
+        );
+    }
+
+    #[test]
+    fn a_token_keeps_its_own_equals_signs_and_spaces() {
+        for token in ["a=b=c", "two words", "trail=", " lead"] {
+            let args = said(&["s", &activation_token_arg(token)]);
+            assert_eq!(activation_token_in(&args), Some(token));
+        }
+    }
+
+    #[test]
+    fn the_last_token_given_wins() {
+        let args = said(&[
+            "s",
+            &activation_token_arg("kwin-4"),
+            "--browsers",
+            &activation_token_arg("kwin-5"),
+        ]);
+        assert_eq!(activation_token_in(&args), Some("kwin-5"));
+        let blank_last = said(&["s", &activation_token_arg("kwin-4"), "--activation-token="]);
+        assert_eq!(activation_token_in(&blank_last), Some("kwin-4"));
+    }
 
     #[test]
     fn each_system_names_its_binaries_with_its_own_suffix() {

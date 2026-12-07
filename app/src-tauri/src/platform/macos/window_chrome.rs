@@ -18,6 +18,9 @@ impl WindowChrome for Current {
     }
 
     fn drop_the_title_icon<R: Runtime>(&self, _window: &WebviewWindow<R>) {}
+
+    /// `set_focus` already brings it up here.
+    fn bring_forward<R: Runtime>(&self, _window: &WebviewWindow<R>, _leave: Option<&str>) {}
 }
 
 #[cfg(test)]
