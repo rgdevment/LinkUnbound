@@ -12,7 +12,9 @@ use ashpd::desktop::global_shortcuts::{
 use ashpd::desktop::{CreateSessionOptions, Session};
 use futures_util::StreamExt;
 use linkunbound_core::Claim;
-use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
+use tokio::sync::mpsc::{
+    UnboundedReceiver, UnboundedSender, WeakUnboundedSender, unbounded_channel,
+};
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
@@ -22,6 +24,12 @@ pub const ID: &str = "open-settings";
 const ASKING_GIVES_UP_AFTER: Duration = Duration::from_secs(5);
 const ANSWER_GIVES_UP_AFTER: Duration = Duration::from_secs(120);
 const CONFIGURES_FROM_VERSION: u32 = 2;
+/// A portal that just took its name may not serve its interfaces yet.
+const REOPENING_WAITS: [Duration; 3] = [
+    Duration::ZERO,
+    Duration::from_secs(1),
+    Duration::from_secs(3),
+];
 
 #[must_use]
 pub fn xdg_trigger(spelled: &str) -> Option<String> {
@@ -120,6 +128,23 @@ fn next_step(bound: Option<&str>, asked: bool, version: u32) -> Step {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Redo {
+    Nothing,
+    Forget,
+    Again(String),
+}
+
+/// A portal that restarted lost its sessions: a held trigger is asked for again, unasked, as at
+/// start; with nothing held, a dead session is only forgotten.
+fn after_return(holding: Option<&str>, open: bool) -> Redo {
+    match holding {
+        Some(trigger) => Redo::Again(trigger.to_owned()),
+        None if open => Redo::Forget,
+        None => Redo::Nothing,
+    }
+}
+
 fn ours(shortcuts: &[Shortcut]) -> Option<&str> {
     shortcuts
         .iter()
@@ -134,6 +159,7 @@ enum Order {
         asked: bool,
     },
     Release,
+    Returned,
 }
 
 type AnswerForTrigger = (String, Claim);
@@ -152,7 +178,9 @@ impl Keeper {
         let (orders, inbox) = unbounded_channel();
         let (answer, heard) = channel();
         let (press, presses) = channel();
-        portal::run(move || keep(inbox, answer, press)).then(|| Self::with(orders, heard, presses))
+        let again = orders.downgrade();
+        portal::run(move || keep(inbox, again, answer, press))
+            .then(|| Self::with(orders, heard, presses))
     }
 
     fn with(
@@ -227,14 +255,30 @@ impl Keeper {
     }
 }
 
+/// Weak, so the resident letting go of the keeper still ends `keep`.
+async fn tell_when_the_portal_returns(orders: WeakUnboundedSender<Order>) {
+    let mut returns = portal::returns();
+    while returns.changed().await.is_ok() {
+        let Some(orders) = orders.upgrade() else {
+            return;
+        };
+        if orders.send(Order::Returned).is_err() {
+            return;
+        }
+    }
+}
+
 /// One order at a time: a dialog the person has open holds the orders behind it.
 async fn keep(
     mut orders: UnboundedReceiver<Order>,
+    again: WeakUnboundedSender<Order>,
     answer: Sender<AnswerForTrigger>,
     press: Sender<()>,
 ) {
+    tokio::task::spawn_local(tell_when_the_portal_returns(again));
     let holding: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
     let mut open: Option<Open> = None;
+    let mut described = String::new();
     while let Some(order) = orders.recv().await {
         match order {
             Order::Release => {
@@ -249,6 +293,7 @@ async fn keep(
                 asked,
             } => {
                 holding.replace(Some(trigger.clone()));
+                described.clone_from(&description);
                 if open.is_none() {
                     open = Open::start(&holding, &answer, &press).await;
                 }
@@ -258,7 +303,36 @@ async fn keep(
                 };
                 let _ = answer.send((trigger, claim));
             }
+            Order::Returned => {
+                let held = holding.borrow().clone();
+                match after_return(held.as_deref(), open.is_some()) {
+                    Redo::Nothing => {}
+                    Redo::Forget => forget(open.take()).await,
+                    Redo::Again(trigger) => {
+                        forget(open.take()).await;
+                        for wait in REOPENING_WAITS {
+                            tokio::time::sleep(wait).await;
+                            open = Open::start(&holding, &answer, &press).await;
+                            if open.is_some() {
+                                break;
+                            }
+                        }
+                        let claim = match &open {
+                            Some(open) => open.hold(&trigger, &described, false).await,
+                            None => answer_of(None, false),
+                        };
+                        let _ = answer.send((trigger, claim));
+                    }
+                }
+            }
         }
+    }
+}
+
+/// A session of the portal that left is closed anyway: one it never lost would stay behind.
+async fn forget(open: Option<Open>) {
+    if let Some(open) = open {
+        open.close().await;
     }
 }
 
@@ -285,14 +359,10 @@ impl Open {
         .await
         .ok()?
         .ok()?;
-        let activated = timeout(ASKING_GIVES_UP_AFTER, portal.receive_activated())
-            .await
-            .ok()?
-            .ok()?;
-        let changed = timeout(ASKING_GIVES_UP_AFTER, portal.receive_shortcuts_changed())
-            .await
-            .ok()?
-            .ok()?;
+        let Some((activated, changed)) = Self::subscribe(&portal).await else {
+            let _ = timeout(ASKING_GIVES_UP_AFTER, session.close()).await;
+            return None;
+        };
         let press = press.clone();
         let hearing = tokio::task::spawn_local(async move {
             let mut activated = std::pin::pin!(activated);
@@ -326,6 +396,23 @@ impl Open {
             session,
             listeners: [hearing, following],
         })
+    }
+
+    async fn subscribe(
+        portal: &GlobalShortcuts,
+    ) -> Option<(
+        impl futures_util::Stream<Item = ashpd::desktop::global_shortcuts::Activated> + use<>,
+        impl futures_util::Stream<Item = ashpd::desktop::global_shortcuts::ShortcutsChanged> + use<>,
+    )> {
+        let activated = timeout(ASKING_GIVES_UP_AFTER, portal.receive_activated())
+            .await
+            .ok()?
+            .ok()?;
+        let changed = timeout(ASKING_GIVES_UP_AFTER, portal.receive_shortcuts_changed())
+            .await
+            .ok()?
+            .ok()?;
+        Some((activated, changed))
     }
 
     async fn listed(&self) -> Result<Option<String>, ()> {
@@ -393,10 +480,16 @@ impl Open {
     }
 
     async fn close(self) {
+        let _ = timeout(ASKING_GIVES_UP_AFTER, self.session.close()).await;
+    }
+}
+
+/// A dropped handle leaves its task running, and a dead session's listeners must not.
+impl Drop for Open {
+    fn drop(&mut self) {
         for listener in &self.listeners {
             listener.abort();
         }
-        let _ = timeout(ASKING_GIVES_UP_AFTER, self.session.close()).await;
     }
 }
 
@@ -423,7 +516,7 @@ mod tests {
                 description,
                 asked,
             } => (trigger, description, asked),
-            Order::Release => panic!("expected a hold order"),
+            Order::Release | Order::Returned => panic!("expected a hold order"),
         }
     }
 
@@ -788,5 +881,84 @@ mod tests {
             keeper.claim("CTRL+l", false, String::new),
             Claim::Unsupported
         );
+    }
+
+    #[test]
+    fn a_held_trigger_is_asked_for_again_whether_or_not_a_session_is_open() {
+        let again = Redo::Again("CTRL+l".to_owned());
+        assert_eq!(after_return(Some("CTRL+l"), true), again);
+        assert_eq!(after_return(Some("CTRL+l"), false), again);
+    }
+
+    #[test]
+    fn nothing_held_with_a_session_open_only_forgets_the_dead_session() {
+        assert_eq!(after_return(None, true), Redo::Forget);
+    }
+
+    #[test]
+    fn nothing_held_and_no_session_does_nothing_after_a_return() {
+        assert_eq!(after_return(None, false), Redo::Nothing);
+    }
+
+    fn settled_held(
+        keeper: &mut Keeper,
+        inbox: &mut UnboundedReceiver<Order>,
+        answer: &Sender<AnswerForTrigger>,
+    ) {
+        keeper.claim("CTRL+l", false, String::new);
+        inbox.try_recv().expect("the first order");
+        answer
+            .send(("CTRL+l".to_owned(), Claim::Held("CTRL+l".to_owned())))
+            .unwrap();
+        assert_eq!(keeper.settled(), Some(Claim::Held("CTRL+l".to_owned())));
+    }
+
+    #[test]
+    fn a_needs_confirmation_after_a_held_for_the_same_trigger_replaces_it() {
+        let (mut keeper, mut inbox, answer, _press) = keeper();
+        settled_held(&mut keeper, &mut inbox, &answer);
+        answer
+            .send(("CTRL+l".to_owned(), Claim::NeedsConfirmation))
+            .unwrap();
+        assert_eq!(keeper.settled(), Some(Claim::NeedsConfirmation));
+        assert_eq!(
+            keeper.claim("CTRL+l", false, String::new),
+            Claim::NeedsConfirmation
+        );
+        assert!(inbox.try_recv().is_err());
+    }
+
+    #[test]
+    fn asking_after_a_return_lost_the_binding_sends_an_asked_hold_and_needs_confirmation() {
+        let (mut keeper, mut inbox, answer, _press) = keeper();
+        settled_held(&mut keeper, &mut inbox, &answer);
+        answer
+            .send(("CTRL+l".to_owned(), Claim::NeedsConfirmation))
+            .unwrap();
+        keeper.settled();
+        let claim = keeper.claim("CTRL+l", true, || "Open settings".to_owned());
+        assert_eq!(claim, Claim::NeedsConfirmation);
+        let (trigger, _, asked) = held_order(inbox.try_recv().expect("an asked order"));
+        assert_eq!(trigger, "CTRL+l");
+        assert!(asked);
+    }
+
+    #[test]
+    fn a_held_after_a_needs_confirmation_makes_the_unasked_claim_held_again() {
+        let (mut keeper, mut inbox, answer, _press) = keeper();
+        settled_held(&mut keeper, &mut inbox, &answer);
+        answer
+            .send(("CTRL+l".to_owned(), Claim::NeedsConfirmation))
+            .unwrap();
+        keeper.settled();
+        answer
+            .send(("CTRL+l".to_owned(), Claim::Held("CTRL+l".to_owned())))
+            .unwrap();
+        assert_eq!(keeper.settled(), Some(Claim::Held("CTRL+l".to_owned())));
+        assert_eq!(
+            keeper.claim("CTRL+l", false, String::new),
+            Claim::Held("CTRL+l".to_owned())
+        );
+        assert!(inbox.try_recv().is_err());
     }
 }
