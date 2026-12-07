@@ -34,7 +34,7 @@ describe("every system file", () => {
     expect(Object.keys(value).sort()).toEqual(KEYS);
     expect(value.name).toBe(file);
     expect(["windows", "macos", "linux"]).toContain(value.name);
-    expect(["macos", null]).toContain(value.localeVariant);
+    expect(["macos", "linux", null]).toContain(value.localeVariant);
     expect(["in-system-settings", "by-its-own-prompt"]).toContain(value.choosing);
     expect(typeof value.buildTreeRegisters).toBe("boolean");
     expect(typeof value.findsLeftovers).toBe("boolean");
@@ -42,8 +42,8 @@ describe("every system file", () => {
   });
 });
 
-it("linux is windows apart from its name and the blur", () => {
-  expect(linux).toEqual({ ...windows, name: "linux", blursBehind: false });
+it("linux is windows apart from its name, its words and the blur", () => {
+  expect(linux).toEqual({ ...windows, name: "linux", localeVariant: "linux", blursBehind: false });
 });
 
 it("only linux does without the blur behind the page", () => {

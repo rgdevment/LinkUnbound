@@ -4,8 +4,8 @@ import { current } from "./current";
 /// field; nothing outside this folder asks which system it is.
 export interface Platform {
   readonly name: "windows" | "macos" | "linux";
-  /// The `app/<group>.<variant>.json` texts that replace the common ones; only macOS has any.
-  readonly localeVariant: "macos" | null;
+  /// The `app/<group>.<variant>.json` texts that replace the common ones; Windows reads them as written.
+  readonly localeVariant: "macos" | "linux" | null;
   /// Windows lets the person pick the default browser only in its Settings; macOS asks in its own prompt.
   readonly choosing: "in-system-settings" | "by-its-own-prompt";
   /// Whether a copy run from the build tree can register: Launch Services registers bundles only.

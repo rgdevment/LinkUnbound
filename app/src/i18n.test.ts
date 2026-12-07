@@ -6,6 +6,7 @@ import {
   choiceOf,
   chosen,
   fill,
+  type Key,
   known,
   languagesIn,
   type Stored,
@@ -270,5 +271,21 @@ describe("every call", () => {
     }
     expect(seen).toBeGreaterThan(100);
     expect(wrong).toEqual([]);
+  });
+});
+
+describe("the words of Linux", () => {
+  const as = (value: string) =>
+    Object.defineProperty(navigator, "platform", { value, configurable: true });
+  afterEach(() => as(""));
+
+  it.each(["en", "es"])("replaces every text that names Windows, in %s", (code) => {
+    as("Linux x86_64");
+    const replaced = Object.keys(CATALOGUES[code]?.platforms?.linux ?? {});
+    const named = Object.entries(CATALOGUES[code]?.settings ?? {}).flatMap(([key, text]) =>
+      /Windows/.test(String(text)) && !key.startsWith("edge") ? [key] : [],
+    );
+    expect(named.filter((key) => !replaced.includes(key))).toEqual([]);
+    for (const key of replaced) expect(said(code, key as Key)).not.toMatch(/Windows/);
   });
 });

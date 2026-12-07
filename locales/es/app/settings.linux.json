@@ -1,0 +1,21 @@
+{
+  "helpSeparateCode": "--user-data-dir=\"/home/tu-usuario/Navegadores/Trabajo\"",
+  "healthBuildTree": "Estás ejecutando una copia que no se instaló desde un paquete. El sistema solo envía los enlaces a la instalada, así que esta copia no se registra.",
+  "healthPointsAt": "Registrado como: ",
+  "defaultNo": "El sistema todavía no envía los enlaces aquí",
+  "offerNote": "Aparece en la lista de navegadores del sistema para que puedas elegirlo",
+  "chooseTitle": "Elígelo en la configuración del sistema",
+  "chooseNote": "En Aplicaciones predeterminadas, como navegador web",
+  "browsersNone": "El sistema no reporta ningún navegador instalado.",
+  "startupWindows": "Gestionado desde las aplicaciones de inicio de tu escritorio",
+  "rescanBody": "Se vuelve a consultar al sistema y los navegadores detectados que hayas ocultado se mostrarán de nuevo. Se conservan los nombres, argumentos, iconos y el orden que les diste, y los navegadores que agregaste a mano.",
+  "unregisterTitle": "Dejar de ser el navegador predeterminado",
+  "unregisterNote": "Los enlaces vuelven al navegador que los abría antes",
+  "unregisterBody": "Los enlaces vuelven a tu navegador anterior. Puedes elegir tabear otra vez desde la pestaña Enlaces.",
+  "pendingBody": "Mientras no lo elijas en la configuración del sistema, los enlaces se siguen abriendo en tu navegador de siempre y tabear no puede preguntarte nada.",
+  "welcomeLinkBody": "Para preguntarte en qué navegador abrir cada enlace, tu sistema tiene que enviárselos a tabear. Se hace una sola vez.",
+  "welcomeLinkStep1": "Abrimos la configuración del sistema",
+  "welcomeLinkStep2": "En Aplicaciones predeterminadas, elige tabear como navegador web",
+  "welcomeLinkWaiting": "Esperando al sistema…",
+  "welcomeLinkHint": "¿No lo encuentras? Busca «Aplicaciones predeterminadas» en la configuración del sistema."
+}
