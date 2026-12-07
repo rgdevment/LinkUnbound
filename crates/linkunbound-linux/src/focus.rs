@@ -44,7 +44,10 @@ pub fn take_the_keyboard(view: isize) {
 fn ask_once_mapped(window: Window) {
     let Some(display) = display() else { return };
     let mut checks = 0;
-    while !is_viewable(display, window) && checks < MAP_CHECKS {
+    while !is_viewable(display, window) {
+        if checks == MAP_CHECKS {
+            return;
+        }
         std::thread::sleep(MAP_CHECK_EVERY);
         checks += 1;
     }
@@ -99,30 +102,32 @@ fn server_time(display: &Display) -> Option<u32> {
     )
 }
 
+/// Only a window made is kept: a failed attempt is tried again on the next ask.
 fn clock_window(display: &Display) -> Option<Window> {
-    static CLOCK: OnceLock<Option<Window>> = OnceLock::new();
-    *CLOCK.get_or_init(|| {
-        let id = display.conn.generate_id().ok()?;
-        display
-            .conn
-            .create_window(
-                x11rb::COPY_DEPTH_FROM_PARENT,
-                id,
-                display.root,
-                -1,
-                -1,
-                1,
-                1,
-                0,
-                WindowClass::INPUT_ONLY,
-                x11rb::COPY_FROM_PARENT,
-                &CreateWindowAux::new().event_mask(EventMask::PROPERTY_CHANGE),
-            )
-            .ok()?
-            .check()
-            .ok()?;
-        Some(id)
-    })
+    static CLOCK: OnceLock<Window> = OnceLock::new();
+    if let Some(&clock) = CLOCK.get() {
+        return Some(clock);
+    }
+    let id = display.conn.generate_id().ok()?;
+    display
+        .conn
+        .create_window(
+            x11rb::COPY_DEPTH_FROM_PARENT,
+            id,
+            display.root,
+            -1,
+            -1,
+            1,
+            1,
+            0,
+            WindowClass::INPUT_ONLY,
+            x11rb::COPY_FROM_PARENT,
+            &CreateWindowAux::new().event_mask(EventMask::PROPERTY_CHANGE),
+        )
+        .ok()?
+        .check()
+        .ok()?;
+    Some(*CLOCK.get_or_init(|| id))
 }
 
 fn input_focus() -> Option<Window> {

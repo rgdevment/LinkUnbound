@@ -91,13 +91,24 @@ impl Focus for Current {
         activation::forget_the_browsers();
         *asked() = None;
         BROWSER_TOKEN_WAITS.store(true, Ordering::Relaxed);
-        ready_the_link_token(window.has_winit_window());
+        let made = window.has_winit_window();
+        ready_the_link_token(made);
+        if made {
+            ask_for_the_browser_token(window);
+        }
     }
+}
+
+/// The focus heard is one for the whole process, so the tests that move it take turns.
+#[cfg(test)]
+pub(super) fn heard_alone() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: Mutex<()> = Mutex::new(());
+    TURN.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ready_the_link_token;
+    use super::{heard_alone, ready_the_link_token};
     use crate::platform::{Current, Focus, NO_WINDOW};
     use slint::winit_030::winit::event::WindowEvent;
 
@@ -139,6 +150,7 @@ mod tests {
 
     #[test]
     fn a_window_winit_does_not_back_asks_nothing_and_hands_no_token_on() {
+        let _turn = heard_alone();
         let picker = a_picker();
         let window = slint::ComponentHandle::window(&picker);
         Current.picker_is_up(window);
@@ -149,6 +161,7 @@ mod tests {
 
     #[test]
     fn a_focus_heard_before_is_not_kept_by_a_new_picker() {
+        let _turn = heard_alone();
         let picker = a_picker();
         let window = slint::ComponentHandle::window(&picker);
         super::heard(window, &WindowEvent::Focused(true));
@@ -159,6 +172,7 @@ mod tests {
 
     #[test]
     fn the_stand_in_follows_the_focus_heard_and_nothing_else() {
+        let _turn = heard_alone();
         let picker = a_picker();
         let window = slint::ComponentHandle::window(&picker);
         super::heard(window, &WindowEvent::Focused(true));
@@ -169,6 +183,7 @@ mod tests {
 
     #[test]
     fn what_the_picker_hears_besides_its_focus_is_let_pass() {
+        let _turn = heard_alone();
         let picker = a_picker();
         let window = slint::ComponentHandle::window(&picker);
         super::heard(window, &WindowEvent::Focused(true));

@@ -16,6 +16,7 @@ mod tests {
 
     #[test]
     fn what_the_picker_hears_is_handed_on_without_a_fuss() {
+        let _turn = super::super::focus::heard_alone();
         i_slint_backend_testing::init_no_event_loop();
         let picker = crate::Picker::new().expect("a window");
         let window = slint::ComponentHandle::window(&picker);
