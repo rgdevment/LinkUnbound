@@ -1,7 +1,9 @@
 mod contracts;
 
-pub use contracts::{Facts, Folders, Launching, LocalFiles};
-pub use contracts::{MAC_WEB_FILE_EXTENSIONS, WINDOWS_WEB_FILE_EXTENSIONS};
+pub use contracts::{BarePaths, Facts, Folders, Launching, LocalFiles};
+pub use contracts::{
+    LINUX_WEB_FILE_EXTENSIONS, MAC_WEB_FILE_EXTENSIONS, WINDOWS_WEB_FILE_EXTENSIONS,
+};
 
 #[cfg(windows)]
 mod windows;

@@ -234,6 +234,19 @@ pub fn unreached(
     Ok(remembered(now, said, kept, wants))
 }
 
+/// Where nothing is offered, what an earlier copy found goes too: the resident reads that file
+/// on its own and would go on offering it.
+pub fn withdraw(dir: &Path) {
+    let mut kept = looked(dir);
+    if kept.found_version.is_none() {
+        return;
+    }
+    kept.found_version = None;
+    kept.found_route = None;
+    kept.found_installs = None;
+    keep(dir, &kept);
+}
+
 /// A clock put back leaves the last look in the future, and a copy that only counts forward from
 /// it would wait out the difference before ever looking again.
 #[must_use]
@@ -438,6 +451,30 @@ pub use linkunbound_core::update::{Progress, keep, looked, progress, settle, tel
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn withdrawing_takes_the_offer_and_leaves_the_choice_of_track() {
+        let dir = std::env::temp_dir().join(format!("linkunbound-withdraw-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        super::keep(
+            &dir,
+            &linkunbound_core::update::Looked {
+                checked_at: Some(7),
+                found_version: Some("9.0.0".to_owned()),
+                found_route: Some("download".to_owned()),
+                found_installs: Some(true),
+                candidates: Some(true),
+                found_in_the_shop: None,
+            },
+        );
+        super::withdraw(&dir);
+        let left = super::looked(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(left.found_version, None);
+        assert_eq!(left.found_route, None);
+        assert_eq!(left.found_installs, None);
+        assert_eq!(left.candidates, Some(true));
+    }
+
     #[test]
     fn a_press_with_no_manifest_is_an_error_and_a_quiet_look_keeps_what_it_knew() {
         let kept = Kept::plain(Route::Download);

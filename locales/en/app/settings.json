@@ -308,6 +308,7 @@
   "unregisterBody": "It stops offering itself as a browser. You may have to pick another default afterwards in the Windows settings.",
   "doneWith": "Done: {{result}}.",
   "aboutTagline": "You choose which browser each link opens in.",
+  "updateByPackages": "Your package manager keeps tabear up to date",
   "updateThere": "Version {{version}} is available",
   "updateAsk": "It downloads, installs and tabear restarts on its own",
   "updateInstall": "Update",

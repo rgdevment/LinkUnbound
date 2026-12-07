@@ -17,6 +17,7 @@ pub mod placing;
 pub mod portal;
 mod registration;
 pub mod session;
+pub mod settings_app;
 pub mod shortcut;
 pub mod startup;
 pub mod tray;

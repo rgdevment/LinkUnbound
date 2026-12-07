@@ -6,6 +6,7 @@ import bear from "../assets/tabear.svg";
 import tisty from "../assets/tisty.svg";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { composed } from "../markdown";
+import { platform } from "../platform";
 import { offerMoved, saidPlainly } from "../refusal";
 import { CloudOff, Code, Gift, Key as KeyIcon } from "./Icons";
 import { Card, Line, Switch } from "./parts";
@@ -451,15 +452,26 @@ export default function About({
         </p>
       )}
 
-      <Offer
-        ready={ready}
-        nothingNewer={nothingNewer}
-        step={step}
-        build={build}
-        onProblem={setProblem}
-        onSettled={onSettled}
-        onLook={onLook}
-      />
+      {!platform().offersUpdates && (
+        <div className="newer">
+          <Pip ok />
+          <span className="grow">
+            <b>{t("updateByPackages")}</b>
+          </span>
+        </div>
+      )}
+
+      {platform().offersUpdates && (
+        <Offer
+          ready={ready}
+          nothingNewer={nothingNewer}
+          step={step}
+          build={build}
+          onProblem={setProblem}
+          onSettled={onSettled}
+          onLook={onLook}
+        />
+      )}
 
       {build?.candidatesApply && (
         <Candidates

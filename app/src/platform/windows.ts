@@ -7,4 +7,5 @@ export const windows: Platform = {
   buildTreeRegisters: true,
   findsLeftovers: false,
   blursBehind: true,
+  offersUpdates: true,
 };

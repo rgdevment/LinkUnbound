@@ -355,14 +355,49 @@ fn browser_of(desk: &Desk) -> Option<String> {
         .or_else(|| default_for(desk, &scheme_type("https")))
 }
 
+fn is_kde(current_desktop: &str) -> bool {
+    current_desktop
+        .split(':')
+        .any(|name| name.eq_ignore_ascii_case("KDE"))
+}
+
+fn browser_application_in(kdeglobals: &str) -> Option<String> {
+    let mut in_general = false;
+    for line in kdeglobals.lines().map(str::trim) {
+        if line.starts_with('[') {
+            in_general = line == "[General]";
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=').filter(|_| in_general) else {
+            continue;
+        };
+        let key = key.trim();
+        let name = key.split_once('[').map_or(key, |(name, _)| name);
+        if name == "BrowserApplication" {
+            return Some(value.trim().to_owned()).filter(|value| !value.is_empty());
+        }
+    }
+    None
+}
+
+fn kde_hands_links_elsewhere(desk: &Desk, ours: &str) -> bool {
+    let on_kde = desk
+        .var("XDG_CURRENT_DESKTOP")
+        .is_some_and(|names| is_kde(&names.to_string_lossy()));
+    let browser = on_kde
+        .then(|| desk.config_home())
+        .flatten()
+        .and_then(|dir| std::fs::read_to_string(dir.join("kdeglobals")).ok())
+        .and_then(|text| browser_application_in(&text));
+    browser.is_some_and(|app| app != ours && format!("{app}.desktop") != ours)
+}
+
+// Not `xdg-settings check`: on KDE it also wants `text/html`, which the desktop's panel leaves alone.
 fn is_default_at(desk: &Desk) -> bool {
     let Some((ours, _)) = desk.our_entry() else {
         return false;
     };
-    match desk.ask("xdg-settings", &["check", "default-web-browser", &ours]) {
-        Some(said) => said == "yes",
-        None => default_for(desk, &scheme_type("https")).as_deref() == Some(ours.as_str()),
-    }
+    report_at(desk).iter().all(|(_, held)| *held) && !kde_hands_links_elsewhere(desk, &ours)
 }
 
 fn report_at(desk: &Desk) -> Vec<(String, bool)> {
@@ -783,6 +818,16 @@ case $1 in
 esac
 "##;
 
+    const KDE_XDG_SETTINGS_DOUBLE: &str = r##"#!/bin/sh
+case $1 in
+  check)
+    for type in x-scheme-handler/http x-scheme-handler/https text/html; do
+      [ "$(xdg-mime query default "$type")" = "$3" ] || { echo no; exit 0; }
+    done
+    echo yes ;;
+esac
+"##;
+
     const BROWSER_TYPES: &str =
         "x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;";
 
@@ -905,6 +950,14 @@ esac
             std::fs::write(dir.join("mimeinfo.cache"), cache).unwrap();
         }
 
+        fn answer_like_kde(&self) {
+            std::fs::write(
+                self.root.join("fakebin/xdg-settings"),
+                KDE_XDG_SETTINGS_DOUBLE,
+            )
+            .unwrap();
+        }
+
         fn mimeapps_path(&self) -> PathBuf {
             self.root.join("config/mimeapps.list")
         }
@@ -986,6 +1039,114 @@ esac
             "{text}"
         );
         assert!(text.contains("image/png=eog.desktop;"), "{text}");
+    }
+
+    #[test]
+    fn the_default_holds_on_http_and_https_alone_when_kde_leaves_text_html_with_firefox() {
+        let fixture = Fixture::new("kde-panel", Xdg::Double, true);
+        fixture.answer_like_kde();
+        let both = concat!(
+            "[Default Applications]\n",
+            "x-scheme-handler/http=tabear.desktop;\n",
+            "x-scheme-handler/https=tabear.desktop;\n",
+            "text/html=firefox.desktop;\n",
+        );
+        fixture.write_mimeapps(both);
+        assert_eq!(
+            fixture.desk.ask(
+                "xdg-settings",
+                &["check", "default-web-browser", "tabear.desktop"]
+            ),
+            Some("no".to_owned())
+        );
+        assert!(is_default_at(&fixture.desk));
+        assert_eq!(
+            report_at(&fixture.desk),
+            [("http".to_owned(), true), ("https".to_owned(), true)]
+        );
+
+        fixture.write_mimeapps(&both.replace(
+            "x-scheme-handler/https=tabear.desktop;",
+            "x-scheme-handler/https=firefox.desktop;",
+        ));
+        assert!(!is_default_at(&fixture.desk));
+        assert_eq!(
+            report_at(&fixture.desk),
+            [("http".to_owned(), true), ("https".to_owned(), false)]
+        );
+    }
+
+    #[test]
+    fn kde_names_its_browser_in_the_general_group_alone() {
+        let globals = "[Colors:Window]\nBrowserApplication=no.desktop\n\n\
+            [General]\nBrowserApplication[$e]=firefox.desktop\n";
+        assert_eq!(
+            browser_application_in(globals).as_deref(),
+            Some("firefox.desktop")
+        );
+        assert_eq!(
+            browser_application_in("[General]\nBrowserApplication=\n"),
+            None
+        );
+        assert_eq!(
+            browser_application_in("[KDE]\nBrowserApplication=x\n"),
+            None
+        );
+        assert!(is_kde("ubuntu:KDE") && is_kde("kde") && !is_kde("GNOME"));
+    }
+
+    #[test]
+    fn on_kde_the_browser_it_names_must_be_ours_too() {
+        let fixture = Fixture::new("kde-globals", Xdg::Double, true);
+        fixture.answer_like_kde();
+        fixture.write_mimeapps(
+            "[Default Applications]\nx-scheme-handler/http=tabear.desktop;\n\
+             x-scheme-handler/https=tabear.desktop;\n",
+        );
+        let mut desk = fixture.desk.clone();
+        desk.overrides_for_tests
+            .push(("XDG_CURRENT_DESKTOP", OsString::from("KDE")));
+        let globals = fixture.root.join("config/kdeglobals");
+        assert!(
+            is_default_at(&desk),
+            "no kdeglobals leaves the schemes to decide"
+        );
+
+        for (named, ours) in [
+            ("firefox.desktop", false),
+            ("tabear.desktop", true),
+            ("tabear", true),
+        ] {
+            std::fs::write(&globals, format!("[General]\nBrowserApplication={named}\n")).unwrap();
+            assert_eq!(is_default_at(&desk), ours, "{named}");
+        }
+
+        std::fs::write(&globals, "[General]\nBrowserApplication=firefox.desktop\n").unwrap();
+        assert!(
+            is_default_at(&fixture.desk),
+            "outside KDE its browser is not asked"
+        );
+    }
+
+    #[test]
+    fn unregistering_on_kde_hands_the_links_back_though_text_html_stayed_with_firefox() {
+        let fixture = Fixture::new("kde-unregister", Xdg::Double, true);
+        fixture.answer_like_kde();
+        fixture.write_mimeapps(
+            "[Default Applications]\nx-scheme-handler/http=tabear.desktop;firefox.desktop;\n\
+             x-scheme-handler/https=tabear.desktop;firefox.desktop;\n\
+             text/html=firefox.desktop;\n",
+        );
+        assert!(is_default_at(&fixture.desk));
+        assert_eq!(unregister_at(&fixture.desk), Ok(()));
+        assert!(!is_default_at(&fixture.desk));
+        let text = fixture.mimeapps_text();
+        assert!(!text.contains("tabear"), "{text}");
+        assert_eq!(
+            default_for(&fixture.desk, "x-scheme-handler/https").as_deref(),
+            Some("firefox.desktop"),
+            "{text}"
+        );
     }
 
     #[test]

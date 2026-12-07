@@ -7,4 +7,5 @@ export const macos: Platform = {
   buildTreeRegisters: false,
   findsLeftovers: true,
   blursBehind: true,
+  offersUpdates: true,
 };

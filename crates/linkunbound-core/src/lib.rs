@@ -47,7 +47,7 @@ fn switched<V: AsRef<std::ffi::OsStr>>(name: &str, var: impl Fn(&str) -> Option<
 
 pub use args::{join as join_args, split as split_args};
 pub use binaries::{
-    BROWSERS, HUSHED, PREVIEW, RESIDENT, Registered, SETTINGS, link_handler, settings_binary,
+    BROWSERS, HUSHED, PREVIEW, QUIT, RESIDENT, Registered, SETTINGS, link_handler, settings_binary,
     what_is_registered,
 };
 pub use browser::{

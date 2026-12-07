@@ -1,6 +1,6 @@
 //! Every Unix but macOS and Linux, with what Linux got before its own folder; nothing builds it in CI.
 
-use crate::{Facts, Folders, Launching, LocalFiles, System, unix};
+use crate::{BarePaths, Facts, Folders, Launching, LocalFiles, System, unix};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
@@ -19,7 +19,7 @@ impl Folders for System {
 
 impl LocalFiles for System {
     const WEB_FILE_EXTENSIONS: &'static [&'static str] = &[];
-    const BARE_DRIVE_PATHS: bool = false;
+    const BARE_PATHS: BarePaths = BarePaths::Never;
 
     fn on_this_machine(&self, path: &Path) -> bool {
         unix::on_this_machine(path)

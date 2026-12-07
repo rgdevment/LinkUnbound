@@ -8,6 +8,8 @@ pub const SETTINGS: &str = "linkunbound-settings";
 pub const PREVIEW: &str = "--preview";
 /// What the resident hands settings to open it on the browsers, to add one.
 pub const BROWSERS: &str = "--browsers";
+/// What the resident hands settings when it quits, so no window is left behind it.
+pub const QUIT: &str = "--quit";
 
 fn named<F: Facts>(beside: &Path, stem: &str) -> PathBuf {
     beside.with_file_name(format!("{stem}{}", F::EXE_SUFFIX))

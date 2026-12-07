@@ -20,6 +20,15 @@ pub fn windows_are_light() -> bool {
         .is_some_and(|scheme| is_light(scheme, kde_window_is_light))
 }
 
+/// Whether the desktop asks for dark windows; `None` while the portal has said nothing.
+pub fn prefers_dark() -> Option<bool> {
+    dark_in(settled().scheme, kde_window_is_light)
+}
+
+fn dark_in(scheme: Option<ColorScheme>, kde_says: impl FnOnce() -> Option<bool>) -> Option<bool> {
+    scheme.map(|scheme| !is_light(scheme, kde_says))
+}
+
 pub fn reduces_transparency() -> bool {
     settled().high_contrast
 }
@@ -213,6 +222,7 @@ mod tests {
     #[test]
     fn asking_never_hangs_whether_or_not_a_portal_is_there() {
         let _ = windows_are_light();
+        let _ = prefers_dark();
         let _ = reduces_transparency();
         let _ = accent();
     }
@@ -295,6 +305,20 @@ mod tests {
     fn no_preference_follows_what_kde_says() {
         assert!(is_light(ColorScheme::NoPreference, || Some(true)));
         assert!(!is_light(ColorScheme::NoPreference, || Some(false)));
+    }
+
+    #[test]
+    fn dark_is_the_scheme_asked_for_and_nothing_heard_says_nothing() {
+        assert_eq!(dark_in(Some(ColorScheme::PreferDark), || None), Some(true));
+        assert_eq!(
+            dark_in(Some(ColorScheme::PreferLight), || None),
+            Some(false)
+        );
+        assert_eq!(
+            dark_in(Some(ColorScheme::NoPreference), || Some(false)),
+            Some(true)
+        );
+        assert_eq!(dark_in(None, || panic!("asked")), None);
     }
 
     #[test]

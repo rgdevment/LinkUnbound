@@ -1,10 +1,10 @@
-use crate::{LocalFiles, System, unix};
+use crate::{BarePaths, LINUX_WEB_FILE_EXTENSIONS, LocalFiles, System, unix};
 use std::path::{Path, PathBuf};
 
 impl LocalFiles for System {
-    const WEB_FILE_EXTENSIONS: &'static [&'static str] =
-        &["html", "htm", "xhtml", "shtml", "svg", "mht", "mhtml"];
-    const BARE_DRIVE_PATHS: bool = false;
+    const WEB_FILE_EXTENSIONS: &'static [&'static str] = LINUX_WEB_FILE_EXTENSIONS;
+    /// `xdg-open ~/page.html` reaches the `.desktop`'s `%u` as `/home/…/page.html`, not a URL.
+    const BARE_PATHS: BarePaths = BarePaths::Posix;
 
     fn on_this_machine(&self, path: &Path) -> bool {
         unix::on_this_machine(path)
@@ -17,7 +17,8 @@ impl LocalFiles for System {
 
 #[cfg(test)]
 mod tests {
-    use crate::{LocalFiles, System, WINDOWS_WEB_FILE_EXTENSIONS};
+    use crate::fake::{self, LinuxLike};
+    use crate::{BarePaths, LocalFiles, System};
 
     #[test]
     fn the_web_file_extensions_are_the_ones_linux_opens_in_a_browser() {
@@ -28,17 +29,15 @@ mod tests {
     }
 
     #[test]
-    fn bare_drive_paths_are_not_a_thing_on_linux() {
-        const { assert!(!<System as LocalFiles>::BARE_DRIVE_PATHS) };
-    }
-
-    #[test]
-    fn every_linux_web_file_extension_is_one_windows_opens_too() {
-        for extension in <System as LocalFiles>::WEB_FILE_EXTENSIONS {
-            assert!(
-                WINDOWS_WEB_FILE_EXTENSIONS.contains(extension),
-                "{extension} is not a Windows web file extension"
-            );
-        }
+    fn the_desktop_hands_over_an_absolute_path_and_the_double_says_the_same() {
+        assert_eq!(<System as LocalFiles>::BARE_PATHS, BarePaths::Posix);
+        assert_eq!(
+            <System as LocalFiles>::BARE_PATHS,
+            <fake::System<LinuxLike> as LocalFiles>::BARE_PATHS
+        );
+        assert_eq!(
+            <System as LocalFiles>::WEB_FILE_EXTENSIONS,
+            <fake::System<LinuxLike> as LocalFiles>::WEB_FILE_EXTENSIONS
+        );
     }
 }
