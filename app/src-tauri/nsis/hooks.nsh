@@ -182,6 +182,18 @@ FunctionEnd
     DetailPrint "$(installer_register_failed)"
   ${EndIf}
 
+  ; Starting with the session is on by default; an update only re-points an entry that is ours.
+  ReadRegStr $R0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "LinkUnbound"
+  ${StrCase} $R0 $R0 "L"
+  ${StrLoc} $R1 "$R0" "linkunbound-shell.exe" ">"
+  ${If} $R1 != ""
+  ${OrIf} $FormerUninstall == ""
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "LinkUnbound" '"$INSTDIR\linkunbound-shell.exe" --hushed'
+  ${EndIf}
+  ${If} $FormerUninstall == ""
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "LinkUnbound"
+  ${EndIf}
+
   ; And put the resident back. PREINSTALL stopped it to replace the file, the template only ever
   ; relaunches the main binary, and nothing else in the program starts it — so without this every
   ; update ends with no tray icon and no shortcut until the next link happens to arrive.
