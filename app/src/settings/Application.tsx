@@ -30,7 +30,7 @@ type Preferences = {
 type Settings = {
   prefs: Preferences;
   shortcut_held: string | null;
-  shortcut_waits?: "needsConfirmation" | "unsupported" | "refused" | null;
+  shortcut_waits?: "needsConfirmation" | "unsupported" | "refused" | "lost" | null;
   language: string;
   installs_here: boolean;
 };
@@ -145,8 +145,14 @@ export default function Application({
       .catch((e: unknown) => setProblem(saidPlainly(language, e)));
   };
 
+  // The portal can drop the shortcut while this window sits in the background.
   useEffect(() => {
-    void invoke<Settings>("prefs_get").then(setSettings).catch(noop);
+    const read = () => {
+      void invoke<Settings>("prefs_get").then(setSettings).catch(noop);
+    };
+    read();
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
   }, []);
 
   if (!settings) return null;
@@ -166,15 +172,17 @@ export default function Application({
       ? t("shortcutNeedsConfirmation")
       : waits === "refused"
         ? t("shortcutRefused")
-        : waits === "unsupported"
-          ? t("shortcutUnsupported", { command: RESIDENT_COMMAND })
-          : taken
-            ? t("shortcutTaken")
-            : heldAs
-              ? t("shortcutHeldAs", { held: heldAs })
-              : prefs.shortcut
-                ? t("shortcutHow")
-                : t("shortcutOff");
+        : waits === "lost"
+          ? t("shortcutLost")
+          : waits === "unsupported"
+            ? t("shortcutUnsupported", { command: RESIDENT_COMMAND })
+            : taken
+              ? t("shortcutTaken")
+              : heldAs
+                ? t("shortcutHeldAs", { held: heldAs })
+                : prefs.shortcut
+                  ? t("shortcutHow")
+                  : t("shortcutOff");
 
   return (
     <>
@@ -222,13 +230,17 @@ export default function Application({
         <Card>
           <Line title={t("shortcutTitle")} note={shortcutNote}>
             <div className="flex shrink-0 items-center gap-2">
-              {(waits === "needsConfirmation" || waits === "refused") && (
+              {(waits === "needsConfirmation" || waits === "refused" || waits === "lost") && (
                 <button
                   type="button"
                   onClick={confirmShortcut}
                   className="rounded-md border border-accent px-3 py-1.5 text-sm text-accent"
                 >
-                  {waits === "refused" ? t("shortcutTryAgain") : t("shortcutConfirm")}
+                  {waits === "refused"
+                    ? t("shortcutTryAgain")
+                    : waits === "lost"
+                      ? t("shortcutReconnect")
+                      : t("shortcutConfirm")}
                 </button>
               )}
               {waits === "unsupported" && (

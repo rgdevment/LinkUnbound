@@ -36,16 +36,23 @@ where
     })
 }
 
-fn returned() -> &'static watch::Sender<u64> {
-    static RETURNS: OnceLock<watch::Sender<u64>> = OnceLock::new();
-    RETURNS.get_or_init(|| watch::channel(0).0)
+/// Whether the portal holds its name, and how many times it took it back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Presence {
+    pub gone: bool,
+    pub returns: u64,
 }
 
-/// Changes each time the portal comes back, once it has been told again who tabear is: a
-/// session asked for before that would be filed under an id the portal guessed.
+fn presence() -> &'static watch::Sender<Presence> {
+    static PRESENCE: OnceLock<watch::Sender<Presence>> = OnceLock::new();
+    PRESENCE.get_or_init(|| watch::channel(Presence::default()).0)
+}
+
+/// Changes when the portal lets go of its name, and again once it is back and has been told who
+/// tabear is: a session asked for before that would be filed under an id the portal guessed.
 #[must_use]
-pub fn returns() -> watch::Receiver<u64> {
-    returned().subscribe()
+pub fn comings_and_goings() -> watch::Receiver<Presence> {
+    presence().subscribe()
 }
 
 fn start() -> Option<UnboundedSender<Job>> {
@@ -101,10 +108,18 @@ async fn register_again_when_the_portal_returns() {
         return;
     };
     while let Some(change) = owners.next().await {
-        if change.args().is_ok_and(|args| args.new_owner().is_some()) {
-            register().await;
-            returned().send_modify(|count| *count = count.wrapping_add(1));
+        let Ok(args) = change.args() else {
+            continue;
+        };
+        if args.new_owner().is_none() {
+            presence().send_modify(|now| now.gone = true);
+            continue;
         }
+        register().await;
+        presence().send_modify(|now| {
+            now.gone = false;
+            now.returns = now.returns.wrapping_add(1);
+        });
     }
 }
 
@@ -140,7 +155,9 @@ mod tests {
     }
 
     #[test]
-    fn a_fresh_returns_receiver_has_no_pending_change() {
-        assert!(matches!(returns().has_changed(), Ok(false)));
+    fn a_fresh_receiver_has_no_pending_change_and_sees_the_portal_there() {
+        let presence = comings_and_goings();
+        assert!(matches!(presence.has_changed(), Ok(false)));
+        assert!(!presence.borrow().gone);
     }
 }

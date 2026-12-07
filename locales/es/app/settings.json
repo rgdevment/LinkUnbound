@@ -272,6 +272,8 @@
   "shortcutConfirm": "Confirmar",
   "shortcutRefused": "No se activó el atajo",
   "shortcutTryAgain": "Intentar de nuevo",
+  "shortcutLost": "El atajo se desconectó y ya no abre tabear",
+  "shortcutReconnect": "Reconectar",
   "shortcutHeldAs": "Tu escritorio lo dejó como {{held}}",
   "shortcutUnsupported": "Tu escritorio no ofrece atajos globales a las apps. Puedes crear uno en Configuración → Teclado → Atajos personalizados con el comando {{command}}",
   "shortcutCopyCommand": "Copiar el comando",

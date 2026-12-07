@@ -62,7 +62,7 @@ fn note_portal_answer_in(dir: &Path, claim: &Claim) {
         Claim::Refused | Claim::Off | Claim::Taken => {
             let _ = std::fs::remove_file(dir.join(PORTAL_HELD));
         }
-        Claim::NeedsConfirmation | Claim::Unsupported => {}
+        Claim::NeedsConfirmation | Claim::Unsupported | Claim::Lost => {}
     }
 }
 
@@ -621,8 +621,8 @@ mod tests {
     }
 
     #[test]
-    fn an_unsettled_or_unsupported_answer_keeps_the_portal_approval() {
-        for claim in [Claim::NeedsConfirmation, Claim::Unsupported] {
+    fn an_unsettled_unsupported_or_lost_answer_keeps_the_portal_approval() {
+        for claim in [Claim::NeedsConfirmation, Claim::Unsupported, Claim::Lost] {
             let dir = scratch("keep");
             note_portal_answer_in(&dir, &held());
             note_portal_answer_in(&dir, &claim);

@@ -13,6 +13,9 @@ pub enum Claim {
     NeedsConfirmation,
     Unsupported,
     Refused,
+    /// The desktop held it, then dropped it (its portal restarted) and taking it back did not
+    /// take for sure: only a portal says so.
+    Lost,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -21,16 +24,23 @@ pub enum ShortcutWaits {
     NeedsConfirmation,
     Unsupported,
     Refused,
+    Lost,
 }
 
 impl ShortcutWaits {
-    const ALL: [Self; 3] = [Self::NeedsConfirmation, Self::Unsupported, Self::Refused];
+    const ALL: [Self; 4] = [
+        Self::NeedsConfirmation,
+        Self::Unsupported,
+        Self::Refused,
+        Self::Lost,
+    ];
 
     fn word(self) -> &'static str {
         match self {
             Self::NeedsConfirmation => "needs-confirmation",
             Self::Unsupported => "unsupported",
             Self::Refused => "refused",
+            Self::Lost => "lost",
         }
     }
 
@@ -39,6 +49,7 @@ impl ShortcutWaits {
             Claim::NeedsConfirmation => Some(Self::NeedsConfirmation),
             Claim::Unsupported => Some(Self::Unsupported),
             Claim::Refused => Some(Self::Refused),
+            Claim::Lost => Some(Self::Lost),
             Claim::Off | Claim::Held(_) | Claim::Taken => None,
         }
     }
@@ -118,6 +129,7 @@ mod tests {
             (Claim::NeedsConfirmation, ShortcutWaits::NeedsConfirmation),
             (Claim::Unsupported, ShortcutWaits::Unsupported),
             (Claim::Refused, ShortcutWaits::Refused),
+            (Claim::Lost, ShortcutWaits::Lost),
         ] {
             store.note_shortcut(&claim);
             assert_eq!(window.shortcut_held(), None, "{claim:?} holds nothing");
@@ -178,5 +190,19 @@ mod tests {
         );
         assert_eq!(said(ShortcutWaits::Unsupported), "\"unsupported\"");
         assert_eq!(said(ShortcutWaits::Refused), "\"refused\"");
+        assert_eq!(said(ShortcutWaits::Lost), "\"lost\"");
+    }
+
+    #[test]
+    fn a_lost_shortcut_is_read_back_as_lost_and_holds_nothing() {
+        let store = scratch("lost");
+        store.note_shortcut(&Claim::Held("CTRL+l".to_owned()));
+        store.note_shortcut(&Claim::Lost);
+        assert_eq!(
+            std::fs::read_to_string(store.dir().join("shortcut-state")).unwrap(),
+            "lost"
+        );
+        assert_eq!(store.shortcut_held(), None);
+        assert_eq!(store.shortcut_waits(), Some(ShortcutWaits::Lost));
     }
 }

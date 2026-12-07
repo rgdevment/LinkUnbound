@@ -1,6 +1,6 @@
 //! The global shortcut on Wayland, through the GlobalShortcuts portal on the portal's thread.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -22,19 +22,17 @@ use tokio::time::timeout;
 
 use crate::portal;
 
+mod reconnect;
 mod trigger;
+use reconnect::{
+    LeftBehind, Redo, after_return, close_left_behind, reconnected, vouched, while_gone,
+};
 pub use trigger::xdg_trigger;
 
 pub const ID: &str = "open-settings";
 const ASKING_GIVES_UP_AFTER: Duration = Duration::from_secs(5);
 const ANSWER_GIVES_UP_AFTER: Duration = Duration::from_secs(120);
 const CONFIGURES_FROM_VERSION: u32 = 2;
-/// A portal that just took its name may not serve its interfaces yet.
-const REOPENING_WAITS: [Duration; 3] = [
-    Duration::ZERO,
-    Duration::from_secs(1),
-    Duration::from_secs(3),
-];
 
 /// Where newer portals hand the token of the press that activated the shortcut.
 const ACTIVATION_TOKEN_KEY: &str = "activation_token";
@@ -130,24 +128,7 @@ fn still_confirmed(before: bool, claim: &Claim) -> bool {
     match claim {
         Claim::Held(_) => true,
         Claim::Refused | Claim::Off => false,
-        Claim::NeedsConfirmation | Claim::Taken | Claim::Unsupported => before,
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Redo {
-    Nothing,
-    Forget,
-    Again(String),
-}
-
-/// A portal that restarted lost its sessions: a held trigger is asked for again, unasked, as at
-/// start; with nothing held, a dead session is only forgotten.
-fn after_return(holding: Option<&str>, open: bool) -> Redo {
-    match holding {
-        Some(trigger) => Redo::Again(trigger.to_owned()),
-        None if open => Redo::Forget,
-        None => Redo::Nothing,
+        Claim::NeedsConfirmation | Claim::Taken | Claim::Unsupported | Claim::Lost => before,
     }
 }
 
@@ -166,6 +147,7 @@ enum Order {
         confirmed: bool,
     },
     Release,
+    Gone,
     Returned,
 }
 
@@ -233,6 +215,7 @@ impl Keeper {
         }
         let meanwhile = match &self.last {
             Some(Claim::Held(held)) if same => Claim::Held(held.clone()),
+            Some(Claim::Lost) if same => Claim::Lost,
             _ if same => Claim::NeedsConfirmation,
             _ => unasked_guess(),
         };
@@ -271,15 +254,34 @@ impl Keeper {
 }
 
 /// Weak, so the resident letting go of the keeper still ends `keep`.
-async fn tell_when_the_portal_returns(orders: WeakUnboundedSender<Order>) {
-    let mut returns = portal::returns();
-    while returns.changed().await.is_ok() {
+async fn follow_the_portal(orders: WeakUnboundedSender<Order>) {
+    let mut presence = portal::comings_and_goings();
+    while presence.changed().await.is_ok() {
+        let gone = presence.borrow_and_update().gone;
         let Some(orders) = orders.upgrade() else {
             return;
         };
-        if orders.send(Order::Returned).is_err() {
+        if orders
+            .send(if gone { Order::Gone } else { Order::Returned })
+            .is_err()
+        {
             return;
         }
+    }
+}
+
+/// While the key is lost, a change the portal sends is not taken as held: presses go elsewhere.
+struct Teller {
+    answer: Sender<AnswerForTrigger>,
+    lost: Rc<Cell<bool>>,
+    held: Rc<Cell<bool>>,
+}
+
+impl Teller {
+    fn tell(&self, trigger: String, claim: Claim) {
+        self.lost.set(claim == Claim::Lost);
+        self.held.set(matches!(claim, Claim::Held(_)));
+        let _ = self.answer.send((trigger, claim));
     }
 }
 
@@ -290,9 +292,15 @@ async fn keep(
     answer: Sender<AnswerForTrigger>,
     press: Sender<()>,
 ) {
-    tokio::task::spawn_local(tell_when_the_portal_returns(again));
+    tokio::task::spawn_local(follow_the_portal(again));
     let holding: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
+    let teller = Teller {
+        answer,
+        lost: Rc::new(Cell::new(false)),
+        held: Rc::new(Cell::new(false)),
+    };
     let mut open: Option<Open> = None;
+    let mut left_behind: Option<String> = None;
     let mut described = String::new();
     let mut confirmed = false;
     while let Some(order) = orders.recv().await {
@@ -313,47 +321,74 @@ async fn keep(
                 holding.replace(Some(trigger.clone()));
                 described.clone_from(&description);
                 confirmed |= before;
+                let left = close_left_behind(left_behind.as_deref()).await;
+                if left != LeftBehind::StillThere {
+                    left_behind = None;
+                }
+                if asked
+                    && teller.lost.get()
+                    && let Some(spent) = open.take()
+                {
+                    spent.close().await;
+                }
                 if open.is_none() {
-                    open = Open::start(&holding, &answer, &press).await;
+                    open = Open::start(&holding, &teller, &press).await;
                 }
                 let claim = match open.as_mut() {
                     Some(open) => open.hold(&trigger, &description, asked, confirmed).await,
                     None => Claim::Unsupported,
                 };
+                let claim = vouched(claim, left);
                 confirmed = still_confirmed(confirmed, &claim);
-                let _ = answer.send((trigger, claim));
+                teller.tell(trigger, claim);
+            }
+            Order::Gone => {
+                if let Some(gone) = open.take() {
+                    left_behind = left_behind.or_else(|| gone.path.clone());
+                }
+                let held = holding.borrow().clone();
+                if let Some(claim) = while_gone(held.as_deref(), teller.held.get()) {
+                    teller.tell(held.unwrap_or_default(), claim);
+                }
             }
             Order::Returned => {
                 let held = holding.borrow().clone();
-                match after_return(held.as_deref(), open.is_some()) {
-                    Redo::Nothing => {}
-                    Redo::Forget => forget(open.take()).await,
-                    Redo::Again(trigger) => {
-                        forget(open.take()).await;
-                        for wait in REOPENING_WAITS {
-                            tokio::time::sleep(wait).await;
-                            open = Open::start(&holding, &answer, &press).await;
-                            if open.is_some() {
-                                break;
-                            }
-                        }
-                        let claim = match open.as_mut() {
-                            Some(open) => open.hold(&trigger, &described, false, confirmed).await,
-                            None => answer_of(None, false),
-                        };
-                        confirmed = still_confirmed(confirmed, &claim);
-                        let _ = answer.send((trigger, claim));
+                let redo = after_return(held.as_deref(), open.is_some());
+                if let Some(gone) = open.take() {
+                    left_behind = left_behind.or_else(|| gone.path.clone());
+                    // A name handed straight to a new owner may not have dropped the session.
+                    gone.close().await;
+                }
+                if let Redo::Again(trigger) = redo {
+                    let left = close_left_behind(left_behind.as_deref()).await;
+                    if left != LeftBehind::StillThere {
+                        left_behind = None;
                     }
+                    for wait in reconnect::REOPENING_WAITS {
+                        tokio::time::sleep(wait).await;
+                        open = Open::start(&holding, &teller, &press).await;
+                        if open.is_some() {
+                            break;
+                        }
+                    }
+                    let claim = match open.as_mut() {
+                        Some(open) => {
+                            let unbound = open.hold(&trigger, &described, false, confirmed).await;
+                            let rebound = open.last_bind.as_ref();
+                            reconnected(
+                                true,
+                                unbound,
+                                rebound.map(|(end, listed)| (end, listed.as_deref())),
+                                left,
+                            )
+                        }
+                        None => reconnected(false, Claim::Lost, None, left),
+                    };
+                    confirmed = still_confirmed(confirmed, &claim);
+                    teller.tell(trigger, claim);
                 }
             }
         }
-    }
-}
-
-/// A session of the portal that left is closed anyway: one it never lost would stay behind.
-async fn forget(open: Option<Open>) {
-    if let Some(open) = open {
-        open.close().await;
     }
 }
 
@@ -362,13 +397,23 @@ struct Open {
     session: Session<GlobalShortcuts>,
     bound_by_this_session: bool,
     held_by_this_session: Option<String>,
+    path: Option<String>,
+    last_bind: Option<(BindEnd, Option<String>)>,
     listeners: [JoinHandle<()>; 2],
+}
+
+fn path_of(session: &Session<GlobalShortcuts>) -> Option<String> {
+    use ashpd::zbus::OwnedObjectPath;
+    use ashpd::zbus::wire::{LE, serialized::Context, to_bytes};
+    let bytes = to_bytes(Context::new(LE, 0), session).ok()?;
+    let (path, _) = bytes.deserialize::<OwnedObjectPath>().ok()?;
+    Some(path.as_str().to_owned())
 }
 
 impl Open {
     async fn start(
         holding: &Rc<RefCell<Option<String>>>,
-        answer: &Sender<AnswerForTrigger>,
+        teller: &Teller,
         press: &Sender<()>,
     ) -> Option<Self> {
         let portal = timeout(ASKING_GIVES_UP_AFTER, GlobalShortcuts::new())
@@ -396,29 +441,35 @@ impl Open {
             }
         });
         let holding = Rc::clone(holding);
-        let answer = answer.clone();
+        let answer = teller.answer.clone();
+        let lost = Rc::clone(&teller.lost);
+        let held = Rc::clone(&teller.held);
         let following = tokio::task::spawn_local(async move {
             let mut changed = std::pin::pin!(changed);
             while let Some(change) = changed.next().await {
                 let Some(bound) = ours(change.shortcuts()) else {
                     continue;
                 };
+                if lost.get() {
+                    continue;
+                }
                 let Some(trigger) = holding.borrow().clone() else {
                     continue;
                 };
-                if answer
-                    .send((trigger, answer_of(Some(bound), false)))
-                    .is_err()
-                {
+                let claim = answer_of(Some(bound), false);
+                held.set(matches!(claim, Claim::Held(_)));
+                if answer.send((trigger, claim)).is_err() {
                     return;
                 }
             }
         });
         Some(Self {
+            path: path_of(&session),
             portal,
             session,
             bound_by_this_session: false,
             held_by_this_session: None,
+            last_bind: None,
             listeners: [hearing, following],
         })
     }
@@ -437,6 +488,7 @@ impl Open {
         let Some(fresh) = Self::new_session(&self.portal).await else {
             return false;
         };
+        self.path = path_of(&fresh);
         let spent = std::mem::replace(&mut self.session, fresh);
         let _ = timeout(ASKING_GIVES_UP_AFTER, spent.close()).await;
         self.bound_by_this_session = false;
@@ -523,7 +575,7 @@ impl Open {
         }
     }
 
-    async fn bind(&self, trigger: &str, description: &str, asked: bool) -> Claim {
+    async fn bind(&mut self, trigger: &str, description: &str, asked: bool) -> Claim {
         let wanted = [NewShortcut::new(ID, description).preferred_trigger(trigger)];
         let bound = timeout(
             ANSWER_GIVES_UP_AFTER,
@@ -548,6 +600,7 @@ impl Open {
             BindEnd::Answered(_) | BindEnd::Cancelled => None,
             BindEnd::Unclear | BindEnd::DialogStillOpen => self.bound().await,
         };
+        self.last_bind = Some((end.clone(), listed_after.clone()));
         if let Some(claim) = after_bind(&end, listed_after.as_deref(), asked, self.portal.version())
         {
             return claim;
@@ -637,7 +690,7 @@ mod tests {
                 asked,
                 confirmed,
             } => (trigger, description, asked, confirmed),
-            Order::Release | Order::Returned => panic!("expected a hold order"),
+            Order::Release | Order::Gone | Order::Returned => panic!("expected a hold order"),
         }
     }
 
@@ -1060,23 +1113,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_held_trigger_is_asked_for_again_whether_or_not_a_session_is_open() {
-        let again = Redo::Again("CTRL+l".to_owned());
-        assert_eq!(after_return(Some("CTRL+l"), true), again);
-        assert_eq!(after_return(Some("CTRL+l"), false), again);
-    }
-
-    #[test]
-    fn nothing_held_with_a_session_open_only_forgets_the_dead_session() {
-        assert_eq!(after_return(None, true), Redo::Forget);
-    }
-
-    #[test]
-    fn nothing_held_and_no_session_does_nothing_after_a_return() {
-        assert_eq!(after_return(None, false), Redo::Nothing);
-    }
-
     fn settled_held(
         keeper: &mut Keeper,
         inbox: &mut UnboundedReceiver<Order>,
@@ -1137,6 +1173,57 @@ mod tests {
             Claim::Held("CTRL+l".to_owned())
         );
         assert!(inbox.try_recv().is_err());
+    }
+
+    fn settled_lost(
+        keeper: &mut Keeper,
+        inbox: &mut UnboundedReceiver<Order>,
+        answer: &Sender<AnswerForTrigger>,
+    ) {
+        settled_held(keeper, inbox, answer);
+        answer.send(("CTRL+l".to_owned(), Claim::Lost)).unwrap();
+        assert_eq!(keeper.settled(), Some(Claim::Lost));
+    }
+
+    #[test]
+    fn a_lost_key_stays_lost_unasked_and_sends_nothing() {
+        let (mut keeper, mut inbox, answer, _press) = keeper();
+        settled_lost(&mut keeper, &mut inbox, &answer);
+        assert_eq!(
+            keeper.claim("CTRL+l", false, Some("CTRL+l"), String::new),
+            Claim::Lost
+        );
+        assert!(inbox.try_recv().is_err());
+    }
+
+    #[test]
+    fn reconnecting_a_lost_key_sends_an_asked_hold_and_stays_lost_meanwhile() {
+        let (mut keeper, mut inbox, answer, _press) = keeper();
+        settled_lost(&mut keeper, &mut inbox, &answer);
+        assert_eq!(
+            keeper.claim("CTRL+l", true, Some("CTRL+l"), String::new),
+            Claim::Lost
+        );
+        let (trigger, _, asked, confirmed) = held_order(inbox.try_recv().expect("an asked order"));
+        assert_eq!(trigger, "CTRL+l");
+        assert!(asked);
+        assert!(confirmed);
+    }
+
+    #[test]
+    fn a_lost_key_taken_back_is_held_again() {
+        let (mut keeper, mut inbox, answer, _press) = keeper();
+        settled_lost(&mut keeper, &mut inbox, &answer);
+        answer
+            .send(("CTRL+l".to_owned(), Claim::Held("CTRL+l".to_owned())))
+            .unwrap();
+        assert_eq!(keeper.settled(), Some(Claim::Held("CTRL+l".to_owned())));
+    }
+
+    #[test]
+    fn a_lost_or_held_claim_keeps_the_confirmation_as_it_was_or_confirms() {
+        assert!(still_confirmed(true, &Claim::Lost));
+        assert!(!still_confirmed(false, &Claim::Lost));
     }
 
     fn confirmed_of(order: Order) -> bool {
