@@ -1,8 +1,9 @@
 use crate::platform::{Current, Focus};
 use linkunbound_linux::activation;
 use slint::winit_030::WinitWindowAccessor;
-use slint::winit_030::winit::event::WindowEvent;
+use slint::winit_030::winit::event::{TouchPhase, WindowEvent};
 use slint::winit_030::winit::event_loop::AsyncRequestSerial;
+use slint::winit_030::winit::keyboard::{Key, NamedKey};
 use slint::winit_030::winit::platform::startup_notify::WindowExtStartupNotify;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -27,7 +28,55 @@ pub(super) fn heard(window: &slint::Window, event: &WindowEvent) {
         WindowEvent::ActivationTokenDone { serial, token } if *asked() == Some(*serial) => {
             activation::keep_for_the_browser(token.clone().into_raw());
         }
+        _ if may_choose(event) => ask_for_this_input(window),
         _ => {}
+    }
+}
+
+/// What can choose a row: a key going down, a click let go, a finger lifted.
+fn may_choose(event: &WindowEvent) -> bool {
+    match event {
+        WindowEvent::KeyboardInput { event, .. } => {
+            event.state.is_pressed() && !event.repeat && !is_a_modifier(&event.logical_key)
+        }
+        WindowEvent::MouseInput { state, .. } => !state.is_pressed(),
+        WindowEvent::Touch(touch) => touch.phase == TouchPhase::Ended,
+        _ => false,
+    }
+}
+
+/// KWin counts no press of these as an interaction, so a token asked on one adds nothing.
+fn is_a_modifier(key: &Key) -> bool {
+    matches!(
+        key,
+        Key::Named(
+            NamedKey::Shift
+                | NamedKey::Control
+                | NamedKey::Alt
+                | NamedKey::AltGraph
+                | NamedKey::Super
+                | NamedKey::Meta
+                | NamedKey::Hyper
+                | NamedKey::CapsLock
+                | NamedKey::NumLock
+                | NamedKey::ScrollLock
+        )
+    )
+}
+
+/// The event is heard before the picker acts on it, so the browser it may launch gets a token
+/// naming this very input: KWin refuses one older than the last key or click, and Mutter one
+/// without a serial. Where none comes, as on X11, the one asked on the focus stays.
+fn ask_for_this_input(window: &slint::Window) {
+    if !linkunbound_linux::front_is_ours() {
+        return;
+    }
+    let token = window
+        .with_winit_window(WindowExtStartupNotify::activation_token_now)
+        .flatten();
+    if let Some(token) = token {
+        *asked() = None;
+        activation::keep_for_the_browser(token.into_raw());
     }
 }
 

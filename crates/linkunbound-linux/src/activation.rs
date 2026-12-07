@@ -72,8 +72,11 @@ pub fn forget_the_browsers() {
     drop(FOR_THE_BROWSER.take());
 }
 
+/// A link a rule answers brings up no window, so the token it came with, which names the click
+/// in the app it left, goes to the browser. Once a picker has come up that token is spent or
+/// dropped, and the picker's own is the one left.
 pub fn take_for_the_browser() -> Option<String> {
-    FOR_THE_BROWSER.take()
+    taken_if(!ARMED.load(Ordering::Relaxed), &PENDING).or_else(|| FOR_THE_BROWSER.take())
 }
 
 #[cfg(test)]
