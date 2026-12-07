@@ -79,14 +79,32 @@ pub fn apps_of_type(kind: &str, browsers: &[Browser]) -> Vec<Offered> {
     worth_a_row(Current.offered(kind), browsers)
 }
 
+/// A key as saved, in a list or in a rule, as an offered app's key reads today.
+#[must_use]
+pub fn current_key(saved: &str) -> String {
+    Current.current_key(saved)
+}
+
+/// A rule's destination as it reads today: an app's key may have been saved by an older version.
+#[must_use]
+pub fn current_id(id: &str) -> String {
+    id.strip_prefix(APP)
+        .map_or_else(|| id.to_owned(), |key| format!("{APP}{}", current_key(key)))
+}
+
 /// Of what is offered, the apps chosen, in the order they were chosen: one chosen that Windows
-/// no longer offers for the type is left out.
+/// no longer offers for the type is left out, and one chosen twice is listed once.
 fn chosen_of(offered: &[Offered], chosen: &[String]) -> Vec<Offered> {
-    chosen
-        .iter()
-        .filter_map(|key| offered.iter().find(|app| &app.key == key).cloned())
-        .take(MOST_APPS)
-        .collect()
+    let mut found: Vec<Offered> = Vec::new();
+    for key in chosen.iter().map(|key| current_key(key)) {
+        if let Some(app) = offered.iter().find(|app| app.key == key)
+            && !found.iter().any(|one| one.key == key)
+        {
+            found.push(app.clone());
+        }
+    }
+    found.truncate(MOST_APPS);
+    found
 }
 
 /// The rows for a link: the browsers, and for a document on this machine the apps the person
@@ -148,7 +166,7 @@ pub fn called(browsers: &[Browser], id: &str, url: &str) -> String {
 /// An app, looked for among the apps of the types given: `None` once it is gone.
 #[must_use]
 pub fn app_found(id: &str, kinds: &[&str]) -> Option<Offered> {
-    let key = id.strip_prefix(APP)?;
+    let key = current_key(id.strip_prefix(APP)?);
     kinds
         .iter()
         .find_map(|kind| Current.offered(kind).into_iter().find(|app| app.key == key))
@@ -159,6 +177,7 @@ pub fn app_found(id: &str, kinds: &[&str]) -> Option<Offered> {
 pub fn named(id: &str, url: &str) -> String {
     id.strip_prefix(APP)
         .and_then(|key| {
+            let key = current_key(key);
             let kind = local_file_type(url)?;
             Current
                 .offered(&kind)
@@ -177,13 +196,13 @@ pub fn launch(
     private: bool,
     url: &str,
 ) -> Result<(), LaunchError> {
-    let Some(key) = id.strip_prefix(APP) else {
+    let Some(key) = id.strip_prefix(APP).map(current_key) else {
         return linkunbound_core::launch(browsers, id, profile, private, url);
     };
-    let opened = !is_this_app(key)
+    let opened = !is_this_app(&key)
         && local_file_type(url)
             .zip(linkunbound_core::local_document_path(url))
-            .is_some_and(|(kind, path)| Current.open(key, &kind, &path));
+            .is_some_and(|(kind, path)| Current.open(&key, &kind, &path));
     if opened {
         Ok(())
     } else {
@@ -310,6 +329,22 @@ mod tests {
             .map(|one| one.name)
             .collect();
         assert_eq!(names, ["GIMP", "Photos"]);
+    }
+
+    #[test]
+    fn an_app_chosen_twice_is_listed_once() {
+        let offered = [app("gimp/gimp.exe", "GIMP")];
+        let chosen = ["gimp/gimp.exe", "gimp/gimp.exe"].map(str::to_owned);
+        assert_eq!(super::chosen_of(&offered, &chosen).len(), 1);
+    }
+
+    #[test]
+    fn a_rule_naming_a_browser_or_an_app_of_today_keeps_its_id() {
+        assert_eq!(super::current_id("vivaldi"), "vivaldi");
+        assert_eq!(
+            super::current_id("app:irfanview/i_view64.exe"),
+            "app:irfanview/i_view64.exe"
+        );
     }
 
     #[test]

@@ -32,17 +32,18 @@ fn marked(
     offered
         .into_iter()
         .map(|app| {
-            let on = chosen.is_some_and(|keys| keys.contains(&app.key));
+            let on = chosen
+                .is_some_and(|keys| keys.iter().any(|key| opener::current_key(key) == app.key));
             (app, on)
         })
         .collect()
 }
 
 /// The choice for one type, with the app last in its order when it is chosen; a type left with
-/// no app is forgotten.
+/// no app is forgotten. A key saved by an older version goes as the app's key does today.
 fn choose(file_apps: &mut BTreeMap<String, Vec<String>>, kind: &str, key: &str, on: bool) {
     let keys = file_apps.entry(kind.to_owned()).or_default();
-    keys.retain(|one| one != key);
+    keys.retain(|one| opener::current_key(one) != key);
     if on {
         keys.push(key.to_owned());
     }
