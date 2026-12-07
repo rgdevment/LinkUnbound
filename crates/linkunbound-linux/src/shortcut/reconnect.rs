@@ -85,6 +85,7 @@ pub(super) fn vouched(claim: Claim, left: LeftBehind) -> Claim {
 pub(super) type Rebound<'a> = (&'a BindEnd, Option<&'a str>);
 
 /// A key not clearly taken back is lost, never quietly held: the person sees it and reconnects.
+/// GNOME ends every bind unclear and lists the key even when presses go elsewhere.
 pub(super) fn reconnected(
     opened: bool,
     unbound: Claim,
@@ -95,6 +96,9 @@ pub(super) fn reconnected(
         return Claim::Lost;
     }
     let claim = match rebound {
+        Some((BindEnd::Unclear | BindEnd::DialogStillOpen, _)) if left != LeftBehind::Closed => {
+            Claim::Lost
+        }
         Some((end, listed_after)) => match settle(end, listed_after, false) {
             Claim::NeedsConfirmation => Claim::Lost,
             claim => claim,
@@ -287,6 +291,26 @@ mod tests {
         assert_eq!(
             reconnected(true, waiting, Some((&end, None)), LeftBehind::Closed),
             Claim::Lost
+        );
+    }
+
+    #[test]
+    fn an_unclear_rebind_is_held_only_once_the_old_session_was_closed() {
+        let end = BindEnd::Unclear;
+        let listed = Some((&end, Some("CTRL+l")));
+        assert_eq!(
+            reconnected(true, Claim::NeedsConfirmation, listed, LeftBehind::NotThere),
+            Claim::Lost
+        );
+        let open = BindEnd::DialogStillOpen;
+        assert_eq!(
+            reconnected(
+                true,
+                Claim::NeedsConfirmation,
+                Some((&open, Some("CTRL+l"))),
+                LeftBehind::Closed
+            ),
+            held()
         );
     }
 
