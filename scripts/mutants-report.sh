@@ -44,10 +44,6 @@ case "$code" in
     echo "::error::the tests already fail unmutated, so nothing above means anything"
     exit 1
     ;;
-  5 | 6)
-    echo "::error::the diff handed to --in-diff does not describe this tree"
-    exit 1
-    ;;
   *)
     echo "::error::cargo mutants stopped with $code"
     exit 1
