@@ -223,7 +223,7 @@ impl<D: HasDisplayHandle + ?Sized, W: HasWindowHandle> SurfaceInterface<D, W>
             if !back.released() {
                 let fresh = match self.held.iter().position(WaylandBuffer::released) {
                     Some(free) => {
-                        let mut reused = self.held.swap_remove(free);
+                        let mut reused = self.held.remove(free);
                         reused.age = 0;
                         reused
                     }
