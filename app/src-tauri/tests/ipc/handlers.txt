@@ -24,6 +24,7 @@ notices
 picker_preview
 prefs_get
 prefs_set
+prefs_shortcut_confirm
 report_copy
 report_save
 report_text

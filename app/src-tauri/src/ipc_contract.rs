@@ -166,6 +166,7 @@ fn settings() -> Settings {
     Settings {
         prefs: Preferences::default(),
         shortcut_held: Some("Ctrl+Alt+B".to_owned()),
+        shortcut_waits: Some(linkunbound_core::ShortcutWaits::NeedsConfirmation),
         language: "en",
         installs_here: true,
     }
@@ -227,6 +228,7 @@ fn answers() -> BTreeMap<&'static str, Value> {
         ),
         ("prefs_get", to(settings())),
         ("prefs_set", to(settings())),
+        ("prefs_shortcut_confirm", to(settings())),
         ("updates_automatically_set", to(settings())),
         ("fonts_list", to(Fonts::sample())),
         ("appearance_get", look()),

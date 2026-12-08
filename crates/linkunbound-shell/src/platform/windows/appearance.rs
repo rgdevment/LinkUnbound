@@ -16,6 +16,10 @@ impl Appearance for Current {
     fn tint(&self) -> f32 {
         0.77
     }
+
+    fn accent(&self) -> Option<[f32; 3]> {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -40,5 +44,10 @@ mod tests {
             Current.light_windows(),
             linkunbound_win::windows_are_light()
         );
+    }
+
+    #[test]
+    fn windows_has_no_accent_of_its_own_to_lend() {
+        assert_eq!(Current.accent(), None);
     }
 }

@@ -51,10 +51,14 @@ pub fn launching(system: &impl Launching, exits_on_its_own: &str, args: &[String
         .join("linkunbound-conformance-nowhere")
         .join("browser");
     assert!(!nowhere.exists());
-    assert!(system.spawn(&nowhere.to_string_lossy(), &[]).is_err());
+    assert!(system.spawn(&nowhere.to_string_lossy(), &[], None).is_err());
 
     let runnable = exits_on_its_own;
-    assert!(system.spawn(runnable, args).is_ok(), "{runnable}");
+    assert!(system.spawn(runnable, args, None).is_ok(), "{runnable}");
+    assert!(
+        system.spawn(runnable, args, Some("a-token")).is_ok(),
+        "a token never stops the launch"
+    );
     let mut command = Command::new(runnable);
     command.args(args);
     system.windowless(&mut command);
@@ -130,8 +134,14 @@ mod tests {
         assert_eq!((double.made_windowless(), double.forgotten()), (0, 0));
         super::launching(&double, &exe, &args);
         let asked = double.spawned();
-        assert_eq!(asked.len(), 2);
-        assert_eq!(asked[1], (exe, args));
+        assert_eq!(asked.len(), 3);
+        assert_eq!(asked[1], (exe.clone(), args.clone()));
+        assert_eq!(asked[2], (exe, args));
+        assert_eq!(
+            double.tokens(),
+            [None, None, Some("a-token".to_owned())],
+            "the double keeps the token it was handed"
+        );
         assert_eq!(double.made_windowless(), 1);
         assert_eq!(double.forgotten(), 1);
     }

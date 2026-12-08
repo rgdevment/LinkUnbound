@@ -655,6 +655,14 @@ body {
   line-height: 1.25;
 }
 
+.no-blur .look-picker {
+  background: var(--panel);
+  backdrop-filter: none;
+  box-shadow:
+    0 10px 34px rgb(0 0 0 / 0.3),
+    inset 0 0 0 1px var(--hair);
+}
+
 .look-picker.cards {
   width: calc(480px * max(1, var(--zoom)));
 }

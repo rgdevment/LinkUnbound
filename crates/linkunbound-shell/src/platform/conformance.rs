@@ -1,8 +1,8 @@
 //! What every system folder and the double answer alike, so neither drifts from the contract.
 
 use super::{
-    Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Fonts, Icons, Keyboard,
-    LinkSource, OpenWith, Placing, Tray,
+    Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Focus, Fonts, Icons, Keyboard,
+    LinkSource, NO_WINDOW, OpenWith, Placing, Shortcut, Tray,
 };
 use interprocess::local_socket::ListenerOptions;
 use linkunbound_core::Origin;
@@ -52,6 +52,13 @@ pub fn link_source<S: LinkSource>(system: &S) {
     let nobody = Origin::named("linkunbound-conformance-no-such-app");
     assert_eq!(system.program_of(&nobody), None);
     let _ = system.clicked_in();
+    if !S::TOLD_BY_THE_SENDER {
+        assert_eq!(
+            system.sent_from(),
+            None,
+            "nobody asks a sender it will not believe"
+        );
+    }
 }
 
 pub fn keyboard<S: Keyboard>(system: &S) {
@@ -66,6 +73,14 @@ pub fn keyboard<S: Keyboard>(system: &S) {
             behind.is_none_or(|found| (1..=9).contains(&found)),
             "{typed:?} is behind {behind:?}"
         );
+    }
+}
+
+/// Letting go never asks anybody anything, and nothing is pressed that was never held.
+pub fn shortcut(system: &impl Shortcut) {
+    for asked in [false, true] {
+        assert_eq!(system.claim(None, asked), super::Claim::Off);
+        assert!(!system.pressed());
     }
 }
 
@@ -93,6 +108,13 @@ pub fn open_with(system: &impl OpenWith) {
     let key = system.key_of("linkunbound-conformance-no-such-program");
     assert_eq!(system.current_key(&key), key);
     assert_eq!(system.package_of(""), None);
+}
+
+/// A system that hears its own focus answers for the stand-in with that focus alone.
+pub fn focus<S: Focus>(system: &S) {
+    if S::HEARS_ITS_OWN_FOCUS {
+        assert_eq!(system.is_in_front(NO_WINDOW), system.front_is_ours());
+    }
 }
 
 pub fn fonts(system: &impl Fonts) {
@@ -132,6 +154,12 @@ pub fn appearance(system: &impl Appearance) {
     let tint = system.tint();
     assert!(tint > 0.0 && tint < 1.0, "a tint of {tint}");
     let _ = (system.blends(), system.see_through());
+    if let Some(accent) = system.accent() {
+        assert!(
+            accent.iter().all(|channel| (0.0..=1.0).contains(channel)),
+            "an accent of {accent:?}"
+        );
+    }
 }
 
 /// A system with no material wears none, and none of it reaches a window that is not there.

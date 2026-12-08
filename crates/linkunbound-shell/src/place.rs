@@ -10,6 +10,30 @@ pub struct Bounds {
     pub height: i32,
 }
 
+/// What the picker was last placed with. A window learns its screen's scale late: on a hidden or
+/// untouched one, only after it has been placed.
+#[derive(Debug, Clone, Copy)]
+pub struct Placed {
+    pub pointer: (i32, i32),
+    pub scale: f32,
+    /// The corner it was put at.
+    pub at: (i32, i32),
+    /// The person took hold of it, which a click that moves nothing does too.
+    pub grabbed: bool,
+}
+
+impl Placed {
+    /// The pointer to place it by again, if the window's scale turned out to be another.
+    /// Dragged off its corner, where it is now is the person's to keep. A pixel of play: a spot
+    /// kept in points does not come back exact.
+    #[must_use]
+    pub fn again(self, scale: f32, now: (i32, i32)) -> Option<(i32, i32)> {
+        let carried =
+            self.grabbed && (now.0.abs_diff(self.at.0) > 1 || now.1.abs_diff(self.at.1) > 1);
+        (!carried && (self.scale - scale).abs() > f32::EPSILON).then_some(self.pointer)
+    }
+}
+
 /// Physical coordinates: on a mixed-DPI desktop, logical ones land the window
 /// on the wrong screen.
 #[must_use]
@@ -68,6 +92,53 @@ mod tests {
         height: 1080,
     };
     const WINDOW: (i32, i32) = (364, 300);
+
+    const PLACED: Placed = Placed {
+        pointer: (600, 300),
+        scale: 1.0,
+        at: (612, 312),
+        grabbed: false,
+    };
+
+    #[test]
+    fn a_window_that_turns_out_to_be_at_another_scale_is_placed_by_the_same_pointer() {
+        assert_eq!(PLACED.again(1.5, PLACED.at), Some((600, 300)));
+        let at_150 = Placed {
+            scale: 1.5,
+            ..PLACED
+        };
+        assert_eq!(at_150.again(1.0, PLACED.at), Some((600, 300)));
+    }
+
+    #[test]
+    fn at_the_scale_it_was_placed_with_it_stays_put() {
+        assert_eq!(PLACED.again(1.0, PLACED.at), None);
+    }
+
+    #[test]
+    fn dragged_to_another_screen_it_stays_where_the_person_left_it() {
+        let grabbed = Placed {
+            grabbed: true,
+            ..PLACED
+        };
+        assert_eq!(grabbed.again(1.5, (2500, 312)), None);
+        assert_eq!(grabbed.again(1.5, (612, 40)), None);
+    }
+
+    #[test]
+    fn a_click_on_its_head_that_moved_nothing_leaves_it_free_to_be_placed_again() {
+        let grabbed = Placed {
+            grabbed: true,
+            ..PLACED
+        };
+        assert_eq!(grabbed.again(1.5, (613, 311)), Some((600, 300)));
+    }
+
+    /// Windows moves a window of its own accord when the scale changes under it.
+    #[test]
+    fn a_window_nobody_took_hold_of_is_placed_again_wherever_it_ended_up() {
+        assert_eq!(PLACED.again(1.5, (0, 0)), Some((600, 300)));
+    }
 
     #[test]
     fn it_opens_just_off_the_pointer() {

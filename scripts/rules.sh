@@ -143,9 +143,10 @@ unsafe_stays_where_it_was_audited() {
   # the installed families; platform/windows/shop.rs talks to the Store and reaches unsafe only to hand it a window
   # handle and to join the process apartment. The Mac crate reaches it for framework statics,
   # blocks, a class of its own and the window behind a raw handle; its own audit test lists the
-  # same files.
+  # same files. platform/linux/webkit.rs sets WebKit's variables before any thread starts.
   local audited found
-  audited="app/src-tauri/src/platform/windows/shop.rs
+  audited="app/src-tauri/src/platform/linux/webkit.rs
+app/src-tauri/src/platform/windows/shop.rs
 crates/linkunbound-mac/src/events.rs
 crates/linkunbound-mac/src/fonts.rs
 crates/linkunbound-mac/src/glass.rs
@@ -194,7 +195,7 @@ system_cfg_stays_where_it_was_counted() {
     | sort -z | xargs -0 awk '
         FNR == 1 {
           fixed = FILENAME ~ /\/(tests|examples)\//
-          gated = FILENAME == "crates/linkunbound-win/src/lib.rs" || FILENAME == "crates/linkunbound-mac/src/lib.rs"
+          gated = FILENAME == "crates/linkunbound-win/src/lib.rs" || FILENAME == "crates/linkunbound-mac/src/lib.rs" || FILENAME == "crates/linkunbound-linux/src/lib.rs"
           pending = 0; started = 0; depth = 0; carried = ""
           if (gated && /^#!\[cfg\(/) next
         }

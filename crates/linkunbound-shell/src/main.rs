@@ -5,29 +5,37 @@ use std::rc::Rc;
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
-use linkunbound_core::{Language, Origin, Strings, host_for_rules, normalise};
+use linkunbound_core::{Language, Origin, Strings, normalise};
 use linkunbound_platform::Launching as _;
-use linkunbound_shell::hotkey::Hotkey;
+use linkunbound_shell::handed::Handed;
 use linkunbound_shell::platform::{
-    Appearance, Arrival as _, Clipboard, Current, Event, Focus, Icons, Keyboard, LinkSource,
+    Appearance, Arrival as _, Current, Event, Focus, Icons, Keyboard, LinkSource,
 };
-use linkunbound_shell::tray::{Asked, Tray};
-use linkunbound_shell::waking::wants_no_window;
+use linkunbound_shell::shortcut::{Holding, let_go};
+use linkunbound_shell::tray::{Asked, Tray, TrayHost as _};
+use linkunbound_shell::waking::{Reaction, reaction_to, wants_no_window};
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
 use slint::{ComponentHandle, Model};
 
+mod away;
+mod by_rule;
 mod detected;
 mod folders;
+mod handle;
 mod held;
 mod kept;
+mod lent;
 mod life;
 mod look;
 mod mascot;
 mod notice;
 mod offer;
 mod preview;
+mod redrawn;
+use by_rule::{ByRule, Fired, answered_by_rule, fire};
 use detected::catalogue;
 use folders::store;
+use handle::{asked_about, front_is_ours, native_handle};
 
 /// Every separator inside the single argument the shell passes is part of the link.
 fn link_from(args: &[String]) -> Option<String> {
@@ -73,51 +81,6 @@ fn rows(icon_side: u32, url: &str) -> Vec<Listed> {
     )
 }
 
-struct Fired {
-    rule_id: String,
-    browser: String,
-    host: String,
-}
-
-/// A rule that cannot be honoured falls through to the picker, never elsewhere.
-fn answered_by_rule(url: &str, source: Option<&Origin>) -> Option<Fired> {
-    let rules = store()
-        .rules()
-        .map_err(|why| {
-            notice::troubled("rules", &why.to_string(), |words| {
-                (
-                    words.notice_rules_unreadable.into(),
-                    words.notice_pick_instead.into(),
-                )
-            });
-        })
-        .ok()?;
-    let host = host_for_rules(url)?;
-    let rule = rules.resolve_from(url, &host, source)?;
-    let browsers = catalogue();
-    let browser = opener::called(&browsers, &rule.target.browser_id, url);
-    Current.let_whoever_opens_next_come_forward();
-    opener::launch(
-        &browsers,
-        &rule.target.browser_id,
-        rule.target.profile_id.as_deref(),
-        rule.private,
-        url,
-    )
-    .map_err(|why| {
-        notice::troubled("launch", &format!("{browser}: {why}"), |words| {
-            (words.notice_rule_failed(&browser), words.on_failure(&why))
-        });
-    })
-    .ok()?;
-    store().note_picked();
-    Some(Fired {
-        rule_id: rule.id.clone(),
-        browser,
-        host: linkunbound_core::local_file_parts(url).map_or(host, |(name, _)| name),
-    })
-}
-
 const TICKS_BETWEEN_LOOKS: u32 = 8;
 
 /// Settings runs in another process: the file is the only channel between them.
@@ -127,22 +90,22 @@ fn prefs_touched_at() -> Option<std::time::SystemTime> {
         .ok()
 }
 
+/// With the leave to come to the front its input carried, which a covered window needs.
 fn open_settings() {
-    let _ = run_settings(&[]);
+    let _ = start_settings(&[], Current.leave_for_settings().as_deref());
 }
 
 /// The settings binary, beside this one, with whatever it is being sent to do: nothing opens
 /// the window, `--look` and `--update` run their errand with no window at all.
 fn run_settings(args: &[&str]) -> bool {
+    start_settings(args, None)
+}
+
+fn start_settings(args: &[&str], leave: Option<&str>) -> bool {
     let Ok(here) = std::env::current_exe() else {
         return false;
     };
-    let beside = here.with_file_name(format!(
-        "linkunbound-settings{}",
-        std::env::consts::EXE_SUFFIX
-    ));
-    let mut command = std::process::Command::new(beside);
-    command.args(args);
+    let mut command = linkunbound_shell::settings_start::command(&here, args, leave);
     // A debug build of settings is a console program, and the console it would open is a
     // window nobody asked for next to the one they did.
     Current.windowless(&mut command);
@@ -161,6 +124,7 @@ struct Shown {
     /// would lose a click they already made. Each keeps the app it came from: read when
     /// it is finally shown, the front is whatever the previous answer just opened.
     waiting: std::collections::VecDeque<Arrival>,
+    icon_side: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -200,11 +164,11 @@ fn claims_the_window(shown: &mut Shown, arrival: Arrival, attended: bool) -> Opt
 /// Past this many, the oldest goes: nobody clicks that many links while a picker is up.
 const WAITING_ROOM: usize = 12;
 
-/// Only a picker that holds the front is being looked at; one that is up without it is being
-/// clicked past. Shown means Slint's flag, which a window behind another still carries.
+/// Only a picker that holds the front is being looked at; one up without it is clicked past.
+/// Slint's shown flag stays on behind another window; a picker held for the browser is let go.
 fn attended(picker: &Picker) -> bool {
-    picker.window().is_visible()
-        && native_handle(picker.window()).is_some_and(|ours| Current.is_in_front(ours))
+    look::up_and_not_held(picker)
+        && asked_about(picker.window()).is_some_and(|ours| Current.is_in_front(ours))
 }
 
 /// Whether the link went on screen, rather than behind one already being answered.
@@ -240,47 +204,19 @@ fn present(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>, arrival
         held.url = Some(url);
         held.rows = listed;
         held.source = source;
+        held.icon_side = physical_icon_side(picker);
     }
     if let Some(ui) = ui() {
         ui.refresh_strip();
     }
     look::put_in_place(picker);
-    let asked_at = physical_icon_side(picker);
     let _ = picker.show();
     if let Some(ui) = ui() {
         ui.appeared.set(Some(std::time::Instant::now()));
     }
     look::dress_the_window(picker);
-    // The window reports a scale of one until it exists, which is only now: the first picker of
-    // a session on a dense display was placed for a window two thirds its size, and drew icons
-    // asked for at the wrong side.
-    let drawn_at = physical_icon_side(picker);
-    if drawn_at != asked_at {
-        look::put_in_place(picker);
-        let held = shown.borrow();
-        let redrawn = rows(drawn_at, held.url.as_deref().unwrap_or_default());
-        if let Some(url) = held.url.as_deref() {
-            let label = held.source.as_ref().map(|origin| origin.label.as_str());
-            dress(picker, words, url, label, &redrawn);
-        }
-        drop(held);
-        shown.borrow_mut().rows = redrawn;
-        if let Some(ui) = ui() {
-            ui.refresh_strip();
-        }
-    }
+    redrawn::just_shown(picker, words, shown);
     true
-}
-
-/// The picker is summoned by a click and answered with the keyboard, so it has
-/// to be in front and hold the focus; winit hands over neither on its own.
-fn native_handle(window: &slint::Window) -> Option<isize> {
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    match window.window_handle().window_handle().ok()?.as_raw() {
-        RawWindowHandle::Win32(win32) => Some(win32.hwnd.get()),
-        RawWindowHandle::AppKit(appkit) => Some(appkit.ns_view.as_ptr() as isize),
-        _ => None,
-    }
 }
 
 /// Shows whatever queued up behind the link just dealt with, so nothing a user
@@ -292,9 +228,11 @@ fn next_in_line(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>) {
         };
         // The answer just given may have been «always here»: the links behind it are asked
         // again, as a link arriving now would be, before any of them is put on screen.
-        if let Some(fired) = answered_by_rule(&arrival.url, arrival.source.as_ref()) {
+        if let Some(by_rule) = answered_by_rule(&arrival.url, arrival.source.as_ref())
+            && fire(&by_rule)
+        {
             if let Some(ui) = ui() {
-                announce(&ui, &fired);
+                announce(&ui, &by_rule.fired);
             }
             continue;
         }
@@ -332,6 +270,7 @@ struct Ui {
     tray: Option<Tray>,
     watch: slint::Timer,
     countdown: slint::Timer,
+    notice_wait: slint::Timer,
     /// Follows `updating.json` while an install is under way, and the clock for asking settings
     /// to look at the feed.
     progress_watch: slint::Timer,
@@ -347,7 +286,7 @@ struct Ui {
     light_seen: Cell<bool>,
     /// The window the picker was shown over when it could not take the front.
     shown_over: Cell<Option<isize>>,
-    hotkey: RefCell<Option<Hotkey>>,
+    shortcut: Option<Holding>,
     put_up: Cell<Option<std::time::Instant>>,
     /// When the picker last came up: input in the moment after is aimed at whatever was under the
     /// pointer before it, not at the row that just appeared there.
@@ -429,9 +368,9 @@ impl Ui {
     }
 
     fn hold(&self, wanted: Option<&str>) {
-        let mut slot = self.hotkey.borrow_mut();
-        let held = slot.as_mut().and_then(|hotkey| hotkey.claim(wanted));
-        store().hold_shortcut(held.as_deref());
+        if let Some(holding) = &self.shortcut {
+            holding.hold(&store(), wanted);
+        }
     }
 
     /// Slint offers no focus-lost event, so this polls — but only while the
@@ -451,10 +390,9 @@ impl Ui {
                     ui.watch.stop();
                     return;
                 }
-                // Without a handle nothing is known yet, and taking that for
-                // "in front" armed the dismissal before the window ever had the
-                // focus: the picker vanished on the tick after it appeared.
-                let Some(ours) = native_handle(ui.picker.window()) else {
+                // Without anything to ask, taking that for "in front" armed the dismissal before
+                // the window ever had the focus: the picker vanished on the tick after it appeared.
+                let Some(ours) = asked_about(ui.picker.window()) else {
                     return;
                 };
                 // The icon has to say what a click would do, and a modifier held while the
@@ -485,7 +423,7 @@ impl Ui {
                     }
                 } else {
                     // The notice is ours and took nothing the person meant to give away.
-                    if Current.front_is_ours() {
+                    if front_is_ours(ui.notice.window()) {
                         return;
                     }
                     // A browser just sent a link is arriving, by a choice or by a rule: the picker
@@ -557,49 +495,40 @@ fn arrived(raw: String) {
         return;
     };
     ui.catch_up();
-    if preview::shown_for(&ui, &raw) {
+    lent::go();
+    let handed = Handed::read(&raw);
+    if let Some(token) = handed.token.clone() {
+        Current.keep_for_the_next_window(token);
+    }
+    if preview::shown_for(&ui, &handed.url) {
         return;
     }
     // The socket takes a line from any process of this user; the command line is
     // normalised and this has to be too, or the scheme guard is walked around.
-    let Some(url) = normalise(&raw) else { return };
-
-    let source = linkunbound_shell::apps_seen::noted(&Current, &store(), Current.clicked_in());
-    if let Some(fired) = answered_by_rule(&url, source.as_ref()) {
-        announce(&ui, &fired);
+    let Some(url) = normalise(&handed.url) else {
         return;
+    };
+
+    let source = linkunbound_shell::apps_seen::noted(&Current, &store(), handed.source(&Current));
+    if let Some(by_rule) = answered_by_rule(&url, source.as_ref()) {
+        if lent::waits_for_the_notice(&ui) {
+            lent::after_the_notice(&ui, by_rule);
+            return;
+        }
+        if fire(&by_rule) {
+            announce(&ui, &by_rule.fired);
+            return;
+        }
     }
+    pick(&ui, url, source);
+}
+
+fn pick(ui: &Rc<Ui>, url: String, source: Option<Origin>) {
     // A link that only queued leaves the picker's settle alone: restarting it would have the
     // picker take the front back from wherever the person had just gone.
     let arrival = Arrival { url, source };
     if life::picker(|| present(&ui.picker, &ui.words.get(), &ui.shown, arrival)) {
         ui.watch_focus();
-    }
-}
-
-#[derive(Debug, PartialEq, Eq)]
-enum Reaction {
-    Open(String),
-    Settings,
-    Nothing,
-}
-
-/// A login item says nothing on screen; a plain launch by hand shows the
-/// settings unless told to keep quiet; reopening from the Dock always does.
-fn reaction_to(event: Event, quiet: bool) -> Reaction {
-    match event {
-        Event::Link(url) => Reaction::Open(url),
-        Event::Document(path) => {
-            linkunbound_core::local_web_file(&path).map_or(Reaction::Nothing, Reaction::Open)
-        }
-        Event::Launched { as_login_item } => {
-            if as_login_item || quiet {
-                Reaction::Nothing
-            } else {
-                Reaction::Settings
-            }
-        }
-        Event::Reopened => Reaction::Settings,
     }
 }
 
@@ -629,7 +558,7 @@ fn asked_for(what: Asked) {
     match what {
         Asked::Settings => open_settings(),
         Asked::Quit => {
-            store().hold_shortcut(None);
+            let_go(&Current, &store());
             slint::quit_event_loop().unwrap_or(());
         }
     }
@@ -640,7 +569,9 @@ fn main() -> Result<(), slint::PlatformError> {
     let args: Vec<String> = std::env::args_os()
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
-    let incoming = link_from(&args).or_else(|| preview::asked(&args));
+    let incoming = link_from(&args)
+        .or_else(|| preview::asked(&args))
+        .map(|url| Handed::from_here(&Current, &url).line());
     // Sign-in and a click on the icon both start this with no link, and only one of them wants a
     // window: the startup task passes this, the Start menu tile does not.
     let hushed = wants_no_window(&args, incoming.as_deref());
@@ -704,13 +635,8 @@ fn main() -> Result<(), slint::PlatformError> {
         let handle = picker.as_weak();
         let shown = Rc::clone(&shown);
         picker.on_dismissed(move || {
-            let Some(window) = handle.upgrade() else {
-                return;
-            };
-            look::put_away(&window);
-            Current.let_whoever_opens_next_come_forward();
-            if let Some(ui) = ui() {
-                next_in_line(&window, &ui.words.get(), &shown);
+            if let Some(window) = handle.upgrade() {
+                away::dismissed(&window, &shown);
             }
         });
     }
@@ -742,7 +668,7 @@ fn main() -> Result<(), slint::PlatformError> {
         let handle = picker.as_weak();
         let shown = Rc::clone(&shown);
         picker.on_open(move |index, private| {
-            let Some(window) = handle.upgrade() else {
+            let Some(window) = handle.upgrade().filter(|_| !look::is_held()) else {
                 return;
             };
             if ui().is_some_and(|ui| too_soon(ui.appeared.get())) || preview::answered(&window) {
@@ -779,7 +705,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     }
                     let words = ui().map(|ui| ui.words.get());
                     if kept::remember(&url, chosen, private, reach, source) {
-                        look::put_away(&window);
+                        look::put_away_chosen(&window);
                         drop(held);
                         if let Some(words) = words {
                             next_in_line(&window, &words, &shown);
@@ -809,7 +735,7 @@ fn main() -> Result<(), slint::PlatformError> {
             let url = shown.borrow().url.clone();
             // The tick only ever animated: nothing had reached the clipboard.
             if let Some(url) = url {
-                window.set_copied(Current.copy_text(&url));
+                window.set_copied(linkunbound_shell::window_events::copy(&window, &url));
             }
         });
     }
@@ -830,6 +756,7 @@ fn main() -> Result<(), slint::PlatformError> {
     });
 
     let notice = Notice::new()?;
+    lent::listen(&notice);
     {
         let handle = notice.as_weak();
         notice.on_undo(move || {
@@ -851,7 +778,7 @@ fn main() -> Result<(), slint::PlatformError> {
     }
 
     let spoken = Language::chosen(&store().prefs().locale).strings();
-    let tray = Tray::install(&spoken);
+    let tray = linkunbound_shell::tray::install(&spoken);
     let (asks, tray_inbox) = channel::<Asked>();
 
     let state = Rc::new(Ui {
@@ -864,6 +791,7 @@ fn main() -> Result<(), slint::PlatformError> {
         tray,
         watch: slint::Timer::default(),
         countdown: slint::Timer::default(),
+        notice_wait: slint::Timer::default(),
         progress_watch: slint::Timer::default(),
         looker: slint::Timer::default(),
         put_away: RefCell::new(None),
@@ -875,7 +803,7 @@ fn main() -> Result<(), slint::PlatformError> {
         shown_over: Cell::new(None),
         put_up: Cell::new(None),
         appeared: Cell::new(None),
-        hotkey: RefCell::new(Hotkey::new()),
+        shortcut: Some(Holding::here(&store())),
         launch_decided: Cell::new(false),
     });
     // Applied here rather than only on a later change: the tray was built
@@ -903,9 +831,7 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
-    // The tray hands its events to a global queue rather than a callback, so
-    // this is the one thing still on a clock — and only while the app is idle,
-    // which is exactly when nothing else needs the CPU.
+    // The tray queues its events rather than calling back: the one clock left, ticking while idle.
     let pump = slint::Timer::default();
     let mut ticks = 0u32;
     pump.start(
@@ -918,14 +844,11 @@ fn main() -> Result<(), slint::PlatformError> {
             ticks = ticks.wrapping_add(1);
             if ticks.is_multiple_of(TICKS_BETWEEN_LOOKS) && state.settings_moved() {
                 state.obey(&store().prefs());
+            } else if ticks.is_multiple_of(TICKS_BETWEEN_LOOKS) && store().shortcut_asked() {
+                state.hold(store().prefs().shortcut.as_deref());
             }
-            if state
-                .hotkey
-                .borrow()
-                .as_ref()
-                .is_some_and(linkunbound_shell::hotkey::Hotkey::pressed)
-                && asks.send(Asked::Settings).is_err()
-            {
+            let heard = |holding: &Holding| holding.heard(&store());
+            if state.shortcut.as_ref().is_some_and(heard) && asks.send(Asked::Settings).is_err() {
                 return;
             }
             while let Ok(what) = tray_inbox.try_recv() {
@@ -938,6 +861,9 @@ fn main() -> Result<(), slint::PlatformError> {
     );
 
     let ran = slint::run_event_loop_until_quit();
+    let_go(&Current, &store());
+    linkunbound_shell::shortcut::put_down(&Current);
+    linkunbound_shell::leave::put_down(&UI, pump);
     life::left();
     ran
 }
@@ -955,66 +881,6 @@ mod tests {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
-    mod launch_services {
-        use super::super::{Event, Reaction, reaction_to};
-
-        #[test]
-        fn a_link_and_a_web_document_are_opened_and_anything_else_is_not() {
-            assert_eq!(
-                reaction_to(Event::Link("https://a.test/x".to_owned()), false),
-                Reaction::Open("https://a.test/x".to_owned())
-            );
-            let dir =
-                std::env::temp_dir().join(format!("linkunbound-react-{}", std::process::id()));
-            std::fs::create_dir_all(&dir).expect("a scratch directory");
-            let page = dir.join("page.html");
-            std::fs::write(&page, "<p>x</p>").expect("a page");
-            let notes = dir.join("notes.txt");
-            std::fs::write(&notes, "x").expect("a note");
-            let page_opens = reaction_to(Event::Document(page.clone()), true);
-            if linkunbound_core::local_web_file_extensions().is_empty() {
-                assert_eq!(page_opens, Reaction::Nothing);
-            } else {
-                assert!(matches!(
-                    page_opens,
-                    Reaction::Open(url) if url.starts_with("file://") && url.ends_with("/page.html")
-                ));
-            }
-            assert_eq!(
-                reaction_to(Event::Document(notes), false),
-                Reaction::Nothing
-            );
-            assert_eq!(
-                reaction_to(Event::Document(dir.join("missing.html")), false),
-                Reaction::Nothing
-            );
-            let _ = std::fs::remove_dir_all(&dir);
-        }
-
-        #[test]
-        fn a_login_item_says_nothing_and_a_launch_by_hand_shows_the_settings() {
-            let by_hand = Event::Launched {
-                as_login_item: false,
-            };
-            let at_login = Event::Launched {
-                as_login_item: true,
-            };
-            assert_eq!(reaction_to(by_hand, false), Reaction::Settings);
-            assert_eq!(
-                reaction_to(
-                    Event::Launched {
-                        as_login_item: false
-                    },
-                    true
-                ),
-                Reaction::Nothing,
-                "told to keep quiet"
-            );
-            assert_eq!(reaction_to(at_login, false), Reaction::Nothing);
-            assert_eq!(reaction_to(Event::Reopened, true), Reaction::Settings);
-        }
-    }
-
     pub(crate) fn headless_ui() -> Rc<Ui> {
         i_slint_backend_testing::init_no_event_loop();
         let ui = Rc::new(Ui {
@@ -1027,6 +893,7 @@ mod tests {
             tray: None,
             watch: slint::Timer::default(),
             countdown: slint::Timer::default(),
+            notice_wait: slint::Timer::default(),
             progress_watch: slint::Timer::default(),
             looker: slint::Timer::default(),
             put_away: RefCell::new(None),
@@ -1038,7 +905,7 @@ mod tests {
             shown_over: Cell::new(None),
             put_up: Cell::new(None),
             appeared: Cell::new(None),
-            hotkey: RefCell::new(None),
+            shortcut: None,
             launch_decided: Cell::new(false),
         });
         UI.with_borrow_mut(|slot| *slot = Some(Rc::clone(&ui)));

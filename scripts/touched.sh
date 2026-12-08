@@ -45,7 +45,7 @@ picker=$(either "^app/([^/]+|src/.*)$|^THIRD-PARTY-(BUNDLED|LICENSES)\.md$|$ci" 
 echo "rust=$rust"
 echo "picker=$picker"
 echo "deps=$(either "(^|/)(Cargo\.(toml|lock)|package(-lock)?\.json)$|^deny\.toml$|$ci" "$changed")"
-packaging=$(either '^(app/src-tauri/(nsis/|installer\.nsi$|Info\.plist|tauri\.conf\.json|Cargo\.toml|build\.rs)|app/package-lock\.json$|locales/|scripts/((sidecar|digest|check-installer)\.sh|bundle-texts\.mjs)|Cargo\.toml$|\.github/workflows/(bundle|release)\.yml$|\.github/actions/bundler/)' "$present")
+packaging=$(either '^(app/src-tauri/(nsis/|installer\.nsi$|Info\.plist|tauri\.conf\.json|Cargo\.toml|build\.rs)|app/package-lock\.json$|locales/|scripts/((sidecar|digest|check-installer|check-linux-packages)\.sh|bundle-texts\.mjs)|Cargo\.toml$|\.github/workflows/(bundle|release)\.yml$|\.github/actions/bundler/)' "$present")
 # What the code says is what the installer and the bundle carry, so a branch that moves either builds them.
 if [ "$rust" = true ] || [ "$picker" = true ]; then packaging=true; fi
 echo "packaging=$packaging"

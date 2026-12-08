@@ -333,6 +333,10 @@ impl<P> WindowChrome for System<P> {
     fn drop_the_title_icon<R: Runtime>(&self, window: &WebviewWindow<R>) {
         self.note(format!("drop_the_title_icon {}", window.label()));
     }
+
+    fn bring_forward<R: Runtime>(&self, window: &WebviewWindow<R>, leave: Option<&str>) {
+        self.note(format!("bring_forward {} {leave:?}", window.label()));
+    }
 }
 
 impl<P> AppLifecycle for System<P> {

@@ -128,6 +128,7 @@ LinkUnbound/
     linkunbound-core/     # Pure Rust: URLs, rules, browsers, preferences, the update feed
     linkunbound-win/      # Windows: registration, detection, icons, start-up, the Win32 calls
     linkunbound-mac/      # macOS: Launch Services, Apple Events, icons, login item (objc2)
+    linkunbound-linux/    # Linux: what the adapters ask the desktop, every answer still a stub
     linkunbound-shell/    # The resident: Slint picker and notice, tray, single instance
       ui/shell.slint      # The picker in its two looks, and the notice
       examples/preview.rs # The picker on its own, for design work

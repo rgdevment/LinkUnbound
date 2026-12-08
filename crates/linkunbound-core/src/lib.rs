@@ -19,6 +19,7 @@ mod rule;
 pub mod runs;
 mod scope;
 mod seen;
+mod shortcut;
 mod star;
 mod store;
 pub mod update;
@@ -49,8 +50,8 @@ fn switched<V: AsRef<std::ffi::OsStr>>(name: &str, var: impl Fn(&str) -> Option<
 
 pub use args::{join as join_args, split as split_args};
 pub use binaries::{
-    BROWSERS, HUSHED, PREVIEW, RESIDENT, Registered, SETTINGS, link_handler, settings_binary,
-    what_is_registered,
+    ACTIVATION_TOKEN, BROWSERS, HUSHED, PREVIEW, QUIT, RESIDENT, Registered, SETTINGS,
+    activation_token_arg, activation_token_in, link_handler, settings_binary, what_is_registered,
 };
 pub use browser::{
     Browser, KEYS, LaunchRefused, Profile, assigned_keys, merge, picker_keys, usable_key,
@@ -77,6 +78,7 @@ pub use rule::{
     same_name, site_of, visible, why_first,
 };
 pub use seen::{APPS_SEEN, SeenApp};
+pub use shortcut::{Claim, ShortcutWaits};
 pub use star::{Asking, asking};
 pub use store::{
     Store, StoreError, data_dir, own_dir, seconds_now, shared_home, store_dir, unmarked,

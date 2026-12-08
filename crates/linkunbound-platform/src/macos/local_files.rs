@@ -1,9 +1,9 @@
-use crate::{LocalFiles, MAC_WEB_FILE_EXTENSIONS, System, unix};
+use crate::{BarePaths, LocalFiles, MAC_WEB_FILE_EXTENSIONS, System, unix};
 use std::path::{Path, PathBuf};
 
 impl LocalFiles for System {
     const WEB_FILE_EXTENSIONS: &'static [&'static str] = MAC_WEB_FILE_EXTENSIONS;
-    const BARE_DRIVE_PATHS: bool = false;
+    const BARE_PATHS: BarePaths = BarePaths::Never;
 
     fn on_this_machine(&self, path: &Path) -> bool {
         unix::on_this_machine(path)
@@ -17,7 +17,7 @@ impl LocalFiles for System {
 #[cfg(test)]
 mod tests {
     use crate::fake::{self, MacLike};
-    use crate::{LocalFiles, MAC_WEB_FILE_EXTENSIONS, System};
+    use crate::{BarePaths, LocalFiles, MAC_WEB_FILE_EXTENSIONS, System};
 
     #[test]
     fn the_lists_are_those_the_bundle_declares() {
@@ -25,14 +25,14 @@ mod tests {
             <System as LocalFiles>::WEB_FILE_EXTENSIONS,
             MAC_WEB_FILE_EXTENSIONS
         );
-        const { assert!(!<System as LocalFiles>::BARE_DRIVE_PATHS) };
+        assert_eq!(<System as LocalFiles>::BARE_PATHS, BarePaths::Never);
         assert_eq!(
             <System as LocalFiles>::WEB_FILE_EXTENSIONS,
             <fake::System<MacLike> as LocalFiles>::WEB_FILE_EXTENSIONS
         );
         assert_eq!(
-            <System as LocalFiles>::BARE_DRIVE_PATHS,
-            <fake::System<MacLike> as LocalFiles>::BARE_DRIVE_PATHS
+            <System as LocalFiles>::BARE_PATHS,
+            <fake::System<MacLike> as LocalFiles>::BARE_PATHS
         );
     }
 }

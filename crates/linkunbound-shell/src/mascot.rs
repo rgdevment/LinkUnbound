@@ -1,6 +1,6 @@
 //! The bear that peeks over the picker: its head under the glass, its paws on the edge.
 
-use linkunbound_shell::platform::{Current, Placing};
+use linkunbound_shell::platform::{Current, Dressing, Placing};
 use linkunbound_shell::{BearHead, BearPaws, Look, Palette, Picker, units};
 use slint::ComponentHandle;
 use slint::winit_030::winit::event::WindowEvent;
@@ -31,7 +31,7 @@ const COMPACT: Pose = Pose {
 /// The pose the look calls for, if the bear shows at all. Its head sits under the picker, so on
 /// glass the hidden half shows blurred and on a painted sheet it is simply behind it.
 fn pose(picker: &Picker) -> Option<&'static Pose> {
-    if picker.global::<Palette>().get_solid() {
+    if picker.global::<Palette>().get_solid() || !Current.shows_the_bear() {
         return None;
     }
     match picker.get_look() {
@@ -189,12 +189,13 @@ pub fn listen(picker: &Picker) {
         }
     });
     let handle = picker.as_weak();
-    picker
-        .window()
-        .on_winit_window_event(move |_, event| bear_follows(&handle, event));
+    linkunbound_shell::window_events::listen(picker, move |event| bear_follows(&handle, event));
 }
 
 fn bear_follows(picker: &slint::Weak<Picker>, event: &WindowEvent) -> EventResult {
+    if let WindowEvent::ScaleFactorChanged { .. } = event {
+        crate::redrawn::after_the_listener();
+    }
     if let WindowEvent::Moved(at) = event
         && let (Some(picker), Some(ui)) = (picker.upgrade(), crate::ui())
     {
@@ -205,6 +206,7 @@ fn bear_follows(picker: &slint::Weak<Picker>, event: &WindowEvent) -> EventResul
 }
 
 fn carry(picker: &Picker) {
+    crate::look::grabbed();
     let window = picker.window();
     let _ = window.with_winit_window(|winit| winit.drag_window());
     // A release the system swallows would leave the head holding the pointer.
@@ -233,6 +235,7 @@ fn stack(head: &BearHead, paws: &BearPaws, picker: &Picker) {
 #[cfg(test)]
 mod tests {
     use super::{BEAR, COMPACT, Mascot, bear_follows, listen, rise, spots};
+    use linkunbound_shell::platform::{Current, Dressing};
     use linkunbound_shell::{Look, Palette, Picker};
     use slint::ComponentHandle;
     use slint::winit_030::EventResult;
@@ -248,6 +251,9 @@ mod tests {
     /// The bear rises over the glass only, and only in the two looks drawn for it.
     #[test]
     fn the_bear_needs_room_only_where_it_shows() {
+        if !Current.shows_the_bear() {
+            return;
+        }
         i_slint_backend_testing::init_no_event_loop();
         assert_eq!(rise(&picker(Look::Bear, true)), BEAR.rise);
         assert_eq!(rise(&picker(Look::Compact, true)), COMPACT.rise);
@@ -261,6 +267,9 @@ mod tests {
 
     #[test]
     fn the_bear_comes_with_the_picker_and_follows_its_mood() {
+        if !Current.shows_the_bear() {
+            return;
+        }
         i_slint_backend_testing::init_no_event_loop();
         let mascot = Mascot::new().expect("a bear");
         let over = picker(Look::Bear, true);
@@ -289,6 +298,9 @@ mod tests {
 
     #[test]
     fn the_bear_goes_where_the_picker_is_carried() {
+        if !Current.shows_the_bear() {
+            return;
+        }
         let ui = crate::tests::headless_ui();
         ui.picker.set_look(Look::Bear);
         ui.picker.global::<Palette>().set_clear(true);

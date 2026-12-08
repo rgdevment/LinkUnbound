@@ -65,6 +65,7 @@ test("a system cfg in a platform folder passes without a ledger line", () => {
 test("the gate atop a native crate passes, and a second cfg under it fails", () => {
   const gate = {
     "crates/linkunbound-win/src/lib.rs": "#![cfg(windows)]\nmod native;\n",
+    "crates/linkunbound-linux/src/lib.rs": "#![cfg(target_os = \"linux\")]\nmod native;\n",
     "crates/linkunbound-platform/src/lib.rs": "#[cfg(windows)]\nmod windows;\n",
   };
   assert.equal(judged(gate).status, 0);

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=tabear
+Comment=Choose which browser opens every link
+Exec=linkunbound-shell %u
+Icon=linkunbound-settings
+Terminal=false
+StartupNotify=true
+StartupWMClass=dev.rgdevment.linkunbound
+Categories=Network;WebBrowser;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;

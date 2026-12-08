@@ -53,6 +53,25 @@
     "externalBin": [
       "binaries/linkunbound-shell"
     ],
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/tabear.desktop",
+        "files": {
+          "/usr/share/applications/dev.rgdevment.linkunbound.desktop": "linux/dev.rgdevment.linkunbound.desktop"
+        },
+        "depends": [
+          "libwebkit2gtk-4.1-0 (>= 2.44.0)"
+        ],
+        "preRemoveScript": "linux/prerm.sh"
+      },
+      "rpm": {
+        "desktopTemplate": "linux/tabear.desktop",
+        "files": {
+          "/usr/share/applications/dev.rgdevment.linkunbound.desktop": "linux/dev.rgdevment.linkunbound.desktop"
+        },
+        "preRemoveScript": "linux/prerm.sh"
+      }
+    },
     "macOS": {
       "minimumSystemVersion": "13.0",
       "files": {

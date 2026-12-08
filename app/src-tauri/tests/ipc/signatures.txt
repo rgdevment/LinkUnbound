@@ -24,6 +24,7 @@ notices(licences: bool) -> &'static str
 picker_preview()
 prefs_get() -> Settings
 prefs_set(app: AppHandle, prefs: Preferences) -> Result<Settings, String>
+prefs_shortcut_confirm() -> Settings
 report_copy(app: tauri::AppHandle) -> Result<(), String>
 report_save() -> Result<String, String>
 report_text() -> String

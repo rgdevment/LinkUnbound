@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Application from "./Application";
@@ -32,11 +32,21 @@ function answers(
   held: string | null = "Alt+Shift+L",
   fail?: string,
   installsHere = true,
+  waits: string | null = null,
 ) {
   invoke.mockImplementation((cmd: string) => {
     if (cmd === "prefs_set" && fail) return Promise.reject(fail);
-    return Promise.resolve({ prefs, shortcut_held: held, installs_here: installsHere });
+    return Promise.resolve({
+      prefs,
+      shortcut_held: held,
+      shortcut_waits: waits,
+      installs_here: installsHere,
+    });
   });
+}
+
+function waiting(waits: string, held: string | null = null) {
+  answers(PREFS, held, undefined, true, waits);
 }
 
 function mount() {
@@ -248,6 +258,128 @@ describe("application settings", () => {
       vi.useRealTimers();
     }
   });
+
+  /// Until the resident catches up, the file still names the old combination: it is not news.
+  it("shows the new combination while the resident has not claimed it yet", async () => {
+    vi.useFakeTimers();
+    try {
+      mount();
+      const button = await vi.waitFor(() => screen.getByRole("button", { name: "Alt+Shift+L" }));
+      answers({ ...PREFS, shortcut: "Control+Alt+B" }, "Alt+Shift+L");
+      fireEvent.click(button);
+      fireEvent.keyDown(button, { code: "KeyB", ctrlKey: true, altKey: true });
+      await vi.waitFor(() => screen.getByRole("button", { name: "Control+Alt+B" }));
+      expect(screen.queryByText(/lo dejó como/)).toBeNull();
+      answers({ ...PREFS, shortcut: "Control+Alt+B" }, "Control+Alt+B");
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(screen.getByRole("button", { name: "Control+Alt+B" })).toBeTruthy();
+      expect(screen.queryByText(/lo dejó como/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows what the desktop holds when it took another key", async () => {
+    answers(PREFS, "ALT+SHIFT+l");
+    mount();
+    expect(await screen.findByRole("button", { name: "ALT+SHIFT+l" })).toBeInTheDocument();
+    expect(screen.getByText("Tu escritorio lo dejó como ALT+SHIFT+l")).toBeInTheDocument();
+  });
+
+  it("offers to confirm a shortcut the desktop has not confirmed yet", async () => {
+    waiting("needsConfirmation");
+    mount();
+    expect(await screen.findByText(/Falta confirmar el atajo/)).toBeInTheDocument();
+    expect(screen.queryByText(/Otra aplicación ya usa/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    expect(invoke).toHaveBeenCalledWith("prefs_shortcut_confirm");
+  });
+
+  it("offers to try again once the person said no", async () => {
+    waiting("refused");
+    mount();
+    expect(await screen.findByText("No se activó el atajo")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Intentar de nuevo" }));
+    expect(invoke).toHaveBeenCalledWith("prefs_shortcut_confirm");
+  });
+
+  it("says the shortcut got disconnected and offers to reconnect it", async () => {
+    waiting("lost");
+    mount();
+    expect(
+      await screen.findByText("El atajo se desconectó y ya no abre tabear"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Presiona el botón/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Reconectar" }));
+    expect(invoke).toHaveBeenCalledWith("prefs_shortcut_confirm");
+  });
+
+  it("drops the lost note once the resident answers held after a reconnect", async () => {
+    vi.useFakeTimers();
+    try {
+      waiting("lost");
+      mount();
+      const reconnect = await vi.waitFor(() => screen.getByRole("button", { name: "Reconectar" }));
+      expect(screen.getByText("El atajo se desconectó y ya no abre tabear")).toBeTruthy();
+      await act(async () => {
+        fireEvent.click(reconnect);
+      });
+      expect(invoke).toHaveBeenCalledWith("prefs_shortcut_confirm");
+
+      answers(PREFS, "Alt+Shift+L");
+      await act(() => vi.advanceTimersByTimeAsync(1500));
+      expect(screen.queryByText("El atajo se desconectó y ya no abre tabear")).toBeNull();
+      expect(screen.getByText(/Presiona el botón/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reads the shortcut again when the window comes back to the front", async () => {
+    mount();
+    expect(await screen.findByText(/Presiona el botón/)).toBeInTheDocument();
+    waiting("lost");
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(
+      await screen.findByText("El atajo se desconectó y ya no abre tabear"),
+    ).toBeInTheDocument();
+  });
+
+  it("tells how to make the shortcut by hand where the desktop offers none", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    waiting("unsupported");
+    mount();
+    expect(await screen.findByText(/no ofrece atajos globales.*linkunbound-shell/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Alt+Shift+L" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Copiar el comando" }));
+    expect(writeText).toHaveBeenCalledWith("linkunbound-shell");
+  });
+
+  it("keeps looking for the desktop's answer after asking it, and stops once it holds", async () => {
+    vi.useFakeTimers();
+    try {
+      waiting("needsConfirmation");
+      mount();
+      const confirm = await vi.waitFor(() => screen.getByRole("button", { name: "Confirmar" }));
+      await act(async () => {
+        fireEvent.click(confirm);
+      });
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(invoke.mock.calls.filter(([cmd]) => cmd === "prefs_get").length).toBeGreaterThan(3);
+
+      answers(PREFS, "Alt+Shift+L");
+      await act(() => vi.advanceTimersByTimeAsync(1500));
+      expect(screen.getByText(/Presiona el botón/)).toBeTruthy();
+      invoke.mockClear();
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(invoke).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("what moved to the appearance page", () => {
@@ -263,5 +395,22 @@ describe("what moved to the appearance page", () => {
       expect(screen.queryByRole("group", { name: gone })).toBeNull();
     }
     expect(screen.queryByRole("button", { name: "Vista previa" })).toBeNull();
+  });
+});
+
+describe("on Linux", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+    answers();
+    Object.defineProperty(navigator, "platform", { value: "Linux x86_64", configurable: true });
+  });
+  afterEach(() => {
+    Object.defineProperty(navigator, "platform", { value: "", configurable: true });
+  });
+
+  it("offers nothing about updates", async () => {
+    mount();
+    await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
+    expect(screen.queryByText("Actualizaciones")).not.toBeInTheDocument();
   });
 });

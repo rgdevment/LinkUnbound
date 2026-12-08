@@ -1,4 +1,4 @@
-//! What every Unix but macOS gets today, branch by branch, arrives here with each capability.
+//! Every Unix but macOS and Linux, with what Linux got before its own folder; nothing builds it in CI.
 
 mod app_lifecycle;
 mod app_names;

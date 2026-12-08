@@ -13,19 +13,8 @@ impl Appearance for Current {
     fn tint(&self) -> f32 {
         0.77
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use crate::platform::fake::{OtherLike, Profile};
-    use crate::platform::{Appearance, Current};
-
-    #[test]
-    fn a_system_with_no_look_of_its_own_is_dark_blended_and_see_through() {
-        assert!(!Current.light_windows());
-        assert!(Current.blends());
-        assert!(Current.see_through());
-        assert_eq!(Current.tint(), 0.77);
-        assert_eq!(Current.tint(), OtherLike::TINT);
+    fn accent(&self) -> Option<[f32; 3]> {
+        None
     }
 }

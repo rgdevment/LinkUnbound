@@ -75,6 +75,12 @@ windows = { version = "0.62", features = [
 [target."cfg(target_os = \"macos\")".dependencies]
 linkunbound-mac.workspace = true
 
+[target."cfg(target_os = \"linux\")".dependencies]
+linkunbound-linux.workspace = true
+# The ones tao draws with, so `gdk::set_allowed_backends` picks X11 or Wayland before it starts.
+gtk = "0.18"
+gdk = "0.18"
+
 [dev-dependencies]
 linkunbound-platform = { workspace = true, features = ["testing"] }
 linkunbound-shell = { workspace = true, features = ["testing"] }

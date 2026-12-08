@@ -75,11 +75,16 @@ impl<D: ?Sized> Drop for WaylandDisplayImpl<D> {
     }
 }
 
+// LinkUnbound: past this many, the oldest is let go even if still held.
+const MAX_HELD: usize = 8;
+
 #[derive(Debug)]
 pub struct WaylandImpl<D: ?Sized, W: ?Sized> {
     display: Arc<WaylandDisplayImpl<D>>,
     surface: Option<wl_surface::WlSurface>,
     buffers: Option<(WaylandBuffer, WaylandBuffer)>,
+    // LinkUnbound: buffers the compositor still holds, kept alive until it lets them go.
+    held: Vec<WaylandBuffer>,
     size: Option<(NonZeroI32, NonZeroI32)>,
 
     /// The pointer to the window object.
@@ -177,6 +182,7 @@ impl<D: HasDisplayHandle + ?Sized, W: HasWindowHandle> SurfaceInterface<D, W>
             display: display.clone(),
             surface: Some(surface),
             buffers: Default::default(),
+            held: Vec::new(),
             size: None,
             window_handle: window,
         })
@@ -205,21 +211,34 @@ impl<D: HasDisplayHandle + ?Sized, W: HasWindowHandle> SurfaceInterface<D, W>
             .expect("Must set size of surface before calling `buffer_mut()`");
 
         if let Some((_front, back)) = &mut self.buffers {
-            // Block if back buffer not released yet
+            // LinkUnbound: KWin keeps a covered window's buffers, so waiting for one froze the loop.
             if !back.released() {
-                let mut event_queue = self
+                let _ = self
                     .display
                     .event_queue
                     .lock()
-                    .unwrap_or_else(|x| x.into_inner());
-                while !back.released() {
-                    event_queue.blocking_dispatch(&mut State).map_err(|err| {
-                        SoftBufferError::PlatformError(
-                            Some("Wayland dispatch failure".to_string()),
-                            Some(Box::new(err)),
-                        )
-                    })?;
-                }
+                    .unwrap_or_else(|x| x.into_inner())
+                    .dispatch_pending(&mut State);
+            }
+            if !back.released() {
+                let fresh = match self.held.iter().position(WaylandBuffer::released) {
+                    Some(free) => {
+                        let mut reused = self.held.remove(free);
+                        reused.age = 0;
+                        reused
+                    }
+                    None => WaylandBuffer::new(
+                        &self.display.shm,
+                        width.get(),
+                        height.get(),
+                        &self.display.qh,
+                    ),
+                };
+                self.held.push(std::mem::replace(back, fresh));
+            }
+            self.held.retain(|held| !held.released());
+            if self.held.len() > MAX_HELD {
+                self.held.remove(0);
             }
 
             // Resize, if buffer isn't large enough

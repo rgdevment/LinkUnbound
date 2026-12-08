@@ -16,6 +16,7 @@ on:
       - "scripts/sidecar.sh"
       - "scripts/digest.sh"
       - "scripts/check-installer.sh"
+      - "scripts/check-linux-packages.sh"
       - "Cargo.toml"
       - ".github/workflows/bundle.yml"
       - ".github/workflows/release.yml"
@@ -34,6 +35,11 @@ on:
       - "THIRD-PARTY-*.md"
   pull_request:
   workflow_dispatch:
+    inputs:
+      linux:
+        description: Build the .deb and .rpm packages too; they are off until Linux is stable
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -298,11 +304,111 @@ jobs:
           product=$(jq -er '.productName' app/src-tauri/tauri.conf.json)
           du -sh "target/$TARGET/release/bundle/macos/$product.app"
 
+  linux:
+    name: the packages build (${{ matrix.format }}, ${{ matrix.arch }})
+    needs: [changes, frontend]
+    # Off until Linux is stable: only a run started by hand, with the input ticked, builds the packages.
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.linux }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each package links the libraries of the oldest system it is for.
+        include:
+          - { format: deb, arch: x86_64, runner: ubuntu-24.04, container: "" }
+          - { format: deb, arch: aarch64, runner: ubuntu-24.04-arm, container: "" }
+          - { format: rpm, arch: x86_64, runner: ubuntu-24.04, container: "fedora:45" }
+          - { format: rpm, arch: aarch64, runner: ubuntu-24.04-arm, container: "fedora:45" }
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 60
+    steps:
+      - name: What WebKitGTK and GTK build against, on Ubuntu
+        if: matrix.format == 'deb'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgtk-3-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
+
+      - name: What WebKitGTK and GTK build against, on Fedora
+        if: matrix.format == 'rpm'
+        run: |
+          dnf install -y -q git gcc gcc-c++ make perl pkgconf-pkg-config binutils cpio jq rustup gtk3-devel fontconfig-devel freetype-devel libxkbcommon-devel wayland-devel libxcb-devel webkit2gtk4.1-devel libsoup3-devel javascriptcoregtk4.1-devel
+          rustup-init -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.format }}-${{ matrix.arch }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: app/dist
+
+      - name: The window is the one the frontend job built
+        env:
+          WANT: ${{ needs.frontend.outputs.sha }}
+        run: |
+          got=$(bash scripts/digest.sh app/dist)
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::app/dist is $got, and the frontend job built $WANT"
+            exit 1
+          fi
+
+      - name: The resident rides along
+        run: bash scripts/sidecar.sh release
+
+      - id: bundler
+        uses: ./.github/actions/bundler
+
+      - name: Build, as the release does, with the window already built
+        working-directory: app
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+          PREBUILT: ${{ steps.bundler.outputs.prebuilt }}
+        run: node "$TAURI" build --no-bundle --config "$PREBUILT"
+
+      - name: Bundle
+        working-directory: app
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+          FORMAT: ${{ matrix.format }}
+        run: node "$TAURI" bundle --bundles "$FORMAT" --no-sign
+
+      - name: It carries both binaries, and asks for every library they link
+        env:
+          FORMAT: ${{ matrix.format }}
+        run: |
+          package=$(ls target/release/bundle/"$FORMAT"/*."$FORMAT" 2>/dev/null | head -1) || true
+          if [ -z "$package" ]; then
+            echo "::error::the bundler left no .$FORMAT"
+            exit 1
+          fi
+          bash scripts/check-linux-packages.sh "$package" app/src-tauri/tauri.conf.json
+          ls -lh "$package"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-${{ matrix.format }}-${{ matrix.arch }}
+          path: target/release/bundle/${{ matrix.format }}/*.${{ matrix.format }}
+          retention-days: 7
+          if-no-files-found: error
+
   # The one check the ruleset asks of this workflow: a skip passes only when the branch touched nothing packaged.
   gate:
     name: Bundle / gate
     if: always()
-    needs: [changes, frontend, nsis, macos]
+    needs: [changes, frontend, nsis, macos, linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -313,6 +419,7 @@ jobs:
           FRONTEND: ${{ needs.frontend.result }}
           NSIS: ${{ needs.nsis.result }}
           MACOS: ${{ needs.macos.result }}
+          LINUX: ${{ needs.linux.result }}
         run: |
           set -euo pipefail
           if [ "$CHANGES" != success ]; then
@@ -320,10 +427,14 @@ jobs:
             exit 1
           fi
           status=0
-          for pair in "the settings window builds on its own=$FRONTEND" "the installer builds=$NSIS" "the bundle builds=$MACOS"; do
+          for pair in "the settings window builds on its own=$FRONTEND" "the installer builds=$NSIS" "the bundle builds=$MACOS" "the packages build=$LINUX"; do
             label=${pair%=*}
             result=${pair##*=}
             if [ "$result" = success ] || { [ "$result" = skipped ] && [ "$NEEDED" != true ]; }; then
+              continue
+            fi
+            # The packages are built by hand only, so a skip is what they are meant to do.
+            if [ "$label" = "the packages build" ] && [ "$result" = skipped ]; then
               continue
             fi
             echo "::error::$label ended as $result, and the branch touched what it builds ($NEEDED)"

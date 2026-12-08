@@ -1,7 +1,8 @@
 //! The double: answers what the test tells it and remembers what it was asked.
 
 use crate::{
-    Facts, Folders, Launching, LocalFiles, MAC_WEB_FILE_EXTENSIONS, WINDOWS_WEB_FILE_EXTENSIONS,
+    BarePaths, Facts, Folders, LINUX_WEB_FILE_EXTENSIONS, Launching, LocalFiles,
+    MAC_WEB_FILE_EXTENSIONS, WINDOWS_WEB_FILE_EXTENSIONS,
 };
 use std::cell::{Cell, RefCell};
 use std::io;
@@ -15,7 +16,7 @@ pub trait Profile {
     const FALLBACK_FONT: &'static str;
     const LOCKS_OPEN_FILES: bool;
     const WEB_FILE_EXTENSIONS: &'static [&'static str];
-    const BARE_DRIVE_PATHS: bool;
+    const BARE_PATHS: BarePaths;
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -25,6 +26,9 @@ pub struct WindowsLike;
 pub struct MacLike;
 
 #[derive(Debug, Clone, Copy, Default)]
+pub struct LinuxLike;
+
+#[derive(Debug, Clone, Copy, Default)]
 pub struct OtherLike;
 
 impl Profile for WindowsLike {
@@ -32,7 +36,7 @@ impl Profile for WindowsLike {
     const FALLBACK_FONT: &'static str = "Segoe UI";
     const LOCKS_OPEN_FILES: bool = true;
     const WEB_FILE_EXTENSIONS: &'static [&'static str] = WINDOWS_WEB_FILE_EXTENSIONS;
-    const BARE_DRIVE_PATHS: bool = true;
+    const BARE_PATHS: BarePaths = BarePaths::Drive;
 }
 
 impl Profile for MacLike {
@@ -40,7 +44,15 @@ impl Profile for MacLike {
     const FALLBACK_FONT: &'static str = ".SF NS";
     const LOCKS_OPEN_FILES: bool = false;
     const WEB_FILE_EXTENSIONS: &'static [&'static str] = MAC_WEB_FILE_EXTENSIONS;
-    const BARE_DRIVE_PATHS: bool = false;
+    const BARE_PATHS: BarePaths = BarePaths::Never;
+}
+
+impl Profile for LinuxLike {
+    const EXE_SUFFIX: &'static str = "";
+    const FALLBACK_FONT: &'static str = "";
+    const LOCKS_OPEN_FILES: bool = false;
+    const WEB_FILE_EXTENSIONS: &'static [&'static str] = LINUX_WEB_FILE_EXTENSIONS;
+    const BARE_PATHS: BarePaths = BarePaths::Posix;
 }
 
 impl Profile for OtherLike {
@@ -48,7 +60,7 @@ impl Profile for OtherLike {
     const FALLBACK_FONT: &'static str = "";
     const LOCKS_OPEN_FILES: bool = false;
     const WEB_FILE_EXTENSIONS: &'static [&'static str] = &[];
-    const BARE_DRIVE_PATHS: bool = false;
+    const BARE_PATHS: BarePaths = BarePaths::Never;
 }
 
 #[derive(Debug)]
@@ -57,6 +69,7 @@ pub struct System<P = OtherLike> {
     local_roots: Vec<PathBuf>,
     installed: Vec<String>,
     spawned: RefCell<Vec<(String, Vec<String>)>>,
+    tokens: RefCell<Vec<Option<String>>>,
     forgotten: Cell<usize>,
     made_windowless: Cell<usize>,
     profile: PhantomData<P>,
@@ -69,6 +82,7 @@ impl<P> Default for System<P> {
             local_roots: Vec::new(),
             installed: Vec::new(),
             spawned: RefCell::new(Vec::new()),
+            tokens: RefCell::new(Vec::new()),
             forgotten: Cell::new(0),
             made_windowless: Cell::new(0),
             profile: PhantomData,
@@ -105,6 +119,12 @@ impl<P> System<P> {
         self.spawned.borrow().clone()
     }
 
+    /// The token each spawn was handed, in the same order as `spawned`.
+    #[must_use]
+    pub fn tokens(&self) -> Vec<Option<String>> {
+        self.tokens.borrow().clone()
+    }
+
     #[must_use]
     pub fn forgotten(&self) -> usize {
         self.forgotten.get()
@@ -130,7 +150,7 @@ impl<P> Folders for System<P> {
 
 impl<P: Profile> LocalFiles for System<P> {
     const WEB_FILE_EXTENSIONS: &'static [&'static str] = P::WEB_FILE_EXTENSIONS;
-    const BARE_DRIVE_PATHS: bool = P::BARE_DRIVE_PATHS;
+    const BARE_PATHS: BarePaths = P::BARE_PATHS;
 
     fn on_this_machine(&self, path: &Path) -> bool {
         let spelled = path.to_string_lossy();
@@ -144,10 +164,11 @@ impl<P: Profile> LocalFiles for System<P> {
 }
 
 impl<P> Launching for System<P> {
-    fn spawn(&self, exe: &str, args: &[String]) -> io::Result<()> {
+    fn spawn(&self, exe: &str, args: &[String], token: Option<&str>) -> io::Result<()> {
         self.spawned
             .borrow_mut()
             .push((exe.to_owned(), args.to_vec()));
+        self.tokens.borrow_mut().push(token.map(str::to_owned));
         if self.installed.iter().any(|one| one == exe) {
             Ok(())
         } else {

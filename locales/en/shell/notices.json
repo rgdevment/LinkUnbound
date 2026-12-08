@@ -9,5 +9,7 @@
   "fail_unknown_browser": "That browser is no longer configured",
   "fail_profile_gone": "The profile {{profile}} is no longer there",
   "fail_private_impossible": "This browser cannot open a private window",
-  "fail_spawn": "The browser would not start"
+  "fail_spawn": "The browser would not start",
+  "notice_settings_open": "The tabear settings are already open",
+  "notice_settings_bring": "Click here to bring them to the front"
 }

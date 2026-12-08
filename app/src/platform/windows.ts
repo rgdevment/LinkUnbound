@@ -6,4 +6,6 @@ export const windows: Platform = {
   choosing: "in-system-settings",
   buildTreeRegisters: true,
   findsLeftovers: false,
+  blursBehind: true,
+  offersUpdates: true,
 };

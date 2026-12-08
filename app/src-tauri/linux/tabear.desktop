@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+Exec=linkunbound-shell %u
+Icon={{icon}}
+Terminal=false
+NoDisplay=true

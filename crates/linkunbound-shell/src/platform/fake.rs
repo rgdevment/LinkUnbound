@@ -1,14 +1,16 @@
 //! The double: answers what the test tells it and remembers what it was asked.
 
 use super::{
-    Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Event, Focus, Fonts, Icons,
-    Keyboard, LinkSource, OpenWith, Placing, Tray,
+    Appearance, Arrival, Browsers, Channel, Claim, Clipboard, Dressing, Event, Focus, Fonts, Icons,
+    Keyboard, LinkSource, NoTray, OpenWith, Placing, Shortcut, Tray, WindowEvents,
 };
 use crate::opener::Offered;
 use interprocess::local_socket::{ListenerOptions, Name};
 use linkunbound_core::fonts::Family;
 use linkunbound_core::{Browser, Origin};
+use slint::winit_030::winit::event::WindowEvent;
 use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 
@@ -19,14 +21,18 @@ pub trait Profile {
     const IN_POINTS: bool;
     const HALO: f32;
     const SWALLOWS_THE_DRAG_RELEASE: bool;
+    const PLACES_AGAIN_AT_A_NEW_SCALE: bool;
     const TAKES_THE_FRONT_BACK: bool;
     const YIELDS_AFTER_A_NOTICE: bool;
+    const HEARS_ITS_OWN_FOCUS: bool;
     const ROUNDS_ITS_OWN_CORNER: bool;
     const COMMAND_IS_META: bool;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool;
     const TEMPLATE: bool;
     const IN_FRONT_UNTIL_TOLD: bool;
     const TINT: f32;
+    const TOLD_BY_THE_SENDER: bool;
+    const COPIES_THROUGH_THE_WINDOW: bool;
 }
 
 impl Profile for WindowsLike {
@@ -34,14 +40,18 @@ impl Profile for WindowsLike {
     const IN_POINTS: bool = false;
     const HALO: f32 = 18.0;
     const SWALLOWS_THE_DRAG_RELEASE: bool = false;
+    const PLACES_AGAIN_AT_A_NEW_SCALE: bool = true;
     const TAKES_THE_FRONT_BACK: bool = true;
     const YIELDS_AFTER_A_NOTICE: bool = false;
+    const HEARS_ITS_OWN_FOCUS: bool = false;
     const ROUNDS_ITS_OWN_CORNER: bool = false;
     const COMMAND_IS_META: bool = false;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = false;
     const TEMPLATE: bool = false;
     const IN_FRONT_UNTIL_TOLD: bool = false;
     const TINT: f32 = 0.77;
+    const TOLD_BY_THE_SENDER: bool = false;
+    const COPIES_THROUGH_THE_WINDOW: bool = false;
 }
 
 impl Profile for MacLike {
@@ -49,14 +59,18 @@ impl Profile for MacLike {
     const IN_POINTS: bool = true;
     const HALO: f32 = 0.0;
     const SWALLOWS_THE_DRAG_RELEASE: bool = true;
+    const PLACES_AGAIN_AT_A_NEW_SCALE: bool = false;
     const TAKES_THE_FRONT_BACK: bool = false;
     const YIELDS_AFTER_A_NOTICE: bool = true;
+    const HEARS_ITS_OWN_FOCUS: bool = false;
     const ROUNDS_ITS_OWN_CORNER: bool = true;
     const COMMAND_IS_META: bool = true;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = true;
     const TEMPLATE: bool = true;
     const IN_FRONT_UNTIL_TOLD: bool = false;
     const TINT: f32 = 0.5;
+    const TOLD_BY_THE_SENDER: bool = false;
+    const COPIES_THROUGH_THE_WINDOW: bool = false;
 }
 
 impl Profile for OtherLike {
@@ -64,14 +78,18 @@ impl Profile for OtherLike {
     const IN_POINTS: bool = false;
     const HALO: f32 = 18.0;
     const SWALLOWS_THE_DRAG_RELEASE: bool = false;
+    const PLACES_AGAIN_AT_A_NEW_SCALE: bool = false;
     const TAKES_THE_FRONT_BACK: bool = false;
     const YIELDS_AFTER_A_NOTICE: bool = false;
+    const HEARS_ITS_OWN_FOCUS: bool = false;
     const ROUNDS_ITS_OWN_CORNER: bool = false;
     const COMMAND_IS_META: bool = false;
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = false;
     const TEMPLATE: bool = false;
     const IN_FRONT_UNTIL_TOLD: bool = true;
     const TINT: f32 = 0.77;
+    const TOLD_BY_THE_SENDER: bool = false;
+    const COPIES_THROUGH_THE_WINDOW: bool = false;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -90,6 +108,10 @@ pub struct System<P = OtherLike> {
     icons: Vec<String>,
     asked_icons: RefCell<Vec<(String, String, u32)>>,
     clicked_in: Option<Origin>,
+    sent_from: Option<Origin>,
+    came_with: Option<String>,
+    kept_tokens: RefCell<Vec<String>>,
+    next_token: Option<String>,
     programs: Vec<(String, String)>,
     watched: Cell<usize>,
     cursor: Option<(i32, i32)>,
@@ -101,6 +123,7 @@ pub struct System<P = OtherLike> {
     blends: bool,
     see_through: bool,
     tint: Option<f32>,
+    accent: Option<[f32; 3]>,
     native_glass: bool,
     system_rounds: bool,
     worn: RefCell<Vec<(isize, Worn)>>,
@@ -109,6 +132,12 @@ pub struct System<P = OtherLike> {
     digits: Vec<(char, u32)>,
     copies: bool,
     copied: RefCell<Vec<String>>,
+    events_heard: Cell<usize>,
+    claim_answers: RefCell<VecDeque<Claim>>,
+    claims: RefCell<Vec<(Option<String>, bool)>>,
+    settling: RefCell<VecDeque<Claim>>,
+    presses: Cell<usize>,
+    put_down: Cell<usize>,
     system_font: Option<String>,
     families: Vec<Family>,
     offered: Vec<(String, Offered)>,
@@ -134,6 +163,10 @@ impl<P> Default for System<P> {
             icons: Vec::new(),
             asked_icons: RefCell::new(Vec::new()),
             clicked_in: None,
+            sent_from: None,
+            came_with: None,
+            kept_tokens: RefCell::new(Vec::new()),
+            next_token: None,
             programs: Vec::new(),
             watched: Cell::new(0),
             cursor: None,
@@ -145,6 +178,7 @@ impl<P> Default for System<P> {
             blends: false,
             see_through: false,
             tint: None,
+            accent: None,
             native_glass: false,
             system_rounds: false,
             worn: RefCell::new(Vec::new()),
@@ -153,6 +187,12 @@ impl<P> Default for System<P> {
             digits: Vec::new(),
             copies: false,
             copied: RefCell::new(Vec::new()),
+            events_heard: Cell::new(0),
+            claim_answers: RefCell::new(VecDeque::new()),
+            claims: RefCell::new(Vec::new()),
+            settling: RefCell::new(VecDeque::new()),
+            presses: Cell::new(0),
+            put_down: Cell::new(0),
             system_font: None,
             families: Vec::new(),
             offered: Vec::new(),
@@ -197,6 +237,25 @@ impl<P> System<P> {
         self
     }
 
+    /// What the short process finds and sends: the app it was clicked in and its token.
+    #[must_use]
+    pub fn sent_by(mut self, origin: Option<Origin>, token: Option<&str>) -> Self {
+        self.sent_from = origin;
+        self.came_with = token.map(str::to_owned);
+        self
+    }
+
+    #[must_use]
+    pub fn handing_on(mut self, token: impl Into<String>) -> Self {
+        self.next_token = Some(token.into());
+        self
+    }
+
+    #[must_use]
+    pub fn kept_tokens(&self) -> Vec<String> {
+        self.kept_tokens.borrow().clone()
+    }
+
     #[must_use]
     pub fn with_program(mut self, key: impl Into<String>, program: impl Into<String>) -> Self {
         self.programs.push((key.into(), program.into()));
@@ -228,6 +287,12 @@ impl<P> System<P> {
         self.blends = blends;
         self.see_through = see_through;
         self.tint = Some(tint);
+        self
+    }
+
+    #[must_use]
+    pub fn with_accent(mut self, accent: Option<[f32; 3]>) -> Self {
+        self.accent = accent;
         self
     }
 
@@ -344,6 +409,35 @@ impl<P> System<P> {
     }
 
     #[must_use]
+    pub fn events_heard(&self) -> usize {
+        self.events_heard.get()
+    }
+
+    /// Each claim takes the next answer; with none left, a shortcut asked for is simply held.
+    #[must_use]
+    pub fn answering_claims(self, answers: impl IntoIterator<Item = Claim>) -> Self {
+        self.claim_answers.borrow_mut().extend(answers);
+        self
+    }
+
+    pub fn settles_later(&self, claim: Claim) {
+        self.settling.borrow_mut().push_back(claim);
+    }
+
+    pub fn press(&self) {
+        self.presses.set(self.presses.get() + 1);
+    }
+
+    #[must_use]
+    pub fn claims(&self) -> Vec<(Option<String>, bool)> {
+        self.claims.borrow().clone()
+    }
+
+    pub fn times_put_down(&self) -> usize {
+        self.put_down.get()
+    }
+
+    #[must_use]
     pub fn copied(&self) -> Vec<String> {
         self.copied.borrow().clone()
     }
@@ -393,8 +487,10 @@ impl<P: Profile> Icons for System<P> {
     }
 }
 
-impl<P> LinkSource for System<P> {
+impl<P: Profile> LinkSource for System<P> {
     type Watching = ();
+
+    const TOLD_BY_THE_SENDER: bool = P::TOLD_BY_THE_SENDER;
 
     fn watch(&self) {
         self.watched.set(self.watched.get() + 1);
@@ -402,6 +498,10 @@ impl<P> LinkSource for System<P> {
 
     fn clicked_in(&self) -> Option<Origin> {
         self.clicked_in.clone()
+    }
+
+    fn sent_from(&self) -> Option<Origin> {
+        self.sent_from.clone()
     }
 
     fn program_of(&self, origin: &Origin) -> Option<String> {
@@ -416,6 +516,7 @@ impl<P: Profile> Placing for System<P> {
     const IN_POINTS: bool = P::IN_POINTS;
     const HALO: f32 = P::HALO;
     const SWALLOWS_THE_DRAG_RELEASE: bool = P::SWALLOWS_THE_DRAG_RELEASE;
+    const PLACES_AGAIN_AT_A_NEW_SCALE: bool = P::PLACES_AGAIN_AT_A_NEW_SCALE;
 
     fn cursor(&self) -> Option<(i32, i32)> {
         self.cursor
@@ -429,6 +530,7 @@ impl<P: Profile> Placing for System<P> {
 impl<P: Profile> Focus for System<P> {
     const TAKES_THE_FRONT_BACK: bool = P::TAKES_THE_FRONT_BACK;
     const YIELDS_AFTER_A_NOTICE: bool = P::YIELDS_AFTER_A_NOTICE;
+    const HEARS_ITS_OWN_FOCUS: bool = P::HEARS_ITS_OWN_FOCUS;
 
     fn take_the_keyboard(&self, window: isize) {
         self.front.set(Some(window));
@@ -452,6 +554,18 @@ impl<P: Profile> Focus for System<P> {
     fn let_whoever_opens_next_come_forward(&self) {
         self.yielded.set(self.yielded.get() + 1);
     }
+
+    fn token_we_came_with(&self) -> Option<String> {
+        self.came_with.clone()
+    }
+
+    fn keep_for_the_next_window(&self, token: String) {
+        self.kept_tokens.borrow_mut().push(token);
+    }
+
+    fn token_for_whoever_opens_next(&self) -> Option<String> {
+        self.next_token.clone()
+    }
 }
 
 impl<P: Profile> Appearance for System<P> {
@@ -469,6 +583,10 @@ impl<P: Profile> Appearance for System<P> {
 
     fn tint(&self) -> f32 {
         self.tint.unwrap_or(P::TINT)
+    }
+
+    fn accent(&self) -> Option<[f32; 3]> {
+        self.accent
     }
 }
 
@@ -531,12 +649,47 @@ impl<P: Profile> Keyboard for System<P> {
     }
 }
 
-impl<P> Clipboard for System<P> {
+impl<P: Profile> Clipboard for System<P> {
+    const COPIES_THROUGH_THE_WINDOW: bool = P::COPIES_THROUGH_THE_WINDOW;
+
     fn copy_text(&self, text: &str) -> bool {
         if self.copies {
             self.copied.borrow_mut().push(text.to_owned());
         }
         self.copies
+    }
+}
+
+impl<P> WindowEvents for System<P> {
+    fn heard(&self, _window: &slint::Window, _event: &WindowEvent) {
+        self.events_heard.set(self.events_heard.get() + 1);
+    }
+}
+
+impl<P> Shortcut for System<P> {
+    fn claim(&self, wanted: Option<&str>, asked: bool) -> Claim {
+        self.claims
+            .borrow_mut()
+            .push((wanted.map(str::to_owned), asked));
+        let Some(wanted) = wanted else {
+            return Claim::Off;
+        };
+        self.claim_answers
+            .borrow_mut()
+            .pop_front()
+            .unwrap_or_else(|| Claim::Held(wanted.to_owned()))
+    }
+
+    fn settled(&self) -> Option<Claim> {
+        self.settling.borrow_mut().pop_front()
+    }
+
+    fn pressed(&self) -> bool {
+        self.presses.replace(0) > 0
+    }
+
+    fn put_down(&self) {
+        self.put_down.set(self.put_down.get() + 1);
     }
 }
 
@@ -608,10 +761,10 @@ impl<P> Channel for System<P> {
         self.sockets_opened.borrow_mut().push(socket.to_owned());
     }
 
-    fn hand_over_at(&self, socket: &str, url: &str) -> bool {
+    fn hand_over_at(&self, socket: &str, line: &str) -> bool {
         self.handed_over
             .borrow_mut()
-            .push((socket.to_owned(), url.to_owned()));
+            .push((socket.to_owned(), line.to_owned()));
         self.resident
     }
 }
@@ -633,6 +786,10 @@ impl<P: Profile> Arrival for System<P> {
         self.bundled
     }
 
+    fn leave_for_settings(&self) -> Option<String> {
+        None
+    }
+
     fn before_the_first_window(&self) -> Result<(), slint::PlatformError> {
         Ok(())
     }
@@ -645,8 +802,14 @@ impl<P: Profile> Arrival for System<P> {
 impl<P: Profile> Tray for System<P> {
     const TEMPLATE: bool = P::TEMPLATE;
 
+    type Host = NoTray;
+
     fn drawing(&self) -> &'static [u8] {
         self.drawing
+    }
+
+    fn host(&self, _words: &linkunbound_core::Strings) -> Option<NoTray> {
+        None
     }
 }
 
@@ -672,6 +835,17 @@ mod tests {
     }
 
     #[test]
+    fn no_fake_system_makes_the_browser_wait_for_the_notice() {
+        assert!(!System::<WindowsLike>::default().the_browser_waits_for_the_notice());
+        assert!(!System::<MacLike>::default().the_browser_waits_for_the_notice());
+        assert!(!System::<OtherLike>::default().the_browser_waits_for_the_notice());
+        i_slint_backend_testing::init_no_event_loop();
+        let picker = crate::Picker::new().expect("a window");
+        System::<OtherLike>::default()
+            .notice_lends_its_focus(slint::ComponentHandle::window(&picker));
+    }
+
+    #[test]
     fn each_profile_keeps_the_constants_its_system_has_today() {
         const {
             assert!(<System<MacLike> as Placing>::IN_POINTS);
@@ -679,10 +853,16 @@ mod tests {
             assert!(<System<MacLike> as Placing>::SWALLOWS_THE_DRAG_RELEASE);
             assert!(!<System<WindowsLike> as Placing>::SWALLOWS_THE_DRAG_RELEASE);
             assert!(!<System<OtherLike> as Placing>::SWALLOWS_THE_DRAG_RELEASE);
+            assert!(<System<WindowsLike> as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE);
+            assert!(!<System<MacLike> as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE);
+            assert!(!<System<OtherLike> as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE);
             assert!(<System<WindowsLike> as Focus>::TAKES_THE_FRONT_BACK);
             assert!(!<System<OtherLike> as Focus>::TAKES_THE_FRONT_BACK);
             assert!(<System<MacLike> as Focus>::YIELDS_AFTER_A_NOTICE);
             assert!(!<System<OtherLike> as Focus>::YIELDS_AFTER_A_NOTICE);
+            assert!(!<System<WindowsLike> as Focus>::HEARS_ITS_OWN_FOCUS);
+            assert!(!<System<MacLike> as Focus>::HEARS_ITS_OWN_FOCUS);
+            assert!(!<System<OtherLike> as Focus>::HEARS_ITS_OWN_FOCUS);
             assert!(<System<MacLike> as Dressing>::ROUNDS_ITS_OWN_CORNER);
             assert!(<System<MacLike> as Keyboard>::COMMAND_IS_META);
             assert!(!<System<OtherLike> as Keyboard>::COMMAND_IS_META);
@@ -698,11 +878,47 @@ mod tests {
     }
 
     #[test]
+    fn the_double_tells_the_token_and_the_app_it_was_given() {
+        use crate::platform::conformance;
+        let quiet = System::<OtherLike>::new();
+        assert_eq!(quiet.token_we_came_with(), None);
+        assert_eq!(quiet.sent_from(), None);
+        assert_eq!(quiet.token_for_whoever_opens_next(), None);
+        assert!(quiet.kept_tokens().is_empty());
+
+        let told = System::<OtherLike>::new()
+            .sent_by(Some(origin("org.kde.konsole")), Some("kwin-4"))
+            .handing_on("kwin-5");
+        assert_eq!(told.token_we_came_with().as_deref(), Some("kwin-4"));
+        assert_eq!(told.sent_from(), Some(origin("org.kde.konsole")));
+        assert_eq!(
+            told.token_for_whoever_opens_next().as_deref(),
+            Some("kwin-5")
+        );
+        told.keep_for_the_next_window("kwin-6".to_owned());
+        told.keep_for_the_next_window("kwin-7".to_owned());
+        assert_eq!(told.kept_tokens(), ["kwin-6", "kwin-7"]);
+        conformance::link_source(&System::<WindowsLike>::new());
+    }
+
+    /// Only a system whose compositor wants the picker kept says so; the rest put it away.
+    #[test]
+    fn a_system_that_says_nothing_holds_no_picker_for_the_browser() {
+        let quiet = System::<OtherLike>::new();
+        assert!(!quiet.holds_the_picker_for_the_browser());
+        quiet.picker_held(true);
+        assert!(!quiet.holds_the_picker_for_the_browser());
+    }
+
+    #[test]
     fn the_double_keeps_the_contracts_of_the_keyboard_and_the_clipboard() {
         use crate::platform::conformance;
         conformance::keyboard(&System::<WindowsLike>::new());
         conformance::keyboard(&System::<MacLike>::new().with_shift_down());
         conformance::keyboard(&System::<OtherLike>::new());
+        conformance::focus(&System::<WindowsLike>::new());
+        conformance::focus(&System::<MacLike>::new());
+        conformance::focus(&System::<OtherLike>::new());
         conformance::clipboard_refuses(&System::<OtherLike>::new());
     }
 
@@ -755,6 +971,28 @@ mod tests {
         assert!(!silent.shift_is_down());
         assert!(!silent.copy_text("https://example.com"));
         assert!(silent.copied().is_empty());
+    }
+
+    #[test]
+    fn the_accent_it_was_given_comes_back_and_none_is_the_default() {
+        assert_eq!(System::<OtherLike>::new().accent(), None);
+        let system = System::<OtherLike>::new().with_accent(Some([0.1, 0.2, 0.3]));
+        assert_eq!(system.accent(), Some([0.1, 0.2, 0.3]));
+        assert_eq!(system.with_accent(None).accent(), None);
+    }
+
+    #[test]
+    fn an_accent_inside_the_range_conforms() {
+        use crate::platform::conformance;
+        conformance::appearance(&System::<OtherLike>::new().with_accent(Some([0.0, 0.5, 1.0])));
+        conformance::appearance(&System::<OtherLike>::new().with_accent(None));
+    }
+
+    #[test]
+    #[should_panic(expected = "an accent of")]
+    fn an_accent_channel_out_of_range_does_not_conform() {
+        use crate::platform::conformance;
+        conformance::appearance(&System::<OtherLike>::new().with_accent(Some([0.5, 1.5, 0.5])));
     }
 
     #[test]

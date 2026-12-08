@@ -16,7 +16,15 @@ const systems = Object.entries(modules)
     })),
   );
 
-const KEYS = ["buildTreeRegisters", "choosing", "findsLeftovers", "localeVariant", "name"];
+const KEYS = [
+  "blursBehind",
+  "buildTreeRegisters",
+  "choosing",
+  "findsLeftovers",
+  "localeVariant",
+  "name",
+  "offersUpdates",
+];
 
 describe("every system file", () => {
   it("covers windows, macos and linux", () => {
@@ -27,15 +35,33 @@ describe("every system file", () => {
     expect(Object.keys(value).sort()).toEqual(KEYS);
     expect(value.name).toBe(file);
     expect(["windows", "macos", "linux"]).toContain(value.name);
-    expect(["macos", null]).toContain(value.localeVariant);
+    expect(["macos", "linux", null]).toContain(value.localeVariant);
     expect(["in-system-settings", "by-its-own-prompt"]).toContain(value.choosing);
     expect(typeof value.buildTreeRegisters).toBe("boolean");
     expect(typeof value.findsLeftovers).toBe("boolean");
+    expect(typeof value.blursBehind).toBe("boolean");
+    expect(typeof value.offersUpdates).toBe("boolean");
   });
 });
 
-it("linux is windows apart from its name", () => {
-  expect(linux).toEqual({ ...windows, name: "linux" });
+it("linux is windows apart from its name, its words, the blur and the updates", () => {
+  expect(linux).toEqual({
+    ...windows,
+    name: "linux",
+    localeVariant: "linux",
+    blursBehind: false,
+    offersUpdates: false,
+  });
+});
+
+it("only linux leaves its updates to somebody else", () => {
+  const without = systems.filter((s) => !s.value.offersUpdates).map((s) => s.file);
+  expect(without).toEqual(["linux"]);
+});
+
+it("only linux does without the blur behind the page", () => {
+  const without = systems.filter((s) => !s.value.blursBehind).map((s) => s.file);
+  expect(without).toEqual(["linux"]);
 });
 
 describe("the system the window runs on", () => {

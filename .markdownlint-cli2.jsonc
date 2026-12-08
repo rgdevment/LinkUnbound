@@ -1,5 +1,5 @@
 {
-  "globs": ["**/*.md", "!node_modules", "!target", "!app/node_modules", "!vendor/softbuffer", "!THIRD-PARTY-BUNDLED.md", "!THIRD-PARTY-LICENSES.md", "!docs/help"],
+  "globs": ["**/*.md", "!node_modules", "!target", "!app/node_modules", "!vendor/softbuffer", "!vendor/i-slint-backend-winit", "!vendor/winit", "!THIRD-PARTY-BUNDLED.md", "!THIRD-PARTY-LICENSES.md", "!docs/help"],
   "config": {
     "default": true,
     "MD013": false,

@@ -1,0 +1,21 @@
+{
+  "helpSeparateCode": "--user-data-dir=\"/home/you/Browsers/Work\"",
+  "healthBuildTree": "You are running a copy that was not installed from a package. The system only sends links to the installed one, so this copy does not register.",
+  "healthPointsAt": "Registered as: ",
+  "defaultNo": "The system is not sending links here yet",
+  "offerNote": "Appears in the system's list of browsers so that you can pick it",
+  "chooseTitle": "Pick it in your system settings",
+  "chooseNote": "Under Default Applications, as the web browser",
+  "browsersNone": "The system reports no installed browser.",
+  "startupWindows": "Managed from your desktop's startup applications",
+  "rescanBody": "The system is asked again and the detected browsers you hid will show up again. The names, arguments, icons and order you gave them are kept, and so are the browsers you added by hand.",
+  "unregisterTitle": "Stop being the default browser",
+  "unregisterNote": "Links go back to the browser that opened them before",
+  "unregisterBody": "Links go back to your previous browser. You can pick tabear again from the Links tab.",
+  "pendingBody": "Until you choose it in your system settings, links keep opening in your usual browser and tabear cannot ask you anything.",
+  "welcomeLinkBody": "To ask which browser should open each link, your system has to send the links to tabear. You only do this once.",
+  "welcomeLinkStep1": "We open your system settings",
+  "welcomeLinkStep2": "Under Default Applications, choose tabear as the web browser",
+  "welcomeLinkWaiting": "Waiting for your system…",
+  "welcomeLinkHint": "Cannot find it? Look for «Default Applications» in your system settings."
+}

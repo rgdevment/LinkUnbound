@@ -77,7 +77,9 @@ mod tests {
                 .expect("touch runs"),
         );
         for _ in 0..3 {
-            Current.spawn("/usr/bin/true", &[]).expect("true runs");
+            Current
+                .spawn("/usr/bin/true", &[], None)
+                .expect("true runs");
         }
         assert!(
             settles(Duration::from_secs(10), || mark.is_file()),

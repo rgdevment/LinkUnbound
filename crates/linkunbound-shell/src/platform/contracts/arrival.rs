@@ -22,6 +22,9 @@ pub trait Arrival {
 
     fn comes_back_after_updates(&self);
 
+    /// The leave to come to the front that settings is opened with: what the input asking for it
+    /// carried, where the system lends one to the process it starts.
+    fn leave_for_settings(&self) -> Option<String>;
     fn settles_in(&self) {}
 
     fn on_session_end(&self, _then: fn()) {}

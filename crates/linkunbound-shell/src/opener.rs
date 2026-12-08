@@ -8,7 +8,7 @@ use std::path::Path;
 use linkunbound_core::{Browser, LaunchError, Store, local_file_type};
 
 use crate::Listed;
-use crate::platform::{Current, OpenWith};
+use crate::platform::{Current, Focus, OpenWith};
 
 pub const APP: &str = "app:";
 
@@ -217,7 +217,8 @@ fn started(
     url: &str,
 ) -> Result<(), LaunchError> {
     let Some(key) = id.strip_prefix(APP).map(current_key) else {
-        return linkunbound_core::launch(browsers, id, profile, private, url);
+        let token = Current.token_for_whoever_opens_next();
+        return linkunbound_core::launch(browsers, id, profile, private, url, token.as_deref());
     };
     let opened = !is_this_app(&key)
         && local_file_type(url)

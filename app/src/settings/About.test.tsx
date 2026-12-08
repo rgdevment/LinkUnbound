@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import About from "./About";
 import { RELEASES, type Ready, type Underway } from "./update";
 
@@ -718,5 +718,25 @@ describe("licence texts", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "No se pudieron leer los textos de las licencias",
     );
+  });
+});
+
+describe("about on Linux", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+    answers();
+    Object.defineProperty(navigator, "platform", { value: "Linux x86_64", configurable: true });
+  });
+  afterEach(() => {
+    Object.defineProperty(navigator, "platform", { value: "", configurable: true });
+  });
+
+  it("leaves the updates to the package manager, with nothing to press", async () => {
+    show(NEWER);
+    expect(
+      await screen.findByText("Tu gestor de paquetes mantiene tabear al día"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Actualizar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Buscar ahora" })).not.toBeInTheDocument();
   });
 });

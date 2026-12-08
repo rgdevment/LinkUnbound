@@ -27,7 +27,7 @@ pub enum StoreError {
 /// Writes through a sibling temporary file and renames over the target. A crash
 /// or a full disk mid-write then leaves the previous rules intact rather than a
 /// half-written file that reads as no rules at all.
-fn save_atomically(path: &Path, body: &str) -> Result<(), StoreError> {
+pub(crate) fn save_atomically(path: &Path, body: &str) -> Result<(), StoreError> {
     let fail = |source| StoreError::Write {
         path: path.to_path_buf(),
         source,

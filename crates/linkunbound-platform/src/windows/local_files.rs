@@ -1,9 +1,9 @@
-use crate::{LocalFiles, System, WINDOWS_WEB_FILE_EXTENSIONS};
+use crate::{BarePaths, LocalFiles, System, WINDOWS_WEB_FILE_EXTENSIONS};
 use std::path::{Component, Path, PathBuf, Prefix};
 
 impl LocalFiles for System {
     const WEB_FILE_EXTENSIONS: &'static [&'static str] = WINDOWS_WEB_FILE_EXTENSIONS;
-    const BARE_DRIVE_PATHS: bool = true;
+    const BARE_PATHS: BarePaths = BarePaths::Drive;
 
     fn on_this_machine(&self, path: &Path) -> bool {
         matches!(
@@ -21,7 +21,7 @@ impl LocalFiles for System {
 #[cfg(test)]
 mod tests {
     use crate::fake::{self, WindowsLike};
-    use crate::{LocalFiles, System, WINDOWS_WEB_FILE_EXTENSIONS};
+    use crate::{BarePaths, LocalFiles, System, WINDOWS_WEB_FILE_EXTENSIONS};
     use std::path::Path;
 
     #[test]
@@ -30,14 +30,14 @@ mod tests {
             <System as LocalFiles>::WEB_FILE_EXTENSIONS,
             WINDOWS_WEB_FILE_EXTENSIONS
         );
-        const { assert!(<System as LocalFiles>::BARE_DRIVE_PATHS) };
+        assert_eq!(<System as LocalFiles>::BARE_PATHS, BarePaths::Drive);
         assert_eq!(
             <System as LocalFiles>::WEB_FILE_EXTENSIONS,
             <fake::System<WindowsLike> as LocalFiles>::WEB_FILE_EXTENSIONS
         );
         assert_eq!(
-            <System as LocalFiles>::BARE_DRIVE_PATHS,
-            <fake::System<WindowsLike> as LocalFiles>::BARE_DRIVE_PATHS
+            <System as LocalFiles>::BARE_PATHS,
+            <fake::System<WindowsLike> as LocalFiles>::BARE_PATHS
         );
     }
 

@@ -22,8 +22,8 @@ pub fn settled() {
     Current.on_session_end(goodbye);
 }
 
+/// The shortcut is let go of before this, so all that is left is to say the run ended well.
 pub fn left() {
-    store().hold_shortcut(None);
     goodbye();
 }
 

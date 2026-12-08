@@ -12,6 +12,7 @@ pub mod platform;
 mod rules;
 mod shell;
 mod shop;
+mod shortcut;
 mod star;
 mod system;
 mod update;
@@ -255,6 +256,7 @@ fn maintenance_reset() -> Result<(), String> {
 struct Settings {
     prefs: Preferences,
     shortcut_held: Option<String>,
+    shortcut_waits: Option<linkunbound_core::ShortcutWaits>,
     /// Resolved here so `Locale::System` cannot mean two things at once.
     language: &'static str,
     installs_here: bool,
@@ -265,7 +267,10 @@ fn claim(prefs: &Preferences) -> Settings {
         language: spoken(prefs),
         prefs: prefs.clone(),
         shortcut_held: store().shortcut_held(),
-        installs_here: update::self_installs(update::route().route) && !update::from_a_mount(),
+        shortcut_waits: store().shortcut_waits(),
+        installs_here: Current::OFFERS_RELEASES
+            && update::self_installs(update::route().route)
+            && !update::from_a_mount(),
     }
 }
 
@@ -281,8 +286,10 @@ fn spoken(prefs: &Preferences) -> &'static str {
 #[tauri::command]
 fn prefs_set(app: AppHandle, prefs: Preferences) -> Result<Settings, String> {
     let mut settled = prefs;
+    let mut changed_shortcut = false;
     store()
         .edit_prefs(|kept| {
+            changed_shortcut = settled.shortcut.is_some() && settled.shortcut != kept.shortcut;
             // A window opened before the resident moved the file on would otherwise move it back.
             settled.schema_version = kept.schema_version;
             settled.here_since = kept.here_since;
@@ -295,6 +302,9 @@ fn prefs_set(app: AppHandle, prefs: Preferences) -> Result<Settings, String> {
             true
         })
         .map_err(|e| e.to_string())?;
+    if changed_shortcut {
+        store().ask_for_the_shortcut();
+    }
     shell::repaint(&app, settled.theme);
     Ok(claim(&settled))
 }
@@ -329,6 +339,7 @@ fn system_open_elsewhere(url: String) -> Result<(), String> {
         to.profile_id.as_deref(),
         to.private,
         &url,
+        None,
     )
     .map_err(|e| e.to_string())
 }
@@ -341,6 +352,10 @@ async fn update_ready(
     pressed: Option<bool>,
 ) -> Result<Option<update::Ready>, String> {
     let dir = folders::own_dir();
+    if !Current::OFFERS_RELEASES {
+        update::withdraw(&dir);
+        return Ok(None);
+    }
     let kept = update::route();
     let mut looked = update::looked(&dir);
     let now = update::now();
@@ -458,6 +473,9 @@ async fn install_from(
     from_the_window: bool,
     started: &std::sync::atomic::AtomicBool,
 ) -> Result<(), String> {
+    if !Current::OFFERS_RELEASES {
+        return Err("updateNotHere".to_owned());
+    }
     let kept = update::route();
     if kept.route == update::Route::Store {
         return take_from_the_shop(app).await;
@@ -709,6 +727,18 @@ enum Errand {
     Update,
 }
 
+/// The resident quit and tells settings to go with it; only `--quit` itself says so.
+fn quits(args: &[String]) -> bool {
+    args.iter().any(|one| one == linkunbound_core::QUIT)
+}
+
+/// An update being installed finishes on its own and relaunches: leaving now would cut it short.
+fn quit_with_the_resident<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    if !app.state::<Updating>().0.is_held() {
+        app.exit(0);
+    }
+}
+
 fn errand_in(args: &[String]) -> Option<Errand> {
     args.iter().find_map(|one| match one.as_str() {
         "--look" => Some(Errand::Look),
@@ -790,6 +820,7 @@ pub fn run() {
             about::report_save,
             prefs_get,
             prefs_set,
+            shortcut::prefs_shortcut_confirm,
             updates_automatically_set,
             fonts::fonts_list,
             appearance::appearance_get,
@@ -832,7 +863,16 @@ pub fn run() {
         builder
     } else {
         builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            shell::open_settings(app, store().prefs().theme, shell::page_in(&args));
+            if quits(&args) {
+                quit_with_the_resident(app);
+                return;
+            }
+            shell::open_settings(
+                app,
+                store().prefs().theme,
+                shell::page_in(&args),
+                linkunbound_core::activation_token_in(&args),
+            );
         }))
     };
 
@@ -840,6 +880,12 @@ pub fn run() {
         .setup(move |app| {
             if let Some(errand) = errand {
                 run_errand(app.handle().clone(), errand);
+                return Ok(());
+            }
+
+            // Nothing was open for the resident to close: this copy started only to be told so.
+            if quits(&args) {
+                app.handle().exit(0);
                 return Ok(());
             }
 
@@ -862,7 +908,8 @@ pub fn run() {
             news::raise(app.handle(), welcoming);
             Current.started(app.handle(), false);
             let theme = store().prefs().theme;
-            shell::open_settings(app.handle(), theme, shell::page_in(&args));
+            // Starting anew, GTK reads the leave off the environment the resident set.
+            shell::open_settings(app.handle(), theme, shell::page_in(&args), None);
             if welcoming {
                 shell::open_welcome(app.handle(), theme);
             }
@@ -890,7 +937,8 @@ pub fn run() {
 mod tests {
     use super::{
         Edit, Errand, Store, added, asked_by_the_installer, duplicated_in, edited, errand_in,
-        far_along, free_id, hidden_in, keep_in, ordered, readable, rescanned, spoken, without,
+        far_along, free_id, hidden_in, keep_in, ordered, quits, readable, rescanned, spoken,
+        without,
     };
     use crate::editing::seen;
     use linkunbound_core::{Language, Locale, Preferences, Profile};
@@ -915,6 +963,19 @@ mod tests {
             None,
             "not a flag"
         );
+    }
+
+    /// Only the resident's own word closes settings; a page or an errand never does.
+    #[test]
+    fn quitting_is_read_off_the_arguments_and_nothing_else_quits() {
+        let args = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!(quits(&args(&[
+            "linkunbound-settings",
+            linkunbound_core::QUIT
+        ])));
+        assert!(!quits(&args(&["linkunbound-settings"])));
+        assert!(!quits(&args(&["linkunbound-settings", "--browsers"])));
+        assert!(!quits(&args(&["linkunbound-settings", "quit"])));
     }
 
     /// The installer's flags are read anywhere in the arguments, whole, and nothing else passes for them.

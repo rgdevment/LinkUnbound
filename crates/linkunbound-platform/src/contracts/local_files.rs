@@ -9,9 +9,24 @@ pub const WINDOWS_WEB_FILE_EXTENSIONS: &[&str] = &[
 /// What the bundle declares in `Info.plist`, both lists apart so either can be checked anywhere.
 pub const MAC_WEB_FILE_EXTENSIONS: &[&str] = &["html", "htm", "xhtml", "svg", "pdf", "webp"];
 
+/// What a Linux browser opens from disk, and every one of them a type Windows opens too.
+pub const LINUX_WEB_FILE_EXTENSIONS: &[&str] =
+    &["html", "htm", "xhtml", "shtml", "svg", "mht", "mhtml"];
+
+/// The shape of the path a desktop hands the shell in place of a link, if it ever hands one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BarePaths {
+    /// Only links arrive: a document comes as a `file:` URL or through an event of its own.
+    Never,
+    /// Explorer writes a drive letter, a colon and a separator.
+    Drive,
+    /// `xdg-open` and GIO expand `%u` to an absolute path for a document on this machine.
+    Posix,
+}
+
 pub trait LocalFiles {
     const WEB_FILE_EXTENSIONS: &'static [&'static str];
-    const BARE_DRIVE_PATHS: bool;
+    const BARE_PATHS: BarePaths;
 
     /// From the path alone: probing `\\host\share` hands the person's NTLM hash to `host`.
     fn on_this_machine(&self, path: &Path) -> bool;
@@ -21,7 +36,7 @@ pub trait LocalFiles {
 
 #[cfg(test)]
 mod tests {
-    use super::{MAC_WEB_FILE_EXTENSIONS, WINDOWS_WEB_FILE_EXTENSIONS};
+    use super::{LINUX_WEB_FILE_EXTENSIONS, MAC_WEB_FILE_EXTENSIONS, WINDOWS_WEB_FILE_EXTENSIONS};
 
     #[test]
     fn every_type_the_mac_bundle_declares_is_one_the_mac_list_holds() {
@@ -54,6 +69,16 @@ mod tests {
     #[test]
     fn whatever_a_mac_opens_windows_opens_too() {
         for extension in MAC_WEB_FILE_EXTENSIONS {
+            assert!(
+                WINDOWS_WEB_FILE_EXTENSIONS.contains(extension),
+                "{extension}"
+            );
+        }
+    }
+
+    #[test]
+    fn whatever_linux_opens_windows_opens_too() {
+        for extension in LINUX_WEB_FILE_EXTENSIONS {
             assert!(
                 WINDOWS_WEB_FILE_EXTENSIONS.contains(extension),
                 "{extension}"

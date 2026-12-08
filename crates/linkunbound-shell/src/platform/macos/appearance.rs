@@ -16,6 +16,10 @@ impl Appearance for Current {
             0.5
         }
     }
+
+    fn accent(&self) -> Option<[f32; 3]> {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -34,5 +38,10 @@ mod tests {
         assert!([0.5, 0.55].contains(&Current.tint()));
         assert!([0.5, 0.55].contains(&MacLike::TINT));
         let _ = Current.light_windows();
+    }
+
+    #[test]
+    fn macos_has_no_accent_of_its_own_to_lend() {
+        assert_eq!(Current.accent(), None);
     }
 }

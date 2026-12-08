@@ -1,11 +1,14 @@
 //! How the picker is drawn: which look, and the material behind it where the system lends one.
 
 use linkunbound_core::{PickerPosition, PickerStyle, Preferences};
-use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Placing};
+use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Keyboard, Placing};
 use linkunbound_shell::{
     CLASSIC_CORNER, CORNER, HALO, Look, Notice, Palette, Picker, font, measure, place,
 };
 use slint::ComponentHandle;
+use slint::winit_030::WinitWindowAccessor;
+use std::cell::Cell;
+use std::time::{Duration, Instant};
 
 pub fn obey(picker: &Picker, notice: &Notice, prefs: &Preferences) {
     font::wear(picker, notice, prefs.chosen_font());
@@ -40,6 +43,7 @@ fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool)
     palette.set_solid(solid);
     palette.set_clear(clear);
     palette.set_tint(system.tint());
+    accent::wear(&palette, system.accent());
     palette.set_glass_corner(if S::ROUNDS_ITS_OWN_CORNER {
         corner_of(picker) as f32
     } else if solid && !system.system_rounds() {
@@ -90,6 +94,7 @@ pub fn wear_backdrop(picker: &Picker, system: &impl Dressing, handle: isize) -> 
 }
 
 pub fn dress_the_window(picker: &Picker) {
+    Current.picker_is_up(picker.window());
     let Some(handle) = crate::native_handle(picker.window()) else {
         return;
     };
@@ -101,8 +106,42 @@ pub fn dress_the_window(picker: &Picker) {
     Current.take_the_keyboard(handle);
 }
 
+thread_local! {
+    static PLACED: Cell<Option<place::Placed>> = const { Cell::new(None) };
+}
+
+/// The person took hold of the picker to drag it.
+pub fn grabbed() {
+    PLACED.set(PLACED.get().map(|placed| place::Placed {
+        grabbed: true,
+        ..placed
+    }));
+}
+
+/// The scale the window now reports is not the one it was placed with.
+pub fn put_in_place_again(picker: &Picker) {
+    place_again(picker, &Current);
+}
+
+fn place_again<S: Placing>(picker: &Picker, system: &S) {
+    if !S::PLACES_AGAIN_AT_A_NEW_SCALE {
+        return;
+    }
+    let window = picker.window();
+    let scale = window.scale_factor();
+    let now = linkunbound_shell::units::placed::<S>(window.position(), scale);
+    let Some(pointer) = PLACED.get().and_then(|placed| placed.again(scale, now)) else {
+        return;
+    };
+    if let Some(area) = system.work_area_at(pointer.0, pointer.1) {
+        place_for(picker, pointer, area);
+    }
+}
+
 /// Centered or not, the picker opens on the pointer's screen, the one the person is looking at.
 pub fn put_in_place(picker: &Picker) {
+    // With no screen to read, nothing is placed, and an earlier spot must not come back.
+    PLACED.set(None);
     let Some(pointer) = Current.cursor() else {
         fit(picker);
         return;
@@ -159,6 +198,12 @@ fn place_for(
     // The margin holds the shadow, not the sheet: the sheet's edge is what sits by the pointer,
     // and the transparent rim may hang past the screen without anyone seeing it.
     let (at_x, at_y) = (at_x - halo, at_y - halo);
+    PLACED.set(Some(place::Placed {
+        pointer: (cx, cy),
+        scale: picker.window().scale_factor(),
+        at: (at_x, at_y),
+        grabbed: false,
+    }));
     if let Some(ui) = crate::ui() {
         ui.mascot.anchor(at_x, at_y);
     }
@@ -178,27 +223,313 @@ pub fn follow(picker: &Picker) {
 }
 
 pub fn put_away(picker: &Picker) {
-    let _ = picker.hide();
+    let_go_of_the_held(picker);
+    hide(picker);
     if let Some(ui) = crate::ui() {
         ui.mascot.hide();
     }
 }
+
+/// Hidden on Wayland, the window is let go of before the keyboard leaves it: neither Shift let
+/// go nor the leave reaches it, and the Shift that chose a private window would choose the next
+/// one too. Hiding counts as losing the keyboard, for Slint and for what the system heard.
+fn hide(picker: &Picker) {
+    if picker.hide().is_ok() {
+        picker
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::WindowActiveChanged(false));
+        Current.keys_let_go();
+    }
+}
+
+/// Past this, a browser that never came forward no longer keeps the keyboard from the person.
+const HELD_AT_MOST: Duration = Duration::from_millis(1500);
+const HELD_LOOKED_AT_EVERY: Duration = Duration::from_millis(30);
+
+thread_local! {
+    static HOLDING: slint::Timer = slint::Timer::default();
+}
+
+/// Put away after a choice. Where the browser's leave is honoured only while the picker holds
+/// the keyboard, the picker stays up unseen, takes no click, and goes once the browser takes
+/// the keyboard or the wait runs out.
+pub fn put_away_chosen(picker: &Picker) {
+    if Current.holds_the_picker_for_the_browser() && picker.window().is_visible() {
+        hold(picker);
+    } else {
+        put_away(picker);
+    }
+}
+
+fn hold(picker: &Picker) {
+    let _ = picker
+        .window()
+        .with_winit_window(|winit| winit.set_cursor_hittest(false));
+    picker.set_away(true);
+    Current.picker_held(true);
+    if let Some(ui) = crate::ui() {
+        ui.mascot.hide();
+        ui.watch.stop();
+    }
+    let since = Instant::now();
+    let weak = picker.as_weak();
+    HOLDING.with(|holding| {
+        holding.start(
+            slint::TimerMode::Repeated,
+            HELD_LOOKED_AT_EVERY,
+            move || look_at_the_held(weak.upgrade(), since),
+        );
+    });
+}
+
+/// Each look at a held picker: it goes once the browser has the keyboard or the wait is over,
+/// and a picker no longer there ends the hold without one.
+fn look_at_the_held(picker: Option<Picker>, since: Instant) {
+    if !lets_go(Current.front_is_ours(), since.elapsed()) {
+        return;
+    }
+    match picker {
+        Some(picker) => put_away(&picker),
+        None => {
+            HOLDING.with(slint::Timer::stop);
+            Current.picker_held(false);
+        }
+    }
+}
+
+fn lets_go(holds_the_keyboard: bool, held_for: Duration) -> bool {
+    !holds_the_keyboard || held_for >= HELD_AT_MOST
+}
+
+/// Whether the picker is up for a new link to queue behind. A held one is let go first: it was
+/// already answered, and the link is shown at once.
+pub fn up_and_not_held(picker: &Picker) -> bool {
+    let_go_of_the_held(picker);
+    picker.window().is_visible()
+}
+
+pub fn is_held() -> bool {
+    HOLDING.with(slint::Timer::running)
+}
+
+/// A held picker is hidden for real before anything else asks for it, so the next link never
+/// finds it unseen or has it put away under it.
+pub fn let_go_of_the_held(picker: &Picker) {
+    if !is_held() {
+        return;
+    }
+    HOLDING.with(slint::Timer::stop);
+    hide(picker);
+    picker.set_away(false);
+    Current.picker_held(false);
+}
+
+mod accent;
 
 #[cfg(test)]
 mod host_baselines;
 
 #[cfg(test)]
 mod tests {
-    use super::{corner_of, dress_for, obey, place_for, settle, style, wear_backdrop};
+    use super::{
+        PLACED, corner_of, dress_for, grabbed, obey, place_again, place_for, settle, style,
+        wear_backdrop,
+    };
     use linkunbound_core::PickerStyle;
     use linkunbound_shell::platform::fake::{MacLike, OtherLike, System, WindowsLike, Worn};
-    use linkunbound_shell::platform::{Appearance, Current, Dressing};
+    use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Placing};
     use linkunbound_shell::{CLASSIC_CORNER, CORNER, HALO, Palette, Picker};
     use slint::ComponentHandle;
 
     fn picker() -> Picker {
         i_slint_backend_testing::init_no_event_loop();
         Picker::new().expect("a window")
+    }
+
+    #[test]
+    fn the_held_picker_is_let_go_once_the_browser_has_the_keyboard_or_the_wait_is_over() {
+        use super::{HELD_AT_MOST, lets_go};
+        use std::time::Duration;
+        assert!(lets_go(false, Duration::ZERO));
+        assert!(lets_go(false, HELD_AT_MOST));
+        assert!(!lets_go(true, Duration::ZERO));
+        assert!(!lets_go(true, HELD_AT_MOST - Duration::from_millis(1)));
+        assert!(lets_go(true, HELD_AT_MOST));
+        assert!(lets_go(true, HELD_AT_MOST + Duration::from_millis(1)));
+    }
+
+    #[test]
+    fn nothing_is_held_at_rest_and_letting_go_of_nothing_changes_nothing() {
+        let picker = picker();
+        assert!(!super::is_held());
+        picker.show().expect("shown");
+        super::let_go_of_the_held(&picker);
+        assert!(!super::is_held());
+        assert!(picker.window().is_visible());
+        assert!(!picker.get_away());
+    }
+
+    #[test]
+    fn a_picker_not_held_is_up_as_its_window_is() {
+        let picker = picker();
+        assert!(!super::up_and_not_held(&picker));
+        picker.show().expect("shown");
+        assert!(super::up_and_not_held(&picker));
+        assert!(picker.window().is_visible());
+        picker.hide().expect("hidden");
+        assert!(!super::up_and_not_held(&picker));
+    }
+
+    /// Long enough ago that the wait is over whatever the focus says.
+    fn held_long_ago() -> std::time::Instant {
+        std::time::Instant::now()
+            .checked_sub(super::HELD_AT_MOST * 2)
+            .expect("an instant")
+    }
+
+    #[test]
+    fn a_held_picker_fades_and_stays_up_until_let_go() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        assert!(super::is_held());
+        assert!(picker.get_away());
+        assert!(picker.window().is_visible());
+        super::let_go_of_the_held(&picker);
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+        assert!(!picker.window().is_visible());
+    }
+
+    /// What a key says about Shift, as the picker's own keys hear it.
+    fn shift_heard_with(picker: &Picker, typed: &str) -> bool {
+        use slint::platform::WindowEvent;
+        let heard = std::rc::Rc::new(std::cell::Cell::new(None));
+        let seen = std::rc::Rc::clone(&heard);
+        picker.on_typed(move |_, private, _| {
+            seen.set(Some(private));
+            true
+        });
+        picker
+            .window()
+            .dispatch_event(WindowEvent::KeyPressed { text: typed.into() });
+        picker
+            .window()
+            .dispatch_event(WindowEvent::KeyReleased { text: typed.into() });
+        heard.get().expect("the key reached the picker")
+    }
+
+    #[test]
+    fn shift_let_go_while_put_away_is_not_carried_to_the_next_picker() {
+        use slint::platform::{Key, WindowEvent};
+        let picker = picker();
+        picker.show().expect("shown");
+        picker
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        picker.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Shift.into(),
+        });
+        assert!(shift_heard_with(&picker, "!"), "Shift held opens privately");
+        // Hidden on Wayland, the window hears neither Shift let go nor the keyboard leave.
+        super::put_away(&picker);
+        picker.show().expect("shown again");
+        picker
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        assert!(
+            !shift_heard_with(&picker, "2"),
+            "a plain digit opens plainly"
+        );
+    }
+
+    #[test]
+    fn shift_let_go_while_held_is_not_carried_to_the_next_picker() {
+        use slint::platform::{Key, WindowEvent};
+        let picker = picker();
+        picker.show().expect("shown");
+        picker
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        picker.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Shift.into(),
+        });
+        super::hold(&picker);
+        super::let_go_of_the_held(&picker);
+        picker.show().expect("shown again");
+        picker
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        assert!(
+            !shift_heard_with(&picker, "2"),
+            "a plain digit opens plainly"
+        );
+    }
+
+    #[test]
+    fn a_new_link_finds_no_held_picker_to_queue_behind() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        assert!(!super::up_and_not_held(&picker));
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+    }
+
+    #[test]
+    fn putting_away_a_held_picker_ends_the_hold() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        super::put_away(&picker);
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+        assert!(!picker.window().is_visible());
+    }
+
+    #[test]
+    fn a_look_once_the_wait_is_over_puts_the_held_picker_away() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        super::look_at_the_held(Some(picker.clone_strong()), held_long_ago());
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
+        assert!(!picker.window().is_visible());
+    }
+
+    #[test]
+    fn a_look_while_the_wait_lasts_and_the_keyboard_is_held_keeps_the_picker() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        let holds = Current.front_is_ours();
+        super::look_at_the_held(Some(picker.clone_strong()), std::time::Instant::now());
+        assert_eq!(super::is_held(), holds);
+        super::let_go_of_the_held(&picker);
+    }
+
+    #[test]
+    fn a_look_at_a_picker_no_longer_there_ends_the_hold() {
+        let picker = picker();
+        picker.show().expect("shown");
+        super::hold(&picker);
+        super::look_at_the_held(None, held_long_ago());
+        assert!(!super::is_held());
+        super::let_go_of_the_held(&picker);
+    }
+
+    #[test]
+    fn a_choice_where_nothing_waits_for_the_browser_puts_the_picker_away_at_once() {
+        if Current.holds_the_picker_for_the_browser() {
+            return;
+        }
+        let picker = picker();
+        picker.show().expect("shown");
+        super::put_away_chosen(&picker);
+        assert!(!picker.window().is_visible());
+        assert!(!super::is_held());
+        assert!(!picker.get_away());
     }
 
     /// The corner DWM rounds to; what each system answers is pinned in its own folder.
@@ -232,6 +563,9 @@ mod tests {
     /// lower; a look without the bear goes right to the edge.
     #[test]
     fn a_picker_by_the_top_edge_keeps_room_for_the_bear() {
+        if !Current.shows_the_bear() {
+            return;
+        }
         let picker = picker();
         let screen = (0, 0, 1920, 1080);
         let near_the_top = (900, 2);
@@ -324,6 +658,9 @@ mod tests {
     /// that area, below the bear's rise, and the window hangs a halo past the sheet on each side.
     #[test]
     fn a_centered_sheet_is_centred_in_the_work_area_below_the_bear() {
+        if !Current.shows_the_bear() {
+            return;
+        }
         let picker = picker();
         let (ax, ay, aw, ah) = (100, 50, 1600, 900);
         style(&picker, PickerStyle::Bear);
@@ -481,7 +818,9 @@ mod tests {
         style(&picker, PickerStyle::Bear);
         dress_for(&picker, &Current, false);
         assert!(!palette.get_solid());
-        assert!(crate::mascot::rise(&picker) > 0.0, "the bear is back");
+        if Current.shows_the_bear() {
+            assert!(crate::mascot::rise(&picker) > 0.0, "the bear is back");
+        }
     }
 
     /// Contrast paints the sheet opaque without calling it solid, which would send the bear away.
@@ -497,10 +836,12 @@ mod tests {
         assert!(!palette.get_clear());
         assert!(!palette.get_see_through());
         assert_eq!(picker.get_halo(), HALO);
-        assert!(
-            crate::mascot::rise(&picker) > 0.0,
-            "the bear is still there"
-        );
+        if Current.shows_the_bear() {
+            assert!(
+                crate::mascot::rise(&picker) > 0.0,
+                "the bear is still there"
+            );
+        }
 
         dress_for(&picker, &Current, true);
         assert!(palette.get_solid(), "an unblended system stays solid");
@@ -672,5 +1013,160 @@ mod tests {
         style(&picker, PickerStyle::Sheet);
         settle(&picker);
         assert_eq!(picker.global::<Palette>().get_solid(), !Current.blends());
+    }
+
+    const POINTER: (i32, i32) = (400, 300);
+    const UNTOUCHED: f32 = -1.0;
+
+    fn windows() -> System<WindowsLike> {
+        System::<WindowsLike>::new().with_work_area(0, 0, 1920, 1080)
+    }
+
+    /// Placing sets the room, so a room still `UNTOUCHED` is a picker nothing placed again.
+    fn placed_picker() -> Picker {
+        let picker = picker();
+        place_for(&picker, POINTER, (0, 0, 1920, 1080));
+        picker.set_room_width(UNTOUCHED);
+        picker
+    }
+
+    fn rescale(picker: &Picker) -> f32 {
+        let scale_factor = picker.window().scale_factor() * 1.5;
+        picker
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor });
+        assert_eq!(picker.window().scale_factor(), scale_factor);
+        scale_factor
+    }
+
+    /// A session where no screen can be asked for places nothing a second time.
+    fn screens_can_be_asked_for() -> bool {
+        Current.work_area_at(POINTER.0, POINTER.1).is_some()
+    }
+
+    fn remembered() -> linkunbound_shell::place::Placed {
+        PLACED.get().expect("placed")
+    }
+
+    #[test]
+    fn placing_the_picker_remembers_the_pointer_and_the_scale_it_was_placed_with() {
+        let picker = picker();
+        let scale = rescale(&picker);
+
+        place_for(&picker, POINTER, (0, 0, 1920, 1080));
+
+        assert_eq!(remembered().pointer, POINTER);
+        assert_eq!(remembered().scale, scale);
+        assert!(!remembered().grabbed);
+    }
+
+    #[test]
+    fn a_picker_at_another_scale_is_placed_again_once_by_the_same_pointer() {
+        let picker = placed_picker();
+        let scale = rescale(&picker);
+
+        place_again(&picker, &windows());
+
+        assert_ne!(picker.get_room_width(), UNTOUCHED);
+        assert_eq!(remembered().pointer, POINTER);
+        assert_eq!(remembered().scale, scale);
+
+        picker.set_room_width(UNTOUCHED);
+        place_again(&picker, &windows());
+        assert_eq!(picker.get_room_width(), UNTOUCHED);
+    }
+
+    #[test]
+    fn a_system_that_needs_no_second_placing_leaves_the_picker_where_it_was_put() {
+        let picker = placed_picker();
+        rescale(&picker);
+
+        place_again(
+            &picker,
+            &System::<MacLike>::new().with_work_area(0, 0, 1920, 1080),
+        );
+
+        assert_eq!(picker.get_room_width(), UNTOUCHED);
+    }
+
+    #[test]
+    fn a_picker_still_at_the_scale_it_was_placed_with_is_not_placed_again() {
+        let picker = placed_picker();
+
+        place_again(&picker, &windows());
+
+        assert_eq!(picker.get_room_width(), UNTOUCHED);
+    }
+
+    #[test]
+    fn a_dragged_picker_stays_put_until_it_is_placed_anew() {
+        let picker = placed_picker();
+        let placed_at = remembered().scale;
+        grabbed();
+        let (x, y) = remembered().at;
+        picker
+            .window()
+            .set_position(slint::PhysicalPosition::new(x + 400, y));
+        rescale(&picker);
+
+        place_again(&picker, &windows());
+
+        assert_eq!(picker.get_room_width(), UNTOUCHED);
+        assert!(remembered().grabbed);
+        assert_eq!(remembered().pointer, POINTER);
+        assert_eq!(remembered().scale, placed_at);
+
+        place_for(&picker, POINTER, (0, 0, 1920, 1080));
+        assert!(!remembered().grabbed);
+    }
+
+    #[test]
+    fn a_picker_never_placed_is_left_alone() {
+        let picker = picker();
+        PLACED.set(None);
+        picker.set_room_width(UNTOUCHED);
+
+        grabbed();
+        rescale(&picker);
+        place_again(&picker, &windows());
+
+        assert!(PLACED.get().is_none());
+        assert_eq!(picker.get_room_width(), UNTOUCHED);
+    }
+
+    #[test]
+    fn grabbing_the_picker_is_remembered() {
+        let picker = placed_picker();
+        crate::mascot::listen(&picker);
+
+        picker.invoke_grabbed();
+
+        assert!(remembered().grabbed);
+    }
+
+    #[test]
+    fn after_a_change_of_scale_only_a_picker_on_screen_is_placed_again() {
+        if !screens_can_be_asked_for() {
+            return;
+        }
+        let ui = crate::tests::headless_ui();
+        place_for(&ui.picker, POINTER, (0, 0, 1920, 1080));
+        ui.picker.set_room_width(UNTOUCHED);
+        rescale(&ui.picker);
+        let turn_the_loop = || {
+            crate::redrawn::after_the_listener();
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
+        };
+
+        turn_the_loop();
+        assert_eq!(ui.picker.get_room_width(), UNTOUCHED, "hidden");
+
+        ui.picker.show().expect("shown");
+        ui.picker.set_room_width(UNTOUCHED);
+        turn_the_loop();
+        assert_eq!(
+            ui.picker.get_room_width() != UNTOUCHED,
+            <Current as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE
+        );
     }
 }

@@ -2,6 +2,8 @@
   "helpSeparateCode": "--user-data-dir=\"/Users/Shared/Navegadores/Trabajo\"",
   "fieldExe": "Ruta de la aplicación (.app)",
   "browserNoProgram": "No hay ninguna aplicación en esa ruta",
+  "notBundled": "Esta copia no está empaquetada como aplicación, así que macOS no puede registrarla",
+  "defaultNoAnswer": "macOS no respondió a tiempo; vuelve a intentarlo",
   "healthBuildTree": "Estás ejecutando una copia fuera de un paquete de aplicación. macOS solo confía los enlaces a una aplicación empaquetada, así que esta copia no se registra.",
   "healthPointsAt": "Registrada como: ",
   "defaultNo": "macOS todavía no envía los enlaces aquí",

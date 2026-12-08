@@ -11,4 +11,6 @@ mod icons;
 mod keyboard;
 mod link_source;
 mod placing;
+mod shortcut;
 mod tray;
+mod window_events;
