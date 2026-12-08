@@ -10,7 +10,10 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+backtrace.workspace = true
 base64.workspace = true
+log.workspace = true
+tracing.workspace = true
 psl = "2.1.232"
 sys-locale = "0.3"
 serde.workspace = true
@@ -22,6 +25,7 @@ percent-encoding.workspace = true
 linkunbound-platform.workspace = true
 
 [dev-dependencies]
+tempfile.workspace = true
 linkunbound-platform = { workspace = true, features = ["testing"] }
 
 [build-dependencies]

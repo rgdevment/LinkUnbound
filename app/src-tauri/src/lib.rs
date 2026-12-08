@@ -744,6 +744,11 @@ fn run_errand(app: AppHandle, errand: Errand) {
 }
 
 pub fn run() {
+    linkunbound_core::journal::keep(folders::data_dir, linkunbound_core::journal::Role::Settings);
+    linkunbound_core::capture::catch_panics(|| {
+        linkunbound_shell::platform::Arrival::image_base(&linkunbound_shell::platform::Current)
+    });
+    linkunbound_core::capture::listen_to_libraries();
     Current.before_the_window();
     let args: Vec<String> = std::env::args_os()
         .map(|a| a.to_string_lossy().into_owned())

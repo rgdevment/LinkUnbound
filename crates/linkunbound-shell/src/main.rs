@@ -20,6 +20,7 @@ mod detected;
 mod folders;
 mod held;
 mod kept;
+mod life;
 mod look;
 mod mascot;
 mod notice;
@@ -297,7 +298,7 @@ fn next_in_line(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>) {
             }
             continue;
         }
-        if present(picker, words, shown, arrival)
+        if life::picker(|| present(picker, words, shown, arrival))
             && let Some(ui) = ui()
         {
             // The person just answered the one before: the key they press next is meant for
@@ -570,12 +571,8 @@ fn arrived(raw: String) {
     }
     // A link that only queued leaves the picker's settle alone: restarting it would have the
     // picker take the front back from wherever the person had just gone.
-    if present(
-        &ui.picker,
-        &ui.words.get(),
-        &ui.shown,
-        Arrival { url, source },
-    ) {
+    let arrival = Arrival { url, source };
+    if life::picker(|| present(&ui.picker, &ui.words.get(), &ui.shown, arrival)) {
         ui.watch_focus();
     }
 }
@@ -639,6 +636,7 @@ fn asked_for(what: Asked) {
 }
 
 fn main() -> Result<(), slint::PlatformError> {
+    life::begin();
     let args: Vec<String> = std::env::args_os()
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
@@ -669,8 +667,7 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         }
     };
-    Current.settles_in();
-    Current.comes_back_after_updates();
+    life::settled();
 
     // Nothing was running, so this copy stays as the resident — and a person who started it by
     // hand, with no link and no tray icon to click, would otherwise see nothing happen at all.
@@ -941,7 +938,7 @@ fn main() -> Result<(), slint::PlatformError> {
     );
 
     let ran = slint::run_event_loop_until_quit();
-    store().hold_shortcut(None);
+    life::left();
     ran
 }
 

@@ -47,6 +47,10 @@ fn gave_up(refused: u32) -> bool {
 /// while the next click, finding the name free, starts a second one beside it. This one leaves,
 /// and the next click starts the one that works.
 fn leave_deaf() {
+    if let Some(dir) = linkunbound_core::journal::kept_dir() {
+        linkunbound_core::note(&dir, "run", linkunbound_core::runs::DEAF);
+        linkunbound_core::runs::run_ended(&dir);
+    }
     std::process::exit(0);
 }
 
