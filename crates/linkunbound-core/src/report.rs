@@ -208,11 +208,33 @@ fn bracketed(rest: &str) -> Option<(String, String)> {
 pub fn secs_of(stamp: &str) -> Option<u64> {
     let stamp = stamp.strip_suffix('Z')?;
     let (date, time) = stamp.split_once('T')?;
-    let time = time.split('.').next()?;
-    let mut date = date.split('-').map(str::parse::<i64>);
-    let (year, month, day) = (date.next()?.ok()?, date.next()?.ok()?, date.next()?.ok()?);
-    let mut time = time.split(':').map(str::parse::<u64>);
-    let (hour, minute, second) = (time.next()?.ok()?, time.next()?.ok()?, time.next()?.ok()?);
+    // The stamp is printed as it was read, so it holds digits and its separators and nothing else.
+    let (time, fraction) = time.split_once('.').unwrap_or((time, "0"));
+    if fraction.is_empty() || !fraction.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    let date: Vec<&str> = date.split('-').collect();
+    let time: Vec<&str> = time.split(':').collect();
+    let ([year, month, day], [hour, minute, second]) = (date.as_slice(), time.as_slice()) else {
+        return None;
+    };
+    let digits = |part: &&str| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit());
+    if ![year, month, day, hour, minute, second]
+        .iter()
+        .all(|part| digits(part))
+    {
+        return None;
+    }
+    let (year, month, day) = (
+        year.parse::<i64>().ok()?,
+        month.parse::<i64>().ok()?,
+        day.parse::<i64>().ok()?,
+    );
+    let (hour, minute, second) = (
+        hour.parse::<u64>().ok()?,
+        minute.parse::<u64>().ok()?,
+        second.parse::<u64>().ok()?,
+    );
     if !(1..=12).contains(&month)
         || !(1..=31).contains(&day)
         || hour > 23
@@ -1221,5 +1243,14 @@ mod tests {
             ),
             "{out}"
         );
+    }
+
+    #[test]
+    fn a_stamp_with_anything_but_digits_is_not_a_stamp() {
+        assert!(secs_of("2026-12-08T10:00:00.123Z").is_some());
+        assert!(secs_of(r"2026-12-08T10:00:00.C:\Users\Ana\xZ").is_none());
+        assert!(secs_of("2026-12-08-x-y-zT10:00:00Z").is_none());
+        assert!(secs_of("2026-12-08T10:00:00.Z").is_none());
+        assert!(secs_of("2026-12-08T10:00Z").is_none());
     }
 }
