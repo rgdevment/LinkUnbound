@@ -820,6 +820,13 @@ mod tests {
     }
 
     #[test]
+    fn no_fake_system_makes_the_browser_wait_for_the_notice() {
+        assert!(!System::<WindowsLike>::default().the_browser_waits_for_the_notice());
+        assert!(!System::<MacLike>::default().the_browser_waits_for_the_notice());
+        assert!(!System::<OtherLike>::default().the_browser_waits_for_the_notice());
+    }
+
+    #[test]
     fn each_profile_keeps_the_constants_its_system_has_today() {
         const {
             assert!(<System<MacLike> as Placing>::IN_POINTS);

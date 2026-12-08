@@ -40,4 +40,14 @@ pub trait Focus {
 
     /// The picker is held unseen, or let go: the keys it hears meanwhile choose nothing.
     fn picker_held(&self, _held: bool) {}
+
+    /// Whether the browser a rule opens is started only once the notice holds the keyboard: where
+    /// the compositor gives a new window the keyboard and honours a leave only from the window
+    /// holding it, the notice takes it from the app the link came from, and that app's leave dies.
+    fn the_browser_waits_for_the_notice(&self) -> bool {
+        false
+    }
+
+    /// The notice holds the keyboard: the leave it lends goes to the browser started next.
+    fn notice_lends_its_focus(&self, _window: &slint::Window) {}
 }

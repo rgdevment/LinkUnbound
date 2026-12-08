@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
-use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
+use linkunbound_core::{Language, Origin, Store, Strings, data_dir, normalise};
 use linkunbound_platform::Launching as _;
 use linkunbound_shell::handed::Handed;
 use linkunbound_shell::platform::{
@@ -17,16 +17,19 @@ use linkunbound_shell::waking::{Reaction, reaction_to, wants_no_window};
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
 use slint::{ComponentHandle, Model};
 
+mod by_rule;
 mod detected;
 mod handle;
 mod held;
 mod kept;
+mod lent;
 mod look;
 mod mascot;
 mod notice;
 mod offer;
 mod preview;
 mod redrawn;
+use by_rule::{ByRule, Fired, answered_by_rule, fire};
 use detected::catalogue;
 use handle::{asked_about, front_is_ours, native_handle};
 
@@ -75,51 +78,6 @@ fn rows(icon_side: u32, url: &str) -> Vec<Listed> {
                 .map(|p| p.to_string_lossy().into_owned())
         },
     )
-}
-
-struct Fired {
-    rule_id: String,
-    browser: String,
-    host: String,
-}
-
-/// A rule that cannot be honoured falls through to the picker, never elsewhere.
-fn answered_by_rule(url: &str, source: Option<&Origin>) -> Option<Fired> {
-    let rules = store()
-        .rules()
-        .map_err(|why| {
-            notice::troubled("rules", &why.to_string(), |words| {
-                (
-                    words.notice_rules_unreadable.into(),
-                    words.notice_pick_instead.into(),
-                )
-            });
-        })
-        .ok()?;
-    let host = host_for_rules(url)?;
-    let rule = rules.resolve_from(url, &host, source)?;
-    let browsers = catalogue();
-    let browser = opener::called(&browsers, &rule.target.browser_id, url);
-    Current.let_whoever_opens_next_come_forward();
-    opener::launch(
-        &browsers,
-        &rule.target.browser_id,
-        rule.target.profile_id.as_deref(),
-        rule.private,
-        url,
-    )
-    .map_err(|why| {
-        notice::troubled("launch", &format!("{browser}: {why}"), |words| {
-            (words.notice_rule_failed(&browser), words.on_failure(&why))
-        });
-    })
-    .ok()?;
-    store().note_picked();
-    Some(Fired {
-        rule_id: rule.id.clone(),
-        browser,
-        host: linkunbound_core::local_file_parts(url).map_or(host, |(name, _)| name),
-    })
 }
 
 const TICKS_BETWEEN_LOOKS: u32 = 8;
@@ -269,9 +227,11 @@ fn next_in_line(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>) {
         };
         // The answer just given may have been «always here»: the links behind it are asked
         // again, as a link arriving now would be, before any of them is put on screen.
-        if let Some(fired) = answered_by_rule(&arrival.url, arrival.source.as_ref()) {
+        if let Some(by_rule) = answered_by_rule(&arrival.url, arrival.source.as_ref())
+            && fire(&by_rule)
+        {
             if let Some(ui) = ui() {
-                announce(&ui, &fired);
+                announce(&ui, &by_rule.fired);
             }
             continue;
         }
@@ -309,6 +269,7 @@ struct Ui {
     tray: Option<Tray>,
     watch: slint::Timer,
     countdown: slint::Timer,
+    notice_wait: slint::Timer,
     /// Follows `updating.json` while an install is under way, and the clock for asking settings
     /// to look at the feed.
     progress_watch: slint::Timer,
@@ -533,6 +494,7 @@ fn arrived(raw: String) {
         return;
     };
     ui.catch_up();
+    lent::go();
     let handed = Handed::read(&raw);
     if let Some(token) = handed.token.clone() {
         Current.keep_for_the_next_window(token);
@@ -547,10 +509,20 @@ fn arrived(raw: String) {
     };
 
     let source = linkunbound_shell::apps_seen::noted(&Current, &store(), handed.source(&Current));
-    if let Some(fired) = answered_by_rule(&url, source.as_ref()) {
-        announce(&ui, &fired);
-        return;
+    if let Some(by_rule) = answered_by_rule(&url, source.as_ref()) {
+        if lent::waits_for_the_notice(&ui) {
+            lent::after_the_notice(&ui, by_rule);
+            return;
+        }
+        if fire(&by_rule) {
+            announce(&ui, &by_rule.fired);
+            return;
+        }
     }
+    pick(&ui, url, source);
+}
+
+fn pick(ui: &Rc<Ui>, url: String, source: Option<Origin>) {
     // A link that only queued leaves the picker's settle alone: restarting it would have the
     // picker take the front back from wherever the person had just gone.
     if present(
@@ -792,6 +764,7 @@ fn main() -> Result<(), slint::PlatformError> {
     });
 
     let notice = Notice::new()?;
+    lent::listen(&notice);
     {
         let handle = notice.as_weak();
         notice.on_undo(move || {
@@ -826,6 +799,7 @@ fn main() -> Result<(), slint::PlatformError> {
         tray,
         watch: slint::Timer::default(),
         countdown: slint::Timer::default(),
+        notice_wait: slint::Timer::default(),
         progress_watch: slint::Timer::default(),
         looker: slint::Timer::default(),
         put_away: RefCell::new(None),
@@ -925,6 +899,7 @@ mod tests {
             tray: None,
             watch: slint::Timer::default(),
             countdown: slint::Timer::default(),
+            notice_wait: slint::Timer::default(),
             progress_watch: slint::Timer::default(),
             looker: slint::Timer::default(),
             put_away: RefCell::new(None),

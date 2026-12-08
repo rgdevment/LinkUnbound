@@ -168,6 +168,22 @@ impl Focus for Current {
         HELD.store(held, Ordering::Relaxed);
     }
 
+    fn the_browser_waits_for_the_notice(&self) -> bool {
+        linkunbound_linux::focus::the_picker_waits_for_the_browser()
+    }
+
+    /// Mutter honours the keyboard enter's serial while the notice keeps the keyboard, and the
+    /// notice stays up seconds longer than the browser takes to ask.
+    fn notice_lends_its_focus(&self, window: &slint::Window) {
+        let token = window
+            .with_winit_window(WindowExtStartupNotify::activation_token_for_the_focus_now)
+            .flatten();
+        if let Some(token) = token {
+            *asked() = None;
+            activation::keep_for_the_browser(token.into_raw());
+        }
+    }
+
     /// On Wayland the window is made anew and the old one's focus loss may never be heard: the
     /// focus starts unheard, so a stale one cannot arm the dismissal before this window holds it.
     fn picker_is_up(&self, window: &slint::Window) {
@@ -244,6 +260,24 @@ mod tests {
         super::heard(window, &WindowEvent::Focused(true));
         assert_eq!(*super::asked(), None);
         assert_eq!(Current.token_for_whoever_opens_next(), None);
+    }
+
+    #[test]
+    fn the_browser_waits_for_the_notice_where_the_picker_waits_for_the_browser() {
+        assert_eq!(
+            Current.the_browser_waits_for_the_notice(),
+            linkunbound_linux::focus::the_picker_waits_for_the_browser()
+        );
+    }
+
+    #[test]
+    fn a_notice_without_a_winit_window_lends_no_token_to_the_browser() {
+        let _turn = heard_alone();
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        linkunbound_linux::activation::forget_the_browsers();
+        Current.notice_lends_its_focus(window);
+        assert_eq!(linkunbound_linux::activation::take_for_the_browser(), None);
     }
 
     #[test]
