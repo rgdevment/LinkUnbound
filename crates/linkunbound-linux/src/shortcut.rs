@@ -293,102 +293,145 @@ async fn keep(
     press: Sender<()>,
 ) {
     tokio::task::spawn_local(follow_the_portal(again));
-    let holding: Rc<RefCell<Option<String>>> = Rc::new(RefCell::new(None));
-    let teller = Teller {
-        answer,
-        lost: Rc::new(Cell::new(false)),
-        held: Rc::new(Cell::new(false)),
-    };
-    let mut open: Option<Open> = None;
-    let mut left_behind: Option<String> = None;
-    let mut described = String::new();
-    let mut confirmed = false;
+    let mut keeping = Keeping::new(answer, press);
     while let Some(order) = orders.recv().await {
         match order {
-            Order::Release => {
-                holding.replace(None);
-                confirmed = false;
-                if let Some(open) = open.take() {
-                    open.close().await;
-                }
-            }
+            Order::Release => keeping.release().await,
             Order::Hold {
                 trigger,
                 description,
                 asked,
-                confirmed: before,
-            } => {
-                holding.replace(Some(trigger.clone()));
-                described.clone_from(&description);
-                confirmed |= before;
-                let left = close_left_behind(left_behind.as_deref()).await;
-                if left != LeftBehind::StillThere {
-                    left_behind = None;
-                }
-                if asked
-                    && teller.lost.get()
-                    && let Some(spent) = open.take()
-                {
-                    spent.close().await;
-                }
-                if open.is_none() {
-                    open = Open::start(&holding, &teller, &press).await;
-                }
-                let claim = match open.as_mut() {
-                    Some(open) => open.hold(&trigger, &description, asked, confirmed).await,
-                    None => Claim::Unsupported,
-                };
-                let claim = vouched(claim, left);
-                confirmed = still_confirmed(confirmed, &claim);
-                teller.tell(trigger, claim);
+                confirmed,
+            } => keeping.hold(trigger, description, asked, confirmed).await,
+            Order::Gone => keeping.gone(),
+            Order::Returned => keeping.returned().await,
+        }
+    }
+}
+
+struct Keeping {
+    holding: Rc<RefCell<Option<String>>>,
+    teller: Teller,
+    press: Sender<()>,
+    open: Option<Open>,
+    left_behind: Option<String>,
+    described: String,
+    confirmed: bool,
+}
+
+impl Keeping {
+    fn new(answer: Sender<AnswerForTrigger>, press: Sender<()>) -> Self {
+        Self {
+            holding: Rc::new(RefCell::new(None)),
+            teller: Teller {
+                answer,
+                lost: Rc::new(Cell::new(false)),
+                held: Rc::new(Cell::new(false)),
+            },
+            press,
+            open: None,
+            left_behind: None,
+            described: String::new(),
+            confirmed: false,
+        }
+    }
+
+    async fn release(&mut self) {
+        self.holding.replace(None);
+        self.confirmed = false;
+        if let Some(open) = self.open.take() {
+            open.close().await;
+        }
+    }
+
+    async fn hold(&mut self, trigger: String, description: String, asked: bool, before: bool) {
+        self.holding.replace(Some(trigger.clone()));
+        self.confirmed |= before;
+        let left = self.close_left_behind().await;
+        if asked
+            && self.teller.lost.get()
+            && let Some(spent) = self.open.take()
+        {
+            spent.close().await;
+        }
+        if self.open.is_none() {
+            self.open = Open::start(&self.holding, &self.teller, &self.press).await;
+        }
+        let claim = match self.open.as_mut() {
+            Some(open) => {
+                open.hold(&trigger, &description, asked, self.confirmed)
+                    .await
             }
-            Order::Gone => {
-                if let Some(gone) = open.take() {
-                    left_behind = left_behind.or_else(|| gone.path.clone());
-                }
-                let held = holding.borrow().clone();
-                if let Some(claim) = while_gone(held.as_deref(), teller.held.get()) {
-                    teller.tell(held.unwrap_or_default(), claim);
-                }
-            }
-            Order::Returned => {
-                let held = holding.borrow().clone();
-                let redo = after_return(held.as_deref(), open.is_some());
-                if let Some(gone) = open.take() {
-                    left_behind = left_behind.or_else(|| gone.path.clone());
-                    // A name handed straight to a new owner may not have dropped the session.
-                    gone.close().await;
-                }
-                if let Redo::Again(trigger) = redo {
-                    let left = close_left_behind(left_behind.as_deref()).await;
-                    if left != LeftBehind::StillThere {
-                        left_behind = None;
-                    }
-                    for wait in reconnect::REOPENING_WAITS {
-                        tokio::time::sleep(wait).await;
-                        open = Open::start(&holding, &teller, &press).await;
-                        if open.is_some() {
-                            break;
-                        }
-                    }
-                    let claim = match open.as_mut() {
-                        Some(open) => {
-                            let unbound = open.hold(&trigger, &described, false, confirmed).await;
-                            let rebound = open.last_bind.as_ref();
-                            reconnected(
-                                true,
-                                unbound,
-                                rebound.map(|(end, listed)| (end, listed.as_deref())),
-                                left,
-                            )
-                        }
-                        None => reconnected(false, Claim::Lost, None, left),
-                    };
-                    confirmed = still_confirmed(confirmed, &claim);
-                    teller.tell(trigger, claim);
-                }
+            None => Claim::Unsupported,
+        };
+        self.described = description;
+        self.settle(trigger, vouched(claim, left));
+    }
+
+    fn gone(&mut self) {
+        self.forget_the_session();
+        let held = self.holding.borrow().clone();
+        if let Some(claim) = while_gone(held.as_deref(), self.teller.held.get()) {
+            self.teller.tell(held.unwrap_or_default(), claim);
+        }
+    }
+
+    async fn returned(&mut self) {
+        let held = self.holding.borrow().clone();
+        let redo = after_return(held.as_deref(), self.open.is_some());
+        if let Some(gone) = self.forget_the_session() {
+            // A name handed straight to a new owner may not have dropped the session.
+            gone.close().await;
+        }
+        if let Redo::Again(trigger) = redo {
+            let left = self.close_left_behind().await;
+            self.reopen().await;
+            let claim = self.bind_again(&trigger, left).await;
+            self.settle(trigger, claim);
+        }
+    }
+
+    fn forget_the_session(&mut self) -> Option<Open> {
+        let gone = self.open.take()?;
+        self.left_behind = self.left_behind.take().or_else(|| gone.path.clone());
+        Some(gone)
+    }
+
+    async fn close_left_behind(&mut self) -> LeftBehind {
+        let left = close_left_behind(self.left_behind.as_deref()).await;
+        if left != LeftBehind::StillThere {
+            self.left_behind = None;
+        }
+        left
+    }
+
+    async fn reopen(&mut self) {
+        for wait in reconnect::REOPENING_WAITS {
+            tokio::time::sleep(wait).await;
+            self.open = Open::start(&self.holding, &self.teller, &self.press).await;
+            if self.open.is_some() {
+                return;
             }
         }
+    }
+
+    async fn bind_again(&mut self, trigger: &str, left: LeftBehind) -> Claim {
+        let Some(open) = self.open.as_mut() else {
+            return reconnected(false, Claim::Lost, None, left);
+        };
+        let unbound = open
+            .hold(trigger, &self.described, false, self.confirmed)
+            .await;
+        let rebound = open
+            .last_bind
+            .as_ref()
+            .map(|(end, listed)| (end, listed.as_deref()));
+        reconnected(true, unbound, rebound, left)
+    }
+
+    fn settle(&mut self, trigger: String, claim: Claim) {
+        self.confirmed = still_confirmed(self.confirmed, &claim);
+        self.teller.tell(trigger, claim);
     }
 }
 
