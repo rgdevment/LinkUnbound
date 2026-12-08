@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   CATALOGUES,
   choiceOf,
+  type Key,
   type Language,
   type Locale,
   languagesIn,
@@ -10,6 +11,7 @@ import {
   spoken,
   useSpoken,
   useWords,
+  type Words,
 } from "../i18n";
 import { platform } from "../platform";
 import { saidPlainly } from "../refusal";
@@ -27,10 +29,12 @@ type Preferences = {
   updates_automatically?: boolean | null;
 };
 
+type Waits = "needsConfirmation" | "unsupported" | "refused" | "lost";
+
 type Settings = {
   prefs: Preferences;
   shortcut_held: string | null;
-  shortcut_waits?: "needsConfirmation" | "unsupported" | "refused" | null;
+  shortcut_waits?: Waits | null;
   language: string;
   installs_here: boolean;
 };
@@ -63,6 +67,118 @@ function combinationOf(e: React.KeyboardEvent): string | null {
   if (parts.length === 0 && !named?.[0]?.startsWith("F")) return null;
   parts.push(key);
   return parts.join("+");
+}
+
+/// What the desktop still waits for, said on the shortcut's line.
+const WAITING_NOTES: Record<Exclude<Waits, "unsupported">, Key> = {
+  needsConfirmation: "shortcutNeedsConfirmation",
+  refused: "shortcutRefused",
+  lost: "shortcutLost",
+};
+
+/// The button that asks the desktop again, worded for why it has to.
+const ASKING_AGAIN: Partial<Record<Waits, Key>> = {
+  needsConfirmation: "shortcutConfirm",
+  refused: "shortcutTryAgain",
+  lost: "shortcutReconnect",
+};
+
+type ShortcutState = {
+  shortcut: string | null;
+  waits: Waits | null;
+  taken: boolean;
+  heldAs: string | null;
+};
+
+function shortcutNoteOf(t: Words, { shortcut, waits, taken, heldAs }: ShortcutState): string {
+  if (waits === "unsupported") return t("shortcutUnsupported", { command: RESIDENT_COMMAND });
+  if (waits) return t(WAITING_NOTES[waits]);
+  if (taken) return t("shortcutTaken");
+  if (heldAs) return t("shortcutHeldAs", { held: heldAs });
+  return shortcut ? t("shortcutHow") : t("shortcutOff");
+}
+
+/// The key the desktop holds, when it took another than the one asked for.
+function heldAsOf(settings: Settings, settling: number): string | null {
+  const held = settings.shortcut_held;
+  const wanted = settings.prefs.shortcut;
+  const differs = wanted !== null && held !== null && held !== wanted;
+  return settling === 0 && !settings.shortcut_waits && differs ? held : null;
+}
+
+function captureLook(capturing: boolean, taken: boolean): string {
+  if (capturing) return "border-accent text-accent";
+  return taken ? "border-danger/40 text-danger" : "border-edge";
+}
+
+function ShortcutLine({
+  state,
+  capturing,
+  setCapturing,
+  apply,
+  askAgain,
+}: {
+  state: ShortcutState;
+  capturing: boolean;
+  setCapturing: (on: boolean) => void;
+  apply: (patch: Partial<Preferences>) => void;
+  askAgain: () => void;
+}) {
+  const t = useWords();
+  const { shortcut, waits, taken, heldAs } = state;
+  const asking = waits ? ASKING_AGAIN[waits] : undefined;
+  return (
+    <Line title={t("shortcutTitle")} note={shortcutNoteOf(t, state)}>
+      <div className="flex shrink-0 items-center gap-2">
+        {asking && (
+          <button
+            type="button"
+            onClick={askAgain}
+            className="rounded-md border border-accent px-3 py-1.5 text-sm text-accent"
+          >
+            {t(asking)}
+          </button>
+        )}
+        {waits === "unsupported" && (
+          <button
+            type="button"
+            onClick={() => void navigator.clipboard?.writeText(RESIDENT_COMMAND)}
+            className="rounded-md border border-edge px-3 py-1.5 text-sm"
+          >
+            {t("shortcutCopyCommand")}
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={waits === "unsupported"}
+          onKeyDown={(e) => {
+            if (!capturing) return;
+            e.preventDefault();
+            if (e.key === "Escape") {
+              setCapturing(false);
+              return;
+            }
+            const next = combinationOf(e);
+            if (next) apply({ shortcut: next });
+          }}
+          onClick={() => setCapturing(true)}
+          onBlur={() => setCapturing(false)}
+          className={`min-w-[124px] rounded-md border px-3 py-1.5 text-sm ${captureLook(capturing, taken)}`}
+        >
+          {capturing ? t("shortcutPress") : (heldAs ?? shortcut ?? t("shortcutNone"))}
+        </button>
+        {shortcut && (
+          <button
+            type="button"
+            onClick={() => apply({ shortcut: null })}
+            className="text-sm text-muted"
+          >
+            {t("remove")}
+          </button>
+        )}
+      </div>
+    </Line>
+  );
 }
 
 export default function Application({
@@ -145,36 +261,25 @@ export default function Application({
       .catch((e: unknown) => setProblem(saidPlainly(language, e)));
   };
 
+  // The portal can drop the shortcut while this window sits in the background.
   useEffect(() => {
-    void invoke<Settings>("prefs_get").then(setSettings).catch(noop);
+    const read = () => {
+      void invoke<Settings>("prefs_get").then(setSettings).catch(noop);
+    };
+    read();
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
   }, []);
 
   if (!settings) return null;
   const { prefs, shortcut_held } = settings;
   const waits = settings.shortcut_waits ?? null;
-  const taken = prefs.shortcut !== null && shortcut_held === null && waits === null;
-  const heldAs =
-    settling === 0 &&
-    waits === null &&
-    prefs.shortcut !== null &&
-    shortcut_held !== null &&
-    shortcut_held !== prefs.shortcut
-      ? shortcut_held
-      : null;
-  const shortcutNote =
-    waits === "needsConfirmation"
-      ? t("shortcutNeedsConfirmation")
-      : waits === "refused"
-        ? t("shortcutRefused")
-        : waits === "unsupported"
-          ? t("shortcutUnsupported", { command: RESIDENT_COMMAND })
-          : taken
-            ? t("shortcutTaken")
-            : heldAs
-              ? t("shortcutHeldAs", { held: heldAs })
-              : prefs.shortcut
-                ? t("shortcutHow")
-                : t("shortcutOff");
+  const shortcutState: ShortcutState = {
+    shortcut: prefs.shortcut,
+    waits,
+    taken: prefs.shortcut !== null && shortcut_held === null && waits === null,
+    heldAs: heldAsOf(settings, settling),
+  };
 
   return (
     <>
@@ -220,62 +325,13 @@ export default function Application({
 
       <Section title={t("appQuick")}>
         <Card>
-          <Line title={t("shortcutTitle")} note={shortcutNote}>
-            <div className="flex shrink-0 items-center gap-2">
-              {(waits === "needsConfirmation" || waits === "refused") && (
-                <button
-                  type="button"
-                  onClick={confirmShortcut}
-                  className="rounded-md border border-accent px-3 py-1.5 text-sm text-accent"
-                >
-                  {waits === "refused" ? t("shortcutTryAgain") : t("shortcutConfirm")}
-                </button>
-              )}
-              {waits === "unsupported" && (
-                <button
-                  type="button"
-                  onClick={() => void navigator.clipboard?.writeText(RESIDENT_COMMAND)}
-                  className="rounded-md border border-edge px-3 py-1.5 text-sm"
-                >
-                  {t("shortcutCopyCommand")}
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={waits === "unsupported"}
-                onKeyDown={(e) => {
-                  if (!capturing) return;
-                  e.preventDefault();
-                  if (e.key === "Escape") {
-                    setCapturing(false);
-                    return;
-                  }
-                  const next = combinationOf(e);
-                  if (next) apply({ shortcut: next });
-                }}
-                onClick={() => setCapturing(true)}
-                onBlur={() => setCapturing(false)}
-                className={`min-w-[124px] rounded-md border px-3 py-1.5 text-sm ${
-                  capturing
-                    ? "border-accent text-accent"
-                    : taken
-                      ? "border-danger/40 text-danger"
-                      : "border-edge"
-                }`}
-              >
-                {capturing ? t("shortcutPress") : (heldAs ?? prefs.shortcut ?? t("shortcutNone"))}
-              </button>
-              {prefs.shortcut && (
-                <button
-                  type="button"
-                  onClick={() => apply({ shortcut: null })}
-                  className="text-sm text-muted"
-                >
-                  {t("remove")}
-                </button>
-              )}
-            </div>
-          </Line>
+          <ShortcutLine
+            state={shortcutState}
+            capturing={capturing}
+            setCapturing={setCapturing}
+            apply={apply}
+            askAgain={confirmShortcut}
+          />
         </Card>
       </Section>
 

@@ -272,6 +272,8 @@
   "shortcutConfirm": "Confirm",
   "shortcutRefused": "The shortcut was not turned on",
   "shortcutTryAgain": "Try again",
+  "shortcutLost": "The shortcut got disconnected and no longer opens tabear",
+  "shortcutReconnect": "Reconnect",
   "shortcutHeldAs": "Your desktop keeps it as {{held}}",
   "shortcutUnsupported": "Your desktop doesn't offer global shortcuts to apps. You can create one in Settings → Keyboard → Custom shortcuts with the command {{command}}",
   "shortcutCopyCommand": "Copy the command",

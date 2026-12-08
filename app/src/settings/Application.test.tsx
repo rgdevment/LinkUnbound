@@ -303,6 +303,29 @@ describe("application settings", () => {
     expect(invoke).toHaveBeenCalledWith("prefs_shortcut_confirm");
   });
 
+  it("says the shortcut got disconnected and offers to reconnect it", async () => {
+    waiting("lost");
+    mount();
+    expect(
+      await screen.findByText("El atajo se desconectó y ya no abre tabear"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Presiona el botón/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Reconectar" }));
+    expect(invoke).toHaveBeenCalledWith("prefs_shortcut_confirm");
+  });
+
+  it("reads the shortcut again when the window comes back to the front", async () => {
+    mount();
+    expect(await screen.findByText(/Presiona el botón/)).toBeInTheDocument();
+    waiting("lost");
+    await act(async () => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(
+      await screen.findByText("El atajo se desconectó y ya no abre tabear"),
+    ).toBeInTheDocument();
+  });
+
   it("tells how to make the shortcut by hand where the desktop offers none", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
