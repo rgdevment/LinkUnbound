@@ -23,4 +23,11 @@ pub trait Arrival {
     fn comes_back_after_updates(&self);
 
     fn settles_in(&self) {}
+
+    fn on_session_end(&self, _then: fn()) {}
+
+    /// For a platform whose stack walk does not say where the program's image starts.
+    fn image_base(&self) -> Option<usize> {
+        None
+    }
 }

@@ -434,6 +434,67 @@ pub fn reopened_with(line: &str) -> windows::core::Result<()> {
     }
 }
 
+static AT_SESSION_END: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+
+/// A top-level window, never shown: a message-only one is not told that the session is ending.
+pub fn on_session_end(then: fn()) -> bool {
+    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, RegisterClassW, WNDCLASSW, WS_EX_TOOLWINDOW, WS_POPUP,
+    };
+
+    if AT_SESSION_END.set(then).is_err() {
+        return false;
+    }
+    let class = windows::core::w!("tabear.session-end");
+    unsafe {
+        let Ok(module) = GetModuleHandleW(None) else {
+            return false;
+        };
+        let kind = WNDCLASSW {
+            lpfnWndProc: Some(told_of_the_session),
+            hInstance: module.into(),
+            lpszClassName: class,
+            ..Default::default()
+        };
+        if RegisterClassW(&raw const kind) == 0 {
+            return false;
+        }
+        CreateWindowExW(
+            WS_EX_TOOLWINDOW,
+            class,
+            windows::core::w!(""),
+            WS_POPUP,
+            0,
+            0,
+            0,
+            0,
+            None,
+            None,
+            Some(module.into()),
+            None,
+        )
+        .is_ok()
+    }
+}
+
+unsafe extern "system" fn told_of_the_session(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> windows::Win32::Foundation::LRESULT {
+    use windows::Win32::UI::WindowsAndMessaging::{DefWindowProcW, WM_ENDSESSION};
+
+    if message == WM_ENDSESSION && wparam.0 != 0 {
+        if let Some(then) = AT_SESSION_END.get() {
+            then();
+        }
+        return windows::Win32::Foundation::LRESULT(0);
+    }
+    unsafe { DefWindowProcW(window, message, wparam, lparam) }
+}
+
 #[cfg(test)]
 fn reopens_with() -> (String, u32) {
     use windows::Win32::System::Recovery::GetApplicationRestartSettings;
@@ -988,6 +1049,34 @@ mod tests {
     #[test]
     fn telling_the_shell_about_a_change_does_not_panic() {
         notify_associations_changed();
+    }
+
+    static ENDED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+    fn ended() {
+        ENDED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    #[test]
+    fn a_session_that_really_ends_calls_back_and_one_that_is_cancelled_does_not() {
+        use std::sync::atomic::Ordering;
+        use windows::Win32::UI::WindowsAndMessaging::{DestroyWindow, FindWindowW, WM_ENDSESSION};
+
+        assert!(on_session_end(ended));
+        assert!(!on_session_end(ended), "a second call must be refused");
+        let window = unsafe { FindWindowW(windows::core::w!("tabear.session-end"), None) }
+            .expect("the hidden window");
+
+        unsafe { SendMessageW(window, WM_ENDSESSION, Some(WPARAM(0)), Some(LPARAM(0))) };
+        assert_eq!(ENDED.load(Ordering::SeqCst), 0);
+
+        unsafe { SendMessageW(window, WM_ENDSESSION, Some(WPARAM(1)), Some(LPARAM(0))) };
+        assert_eq!(ENDED.load(Ordering::SeqCst), 1);
+
+        unsafe { SendMessageW(window, WM_SETICON, Some(WPARAM(1)), Some(LPARAM(0))) };
+        assert_eq!(ENDED.load(Ordering::SeqCst), 1);
+
+        let _ = unsafe { DestroyWindow(window) };
     }
 }
 

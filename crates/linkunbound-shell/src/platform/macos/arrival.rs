@@ -25,6 +25,10 @@ impl Arrival for Current {
     }
 
     fn comes_back_after_updates(&self) {}
+
+    fn image_base(&self) -> Option<usize> {
+        linkunbound_mac::image_base()
+    }
 }
 
 fn from_launch_services(event: linkunbound_mac::Event) -> Event {

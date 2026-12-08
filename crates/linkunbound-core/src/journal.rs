@@ -1,38 +1,196 @@
-use std::path::Path;
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::report::redact;
 
+pub const LOG: &str = "tabear.log";
+pub const ROTATED: &str = "tabear.log.1";
+/// The log of earlier versions, read as legacy and adopted at the resident's start.
 pub const JOURNAL: &str = "errors.log";
-const KEPT: usize = 200;
+pub const UP_TO: u64 = 1024 * 1024;
+pub const LATEST: usize = 200;
+
 const GONE: &str = "[…]";
 const BOUNDS: &str = "\\/\"':(),;";
 
-pub fn note(dir: &Path, area: &'static str, what: &str) {
-    let homes: Vec<String> = ["USERPROFILE", "HOME"]
-        .iter()
-        .filter_map(|key| std::env::var(key).ok())
-        .collect();
-    let line = format!(
-        "{} [{area}] {}",
-        stamp(SystemTime::now()),
-        scrubbed(what, &homes)
-    );
-    let mut lines = journal(dir);
-    lines.push(line);
-    let from = lines.len().saturating_sub(KEPT);
-    let _ = std::fs::create_dir_all(dir);
-    let staged = dir.join(format!("{JOURNAL}.{}.tmp", std::process::id()));
-    if std::fs::write(&staged, lines[from..].join("\n") + "\n").is_ok()
-        && std::fs::rename(&staged, dir.join(JOURNAL)).is_err()
-    {
-        let _ = std::fs::remove_file(&staged);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Level {
+    Error,
+    Warn,
+    Note,
+}
+
+impl Level {
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Error => "ERROR",
+            Self::Warn => "WARN",
+            Self::Note => "NOTE",
+        }
+    }
+
+    fn read(word: &str) -> Option<Self> {
+        match word {
+            "ERROR" => Some(Self::Error),
+            "WARN" => Some(Self::Warn),
+            "NOTE" => Some(Self::Note),
+            _ => None,
+        }
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    Resident,
+    Settings,
+}
+
+impl Role {
+    #[must_use]
+    pub const fn letter(self) -> char {
+        match self {
+            Self::Resident => 'r',
+            Self::Settings => 's',
+        }
+    }
+}
+
+pub const NO_ROLE: char = '?';
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub stamp: String,
+    pub pid: Option<u32>,
+    pub role: char,
+    pub level: Level,
+    pub area: String,
+    pub text: String,
+}
+
+struct Kept {
+    dir: fn() -> PathBuf,
+    role: Role,
+}
+
+static KEPT: OnceLock<Kept> = OnceLock::new();
+
+/// The folder is asked for on every line: the resident moves the data home after this.
+pub fn keep(dir: fn() -> PathBuf, role: Role) {
+    let _ = KEPT.set(Kept { dir, role });
+}
+
+fn role() -> char {
+    KEPT.get().map_or(NO_ROLE, |kept| kept.role.letter())
+}
+
+#[must_use]
+pub fn kept_dir() -> Option<PathBuf> {
+    KEPT.get().map(|kept| (kept.dir)())
+}
+
+pub fn note(dir: &Path, area: &'static str, what: &str) {
+    written(dir, Level::Error, area, what);
+}
+
+pub fn warn(dir: &Path, area: &'static str, what: &str) {
+    written(dir, Level::Warn, area, what);
+}
+
+pub fn routine(dir: &Path, area: &'static str, what: &str) {
+    written(dir, Level::Note, area, what);
+}
+
+pub(crate) fn written(dir: &Path, level: Level, area: &'static str, what: &str) {
+    let line = line_for(
+        SystemTime::now(),
+        std::process::id(),
+        role(),
+        level,
+        area,
+        what,
+    );
+    appended(dir, &line);
+}
+
+pub(crate) fn line_for(
+    at: SystemTime,
+    pid: u32,
+    role: char,
+    level: Level,
+    area: &str,
+    what: &str,
+) -> String {
+    format!(
+        "{} {pid} {role} {} [{area}] {}\n",
+        stamp(at),
+        level.word(),
+        scrubbed(what, &homes())
+    )
+}
+
+fn homes() -> Vec<String> {
+    ["USERPROFILE", "HOME"]
+        .iter()
+        .filter_map(|key| std::env::var(key).ok())
+        .collect()
+}
+
+/// One write per line, so two programs appending at once never interleave inside one.
+fn appended(dir: &Path, line: &str) {
+    let _ = std::fs::create_dir_all(dir);
+    let path = dir.join(LOG);
+    if std::fs::metadata(&path).is_ok_and(|meta| meta.len() >= UP_TO) {
+        let _ = std::fs::rename(&path, dir.join(ROTATED));
+    }
+    let mut options = std::fs::OpenOptions::new();
+    options.create(true).append(true);
+    if let Ok(mut file) = options.open(&path) {
+        let _ = file.write_all(line.as_bytes());
+    }
+}
+
+/// Older than anything in the new log: it takes the place of the oldest file missing.
+pub fn adopt_the_old_log(dir: &Path) {
+    let old = dir.join(JOURNAL);
+    if !old.is_file() {
+        return;
+    }
+    for instead in [LOG, ROTATED] {
+        let new = dir.join(instead);
+        if !new.exists() {
+            let _ = std::fs::rename(&old, &new);
+            return;
+        }
+    }
+    let _ = std::fs::remove_file(&old);
+}
+
+/// The latest lines only, as the old log kept them; [`entries`] reads all of it.
 #[must_use]
 pub fn journal(dir: &Path) -> Vec<String> {
-    std::fs::read(dir.join(JOURNAL))
+    let mut lines = all_lines(dir);
+    lines.drain(..lines.len().saturating_sub(LATEST));
+    lines
+}
+
+fn all_lines(dir: &Path) -> Vec<String> {
+    [ROTATED, JOURNAL, LOG]
+        .iter()
+        .flat_map(|name| lines_of(&dir.join(name)))
+        .collect()
+}
+
+/// An unreadable line is kept whole in `text`, with an empty `area`.
+#[must_use]
+pub fn entries(dir: &Path) -> Vec<Entry> {
+    all_lines(dir).iter().map(|line| entry(line)).collect()
+}
+
+fn lines_of(path: &Path) -> Vec<String> {
+    std::fs::read(path)
         .map(|bytes| {
             String::from_utf8_lossy(&bytes)
                 .lines()
@@ -41,6 +199,71 @@ pub fn journal(dir: &Path) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+#[must_use]
+pub fn entry(line: &str) -> Entry {
+    read_entry(line).unwrap_or_else(|| Entry {
+        stamp: String::new(),
+        pid: None,
+        role: NO_ROLE,
+        level: Level::Error,
+        area: String::new(),
+        text: line.to_owned(),
+    })
+}
+
+fn read_entry(line: &str) -> Option<Entry> {
+    let (stamp, rest) = line.split_once(' ')?;
+    if !looks_like_a_stamp(stamp) {
+        return None;
+    }
+    if rest.starts_with('[') {
+        let (area, text) = area_and_text(rest)?;
+        return Some(Entry {
+            stamp: stamp.to_owned(),
+            pid: None,
+            role: NO_ROLE,
+            level: Level::Error,
+            area,
+            text,
+        });
+    }
+    let mut parts = rest.splitn(4, ' ');
+    let pid = parts.next()?.parse::<u32>().ok()?;
+    let mut role = parts.next()?.chars();
+    let (Some(role), None) = (role.next(), role.next()) else {
+        return None;
+    };
+    let level = Level::read(parts.next()?)?;
+    let (area, text) = area_and_text(parts.next()?)?;
+    Some(Entry {
+        stamp: stamp.to_owned(),
+        pid: Some(pid),
+        role,
+        level,
+        area,
+        text,
+    })
+}
+
+fn area_and_text(rest: &str) -> Option<(String, String)> {
+    let rest = rest.strip_prefix('[')?;
+    let (area, text) = rest.split_once(']')?;
+    if area.contains(' ') {
+        return None;
+    }
+    Some((
+        area.to_owned(),
+        text.strip_prefix(' ').unwrap_or(text).to_owned(),
+    ))
+}
+
+fn looks_like_a_stamp(word: &str) -> bool {
+    word.len() == 20
+        && word.ends_with('Z')
+        && word.as_bytes()[10] == b'T'
+        && word.starts_with(|c: char| c.is_ascii_digit())
 }
 
 #[must_use]
@@ -154,7 +377,10 @@ fn civil(days: i64) -> (i64, u32, u32) {
 
 #[cfg(test)]
 mod tests {
-    use super::{KEPT, journal, note, scrubbed, stamp};
+    use super::{
+        JOURNAL, LATEST, LOG, Level, NO_ROLE, ROTATED, UP_TO, adopt_the_old_log, entries, entry,
+        line_for, note, routine, scrubbed, stamp, warn,
+    };
     use std::time::{Duration, UNIX_EPOCH};
 
     fn ana() -> Vec<String> {
@@ -257,27 +483,188 @@ mod tests {
     }
 
     #[test]
-    fn the_journal_keeps_only_its_latest_entries() {
-        let dir = std::env::temp_dir().join(format!("linkunbound-journal-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        for at in 0..KEPT + 5 {
-            note(&dir, "test", &format!("entry {at}"));
-        }
-        let kept = journal(&dir);
-        assert_eq!(kept.len(), KEPT);
-        assert!(kept[0].ends_with("entry 5"));
-        assert!(kept[KEPT - 1].ends_with(&format!("entry {}", KEPT + 4)));
-        let _ = std::fs::remove_dir_all(&dir);
+    fn a_line_is_appended_whole_and_read_back_as_it_was_written() {
+        let dir = tempfile::tempdir().expect("a scratch folder");
+        note(dir.path(), "launch", "firefox: the browser would not start");
+        warn(dir.path(), "slow", "starting a browser took 1200 ms");
+        let read = entries(dir.path());
+        assert_eq!(read.len(), 2);
+        assert_eq!(read[0].level, Level::Error);
+        assert_eq!(read[0].area, "launch");
+        assert_eq!(read[0].text, "firefox: the browser would not start");
+        assert_eq!(read[0].pid, Some(std::process::id()));
+        assert_eq!(read[1].level, Level::Warn);
     }
 
     #[test]
-    fn a_journal_that_cannot_be_replaced_leaves_no_staging_file_and_no_panic() {
-        let dir =
-            std::env::temp_dir().join(format!("linkunbound-journal-dir-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join(super::JOURNAL)).expect("a folder in the way");
-        note(&dir, "test", "something went wrong");
-        assert_eq!(std::fs::read_dir(&dir).expect("a directory").count(), 1);
-        let _ = std::fs::remove_dir_all(&dir);
+    fn a_full_log_moves_aside_and_the_next_line_starts_a_new_one() {
+        let dir = tempfile::tempdir().expect("a scratch folder");
+        std::fs::write(
+            dir.path().join(LOG),
+            vec![b'x'; usize::try_from(UP_TO).unwrap_or(0)],
+        )
+        .expect("a full log");
+        routine(dir.path(), "run", "started 2.18.0");
+        assert_eq!(
+            std::fs::metadata(dir.path().join(ROTATED))
+                .map(|m| m.len())
+                .ok(),
+            Some(UP_TO)
+        );
+        let fresh = std::fs::read_to_string(dir.path().join(LOG)).expect("a new log");
+        assert_eq!(fresh.lines().count(), 1, "{fresh}");
+    }
+
+    #[test]
+    fn the_old_log_is_read_as_errors_without_pid_or_role_and_then_adopted() {
+        let dir = tempfile::tempdir().expect("a scratch folder");
+        std::fs::write(
+            dir.path().join(JOURNAL),
+            "2026-10-05T01:01:01Z [rules] rules.json unreadable
+not a line at all
+",
+        )
+        .expect("an old log");
+        let read = entries(dir.path());
+        assert_eq!(read[0].role, NO_ROLE);
+        assert_eq!(read[0].pid, None);
+        assert_eq!(read[0].level, Level::Error);
+        assert_eq!(read[0].area, "rules");
+        assert_eq!(read[0].text, "rules.json unreadable");
+        assert_eq!(read[1].area, "");
+        assert_eq!(read[1].text, "not a line at all");
+
+        adopt_the_old_log(dir.path());
+        assert!(!dir.path().join(JOURNAL).exists());
+        assert_eq!(entries(dir.path()), read);
+    }
+
+    #[test]
+    fn a_line_parses_back_to_its_parts() {
+        let line = line_for(UNIX_EPOCH, 42, 'r', Level::Note, "run", "started 2.18.0");
+        assert_eq!(
+            line,
+            "1970-01-01T00:00:00Z 42 r NOTE [run] started 2.18.0
+"
+        );
+        let read = entry(line.trim_end());
+        assert_eq!(read.stamp, "1970-01-01T00:00:00Z");
+        assert_eq!(read.pid, Some(42));
+        assert_eq!(read.role, 'r');
+        assert_eq!(read.level, Level::Note);
+        assert_eq!(read.area, "run");
+        assert_eq!(read.text, "started 2.18.0");
+    }
+
+    #[test]
+    fn an_old_line_without_pid_is_read_as_an_error_of_unknown_role() {
+        let read = entry("2026-10-05T01:01:01Z [rules] rules.json unreadable");
+        assert_eq!(
+            (read.pid, read.role, read.level),
+            (None, NO_ROLE, Level::Error)
+        );
+        assert_eq!(read.area, "rules");
+        assert_eq!(read.text, "rules.json unreadable");
+    }
+
+    #[test]
+    fn a_line_with_a_bad_part_is_kept_whole_and_unread() {
+        for line in [
+            "2026-10-05T01:01:01Z x r NOTE [run] started",
+            "2026-10-05T01:01:01Z -4 r NOTE [run] started",
+            "2026-10-05T01:01:01Z 42 rr NOTE [run] started",
+            "2026-10-05T01:01:01Z 42 r LOUD [run] started",
+            "2026-10-05T01:01:01Z 42 r NOTE [two words] started",
+            "2026-10-05T01:01:01Z 42 r NOTE run started",
+            "2026-10-05T01:01:01Z [two words] started",
+            "2026-10-05 01:01:01Z 42 r NOTE [run] started",
+            "2026-10-05T01:01:01Z",
+            "",
+        ] {
+            let read = entry(line);
+            assert_eq!(read.area, "", "{line}");
+            assert_eq!(read.text, line, "{line}");
+            assert_eq!(read.pid, None, "{line}");
+            assert_eq!(read.role, NO_ROLE, "{line}");
+            assert_eq!(read.level, Level::Error, "{line}");
+        }
+    }
+
+    #[test]
+    fn two_writers_never_mix_the_halves_of_their_lines() {
+        let dir = tempfile::tempdir().expect("a scratch folder");
+        let long = "z".repeat(600);
+        std::thread::scope(|scope| {
+            for who in ["alpha", "beta"] {
+                let long = &long;
+                let path = dir.path();
+                scope.spawn(move || {
+                    for n in 0..400 {
+                        note(path, "launch", &format!("{who} {n} {long}"));
+                    }
+                });
+            }
+        });
+        let read = entries(dir.path());
+        assert_eq!(read.len(), 800);
+        for one in read {
+            assert_eq!(one.area, "launch", "{}", one.text);
+            assert_eq!(one.level, Level::Error);
+            assert!(one.text.ends_with(&long), "{}", one.text);
+        }
+    }
+
+    #[test]
+    fn nothing_that_identifies_the_person_reaches_the_log_file() {
+        let dir = tempfile::tempdir().expect("a scratch folder");
+        let home = std::env::var("USERPROFILE")
+            .or_else(|_| std::env::var("HOME"))
+            .unwrap_or_default();
+        let texts = [
+            "open https://canary-host.example/secret-path?token=CANARY123 failed".to_owned(),
+            r"cannot read C:\Users\CanaryUser\Documents\x.txt".to_owned(),
+            "cannot read /Users/canaryuser/Documents/x.txt".to_owned(),
+            "cannot read /home/canaryuser/x.txt".to_owned(),
+            "open mailto:canary@example.com failed".to_owned(),
+            format!(r#"cannot read "{home}\Documents\x.txt""#),
+        ];
+        for text in &texts {
+            note(dir.path(), "launch", text);
+            warn(dir.path(), "slow", text);
+            routine(dir.path(), "run", text);
+        }
+        let raw = std::fs::read_to_string(dir.path().join(LOG)).expect("the log");
+        assert_eq!(raw.lines().count(), texts.len() * 3);
+        for secret in [
+            "secret-path",
+            "CANARY123",
+            "CanaryUser",
+            "canaryuser",
+            "canary@example.com",
+        ] {
+            assert!(!raw.contains(secret), "{secret} in {raw}");
+        }
+        assert!(
+            home.len() < 4
+                || !raw
+                    .to_ascii_lowercase()
+                    .contains(&home.to_ascii_lowercase()),
+            "{raw}"
+        );
+        for one in entries(dir.path()) {
+            assert!(one.pid.is_some(), "{}", one.text);
+        }
+    }
+
+    #[test]
+    fn the_old_report_still_gets_only_the_latest_lines() {
+        let dir = tempfile::tempdir().expect("a scratch folder");
+        for at in 0..LATEST + 5 {
+            routine(dir.path(), "run", &format!("entry {at}"));
+        }
+        let latest = super::journal(dir.path());
+        assert_eq!(latest.len(), LATEST);
+        assert!(latest[0].ends_with("entry 5"), "{}", latest[0]);
+        assert_eq!(entries(dir.path()).len(), LATEST + 5);
     }
 }

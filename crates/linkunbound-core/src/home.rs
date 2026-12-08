@@ -31,8 +31,11 @@ pub const SETTINGS: [&str; 8] = [
 ];
 const PICKED: &str = "picked";
 pub const WITH_THEM: [&str; 2] = [PICKED, crate::APPS_SEEN];
-pub const CARRIED: [&str; 4] = [
+pub const CARRIED: [&str; 7] = [
     crate::JOURNAL,
+    crate::journal::LOG,
+    crate::journal::ROTATED,
+    crate::runs::RUNS,
     "rules.1x.json",
     "browsers.1x.json",
     "preferences.unread.json",

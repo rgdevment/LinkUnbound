@@ -19,10 +19,11 @@ also under About → Licence texts.
 | `react-dom` | 19.3.1 | MIT |
 | `scheduler` | 0.28.0 | MIT |
 
-## In the core (361 crates)
+## In the core (366 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
+| `addr2line` | 0.27.1 | Apache-2.0 OR MIT |
 | `adler2` | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
 | `aho-corasick` | 1.1.5 | Unlicense OR MIT |
 | `alloc-no-stdlib` | 3.0.0 | BSD-3-Clause |
@@ -33,6 +34,7 @@ also under About → Licence texts.
 | `arrayref` | 0.3.9 | BSD-2-Clause |
 | `arrayvec` | 0.7.9 | MIT OR Apache-2.0 |
 | `atomic-waker` | 1.1.2 | Apache-2.0 OR MIT |
+| `backtrace` | 0.3.77 | MIT OR Apache-2.0 |
 | `base64` | 0.22.1 | MIT OR Apache-2.0 |
 | `base64` | 0.23.1 | MIT OR Apache-2.0 |
 | `bitflags` | 1.3.2 | MIT/Apache-2.0 |
@@ -109,6 +111,7 @@ also under About → Licence texts.
 | `getrandom` | 0.3.4 | MIT OR Apache-2.0 |
 | `getrandom` | 0.4.3 | MIT OR Apache-2.0 |
 | `gif` | 0.14.2 | MIT OR Apache-2.0 |
+| `gimli` | 0.34.0 | MIT OR Apache-2.0 |
 | `glob` | 0.3.4 | MIT OR Apache-2.0 |
 | `global-hotkey` | 0.10.0 | Apache-2.0 OR MIT |
 | `h2` | 0.4.21 | MIT |
@@ -200,6 +203,7 @@ also under About → Licence texts.
 | `objc2-web-kit` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `objc2` | 0.5.3 | MIT |
 | `objc2` | 0.6.5 | MIT |
+| `object` | 0.40.0 | Apache-2.0 OR MIT |
 | `once_cell` | 1.21.4 | MIT OR Apache-2.0 |
 | `open` | 5.4.5 | MIT |
 | `option-ext` | 0.2.0 | MPL-2.0 |
@@ -239,6 +243,7 @@ also under About → Licence texts.
 | `rgb` | 0.8.53 | MIT |
 | `ring` | 0.17.14 | Apache-2.0 AND ISC |
 | `roxmltree` | 0.21.2 | MIT OR Apache-2.0 |
+| `rustc-demangle` | 0.1.28 | MIT/Apache-2.0 |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | `rustls-pki-types` | 1.16.0 | MIT OR Apache-2.0 |
 | `rustls-platform-verifier` | 0.7.1 | MIT OR Apache-2.0 |

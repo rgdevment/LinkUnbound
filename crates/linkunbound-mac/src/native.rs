@@ -82,6 +82,17 @@ pub fn work_area_at(x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
     Some(placed(screen.visibleFrame(), height))
 }
 
+/// The stack walk on macOS does not say where an image starts: frames are counted from here.
+#[allow(unsafe_code)]
+#[must_use]
+pub fn image_base() -> Option<usize> {
+    unsafe extern "C" {
+        fn _dyld_get_image_header(image_index: u32) -> *const std::ffi::c_void;
+    }
+    let header = unsafe { _dyld_get_image_header(0) };
+    (!header.is_null()).then_some(header as usize)
+}
+
 #[allow(unsafe_code)]
 pub(crate) fn window_of(view: isize) -> Option<Retained<NSWindow>> {
     let view = view as *const NSView;

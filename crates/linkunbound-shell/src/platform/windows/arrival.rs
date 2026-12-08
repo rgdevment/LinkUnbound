@@ -27,6 +27,10 @@ impl Arrival for Current {
         linkunbound_win::bring_the_data_home();
         std::thread::spawn(linkunbound_win::tuck_the_home);
     }
+
+    fn on_session_end(&self, then: fn()) {
+        let _ = linkunbound_win::on_session_end(then);
+    }
 }
 
 #[cfg(test)]

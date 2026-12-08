@@ -199,6 +199,23 @@ pub fn launch(
     private: bool,
     url: &str,
 ) -> Result<(), LaunchError> {
+    let began = std::time::Instant::now();
+    let launched = started(browsers, id, profile, private, url);
+    linkunbound_core::capture::slow(
+        linkunbound_core::capture::SLOW_LAUNCH,
+        began.elapsed(),
+        linkunbound_core::capture::LAUNCH_SLOW_AFTER,
+    );
+    launched
+}
+
+fn started(
+    browsers: &[Browser],
+    id: &str,
+    profile: Option<&str>,
+    private: bool,
+    url: &str,
+) -> Result<(), LaunchError> {
     let Some(key) = id.strip_prefix(APP).map(current_key) else {
         return linkunbound_core::launch(browsers, id, profile, private, url);
     };
