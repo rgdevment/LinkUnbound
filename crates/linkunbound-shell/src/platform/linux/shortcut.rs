@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::path::Path;
+use std::thread::LocalKey;
 
 use linkunbound_core::{Language, Store, data_dir};
 use linkunbound_linux::session::{self, Session};
@@ -188,6 +189,13 @@ fn let_go_on<H: Holder>(route: Route, holder: &mut Option<H>) {
     }
 }
 
+/// Its last sender wakes the portal's task through tokio's thread-local, gone before `KEEPER`'s.
+fn put_down_in<H: Holder>(slot: &'static LocalKey<RefCell<Option<H>>>) {
+    if let Some(mut holder) = slot.take() {
+        holder.release();
+    }
+}
+
 fn pressed_on<H: Holder>(route: Route, holder: Option<&H>) -> bool {
     match route {
         Route::Grab => crate::hotkey::pressed(),
@@ -224,6 +232,10 @@ impl Shortcut for Current {
     fn let_go(&self) {
         let route = route();
         KEEPER.with_borrow_mut(|keeper| let_go_on(route, keeper));
+    }
+
+    fn put_down(&self) {
+        put_down_in(&KEEPER);
     }
 }
 
@@ -740,6 +752,53 @@ mod tests {
         let mut holder = Some(Fake::replying(held()));
         let_go_on(Route::Nowhere, &mut holder);
         assert_eq!(holder.unwrap().releases, 0);
+    }
+
+    #[test]
+    fn putting_down_empties_the_slot() {
+        thread_local!(static SLOT: RefCell<Option<Fake>> = const { RefCell::new(None) });
+        SLOT.set(Some(Fake::replying(held())));
+        put_down_in(&SLOT);
+        assert!(SLOT.with_borrow(Option::is_none));
+    }
+
+    #[test]
+    fn putting_down_an_empty_slot_does_nothing() {
+        thread_local!(static SLOT: RefCell<Option<Fake>> = const { RefCell::new(None) });
+        put_down_in(&SLOT);
+        assert!(SLOT.with_borrow(Option::is_none));
+    }
+
+    /// Unfixed, this aborts the whole test binary rather than failing; the sleeps let the task park.
+    #[test]
+    fn a_thread_that_held_through_the_real_keeper_ends_without_aborting() {
+        thread_local!(static SLOT: RefCell<Option<Keeper>> = const { RefCell::new(None) });
+        let ended = std::thread::spawn(|| {
+            SLOT.set(Keeper::start());
+            let answered = SLOT.with_borrow_mut(|keeper| {
+                let keeper = keeper.as_mut().expect("the portal's thread starts");
+                let _ = Holder::claim(keeper, "CTRL+l", false, None, description);
+                wait_for_an_answer(keeper)
+            });
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            SLOT.with_borrow_mut(|keeper| keeper.as_mut().map(Holder::release));
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            put_down_in(&SLOT);
+            answered
+        })
+        .join();
+        assert!(matches!(ended, Ok(true)), "{ended:?}");
+    }
+
+    fn wait_for_an_answer(keeper: &mut Keeper) -> bool {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+        while std::time::Instant::now() < deadline {
+            if Holder::settled(keeper).is_some() {
+                return true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        false
     }
 
     #[test]

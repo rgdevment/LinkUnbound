@@ -17,6 +17,7 @@ use linkunbound_shell::waking::{Reaction, reaction_to, wants_no_window};
 use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
 use slint::{ComponentHandle, Model};
 
+mod away;
 mod detected;
 mod handle;
 mod held;
@@ -666,13 +667,8 @@ fn main() -> Result<(), slint::PlatformError> {
         let handle = picker.as_weak();
         let shown = Rc::clone(&shown);
         picker.on_dismissed(move || {
-            let Some(window) = handle.upgrade() else {
-                return;
-            };
-            look::put_away(&window);
-            Current.let_whoever_opens_next_come_forward();
-            if let Some(ui) = ui() {
-                next_in_line(&window, &ui.words.get(), &shown);
+            if let Some(window) = handle.upgrade() {
+                away::dismissed(&window, &shown);
             }
         });
     }
@@ -896,6 +892,7 @@ fn main() -> Result<(), slint::PlatformError> {
 
     let ran = slint::run_event_loop_until_quit();
     let_go(&Current, &store());
+    linkunbound_shell::shortcut::put_down(&Current);
     linkunbound_shell::leave::put_down(&UI, pump);
     ran
 }
