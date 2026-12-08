@@ -20,7 +20,7 @@ use tokio::sync::mpsc::{
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
-use crate::portal;
+use crate::{portal, settings_notice};
 
 mod reconnect;
 mod trigger;
@@ -42,6 +42,20 @@ fn token_in(options: &HashMap<String, OwnedVariant>) -> Option<String> {
     String::try_from(value)
         .ok()
         .filter(|token| !token.trim().is_empty())
+}
+
+/// `false` once the resident stopped listening.
+async fn pass_on(options: &HashMap<String, OwnedVariant>, press: &Sender<()>) -> bool {
+    let token = token_in(options);
+    let notice_needed = settings_notice::needed(token.is_some()).await;
+    if let Some(token) = token {
+        crate::settings_app::keep_for_settings(token);
+    }
+    let passed = press.send(()).is_ok();
+    if passed && notice_needed {
+        settings_notice::tell(press.clone());
+    }
+    passed
 }
 
 fn answer_of(bound: Option<&str>, asked: bool) -> Claim {
@@ -472,13 +486,7 @@ impl Open {
         let hearing = tokio::task::spawn_local(async move {
             let mut activated = std::pin::pin!(activated);
             while let Some(activation) = activated.next().await {
-                if activation.shortcut_id() != ID {
-                    continue;
-                }
-                if let Some(token) = token_in(activation.options()) {
-                    crate::settings_app::keep_for_settings(token);
-                }
-                if press.send(()).is_err() {
+                if activation.shortcut_id() == ID && !pass_on(activation.options(), &press).await {
                     return;
                 }
             }
