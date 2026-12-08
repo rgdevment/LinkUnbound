@@ -17,9 +17,18 @@ opaque. Slint's software renderer does write premultiplied alpha into that byte,
 dropped nothing behind the picker's view can show through, and the Liquid Glass or vibrancy
 view under it stays hidden.
 
+**Why (KWin):** before drawing, softbuffer waited with a blocking dispatch until the compositor
+released the back buffer. KWin keeps the buffers of a window another window covers, so a rule's
+notice covered by a click froze the resident's event loop: no timer ran and no further link
+opened.
+
 **What changed:** each marked `LinkUnbound:`. One line in `src/backends/cg.rs`, from
 `NoneSkipFirst` to `PremultipliedFirst`, and the two buffer formats in
-`src/backends/wayland/buffer.rs`, from `Xrgb8888` to `Argb8888`. Everything else is the crate as published on
+`src/backends/wayland/buffer.rs`, from `Xrgb8888` to `Argb8888`. In
+`src/backends/wayland/mod.rs`, `buffer_mut` no longer blocks: it dispatches what is already
+read, and if the back buffer is still held it draws into one already released, or else a new
+one, redrawn whole. The held ones are kept until released, eight at most, the oldest let go
+first. Everything else is the crate as published on
 crates.io (`.cargo_vcs_info.json` names the upstream commit), minus the files only its own
 CI used. Windows, X11 and the other backends are untouched.
 
@@ -27,7 +36,7 @@ CI used. Windows, X11 and the other backends are untouched.
 third-party notices as a dependency of Slint.
 
 **When it goes:** once a released softbuffer keeps the alpha on both and Slint depends on
-it. Then delete `vendor/softbuffer` and the `[patch.crates-io]` entry, and check that
+it, and no longer waits for a buffer the compositor holds. Then delete `vendor/softbuffer` and the `[patch.crates-io]` entry, and check that
 `cargo run -p linkunbound-shell --example preview -- --glass` on a Mac still shows the
 desktop blurred behind the picker, and that on Wayland the picker has no black frame.
 
