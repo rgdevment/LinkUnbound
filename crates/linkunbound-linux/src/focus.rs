@@ -107,6 +107,22 @@ pub fn x11_server_time() -> Option<u32> {
     server_time(display()?)
 }
 
+/// The startup id a browser chosen this instant is launched with on X11: stamped with the server's
+/// time now, never with that of an input heard before the one that chose.
+#[must_use]
+pub fn startup_id_now() -> Option<String> {
+    stamped_if(session::current().backend == Backend::X11, x11_server_time)
+}
+
+fn stamped_if(on_x11: bool, now: impl FnOnce() -> Option<u32>) -> Option<String> {
+    if !on_x11 {
+        return None;
+    }
+    now()
+        .filter(|&time| time != x11rb::CURRENT_TIME)
+        .map(crate::activation::startup_id_at)
+}
+
 fn stamped_on(clock: Window, mut events: impl Iterator<Item = Event>) -> Option<u32> {
     events.find_map(|event| match event {
         Event::PropertyNotify(notify) if notify.window == clock => Some(notify.time),
@@ -236,6 +252,15 @@ mod tests {
         ];
         assert_eq!(stamped_on(7, events.clone().into_iter()), Some(4_242));
         assert_eq!(stamped_on(8, events.into_iter()), None);
+    }
+
+    #[test]
+    fn only_x11_stamps_a_startup_id_and_never_with_no_time() {
+        assert_eq!(stamped_if(false, || panic!("Wayland reads no clock")), None);
+        assert_eq!(stamped_if(true, || None), None);
+        assert_eq!(stamped_if(true, || Some(x11rb::CURRENT_TIME)), None);
+        let id = stamped_if(true, || Some(1_163_358)).expect("a startup id");
+        assert!(id.ends_with("_TIME1163358"), "{id}");
     }
 
     #[test]
