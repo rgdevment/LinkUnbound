@@ -4,7 +4,7 @@ use std::thread::LocalKey;
 
 use linkunbound_core::{Language, Store, data_dir};
 use linkunbound_linux::session::{self, Session};
-use linkunbound_linux::shortcut::{Keeper, xdg_trigger};
+use linkunbound_linux::shortcut::{Keeper, shown_trigger, xdg_trigger};
 
 use crate::platform::{Claim, Current, Shortcut};
 
@@ -43,11 +43,12 @@ const PORTAL_HELD: &str = "shortcut-portal-held";
 fn held_before_in(dir: &Path) -> Option<String> {
     let approved = std::fs::read_to_string(dir.join(PORTAL_HELD)).ok()?;
     let approved = approved.trim();
-    if approved.is_empty() {
-        Store::at(dir).shortcut_held()
+    let approved = if approved.is_empty() {
+        Store::at(dir).shortcut_held()?
     } else {
-        Some(approved.to_owned())
-    }
+        approved.to_owned()
+    };
+    Some(shown_trigger(&approved))
 }
 
 fn held_before() -> Option<String> {
@@ -722,6 +723,14 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(PORTAL_HELD), "CTRL+l\n").unwrap();
         assert_eq!(held_before_in(&dir), Some("CTRL+l".to_owned()));
+    }
+
+    #[test]
+    fn a_mark_an_older_build_left_as_gnome_described_it_reads_as_settings_spells_it() {
+        let dir = scratch("gnome-mark");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(PORTAL_HELD), "Press <Shift><Alt>l").unwrap();
+        assert_eq!(held_before_in(&dir), Some("Alt+Shift+L".to_owned()));
     }
 
     #[test]

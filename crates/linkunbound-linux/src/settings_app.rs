@@ -73,7 +73,7 @@ async fn tell(args: &[&str]) -> bool {
         .is_some()
 }
 
-fn bus_name() -> String {
+pub(crate) fn bus_name() -> String {
     format!("{APP_ID}.SingleInstance")
 }
 

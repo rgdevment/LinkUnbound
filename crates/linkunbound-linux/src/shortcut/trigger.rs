@@ -1,5 +1,26 @@
 //! A trigger as settings spells it, read into the names the GlobalShortcuts portal expects.
 
+/// The keys with a name, as settings spells them and as xkb does.
+const NAMED: [(&str, &str); 15] = [
+    ("Space", "space"),
+    ("Enter", "Return"),
+    ("Escape", "Escape"),
+    ("Tab", "Tab"),
+    ("Minus", "minus"),
+    ("Equal", "equal"),
+    ("Comma", "comma"),
+    ("Period", "period"),
+    ("Slash", "slash"),
+    ("Semicolon", "semicolon"),
+    ("Quote", "apostrophe"),
+    ("Backquote", "grave"),
+    ("BracketLeft", "bracketleft"),
+    ("BracketRight", "bracketright"),
+    ("Backslash", "backslash"),
+];
+
+const SPELLED_MODIFIERS: [&str; 4] = ["Ctrl", "Alt", "Shift", "Super"];
+
 #[must_use]
 pub fn xdg_trigger(spelled: &str) -> Option<String> {
     let mut modifiers: Vec<&'static str> = Vec::new();
@@ -52,25 +73,98 @@ fn keysym(part: &str) -> Option<String> {
     {
         return Some(format!("F{n}"));
     }
-    let named = match bare {
-        "SPACE" => "space",
-        "ENTER" | "RETURN" => "Return",
-        "ESCAPE" | "ESC" => "Escape",
-        "TAB" => "Tab",
-        "MINUS" | "-" => "minus",
-        "EQUAL" | "=" => "equal",
-        "COMMA" | "," => "comma",
-        "PERIOD" | "." => "period",
-        "SLASH" | "/" => "slash",
-        "SEMICOLON" | ";" => "semicolon",
-        "QUOTE" | "'" => "apostrophe",
-        "BACKQUOTE" | "`" => "grave",
-        "BRACKETLEFT" | "[" => "bracketleft",
-        "BRACKETRIGHT" | "]" => "bracketright",
-        "BACKSLASH" | "\\" => "backslash",
-        _ => return None,
+    let spelled = match bare {
+        "RETURN" => "ENTER",
+        "ESC" => "ESCAPE",
+        "-" => "MINUS",
+        "=" => "EQUAL",
+        "," => "COMMA",
+        "." => "PERIOD",
+        "/" => "SLASH",
+        ";" => "SEMICOLON",
+        "'" => "QUOTE",
+        "`" => "BACKQUOTE",
+        "[" => "BRACKETLEFT",
+        "]" => "BRACKETRIGHT",
+        "\\" => "BACKSLASH",
+        other => other,
     };
-    Some(named.to_owned())
+    NAMED
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case(spelled))
+        .map(|(_, xkb)| (*xkb).to_owned())
+}
+
+/// In settings' own spelling and order: `Press <Shift><Alt>l` is `Alt+Shift+L`.
+#[must_use]
+pub fn shown_trigger(description: &str) -> String {
+    let said = description.trim();
+    let accelerator = said.find('<').map_or_else(
+        || said.split_whitespace().last().unwrap_or_default(),
+        |start| &said[start..],
+    );
+    spelled(accelerator).unwrap_or_else(|| {
+        said.strip_prefix("Press ")
+            .map(str::trim)
+            .filter(|rest| !rest.is_empty())
+            .unwrap_or(said)
+            .to_owned()
+    })
+}
+
+fn spelled(accelerator: &str) -> Option<String> {
+    let mut held = [false; SPELLED_MODIFIERS.len()];
+    let mut rest = accelerator;
+    while let Some(after) = rest.strip_prefix('<') {
+        let (name, tail) = after.split_once('>')?;
+        held[accelerator_modifier(name)?] = true;
+        rest = tail;
+    }
+    let key = spelled_key(rest)?;
+    Some(
+        SPELLED_MODIFIERS
+            .iter()
+            .zip(held)
+            .filter_map(|(name, on)| on.then_some(*name))
+            .chain([key.as_str()])
+            .collect::<Vec<_>>()
+            .join("+"),
+    )
+}
+
+fn accelerator_modifier(name: &str) -> Option<usize> {
+    Some(match name.to_ascii_lowercase().as_str() {
+        "control" | "ctrl" | "ctl" | "primary" => 0,
+        "alt" | "mod1" => 1,
+        "shift" => 2,
+        "super" | "meta" | "mod4" => 3,
+        _ => return None,
+    })
+}
+
+fn spelled_key(keysym: &str) -> Option<String> {
+    let mut chars = keysym.chars();
+    if let (Some(only), None) = (chars.next(), chars.next())
+        && only.is_ascii_alphanumeric()
+    {
+        return Some(only.to_ascii_uppercase().to_string());
+    }
+    if let Some(number) = keysym.strip_prefix(['F', 'f'])
+        && !number.starts_with('0')
+        && let Ok(n) = number.parse::<u8>()
+        && (1..=24).contains(&n)
+    {
+        return Some(format!("F{n}"));
+    }
+    let keysym = if keysym == "KP_Enter" {
+        "Return"
+    } else {
+        keysym
+    };
+    NAMED
+        .iter()
+        .find(|(_, xkb)| xkb.eq_ignore_ascii_case(keysym))
+        .map(|(name, _)| (*name).to_owned())
 }
 
 #[cfg(test)]
@@ -202,5 +296,55 @@ mod tests {
         assert_eq!(xdg_trigger("F0"), None);
         assert_eq!(xdg_trigger("F25"), None);
         assert_eq!(xdg_trigger("F01"), None);
+    }
+
+    #[test]
+    fn a_gnome_description_reads_as_settings_spells_it() {
+        assert_eq!(shown_trigger("Press <Shift><Alt>l"), "Alt+Shift+L");
+        assert_eq!(shown_trigger("Press <Control><Shift>l"), "Ctrl+Shift+L");
+        assert_eq!(shown_trigger("Press <Primary><Super>1"), "Ctrl+Super+1");
+        assert_eq!(shown_trigger("Press <Alt>F5"), "Alt+F5");
+        assert_eq!(shown_trigger("Press <Ctrl>space"), "Ctrl+Space");
+        assert_eq!(shown_trigger("Press <Mod1><Mod4>Return"), "Alt+Super+Enter");
+    }
+
+    #[test]
+    fn a_description_in_another_language_is_read_by_its_accelerator() {
+        assert_eq!(shown_trigger("Pulsa <Shift><Alt>l"), "Alt+Shift+L");
+        assert_eq!(shown_trigger("Press F9"), "F9");
+    }
+
+    #[test]
+    fn every_named_key_reads_back_as_settings_spells_it() {
+        for (name, xkb) in NAMED {
+            assert_eq!(
+                shown_trigger(&format!("<Control>{xkb}")),
+                format!("Ctrl+{name}")
+            );
+            assert_eq!(
+                xdg_trigger(&format!("Ctrl+{name}")),
+                Some(format!("CTRL+{xkb}"))
+            );
+        }
+        assert_eq!(shown_trigger("<Control>KP_Enter"), "Ctrl+Enter");
+    }
+
+    #[test]
+    fn what_settings_wrote_already_reads_the_same() {
+        for spelled in ["Alt+Shift+L", "Ctrl+Space", "F9", "CTRL+SHIFT+l"] {
+            assert_eq!(shown_trigger(spelled), spelled);
+            assert_eq!(shown_trigger(&shown_trigger(spelled)), spelled);
+        }
+    }
+
+    #[test]
+    fn what_is_not_an_accelerator_loses_only_the_press() {
+        assert_eq!(shown_trigger("Press <Hyper>l"), "<Hyper>l");
+        assert_eq!(shown_trigger("Press <Shift>"), "<Shift>");
+        assert_eq!(shown_trigger("Press <Shift"), "<Shift");
+        assert_eq!(shown_trigger("Press Ctrl+Banana"), "Ctrl+Banana");
+        assert_eq!(shown_trigger("Strg+Alt+L"), "Strg+Alt+L");
+        assert_eq!(shown_trigger("Press "), "Press");
+        assert_eq!(shown_trigger("   "), "");
     }
 }
