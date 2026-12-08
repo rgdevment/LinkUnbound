@@ -1,10 +1,12 @@
 use crate::platform::{AppLifecycle, Current};
 
 impl AppLifecycle for Current {
-    /// A debug build prints and panics into the terminal that started it, when one did.
+    /// A debug build borrows the terminal that started it; the data comes home before it is read.
     fn before_the_window(&self) {
         #[cfg(debug_assertions)]
         linkunbound_win::attach_parent_console();
+        linkunbound_win::bring_the_data_home();
+        std::thread::spawn(linkunbound_win::tuck_the_home);
     }
 }
 

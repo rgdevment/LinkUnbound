@@ -141,20 +141,23 @@ never writes or reads them; delete them whenever you like.
 
 All data is stored locally under your user profile.
 
-**Windows** — `%LOCALAPPDATA%\LinkUnbound\`:
+**Windows** — `%USERPROFILE%\.tabear\`, a hidden folder only your account can open. The Microsoft Store build and the one from the installer both read it, so switching from one to the other keeps your rules:
 
 | Data     | Location                                    |
 | :------- | :------------------------------------------ |
-| Browsers | `%LOCALAPPDATA%\LinkUnbound\browsers.json`       |
-| Rules    | `%LOCALAPPDATA%\LinkUnbound\rules.json`          |
-| Settings | `%LOCALAPPDATA%\LinkUnbound\preferences.json`    |
-| Last update check | `%LOCALAPPDATA%\LinkUnbound\update.json` (and `updating.json` while one installs) |
-| Global shortcut held | `%LOCALAPPDATA%\LinkUnbound\shortcut` |
-| Error log | `%LOCALAPPDATA%\LinkUnbound\errors.log` (latest 200 lines, redacted) |
-| Applications seen | `%LOCALAPPDATA%\LinkUnbound\apps-seen.json` (latest 50, no links) |
-| Lock files | `rules.lock`, `browsers.lock`, `preferences.lock`, empty |
+| Browsers | `%USERPROFILE%\.tabear\browsers.json`       |
+| Rules    | `%USERPROFILE%\.tabear\rules.json`          |
+| Settings | `%USERPROFILE%\.tabear\preferences.json`    |
+| Global shortcut held | `%USERPROFILE%\.tabear\shortcut` |
+| Error log | `%USERPROFILE%\.tabear\errors.log` (latest 200 lines, redacted) |
+| Applications seen | `%USERPROFILE%\.tabear\apps-seen.json` (latest 50, no links) |
+| Lock files | `rules.lock`, `browsers.lock`, `preferences.lock`, `.sources.lock`, empty |
 | Kept aside | `rules.1x.json`, `browsers.1x.json` (the 1.x files, kept once when upgrading), `preferences.unread.json` (a preferences file that could not be read) |
-| Icons    | `%LOCALAPPDATA%\LinkUnbound\icons\`              |
+| Earlier copies | `%USERPROFILE%\.tabear\earlier\` (the rules and settings of the other build, when both had their own) and `.sources.json` (when the data moved in) |
+| Icons    | `%USERPROFILE%\.tabear\icons\`              |
+| Last update check | `%LOCALAPPDATA%\LinkUnbound\update.json` (and `updating.json` while one installs), one for each build |
+
+Earlier versions kept everything in `%LOCALAPPDATA%\LinkUnbound\`, and the Store build in its own copy of that folder under `%LOCALAPPDATA%\Packages\`. The first start of a newer version copies the data to `.tabear` and leaves the old folder as it was, with a `MOVED.txt` and a `lives-in.txt` that say where it went.
 
 **macOS** — `~/Library/Application Support/LinkUnbound/`:
 
@@ -272,7 +275,7 @@ Settings → **Maintenance** tab provides:
 **Windows:**
 
 1. Uninstall tabear (via Settings → Apps, the standalone uninstaller, or `winget uninstall rgdevment.LinkUnbound`).
-2. Delete the data folder: `%LOCALAPPDATA%\LinkUnbound\` (and the legacy `%APPDATA%\LinkUnbound\` if present from older versions)
+2. Delete the data folder, `%USERPROFILE%\.tabear\`, and the one earlier versions used, `%LOCALAPPDATA%\LinkUnbound\` (and the legacy `%APPDATA%\LinkUnbound\` if present from older versions)
 
 **macOS:**
 

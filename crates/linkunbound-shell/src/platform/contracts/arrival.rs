@@ -21,4 +21,6 @@ pub trait Arrival {
     fn before_the_first_window(&self) -> Result<(), slint::PlatformError>;
 
     fn comes_back_after_updates(&self);
+
+    fn settles_in(&self) {}
 }

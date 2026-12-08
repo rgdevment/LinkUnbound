@@ -154,18 +154,59 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; One by one, and the folder only once nothing else is in it: a file put there by hand stays.
+!macro ForgetSettingsIn DIR
+  Delete "${DIR}\rules.json"
+  Delete "${DIR}\preferences.json"
+  Delete "${DIR}\browsers.json"
+  Delete "${DIR}\shortcut"
+  Delete "${DIR}\theme"
+  Delete "${DIR}\locale"
+  Delete "${DIR}\edge_warning_dismissed"
+  Delete "${DIR}\global_hotkey"
+  Delete "${DIR}\picked"
+  Delete "${DIR}\apps-seen.json"
+  Delete "${DIR}\errors.log"
+  Delete "${DIR}\rules.1x.json"
+  Delete "${DIR}\browsers.1x.json"
+  Delete "${DIR}\preferences.unread.json"
+  Delete "${DIR}\rules.lock"
+  Delete "${DIR}\preferences.lock"
+  Delete "${DIR}\browsers.lock"
+  Delete "${DIR}\update.json"
+  Delete "${DIR}\updating.json"
+  Delete "${DIR}\.sources.json"
+  Delete "${DIR}\.sources.lock"
+  Delete "${DIR}\.tucked"
+  Delete "${DIR}\lives-in.txt"
+  Delete "${DIR}\MOVED.txt"
+  Delete "${DIR}\*.tmp"
+  RMDir /r "${DIR}\icons"
+  RMDir /r "${DIR}\earlier"
+  RMDir "${DIR}"
+!macroend
+
 !macro NSIS_HOOK_POSTUNINSTALL
   ; Rules and browsers are the person's: wanting the program gone is not wanting the choices
   ; gone. Only what the program keeps for itself is swept.
   ${If} $UpdateMode <> 1
     Delete "$LOCALAPPDATA\${HOMENAME}\update.json"
     Delete "$LOCALAPPDATA\${HOMENAME}\updating.json"
-    RMDir /r "$LOCALAPPDATA\${HOMENAME}\icons"
 
-    ; The template's own checkbox deletes ${BUNDLEID}, which holds the webview cache and nothing
-    ; a person would recognise. What they were answering about is this.
-    ${If} $DeleteAppDataCheckboxState = 1
-      RMDir /r "$LOCALAPPDATA\${HOMENAME}"
+    ; A Store copy reads .tabear, and the folder below until it moves in: neither is ours alone.
+    StrCpy $R6 ""
+    FindFirst $R5 $R6 "$LOCALAPPDATA\Packages\rgdevment.LinkUnbound-BrowserPicker_*"
+    FindClose $R5
+    ${If} $R6 == ""
+      RMDir /r "$PROFILE\.tabear\icons"
+      RMDir /r "$LOCALAPPDATA\${HOMENAME}\icons"
+
+      ; The template's own checkbox deletes ${BUNDLEID}, which holds the webview cache and nothing
+      ; a person would recognise. What they were answering about is this.
+      ${If} $DeleteAppDataCheckboxState = 1
+        !insertmacro ForgetSettingsIn "$PROFILE\.tabear"
+        !insertmacro ForgetSettingsIn "$LOCALAPPDATA\${HOMENAME}"
+      ${EndIf}
     ${EndIf}
   ${EndIf}
 !macroend

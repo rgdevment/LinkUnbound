@@ -662,15 +662,15 @@ fn main() -> Result<(), slint::PlatformError> {
             if single::hand_over(url) {
                 return Ok(());
             }
-            // A resident that will not take the link is one that is no longer
-            // there: the socket it held is free again, and leaving here dropped
-            // a click already made.
+            // A resident that will not take the link is one that is no longer there: the socket it
+            // held is free again, and leaving here dropped a click already made.
             match single::claim(held::handed_to_the_loop) {
                 Some(server) => server,
                 None => return Ok(()),
             }
         }
     };
+    Current.settles_in();
     Current.comes_back_after_updates();
 
     // Nothing was running, so this copy stays as the resident — and a person who started it by
