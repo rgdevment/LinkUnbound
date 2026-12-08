@@ -1,0 +1,78 @@
+# Installation
+
+## Requirements
+
+- **Windows 10 or 11**, or **macOS 13 (Ventura)** or newer.
+- At least two browsers installed. With only one there is nothing to choose.
+
+## Windows
+
+### Microsoft Store (recommended)
+
+[Get tabear from the Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC). One click, no security warnings, and the Store keeps it up to date.
+
+### winget
+
+```powershell
+winget install rgdevment.LinkUnbound
+```
+
+The Windows Package Manager takes the same installer from GitHub Releases, checks it against the hash in its catalogue, and installs it for your user. From then on tabear keeps itself up to date, so `winget upgrade --all` leaves it alone; `winget upgrade rgdevment.LinkUnbound` still works when you name it.
+
+### Standalone installer
+
+Download the `.exe` from [GitHub Releases](https://github.com/rgdevment/LinkUnbound/releases/latest) and run it. The installer:
+
+1. registers tabear as a browser Windows can offer,
+2. starts it, so it is already in the tray,
+3. offers to remove LinkUnbound 1.x if it finds it (see [[Coming from 1.x|Coming-From-1.x]]).
+
+**Security warnings.** tabear is an independent project, and the installer is signed with a self-signed certificate. Because of that:
+
+- Chrome or Edge may hold the download: choose **Keep** or **Keep anyway**.
+- SmartScreen may say *Windows protected your PC*: choose **More info › Run anyway**. It only happens once.
+
+A trusted code-signing certificate costs between 200 and 800 dollars a year. The code is fully open, so you can read every line instead. If you'd rather not see any warning, use the Microsoft Store.
+
+## macOS
+
+### Homebrew (recommended)
+
+```bash
+brew tap rgdevment/tap
+brew trust rgdevment/tap
+brew install --cask tabear
+```
+
+The app is signed and notarized by Apple. Homebrew picks the right build for your chip on its own. If you previously installed the `linkunbound` cask, Homebrew migrates it to `tabear` automatically.
+
+To try pre-releases instead:
+
+```bash
+brew install --cask tabear-beta
+```
+
+### Disk image
+
+Download the `.dmg` from [GitHub Releases](https://github.com/rgdevment/LinkUnbound/releases/latest). There are two:
+
+| File | For |
+| :-- | :-- |
+| `…aarch64.dmg` | Apple Silicon (M1, M2, M3, M4…) |
+| `…x86_64.dmg` | Intel Macs |
+
+Apple menu › **About This Mac** says which chip yours has.
+
+Open the image and **drag tabear to Applications**. Then open it from Applications, not from the disk image: a copy running from the image can't be set as the default browser, because the path it would register disappears once the image is ejected. Settings warns you if you try.
+
+## After installing
+
+Go to [[First steps|First-Steps]]: tabear does nothing until it's the default browser.
+
+## Uninstalling
+
+**Windows:** Settings › Apps › tabear › Uninstall (or the standalone uninstaller, or `winget uninstall rgdevment.LinkUnbound`). Your rules and browsers are kept unless you delete `%LOCALAPPDATA%\LinkUnbound\` too.
+
+**macOS:** drag `tabear.app` to the Trash, or `brew uninstall --cask tabear` (Homebrew migrates the old `linkunbound` cask automatically). To leave nothing behind, also delete `~/Library/Application Support/LinkUnbound/`.
+
+Before uninstalling, it's worth using **Settings › Maintenance › Remove tabear from Windows** (or *Stop being the default browser* on a Mac), so the links go back to another browser cleanly. More in [[Privacy|Privacy#removing-everything]].
