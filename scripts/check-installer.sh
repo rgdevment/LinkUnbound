@@ -25,6 +25,10 @@ want() {
   grep -qF -- "$1" "$flat" || amiss "the generated installer does not $2"
 }
 
+gone() {
+  ! grep -qE -- "$1" "$flat" || amiss "the generated installer $2"
+}
+
 never() {
   local found
   found=$(grep -nE -- "$1" "$flat" || true)
@@ -57,6 +61,18 @@ want 'Rename "$SMPROGRAMS\${HOMENAME}.lnk" "$SMPROGRAMS\${PRODUCTNAME}.lnk"' \
   "turn the LinkUnbound.lnk of 2.x into the one it names"
 want 'Delete "$SMPROGRAMS\${HOMENAME}.lnk"' \
   "drop LinkUnbound.lnk when it is the one left over"
+want 'ReadRegStr $FormerUninstall SHCTX "${UNINSTKEY}" "UninstallString"' \
+  "read the uninstall string of the install it replaces, to tell an update from a first install"
+want 'StrCpy $FormerUninstall ""' \
+  "clear FormerUninstall when the old install is not ours to replace"
+want '${OrIf} $FormerUninstall == ""' \
+  "write Run\LinkUnbound on a first install too, not only when an update finds ours"
+want 'WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "LinkUnbound" '\''"$INSTDIR\linkunbound-shell.exe" --hushed'\''' \
+  "start the resident from the install folder, hushed, with Windows"
+want '!insertmacro CloseOwnIfRunning "$INSTDIR\linkunbound-shell.exe"' \
+  "close the shell under the install folder only, so the Store build keeps running"
+gone '^[[:space:]]*!insertmacro CheckIfAppIsRunning' \
+  "still inserts CheckIfAppIsRunning, which closes the Store build's window too"
 
 want 'FindFirst $R5 $R6 "$LOCALAPPDATA\Packages\rgdevment.LinkUnbound-BrowserPicker_*"' \
   "look for a Store copy before touching the data it shares"

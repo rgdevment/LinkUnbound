@@ -116,14 +116,15 @@
         <!--
           A packaged app writes the Run key into its own container, where
           Windows never looks: this is the only startup switch the Store
-          honours, and the one `startup.rs` reads and flips. Off until asked.
+          honours, and the one `startup.rs` reads and flips. On from install,
+          like the installer build; Windows keeps whatever the person sets after.
         -->
         <uap5:Extension
           Category="windows.startupTask"
           Executable="linkunbound-shell.exe"
           EntryPoint="Windows.FullTrustApplication"
           uap10:Parameters="--hushed">
-          <uap5:StartupTask TaskId="LinkUnboundStartup" Enabled="false" DisplayName="tabear" />
+          <uap5:StartupTask TaskId="LinkUnboundStartup" Enabled="true" DisplayName="tabear" />
         </uap5:Extension>
       </Extensions>
     </Application>
