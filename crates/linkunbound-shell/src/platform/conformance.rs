@@ -95,12 +95,19 @@ pub fn open_with(system: &impl OpenWith) {
         let offered = system.offered(kind);
         assert!(offered.iter().all(|app| !app.key.is_empty()), "{kind}");
         assert!(
+            offered.iter().all(|app| app.package.as_deref() != Some("")),
+            "{kind}"
+        );
+        assert!(
             !system.open("linkunbound-conformance-no-such-app", kind, page),
             "{kind}"
         );
     }
     assert!(!system.is_this_package("linkunbound-conformance-no-such-package"));
     assert_eq!(system.key_of(""), system.key_of(""));
+    let key = system.key_of("linkunbound-conformance-no-such-program");
+    assert_eq!(system.current_key(&key), key);
+    assert_eq!(system.package_of(""), None);
 }
 
 /// A system that hears its own focus answers for the stand-in with that focus alone.

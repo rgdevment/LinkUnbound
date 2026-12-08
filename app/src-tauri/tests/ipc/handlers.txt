@@ -16,7 +16,6 @@ browsers_set_profile_hidden
 browsers_update
 bundle_reinstall
 fonts_list
-maintenance_report
 maintenance_rescan
 maintenance_reset
 news
@@ -26,6 +25,9 @@ picker_preview
 prefs_get
 prefs_set
 prefs_shortcut_confirm
+report_copy
+report_save
+report_text
 rules_add
 rules_apps
 rules_edit

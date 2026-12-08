@@ -728,7 +728,7 @@ impl<P> OpenWith for System<P> {
         self.package.as_deref() == Some(key)
     }
 
-    fn app_icon(&self, _source: &str, _id: &str, _side: u32) -> Option<String> {
+    fn app_icon(&self, _source: &str, _id: &str, _dir: &Path, _side: u32) -> Option<String> {
         None
     }
 }
@@ -1174,6 +1174,7 @@ mod tests {
             key: "reader".into(),
             name: "Reader".into(),
             icon: String::new(),
+            package: None,
         };
         let system = System::<WindowsLike>::new()
             .offering("pdf", reader.clone())

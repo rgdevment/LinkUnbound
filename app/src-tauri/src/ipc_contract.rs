@@ -220,7 +220,12 @@ fn answers() -> BTreeMap<&'static str, Value> {
             }),
         ),
         ("maintenance_reset", nothing.clone()),
-        ("maintenance_report", json!("report text")),
+        ("report_text", json!("tabear report, format 1")),
+        ("report_copy", nothing.clone()),
+        (
+            "report_save",
+            json!("C:/Users/x/Desktop/tabear-report-2026-12-08.txt"),
+        ),
         ("prefs_get", to(settings())),
         ("prefs_set", to(settings())),
         ("prefs_shortcut_confirm", to(settings())),

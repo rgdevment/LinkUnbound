@@ -16,7 +16,6 @@ browsers_set_profile_hidden(id: String, profile: String, hidden: bool) -> Result
 browsers_update(id: String, edit: Edit) -> Result<Vec<BrowserView>, String>
 bundle_reinstall() -> Option<&'static str>
 fonts_list() -> Fonts
-maintenance_report() -> Result<String, String>
 maintenance_rescan() -> Result<Rescanned, String>
 maintenance_reset() -> Result<(), String>
 news(waiting: tauri::State<'_, Waiting>) -> Vec<String>
@@ -26,6 +25,9 @@ picker_preview()
 prefs_get() -> Settings
 prefs_set(app: AppHandle, prefs: Preferences) -> Result<Settings, String>
 prefs_shortcut_confirm() -> Settings
+report_copy(app: tauri::AppHandle) -> Result<(), String>
+report_save() -> Result<String, String>
+report_text() -> String
 rules_add(kind: String, value: String, browser_id: String, profile_id: Option<String>, private: bool) -> Result<Vec<RuleView>, String>
 rules_apps(kind: String) -> Vec<AppChoice>
 rules_edit(id: String, kind: String, value: String, browser_id: String, profile_id: Option<String>, private: bool) -> Result<Vec<RuleView>, String>

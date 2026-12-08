@@ -78,6 +78,8 @@ Var UpdateMode
 Var NoShortcutMode
 Var WixMode
 Var OldMainBinaryName
+; Empty on a first install, or after the earlier copy was removed for good: then startup is turned on.
+Var FormerUninstall
 
 Name "${PRODUCTNAME}"
 BrandingText "${COPYRIGHT}"
@@ -388,6 +390,12 @@ Function PageLeaveReinstall
       MessageBox MB_ICONEXCLAMATION "$(unableToUninstall)"
       Abort
     ${EndIf}
+
+    ; Removed for good, Run with it: this one is a first install.
+    ${If} $UpdateMode <> 1
+    ${AndIf} $R0 = 0
+      StrCpy $FormerUninstall ""
+    ${EndIf}
   reinst_done:
 FunctionEnd
 
@@ -502,6 +510,8 @@ Function .onInit
   !endif
 
   !insertmacro SetContext
+
+  ReadRegStr $FormerUninstall SHCTX "${UNINSTKEY}" "UninstallString"
 
   ${If} $INSTDIR == "${PLACEHOLDER_INSTALL_DIR}"
     ; Set default install location
@@ -649,7 +659,7 @@ Section Install
     !insertmacro NSIS_HOOK_PREINSTALL
   !endif
 
-  !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !insertmacro CloseOwnIfRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
 
   ; Copy main executable
   File "${MAINBINARYSRCPATH}"
@@ -786,7 +796,7 @@ Section Uninstall
     !insertmacro NSIS_HOOK_PREUNINSTALL
   !endif
 
-  !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !insertmacro CloseOwnIfRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
 
   ; Delete the app directory and its content from disk
   ; Copy main executable

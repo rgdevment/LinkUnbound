@@ -24,6 +24,46 @@ pub(crate) fn family_of(full_name: &str) -> Option<String> {
         .then(|| format!("{name}_{publisher}"))
 }
 
+/// A package's own folder by its family, only when its version reads as one.
+pub(crate) fn family_of_folder(folder: &str) -> Option<String> {
+    let version = folder.split('_').nth(1)?;
+    let is_version = version
+        .split('.')
+        .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()));
+    family_of(folder).filter(|_| is_version)
+}
+
+/// `Name_Publisher!App`, the id «Open with» gives a packaged app it has no program for.
+fn family_of_aumid(aumid: &str) -> Option<String> {
+    let (family, app) = aumid.split_once('!')?;
+    let (name, publisher) = family.split_once('_')?;
+    let plain = |part: &str| !part.is_empty() && !part.contains(['\\', '/', '_', '!']);
+    (plain(name) && plain(publisher) && plain(app)).then(|| family.to_lowercase())
+}
+
+/// The family a Store program, its alias under `Microsoft\WindowsApps` or its app id names.
+#[must_use]
+pub fn package_of(program: &str) -> Option<String> {
+    if let Some(family) = family_of_aumid(program) {
+        return Some(family);
+    }
+    let steps: Vec<&str> = program.split('\\').collect();
+    if steps.last().is_none_or(|file| file.is_empty()) {
+        return None;
+    }
+    let at = steps
+        .iter()
+        .position(|step| step.eq_ignore_ascii_case("WindowsApps"))?;
+    let folder = *steps.get(at + 1).filter(|_| at + 2 < steps.len())?;
+    let is_alias = at > 0
+        && steps[at - 1].eq_ignore_ascii_case("Microsoft")
+        && at + 3 == steps.len()
+        && !folder.is_empty();
+    family_of(folder)
+        .or_else(|| is_alias.then(|| folder.to_owned()))
+        .map(|family| family.to_lowercase())
+}
+
 fn version_of(full_name: &str) -> Vec<u32> {
     full_name
         .split('_')
@@ -311,6 +351,99 @@ mod tests {
             family_of("Microsoft.Photos_1.0_neutral_~_8wekyb3d8bbwe").as_deref(),
             Some("Microsoft.Photos_8wekyb3d8bbwe")
         );
+    }
+
+    const DUCK_PROGRAM: &str = r"C:\Program Files\WindowsApps\63909DuckDuckGoInc.DuckDuckGoPrivateBrowser_0.182.0.0_x64__qzdjx70tn762j\WindowsBrowser\DuckDuckGo.exe";
+    const DUCK_ALIAS: &str = r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\63909DuckDuckGoInc.DuckDuckGoPrivateBrowser_qzdjx70tn762j\DuckDuckGoBrowser.exe";
+    const ARC_PROGRAM: &str = r"C:\Program Files\WindowsApps\TheBrowserCompany.Arc_1.128.0.436_x64__ttt1ap7aakyb4\Arc.exe";
+    const ARC_ALIAS: &str = r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\TheBrowserCompany.Arc_ttt1ap7aakyb4\Arc.exe";
+
+    #[test]
+    fn a_store_program_and_its_alias_share_their_package() {
+        assert_eq!(
+            package_of(DUCK_PROGRAM).as_deref(),
+            Some("63909duckduckgoinc.duckduckgoprivatebrowser_qzdjx70tn762j")
+        );
+        assert_eq!(package_of(DUCK_PROGRAM), package_of(DUCK_ALIAS));
+        assert_eq!(
+            package_of(ARC_PROGRAM).as_deref(),
+            Some("thebrowsercompany.arc_ttt1ap7aakyb4")
+        );
+        assert_eq!(package_of(ARC_PROGRAM), package_of(ARC_ALIAS));
+        assert_ne!(package_of(DUCK_PROGRAM), package_of(ARC_PROGRAM));
+    }
+
+    #[test]
+    fn a_package_is_the_same_whatever_the_case_of_the_path() {
+        assert_eq!(
+            package_of(&DUCK_PROGRAM.to_uppercase()),
+            package_of(DUCK_PROGRAM)
+        );
+        assert_eq!(
+            package_of(&ARC_ALIAS.to_uppercase()),
+            package_of(ARC_PROGRAM)
+        );
+    }
+
+    #[test]
+    fn a_program_outside_a_package_has_none() {
+        for program in [
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Apps\My_Browser\browser.exe",
+            r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\python.exe",
+            r"C:\Other\WindowsApps\Name_pubid\app.exe",
+            r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\Name_pubid\deeper\app.exe",
+            r"C:\Program Files\WindowsApps\Name_1.0_x64__pubid",
+            r"C:\Program Files\WindowsApps\Name_1.0_x64__pubid\",
+            "",
+        ] {
+            assert_eq!(package_of(program), None, "{program}");
+        }
+    }
+
+    #[test]
+    fn a_packaged_app_named_by_its_id_has_its_family() {
+        assert_eq!(
+            package_of("Microsoft.Windows.Photos_8wekyb3d8bbwe!App").as_deref(),
+            Some("microsoft.windows.photos_8wekyb3d8bbwe")
+        );
+        assert_eq!(
+            package_of("TheBrowserCompany.Arc_ttt1ap7aakyb4!Arc"),
+            package_of(ARC_PROGRAM)
+        );
+    }
+
+    #[test]
+    fn an_id_that_is_not_a_family_and_an_app_has_no_package() {
+        for named in [
+            "Photos!App",
+            "Name_Pub!",
+            "_Pub!App",
+            "Name_!App",
+            "Name_1.0_x64__pub!App",
+            r"C:\Apps\Name_Pub!App",
+            "Name_Pub!App!More",
+            "Fotos",
+        ] {
+            assert_eq!(package_of(named), None, "{named}");
+        }
+    }
+
+    #[test]
+    fn a_package_folder_is_known_only_by_a_version_that_reads_as_one() {
+        assert_eq!(
+            family_of_folder("thebrowsercompany.arc_1.128.0.436_x64__ttt1ap7aakyb4").as_deref(),
+            Some("thebrowsercompany.arc_ttt1ap7aakyb4")
+        );
+        for folder in [
+            "my_tools_v2__beta",
+            "name__x64__pub",
+            "name_1..0_x64__pub",
+            "name_1.0._x64__pub",
+            "thebrowsercompany.arc_ttt1ap7aakyb4",
+        ] {
+            assert_eq!(family_of_folder(folder), None, "{folder}");
+        }
     }
 
     #[test]

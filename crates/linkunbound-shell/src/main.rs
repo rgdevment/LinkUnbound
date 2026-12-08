@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
-use linkunbound_core::{Language, Origin, Store, Strings, data_dir, normalise};
+use linkunbound_core::{Language, Origin, Strings, normalise};
 use linkunbound_platform::Launching as _;
 use linkunbound_shell::handed::Handed;
 use linkunbound_shell::platform::{
@@ -20,10 +20,12 @@ use slint::{ComponentHandle, Model};
 mod away;
 mod by_rule;
 mod detected;
+mod folders;
 mod handle;
 mod held;
 mod kept;
 mod lent;
+mod life;
 mod look;
 mod mascot;
 mod notice;
@@ -32,11 +34,8 @@ mod preview;
 mod redrawn;
 use by_rule::{ByRule, Fired, answered_by_rule, fire};
 use detected::catalogue;
+use folders::store;
 use handle::{asked_about, front_is_ours, native_handle};
-
-fn store() -> Store {
-    Store::at(data_dir())
-}
 
 /// Every separator inside the single argument the shell passes is part of the link.
 fn link_from(args: &[String]) -> Option<String> {
@@ -69,9 +68,10 @@ fn physical_icon_side(picker: &Picker) -> u32 {
 
 fn rows(icon_side: u32, url: &str) -> Vec<Listed> {
     let browsers = catalogue();
-    let icons = data_dir().join("icons");
+    let data = folders::data_dir();
+    let icons = data.join("icons");
     with_icons(
-        opener::listed(&browsers, url, icon_side),
+        opener::listed(&browsers, url, icon_side, &data),
         &browsers,
         |browser| {
             Current
@@ -236,7 +236,7 @@ fn next_in_line(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>) {
             }
             continue;
         }
-        if present(picker, words, shown, arrival)
+        if life::picker(|| present(picker, words, shown, arrival))
             && let Some(ui) = ui()
         {
             // The person just answered the one before: the key they press next is meant for
@@ -526,12 +526,8 @@ fn arrived(raw: String) {
 fn pick(ui: &Rc<Ui>, url: String, source: Option<Origin>) {
     // A link that only queued leaves the picker's settle alone: restarting it would have the
     // picker take the front back from wherever the person had just gone.
-    if present(
-        &ui.picker,
-        &ui.words.get(),
-        &ui.shown,
-        Arrival { url, source },
-    ) {
+    let arrival = Arrival { url, source };
+    if life::picker(|| present(&ui.picker, &ui.words.get(), &ui.shown, arrival)) {
         ui.watch_focus();
     }
 }
@@ -569,6 +565,7 @@ fn asked_for(what: Asked) {
 }
 
 fn main() -> Result<(), slint::PlatformError> {
+    life::begin();
     let args: Vec<String> = std::env::args_os()
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
@@ -593,16 +590,15 @@ fn main() -> Result<(), slint::PlatformError> {
             if single::hand_over(url) {
                 return Ok(());
             }
-            // A resident that will not take the link is one that is no longer
-            // there: the socket it held is free again, and leaving here dropped
-            // a click already made.
+            // A resident that will not take the link is one that is no longer there: the socket it
+            // held is free again, and leaving here dropped a click already made.
             match single::claim(held::handed_to_the_loop) {
                 Some(server) => server,
                 None => return Ok(()),
             }
         }
     };
-    Current.comes_back_after_updates();
+    life::settled();
 
     // Nothing was running, so this copy stays as the resident — and a person who started it by
     // hand, with no link and no tray icon to click, would otherwise see nothing happen at all.
@@ -868,6 +864,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let_go(&Current, &store());
     linkunbound_shell::shortcut::put_down(&Current);
     linkunbound_shell::leave::put_down(&UI, pump);
+    life::left();
     ran
 }
 

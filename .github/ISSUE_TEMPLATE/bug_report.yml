@@ -84,17 +84,18 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: "Diagnostic report or log (optional)"
+      label: "Diagnostic report (optional)"
       description: |
-        **Settings → About → Save report** writes one file with the version, your rules, the
-        system and the error log, without the addresses you visit. The log on its own is `errors.log`, in
-        `%LOCALAPPDATA%\LinkUnbound` on Windows and `~/Library/Application Support/LinkUnbound`
-        on a Mac. It keeps the latest 200 errors, never the links you open: an address is cut
-        to its scheme and host, and your user name is left out.
-      placeholder: "Paste the report, or the lines around the moment it happened."
+        In tabear, **Settings → About → Copy report** and paste it here. If you would rather
+        attach it, **Save report** and drag the `.txt` into the last box below. It is one plain-text block in English: the version and where
+        it came from, the system, how tabear is registered, your settings, your rules with only their
+        hosts, what went wrong lately grouped with a count, and the last lines of the log. It never
+        holds the addresses you open; your user folder and account name are left out. Read it
+        before you post it: it names the sites you wrote rules for.
+      placeholder: "tabear report, format 1 …"
       render: text
   - type: textarea
     id: extra
     attributes:
       label: "Screenshots or anything else (optional)"
-      description: "Drag images here. Leave out any private address."
+      description: "Drag images or the saved report here. Leave out any private address."

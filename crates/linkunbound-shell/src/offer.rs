@@ -1,12 +1,13 @@
 use std::rc::Rc;
 use std::time::Duration;
 
+use linkunbound_core::Strings;
 use linkunbound_core::update::{asks_about_automatic, takes_by_itself};
-use linkunbound_core::{Strings, data_dir};
 use linkunbound_shell::platform::{Current, Focus};
 use linkunbound_shell::{HERE, Strip, takes_it_here};
 use slint::ComponentHandle;
 
+use super::folders::{data_dir, own_dir};
 use super::{Ui, catalogue, open_settings, run_settings, store, ui};
 
 const ASKING: &str = "ask";
@@ -75,7 +76,7 @@ impl Ui {
     /// reporting is one whose process died: told as failed, so the button comes back.
     pub(super) fn refresh_strip(self: &Rc<Self>) {
         use linkunbound_core::update::{gone_quiet, progress, progress_age, tell};
-        let dir = data_dir();
+        let dir = own_dir();
         let looked = linkunbound_core::update::looked(&dir);
         let mut under_way = progress(&dir);
         if let Some(one) = under_way.as_mut()
@@ -128,7 +129,7 @@ impl Ui {
     /// has settings download and install with no window, and this watches the file it writes.
     fn take_update(self: &Rc<Self>) {
         use linkunbound_core::update::{Progress, looked, tell, under_way_for};
-        let dir = data_dir();
+        let dir = own_dir();
         let looked = looked(&dir);
         let Some(found) = looked.found_version.clone() else {
             return;
@@ -162,7 +163,7 @@ impl Ui {
     }
 
     fn put_update_away(self: &Rc<Self>) {
-        let dir = data_dir();
+        let dir = own_dir();
         let looked = linkunbound_core::update::looked(&dir);
         *self.put_away.borrow_mut() = looked.found_version;
         if linkunbound_core::update::progress(&dir).is_some_and(|one| one.stage == "failed") {
@@ -176,7 +177,7 @@ impl Ui {
     pub(super) fn keep_looking(&self) {
         // An install that was over when this copy started — it is the version now, or the file
         // is older than any offer — would otherwise show its last bar on the first picker.
-        let dir = data_dir();
+        let dir = own_dir();
         if linkunbound_core::update::progress(&dir)
             .is_some_and(|one| !linkunbound_core::update::newer_than(&one.version, HERE))
         {
@@ -250,7 +251,7 @@ impl Ui {
     /// Never under the person's hands: the installer closes the picker along with the rest.
     fn take_by_itself(self: &Rc<Self>) {
         use linkunbound_core::update::{looked, progress};
-        let dir = data_dir();
+        let dir = own_dir();
         let looked = looked(&dir);
         let attempt = progress(&dir);
         if !takes_by_itself(&store().prefs(), &looked, attempt.as_ref(), HERE)

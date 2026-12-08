@@ -25,24 +25,30 @@ pub struct KindView {
 }
 
 /// One type's apps, each marked by whether the person chose it for that type.
-fn marked(
+pub(crate) fn marked(
     offered: Vec<opener::Offered>,
     chosen: Option<&Vec<String>>,
 ) -> Vec<(opener::Offered, bool)> {
     offered
         .into_iter()
         .map(|app| {
-            let on = chosen.is_some_and(|keys| keys.contains(&app.key));
+            let on = chosen
+                .is_some_and(|keys| keys.iter().any(|key| opener::current_key(key) == app.key));
             (app, on)
         })
         .collect()
 }
 
 /// The choice for one type, with the app last in its order when it is chosen; a type left with
-/// no app is forgotten.
-fn choose(file_apps: &mut BTreeMap<String, Vec<String>>, kind: &str, key: &str, on: bool) {
+/// no app is forgotten. A key saved by an older version goes as the app's key does today.
+pub(crate) fn choose(
+    file_apps: &mut BTreeMap<String, Vec<String>>,
+    kind: &str,
+    key: &str,
+    on: bool,
+) {
     let keys = file_apps.entry(kind.to_owned()).or_default();
-    keys.retain(|one| one != key);
+    keys.retain(|one| opener::current_key(one) != key);
     if on {
         keys.push(key.to_owned());
     }
@@ -133,6 +139,7 @@ mod tests {
             key: key.to_owned(),
             name: key.to_owned(),
             icon: String::new(),
+            package: None,
         }
     }
 
