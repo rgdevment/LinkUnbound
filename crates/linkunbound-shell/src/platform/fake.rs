@@ -834,6 +834,10 @@ mod tests {
         assert!(!System::<WindowsLike>::default().the_browser_waits_for_the_notice());
         assert!(!System::<MacLike>::default().the_browser_waits_for_the_notice());
         assert!(!System::<OtherLike>::default().the_browser_waits_for_the_notice());
+        i_slint_backend_testing::init_no_event_loop();
+        let picker = crate::Picker::new().expect("a window");
+        System::<OtherLike>::default()
+            .notice_lends_its_focus(slint::ComponentHandle::window(&picker));
     }
 
     #[test]

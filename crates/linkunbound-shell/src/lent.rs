@@ -70,7 +70,12 @@ pub fn go() {
 
 #[cfg(test)]
 mod tests {
-    use super::{go, is_waiting, waits};
+    use super::{after_the_notice, go, heard, is_waiting, waits, waits_for_the_notice};
+    use crate::by_rule::tests::a_rule_for_a_missing_browser;
+    use crate::tests::headless_ui;
+    use slint::ComponentHandle;
+    use slint::winit_030::EventResult;
+    use slint::winit_030::winit::event::WindowEvent;
 
     #[test]
     fn only_a_compositor_that_asks_with_a_notice_wanted_and_nothing_of_ours_up_waits() {
@@ -83,6 +88,62 @@ mod tests {
     #[test]
     fn with_nothing_waiting_the_go_starts_nothing() {
         assert!(!is_waiting());
+        go();
+        assert!(!is_waiting());
+        let _ui = headless_ui();
+        go();
+        assert!(!is_waiting());
+    }
+
+    #[test]
+    fn a_picker_up_keeps_the_browser_from_waiting() {
+        let ui = headless_ui();
+        ui.picker.show().expect("shown");
+        assert!(!waits_for_the_notice(&ui));
+    }
+
+    #[test]
+    fn a_rule_that_fails_once_the_wait_is_over_offers_the_picker() {
+        let ui = headless_ui();
+        after_the_notice(&ui, a_rule_for_a_missing_browser("https://gone.test/a"));
+        assert!(is_waiting());
+        go();
+        assert!(!is_waiting());
+        assert!(ui.picker.window().is_visible());
+        assert_eq!(
+            ui.shown.borrow().url.as_deref(),
+            Some("https://gone.test/a")
+        );
+    }
+
+    #[test]
+    fn only_the_notice_taking_the_keyboard_ends_the_wait() {
+        let ui = headless_ui();
+        after_the_notice(&ui, a_rule_for_a_missing_browser("https://gone.test/b"));
+        let notice = ui.notice.window();
+        assert!(matches!(
+            heard(notice, &WindowEvent::Focused(false)),
+            EventResult::Propagate
+        ));
+        assert!(is_waiting());
+        assert!(matches!(
+            heard(notice, &WindowEvent::Focused(true)),
+            EventResult::Propagate
+        ));
+        assert!(!is_waiting());
+        assert!(ui.picker.window().is_visible());
+    }
+
+    #[test]
+    fn a_second_rule_sends_the_first_on_before_it_waits() {
+        let ui = headless_ui();
+        after_the_notice(&ui, a_rule_for_a_missing_browser("https://gone.test/1"));
+        after_the_notice(&ui, a_rule_for_a_missing_browser("https://gone.test/2"));
+        assert!(is_waiting());
+        assert_eq!(
+            ui.shown.borrow().url.as_deref(),
+            Some("https://gone.test/1")
+        );
         go();
         assert!(!is_waiting());
     }
