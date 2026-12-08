@@ -1,7 +1,7 @@
 //! How the picker is drawn: which look, and the material behind it where the system lends one.
 
 use linkunbound_core::{PickerPosition, PickerStyle, Preferences};
-use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Placing};
+use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Keyboard, Placing};
 use linkunbound_shell::{
     CLASSIC_CORNER, CORNER, HALO, Look, Notice, Palette, Picker, font, measure, place,
 };
@@ -183,9 +183,21 @@ pub fn follow(picker: &Picker) {
 
 pub fn put_away(picker: &Picker) {
     let_go_of_the_held(picker);
-    let _ = picker.hide();
+    hide(picker);
     if let Some(ui) = crate::ui() {
         ui.mascot.hide();
+    }
+}
+
+/// Hidden on Wayland, the window is let go of before the keyboard leaves it: neither Shift let
+/// go nor the leave reaches it, and the Shift that chose a private window would choose the next
+/// one too. Hiding counts as losing the keyboard, for Slint and for what the system heard.
+fn hide(picker: &Picker) {
+    if picker.hide().is_ok() {
+        picker
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::WindowActiveChanged(false));
+        Current.keys_let_go();
     }
 }
 
@@ -266,7 +278,7 @@ pub fn let_go_of_the_held(picker: &Picker) {
         return;
     }
     HOLDING.with(slint::Timer::stop);
-    let _ = picker.hide();
+    hide(picker);
     picker.set_away(false);
     Current.picker_held(false);
 }
@@ -343,6 +355,71 @@ mod tests {
         assert!(!super::is_held());
         assert!(!picker.get_away());
         assert!(!picker.window().is_visible());
+    }
+
+    /// What a key says about Shift, as the picker's own keys hear it.
+    fn shift_heard_with(picker: &Picker, typed: &str) -> bool {
+        use slint::platform::WindowEvent;
+        let heard = std::rc::Rc::new(std::cell::Cell::new(None));
+        let seen = std::rc::Rc::clone(&heard);
+        picker.on_typed(move |_, private, _| {
+            seen.set(Some(private));
+            true
+        });
+        picker
+            .window()
+            .dispatch_event(WindowEvent::KeyPressed { text: typed.into() });
+        picker
+            .window()
+            .dispatch_event(WindowEvent::KeyReleased { text: typed.into() });
+        heard.get().expect("the key reached the picker")
+    }
+
+    #[test]
+    fn shift_let_go_while_put_away_is_not_carried_to_the_next_picker() {
+        use slint::platform::{Key, WindowEvent};
+        let picker = picker();
+        picker.show().expect("shown");
+        picker
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        picker.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Shift.into(),
+        });
+        assert!(shift_heard_with(&picker, "!"), "Shift held opens privately");
+        // Hidden on Wayland, the window hears neither Shift let go nor the keyboard leave.
+        super::put_away(&picker);
+        picker.show().expect("shown again");
+        picker
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        assert!(
+            !shift_heard_with(&picker, "2"),
+            "a plain digit opens plainly"
+        );
+    }
+
+    #[test]
+    fn shift_let_go_while_held_is_not_carried_to_the_next_picker() {
+        use slint::platform::{Key, WindowEvent};
+        let picker = picker();
+        picker.show().expect("shown");
+        picker
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        picker.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Shift.into(),
+        });
+        super::hold(&picker);
+        super::let_go_of_the_held(&picker);
+        picker.show().expect("shown again");
+        picker
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        assert!(
+            !shift_heard_with(&picker, "2"),
+            "a plain digit opens plainly"
+        );
     }
 
     #[test]
