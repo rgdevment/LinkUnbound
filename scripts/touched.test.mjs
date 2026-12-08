@@ -91,6 +91,7 @@ test("docs and resources stay out of every flag", () => {
   assert.deepEqual(flagsOf({ write: ["README.md"] }), all(false));
   assert.deepEqual(flagsOf({ write: ["TRANSLATING.md"] }), all(false));
   assert.deepEqual(flagsOf({ write: ["resources/icon.txt"] }), all(false));
+  assert.deepEqual(flagsOf({ write: ["docs/help/Home.md", "docs/help/Cómo-funciona.md", "docs/help/_Sidebar.md"] }), all(false));
 });
 
 test("a path in a new top-level folder runs everything", () => {

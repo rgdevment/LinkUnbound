@@ -1,0 +1,48 @@
+# First steps
+
+tabear only sees a link when the system sends it there, so the one thing to do after installing is make it the **default browser**. Opening tabear by hand, from the Start menu or from Applications, brings up its settings window; the **Links** page is where that happens.
+
+## Make it the default browser
+
+### Windows
+
+Windows doesn't let any application make itself the default: you choose it in Windows' own Settings.
+
+1. In tabear's settings, page **Links**, press **Open Settings** beside *Choose tabear in Windows*.
+2. Windows Settings opens on tabear. Set it as the default.
+3. On the same Windows page you can also pick it for `.html`, `.pdf` and other web documents, if you want those to go through the picker too.
+
+Back in tabear, **Links** now says *tabear receives the links of this computer*, with how many associations it holds (for example *7 of 9 associations*).
+
+A copy from the Microsoft Store is registered by its package, so it's chosen under Windows **Settings › Apps › Default apps**.
+
+### macOS
+
+1. In tabear's settings, page **Links**, press **Set** under *Set as the default browser*.
+2. macOS asks you to confirm: choose **Use "tabear"**.
+
+That's it. Local `.html` and `.xhtml` files also go through tabear; `.svg` only if you choose it for them in Finder.
+
+If the button doesn't work, you can do the same from **System Settings › Desktop & Dock › Default web browser**.
+
+## Your first link
+
+Click a link anywhere: an email, a chat, a document, a terminal. The [[picker|The-Picker]] appears next to the cursor, showing the address, the app the link came from, and your browsers with their profiles.
+
+- Press **`1`–`9`** or click a browser to open the link there.
+- Hold **Shift** to open it in a private window.
+- Press **`Esc`** to put the picker away without opening anything.
+
+When you notice you always answer the same thing for a site or an app, make a [[rule|Rules]]: choose a reach such as *The whole site* or *From Slack* in the picker before pressing the browser. From then on, those links open straight away.
+
+## Where the app lives
+
+tabear runs in the background, in the **system tray** on Windows and the **menu bar** on a Mac. It doesn't appear in the Dock or the taskbar.
+
+- **Double-click** the icon, or **right-click › Settings**, to open the settings window.
+- **Right-click › Exit** stops it. Closing the settings window does *not* stop it: the part that receives links keeps running.
+- The global shortcut **`Alt+Shift+L`** (on a Mac, `⌥⇧L`) opens Settings from anywhere. You can change it under [[Settings|Settings#application]].
+
+On Windows, a new tray icon starts in the hidden area behind the **`^`** arrow at the right of the taskbar. Drag it onto the bar, or turn it on under Windows Settings › Personalization › Taskbar › Other system tray icons.
+
+With **Application › Launch at system startup** on, it starts with your session and the first link of the day opens instantly.
