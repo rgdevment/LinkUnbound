@@ -314,6 +314,27 @@ describe("application settings", () => {
     expect(invoke).toHaveBeenCalledWith("prefs_shortcut_confirm");
   });
 
+  it("drops the lost note once the resident answers held after a reconnect", async () => {
+    vi.useFakeTimers();
+    try {
+      waiting("lost");
+      mount();
+      const reconnect = await vi.waitFor(() => screen.getByRole("button", { name: "Reconectar" }));
+      expect(screen.getByText("El atajo se desconectó y ya no abre tabear")).toBeTruthy();
+      await act(async () => {
+        fireEvent.click(reconnect);
+      });
+      expect(invoke).toHaveBeenCalledWith("prefs_shortcut_confirm");
+
+      answers(PREFS, "Alt+Shift+L");
+      await act(() => vi.advanceTimersByTimeAsync(1500));
+      expect(screen.queryByText("El atajo se desconectó y ya no abre tabear")).toBeNull();
+      expect(screen.getByText(/Presiona el botón/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reads the shortcut again when the window comes back to the front", async () => {
     mount();
     expect(await screen.findByText(/Presiona el botón/)).toBeInTheDocument();

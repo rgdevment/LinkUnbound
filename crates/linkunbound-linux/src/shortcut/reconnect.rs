@@ -75,6 +75,15 @@ pub(super) fn left_behind(answers: impl IntoIterator<Item = CloseAnswer>) -> Lef
     }
 }
 
+/// A session opened on the portal that came back and closed through it leaves its backend
+/// nothing: what the backend answers about it afterwards is as good as a close of its own.
+pub(super) fn closed_through_the_portal(ours: bool, left: LeftBehind) -> LeftBehind {
+    match left {
+        LeftBehind::NotThere if ours => LeftBehind::Closed,
+        left => left,
+    }
+}
+
 pub(super) fn vouched(claim: Claim, left: LeftBehind) -> Claim {
     match claim {
         Claim::Held(_) if left == LeftBehind::StillThere => Claim::Lost,
@@ -354,5 +363,43 @@ mod tests {
             reconnected(true, held(), None, LeftBehind::StillThere),
             Claim::Lost
         );
+    }
+
+    #[test]
+    fn a_session_closed_through_the_portal_that_the_backend_no_longer_has_counts_as_closed() {
+        assert_eq!(
+            closed_through_the_portal(true, LeftBehind::NotThere),
+            LeftBehind::Closed
+        );
+        assert_eq!(
+            closed_through_the_portal(false, LeftBehind::NotThere),
+            LeftBehind::NotThere
+        );
+    }
+
+    #[test]
+    fn closing_through_the_portal_never_changes_a_session_still_there_or_closed() {
+        for ours in [true, false] {
+            assert_eq!(
+                closed_through_the_portal(ours, LeftBehind::StillThere),
+                LeftBehind::StillThere
+            );
+            assert_eq!(
+                closed_through_the_portal(ours, LeftBehind::Closed),
+                LeftBehind::Closed
+            );
+        }
+    }
+
+    #[test]
+    fn a_gnome_rebind_after_a_portal_restart_holds_the_key_only_when_we_closed_the_old_session() {
+        let end = BindEnd::Unclear;
+        let listed = Some((&end, Some("CTRL+l")));
+        let left = closed_through_the_portal(true, LeftBehind::NotThere);
+        assert_eq!(reconnected(true, held(), listed, left), held());
+        let left = closed_through_the_portal(false, LeftBehind::NotThere);
+        assert_eq!(reconnected(true, held(), listed, left), Claim::Lost);
+        let left = closed_through_the_portal(true, LeftBehind::StillThere);
+        assert_eq!(reconnected(true, held(), listed, left), Claim::Lost);
     }
 }

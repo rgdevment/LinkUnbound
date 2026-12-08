@@ -25,7 +25,8 @@ use crate::{portal, settings_notice};
 mod reconnect;
 mod trigger;
 use reconnect::{
-    LeftBehind, Redo, after_return, close_left_behind, reconnected, vouched, while_gone,
+    LeftBehind, Redo, after_return, close_left_behind, closed_through_the_portal, reconnected,
+    vouched, while_gone,
 };
 pub use trigger::{shown_trigger, xdg_trigger};
 
@@ -329,6 +330,9 @@ struct Keeping {
     press: Sender<()>,
     open: Option<Open>,
     left_behind: Option<String>,
+    /// Between the portal leaving and its return: a session opened meanwhile (a «Reconnect» that
+    /// woke the portal up) lives on the portal that is coming back.
+    away: bool,
     described: String,
     confirmed: bool,
 }
@@ -345,6 +349,7 @@ impl Keeping {
             press,
             open: None,
             left_behind: None,
+            away: false,
             described: String::new(),
             confirmed: false,
         }
@@ -383,6 +388,7 @@ impl Keeping {
     }
 
     fn gone(&mut self) {
+        self.away = true;
         self.forget_the_session();
         let held = self.holding.borrow().clone();
         if let Some(claim) = while_gone(held.as_deref(), self.teller.held.get()) {
@@ -393,12 +399,17 @@ impl Keeping {
     async fn returned(&mut self) {
         let held = self.holding.borrow().clone();
         let redo = after_return(held.as_deref(), self.open.is_some());
+        let opened_while_away = std::mem::take(&mut self.away) && self.open.is_some();
+        let mut closed = false;
         if let Some(gone) = self.forget_the_session() {
             // A name handed straight to a new owner may not have dropped the session.
-            gone.close().await;
+            closed = gone.close().await;
         }
         if let Redo::Again(trigger) = redo {
-            let left = self.close_left_behind().await;
+            let left = closed_through_the_portal(
+                opened_while_away && closed,
+                self.close_left_behind().await,
+            );
             self.reopen().await;
             let claim = self.bind_again(&trigger, left).await;
             self.settle(trigger, claim);
@@ -679,8 +690,12 @@ impl Open {
         )
     }
 
-    async fn close(self) {
-        let _ = timeout(ASKING_GIVES_UP_AFTER, self.session.close()).await;
+    /// Whether the portal took the close, and with it its backend's copy of the session.
+    async fn close(self) -> bool {
+        matches!(
+            timeout(ASKING_GIVES_UP_AFTER, self.session.close()).await,
+            Ok(Ok(()))
+        )
     }
 }
 
