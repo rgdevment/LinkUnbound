@@ -185,8 +185,10 @@ pub fn listen_to_libraries() {
 pub const SLOW_PICKER: &str = "showing the picker";
 pub const SLOW_LAUNCH: &str = "starting a browser";
 
-pub const PICKER_SLOW_AFTER: Duration = Duration::from_millis(500);
-pub const LAUNCH_SLOW_AFTER: Duration = Duration::from_millis(500);
+/// Above the slowest normal case measured: a cold start drew the picker in 956 ms and first ran a
+/// browser in 637 ms; warm, 27 ms and 4 ms.
+pub const PICKER_SLOW_AFTER: Duration = Duration::from_millis(1500);
+pub const LAUNCH_SLOW_AFTER: Duration = Duration::from_millis(1000);
 
 const SLOW_AT_MOST: usize = 20;
 static SLOW_SAID: AtomicUsize = AtomicUsize::new(0);
