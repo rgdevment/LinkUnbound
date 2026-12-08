@@ -7,8 +7,8 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_PIPE_BUSY, GENERIC_WRITE, GlobalFree, HANDLE, HLOCAL, HWND, LPARAM,
-    LocalFree, POINT, WPARAM,
+    CloseHandle, ERROR_PIPE_BUSY, GENERIC_WRITE, GlobalFree, HANDLE, HLOCAL, HWND, LPARAM, LRESULT,
+    LocalFree, POINT, RECT, WPARAM,
 };
 use windows::Win32::Graphics::Dwm::{
     DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DWM_SYSTEMBACKDROP_TYPE,
@@ -19,7 +19,7 @@ use windows::Win32::Graphics::Dwm::{
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, CreateRectRgn, DIB_RGB_COLORS, DeleteObject,
     GetDC, GetDIBits, GetMonitorInfoW, GetObjectW, HBITMAP, HMONITOR, MONITOR_DEFAULTTONEAREST,
-    MONITORINFO, MonitorFromPoint, ReleaseDC,
+    MONITORINFO, MonitorFromPoint, MonitorFromWindow, ReleaseDC,
 };
 use windows::Win32::Security::Authorization::{
     ConvertSidToStringSidW, GetSecurityInfo, SE_KERNEL_OBJECT,
@@ -47,7 +47,9 @@ use windows::Win32::System::Threading::{
 };
 use windows::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
 use windows::Win32::UI::Controls::MARGINS;
+use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, SetFocus, VK_SHIFT, VkKeyScanW};
+use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::Shell::{SHCNE_ASSOCCHANGED, SHCNF_IDLIST, SHChangeNotify};
 use windows::Win32::UI::Shell::{SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGetFileInfoW};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -59,6 +61,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_SYSMENU,
 };
 use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, ICONINFO};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetWindowRect, KillTimer, SPI_SETWORKAREA, SetTimer, WM_DISPLAYCHANGE, WM_NCDESTROY,
+    WM_SETTINGCHANGE, WM_TIMER,
+};
 
 /// A windowed program has no console of its own; this borrows the one it was started from, when
 /// there is one, so `cargo tauri dev` still reads what it prints and a double click in Explorer
@@ -100,6 +106,81 @@ pub fn work_area_at(x: i32, y: i32) -> Option<(i32, i32, i32, i32)> {
         area.right - area.left,
         area.bottom - area.top,
     ))
+}
+
+const SCALE_WATCH: usize = 0x7AB5;
+/// Long enough for the work area to follow the new scale, which Windows announces after it.
+const SETTLE_MS: u32 = 250;
+
+/// Windows can leave a window that nothing moves at the old scale for good, hidden or not: no
+/// `WM_DPICHANGED` comes until it moves. Watches the window for a change of display and moves it.
+pub fn follow_the_scale(window: isize) {
+    let hwnd = HWND(window as *mut std::ffi::c_void);
+    let _ = unsafe { SetWindowSubclass(hwnd, Some(watch_the_scale), SCALE_WATCH, 0) };
+}
+
+unsafe extern "system" fn watch_the_scale(
+    hwnd: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _id: usize,
+    _data: usize,
+) -> LRESULT {
+    match message {
+        WM_TIMER if wparam.0 == SCALE_WATCH => {
+            let _ = unsafe { KillTimer(Some(hwnd), SCALE_WATCH) };
+            if scale_is_stale(hwnd) {
+                nudge(hwnd);
+            }
+            return LRESULT(0);
+        }
+        WM_NCDESTROY => {
+            let _ = unsafe { RemoveWindowSubclass(hwnd, Some(watch_the_scale), SCALE_WATCH) };
+        }
+        _ if display_changed(message, wparam.0) => unsafe {
+            SetTimer(Some(hwnd), SCALE_WATCH, SETTLE_MS, None);
+        },
+        _ => {}
+    }
+    unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
+}
+
+/// A new scale is announced as a new display mode, then as a new work area.
+fn display_changed(message: u32, wparam: usize) -> bool {
+    message == WM_DISPLAYCHANGE
+        || (message == WM_SETTINGCHANGE && wparam == SPI_SETWORKAREA.0 as usize)
+}
+
+fn scale_is_stale(hwnd: HWND) -> bool {
+    let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST) };
+    let (mut dpi, mut unused) = (0, 0);
+    // A window that is gone reports none, and the nearest screen would still report its own.
+    let ours = unsafe { GetDpiForWindow(hwnd) };
+    ours != 0
+        && unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut unused) }.is_ok()
+        && dpi != ours
+}
+
+/// A pixel over and back: asking for the place it already has moves nothing.
+fn nudge(hwnd: HWND) {
+    let mut rect = RECT::default();
+    if unsafe { GetWindowRect(hwnd, &mut rect) }.is_err() {
+        return;
+    }
+    for x in [rect.left + 1, rect.left] {
+        let _ = unsafe {
+            SetWindowPos(
+                hwnd,
+                None,
+                x,
+                rect.top,
+                0,
+                0,
+                SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+            )
+        };
+    }
 }
 
 /// A tool window is kept out of the taskbar and the alt-tab list. The picker is
@@ -973,6 +1054,70 @@ mod tests {
             flags,
             (RESTART_NO_CRASH | RESTART_NO_HANG | RESTART_NO_REBOOT).0
         );
+    }
+
+    #[test]
+    fn a_new_display_mode_or_work_area_is_a_change_of_display_and_other_settings_are_not() {
+        assert!(display_changed(WM_DISPLAYCHANGE, 32));
+        assert!(display_changed(
+            WM_SETTINGCHANGE,
+            SPI_SETWORKAREA.0 as usize
+        ));
+        assert!(!display_changed(
+            WM_SETTINGCHANGE,
+            SPI_GETHIGHCONTRAST.0 as usize
+        ));
+        assert!(!display_changed(WM_TIMER, SPI_SETWORKAREA.0 as usize));
+    }
+
+    #[test]
+    fn a_watched_window_waits_to_look_at_its_scale_only_after_a_change_of_display() {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_POPUP,
+        };
+        use windows::core::w;
+
+        let hwnd = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE::default(),
+                w!("STATIC"),
+                None,
+                WS_POPUP,
+                0,
+                0,
+                10,
+                10,
+                None,
+                None,
+                None,
+                None,
+            )
+        }
+        .expect("a hidden window");
+        follow_the_scale(hwnd.0 as isize);
+        assert!(!scale_is_stale(hwnd), "just made at its screen's scale");
+        let tell = |message, wparam| unsafe {
+            SendMessageW(hwnd, message, Some(WPARAM(wparam)), Some(LPARAM(0)));
+        };
+        let was_waiting = || unsafe { KillTimer(Some(hwnd), SCALE_WATCH) }.is_ok();
+
+        tell(WM_SETTINGCHANGE, SPI_GETHIGHCONTRAST.0 as usize);
+        assert!(!was_waiting());
+
+        tell(WM_DISPLAYCHANGE, 32);
+        assert!(was_waiting());
+
+        tell(WM_SETTINGCHANGE, SPI_SETWORKAREA.0 as usize);
+        tell(WM_TIMER, SCALE_WATCH);
+        assert!(!was_waiting(), "it looks once");
+
+        unsafe { DestroyWindow(hwnd) }.expect("closed");
+    }
+
+    #[test]
+    fn a_handle_no_window_has_never_has_a_stale_scale() {
+        follow_the_scale(0);
+        assert!(!scale_is_stale(HWND::default()));
     }
 
     #[test]

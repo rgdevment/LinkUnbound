@@ -206,6 +206,7 @@ fn bear_follows(picker: &slint::Weak<Picker>, event: &WindowEvent) -> EventResul
 }
 
 fn carry(picker: &Picker) {
+    crate::look::grabbed();
     let window = picker.window();
     let _ = window.with_winit_window(|winit| winit.drag_window());
     // A release the system swallows would leave the head holding the pointer.

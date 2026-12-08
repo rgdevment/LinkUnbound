@@ -21,7 +21,7 @@ pub fn just_shown(picker: &Picker, words: &Strings, shown: &RefCell<Shown>) {
     kept(shown, side, redrawn);
 }
 
-/// Moved to another screen, the picker keeps its place and what the person chose: only the icons change.
+/// What the person chose stays as it was: only the icons change.
 fn icons_only(picker: &Picker, shown: &RefCell<Shown>) {
     if let Some((side, redrawn)) = at_the_side_now(picker, shown) {
         linkunbound_shell::show_rows(picker, &redrawn);
@@ -53,6 +53,7 @@ pub fn after_the_listener() {
         if let Some(ui) = ui()
             && ui.picker.window().is_visible()
         {
+            look::put_in_place_again(&ui.picker);
             icons_only(&ui.picker, &ui.shown);
         }
     });
