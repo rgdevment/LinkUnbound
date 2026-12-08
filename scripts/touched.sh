@@ -14,15 +14,16 @@ everything() {
 # A base this checkout cannot reach says nothing about the branch, so it runs the whole suite.
 from=$(git merge-base "$base" HEAD 2> /dev/null) || everything
 # A rename is the old path gone and the new one added; read as one, the old path would go unseen.
-changed=$(git diff --no-renames --name-only "$from" HEAD)
-present=$(git diff --no-renames --name-only --diff-filter=d "$from" HEAD)
+# Unquoted, so a path with an accent in it ("docs/help/Cómo-funciona.md") is read where it lives.
+changed=$(git -c core.quotepath=false diff --no-renames --name-only "$from" HEAD)
+present=$(git -c core.quotepath=false diff --no-renames --name-only --diff-filter=d "$from" HEAD)
 
 grep -qx 'scripts/touched\.sh' <<< "$changed" && everything
 
 either() { grep -qE "$1" <<< "$2" && echo true || echo false; }
 
 # A path not known to stay out of Rust's way counts as Rust, so a new one runs the whole suite.
-outside_rust='^(app/src/|app/(\.gitignore|biome\.json|index\.html|package(-lock)?\.json|stryker\.config\.json|tsconfig(\.node)?\.json|vite\.config\.ts)$|hooks/|packaging/|resources/|(CLA|CODE_OF_CONDUCT|COMMERCIAL|CONTRIBUTING|PRIVACY|README|RELEASING|SECURITY|TRANSLATING)\.md$|package(-lock)?\.json$|\.markdownlint-cli2\.jsonc$|\.editorconfig$|\.github/(FUNDING|dependabot|labeler)\.yml$|\.github/pull_request_template\.md$|\.github/ISSUE_TEMPLATE/|\.github/(not-this-spanish|oversized)\.txt$|\.github/workflows/(bundle|caches|cla|cla-recheck|commits|contributors|feed|mutants-sweep|outside-ci|release|rules|update-badge)\.yml$)'
+outside_rust='^(app/src/|app/(\.gitignore|biome\.json|index\.html|package(-lock)?\.json|stryker\.config\.json|tsconfig(\.node)?\.json|vite\.config\.ts)$|hooks/|packaging/|resources/|docs/help/|(CLA|CODE_OF_CONDUCT|COMMERCIAL|CONTRIBUTING|PRIVACY|README|RELEASING|SECURITY|TRANSLATING)\.md$|package(-lock)?\.json$|\.markdownlint-cli2\.jsonc$|\.editorconfig$|\.github/(FUNDING|dependabot|labeler)\.yml$|\.github/pull_request_template\.md$|\.github/ISSUE_TEMPLATE/|\.github/(not-this-spanish|oversized)\.txt$|\.github/workflows/(bundle|caches|cla|cla-recheck|commits|contributors|feed|mutants-sweep|outside-ci|release|rules|update-badge)\.yml$)'
 news_the_resident_embeds='app/src/news\.json'
 first=$( { grep -x "$news_the_resident_embeds" <<< "$changed"; grep -vE "$outside_rust" <<< "$changed"; } \
   | grep -v '^$' | head -1 || true)
