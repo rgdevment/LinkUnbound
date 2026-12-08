@@ -27,7 +27,7 @@ mod trigger;
 use reconnect::{
     LeftBehind, Redo, after_return, close_left_behind, reconnected, vouched, while_gone,
 };
-pub use trigger::xdg_trigger;
+pub use trigger::{shown_trigger, xdg_trigger};
 
 pub const ID: &str = "open-settings";
 const ASKING_GIVES_UP_AFTER: Duration = Duration::from_secs(5);
@@ -146,11 +146,11 @@ fn still_confirmed(before: bool, claim: &Claim) -> bool {
     }
 }
 
-fn ours(shortcuts: &[Shortcut]) -> Option<&str> {
+fn ours(shortcuts: &[Shortcut]) -> Option<String> {
     shortcuts
         .iter()
         .find(|shortcut| shortcut.id() == ID)
-        .map(Shortcut::trigger_description)
+        .map(|shortcut| shown_trigger(shortcut.trigger_description()))
 }
 
 enum Order {
@@ -507,7 +507,7 @@ impl Open {
                 let Some(trigger) = holding.borrow().clone() else {
                     continue;
                 };
-                let claim = answer_of(Some(bound), false);
+                let claim = answer_of(Some(&bound), false);
                 held.set(matches!(claim, Claim::Held(_)));
                 if answer.send((trigger, claim)).is_err() {
                     return;
@@ -574,7 +574,7 @@ impl Open {
         match listed {
             Ok(Ok(request)) => request
                 .response()
-                .map(|list| ours(list.shortcuts()).map(str::to_owned))
+                .map(|list| ours(list.shortcuts()))
                 .map_err(|_| ()),
             _ => Err(()),
         }
@@ -642,7 +642,7 @@ impl Open {
             Err(_) => BindEnd::DialogStillOpen,
             Ok(Err(_)) => BindEnd::Unclear,
             Ok(Ok(request)) => match request.response() {
-                Ok(bound) => BindEnd::Answered(ours(bound.shortcuts()).map(str::to_owned)),
+                Ok(bound) => BindEnd::Answered(ours(bound.shortcuts())),
                 Err(ashpd::Error::Response(ResponseError::Cancelled)) => BindEnd::Cancelled,
                 Err(_) => BindEnd::Unclear,
             },
