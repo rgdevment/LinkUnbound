@@ -133,6 +133,7 @@ pub struct System<P = OtherLike> {
     claims: RefCell<Vec<(Option<String>, bool)>>,
     settling: RefCell<VecDeque<Claim>>,
     presses: Cell<usize>,
+    put_down: Cell<usize>,
     system_font: Option<String>,
     families: Vec<Family>,
     offered: Vec<(String, Offered)>,
@@ -187,6 +188,7 @@ impl<P> Default for System<P> {
             claims: RefCell::new(Vec::new()),
             settling: RefCell::new(VecDeque::new()),
             presses: Cell::new(0),
+            put_down: Cell::new(0),
             system_font: None,
             families: Vec::new(),
             offered: Vec::new(),
@@ -425,6 +427,10 @@ impl<P> System<P> {
     #[must_use]
     pub fn claims(&self) -> Vec<(Option<String>, bool)> {
         self.claims.borrow().clone()
+    }
+
+    pub fn times_put_down(&self) -> usize {
+        self.put_down.get()
     }
 
     #[must_use]
@@ -675,6 +681,10 @@ impl<P> Shortcut for System<P> {
 
     fn pressed(&self) -> bool {
         self.presses.replace(0) > 0
+    }
+
+    fn put_down(&self) {
+        self.put_down.set(self.put_down.get() + 1);
     }
 }
 

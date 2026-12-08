@@ -40,9 +40,13 @@ pub fn let_go(system: &impl Shortcut, store: &Store) {
     store.note_shortcut(&Claim::Off);
 }
 
+pub fn put_down(system: &impl Shortcut) {
+    system.put_down();
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Holding, heard, hold, let_go};
+    use super::{Holding, heard, hold, let_go, put_down};
     use crate::platform::fake::{self, OtherLike};
     use linkunbound_core::{Claim, ShortcutWaits, Store};
 
@@ -145,5 +149,12 @@ mod tests {
         assert_eq!(desktop.claims().last(), Some(&(None, false)));
         assert_eq!(store.shortcut_held(), None);
         assert_eq!(store.shortcut_waits(), None);
+    }
+
+    #[test]
+    fn putting_down_reaches_the_desktop_once() {
+        let desktop = fake::System::<OtherLike>::new();
+        put_down(&desktop);
+        assert_eq!(desktop.times_put_down(), 1);
     }
 }

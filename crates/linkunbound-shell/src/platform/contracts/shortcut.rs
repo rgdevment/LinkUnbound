@@ -12,4 +12,7 @@ pub trait Shortcut {
     fn let_go(&self) {
         let _ = self.claim(None, false);
     }
+
+    /// Drops what the hold keeps in a thread-local, before `main` returns and the TLS go.
+    fn put_down(&self) {}
 }
