@@ -1,3 +1,114 @@
+; One pass over the processes the Restart Manager listed: counts ($R7) or ends ours, never another.
+!macro CloseOwnEach executablePath ending
+  StrCpy $8 0
+  ${DoWhile} $8 < $7
+    IntOp $R4 $8 * 668
+    IntOp $R4 $9 + $R4
+    System::Call '*$R4(i .R4)'
+    System::Call 'kernel32::OpenProcess(i 0x1000, i 0, i R4) p .R5'
+    ${If} $R5 <> 0
+      System::Call 'kernel32::QueryFullProcessImageNameW(p R5, i 0, w .R6, *i ${NSIS_MAX_STRLEN}) i .r0'
+      System::Call 'kernel32::CloseHandle(p R5)'
+      ${If} $0 <> 0
+      ${AndIf} $R6 == "${executablePath}"
+        !if ${ending} == 1
+          System::Call 'kernel32::OpenProcess(i 0x00100001, i 0, i R4) p .R5'
+          ${If} $R5 <> 0
+            System::Call 'kernel32::TerminateProcess(p R5, i 1)'
+            System::Call 'kernel32::WaitForSingleObject(p R5, i 5000) i .r0'
+            System::Call 'kernel32::CloseHandle(p R5)'
+            ${IfThen} $0 <> 0 ${|} StrCpy $R0 2 ${|}
+          ${Else}
+            StrCpy $R0 2
+          ${EndIf}
+        !else
+          IntOp $R7 $R7 + 1
+        !endif
+      ${EndIf}
+    ${EndIf}
+    IntOp $8 $8 + 1
+  ${Loop}
+!macroend
+
+; By the file under $INSTDIR, never by name: the Store build runs a linkunbound-shell.exe of its own.
+!macro CloseOwnIfRunning executablePath productName
+  !define CloseOwnID ${__LINE__}
+  Push $4
+  Push $5
+  Push $6
+  Push $7
+  Push $8
+  Push $9
+  Push $R4
+  Push $R5
+  Push $R6
+  Push $R7
+  nsis_tauri_utils::StrReplace "$(appRunning)" "{{product_name}}" "${productName}"
+  Pop $R1
+  nsis_tauri_utils::StrReplace "$(appRunningOkKill)" "{{product_name}}" "${productName}"
+  Pop $R2
+  nsis_tauri_utils::StrReplace "$(failedToKillApp)" "{{product_name}}" "${productName}"
+  Pop $R3
+  StrCpy $R0 0
+  StrCpy $R7 0
+  System::Call 'RSTRTMGR::RmStartSession(*i .r4, i 0, w .r5) i .r0'
+  ${If} $0 = 0
+    System::Call '*(&w${NSIS_MAX_STRLEN} "${executablePath}") p .r5'
+    System::Call '*(p r5) p .r6'
+    System::Call 'RSTRTMGR::RmRegisterResources(i r4, i 1, p r6, i 0, p 0, i 0, p 0) i .r0'
+    ${If} $0 = 0
+      System::Call 'RSTRTMGR::RmGetList(i r4, *i .r7, *i 0, p 0, *i .r8) i .r0'
+      ${If} $0 = 234
+        IntOp $8 $7 * 668
+        System::Alloc $8
+        Pop $9
+        System::Call 'RSTRTMGR::RmGetList(i r4, *i .r8, *i r7 r7, p r9, *i .r8) i .r0'
+        ${If} $0 = 0
+          !insertmacro CloseOwnEach "${executablePath}" 0
+          ${If} $R7 > 0
+            IfSilent close_${CloseOwnID} 0
+            ${IfThen} $PassiveMode != 1 ${|} MessageBox MB_OKCANCEL $R2 IDOK close_${CloseOwnID} IDCANCEL cancel_${CloseOwnID} ${|}
+            close_${CloseOwnID}:
+              !insertmacro CloseOwnEach "${executablePath}" 1
+              Goto closed_${CloseOwnID}
+            cancel_${CloseOwnID}:
+              StrCpy $R0 1
+            closed_${CloseOwnID}:
+          ${EndIf}
+        ${Else}
+          DetailPrint "RmGetList: $0"
+        ${EndIf}
+        System::Free $9
+      ${ElseIf} $0 <> 0
+        DetailPrint "RmGetList: $0"
+      ${EndIf}
+    ${Else}
+      DetailPrint "RmRegisterResources: $0"
+    ${EndIf}
+    System::Free $6
+    System::Free $5
+    System::Call 'RSTRTMGR::RmEndSession(i r4)'
+  ${Else}
+    DetailPrint "RmStartSession: $0"
+  ${EndIf}
+  Pop $R7
+  Pop $R6
+  Pop $R5
+  Pop $R4
+  Pop $9
+  Pop $8
+  Pop $7
+  Pop $6
+  Pop $5
+  Pop $4
+  ${If} $R0 = 1
+    Abort $R1
+  ${ElseIf} $R0 = 2
+    Abort $R3
+  ${EndIf}
+  !undef CloseOwnID
+!macroend
+
 ; Inno wrote the key under the plain app id, with no braces: `AppId={{APP_ID}}` in that template
 ; is a placeholder the packaging tool filled, not Inno's own `{{` escape. An earlier 1.x spelled
 ; it differently again, so the name is something to look for rather than to guess.
@@ -40,7 +151,7 @@ FunctionEnd
   ; is what the shell runs for every link, it is mapped all day, and a locked
   ; linkunbound-shell.exe leaves the install half done with the registration pointing at a file
   ; that was never replaced.
-  !insertmacro CheckIfAppIsRunning "linkunbound-shell.exe" "${PRODUCTNAME}"
+  !insertmacro CloseOwnIfRunning "$INSTDIR\linkunbound-shell.exe" "${PRODUCTNAME}"
 
   ; 1.x is not a version this one can sit beside. Its installer wrote the browser keys under
   ; HKLM, and its uninstaller deletes the HKCU ones the app itself wrote — which are the very
@@ -93,6 +204,18 @@ FunctionEnd
     DetailPrint "$(installer_register_failed)"
   ${EndIf}
 
+  ; Starting with the session is on by default; an update only re-points an entry that is ours.
+  ReadRegStr $R0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "LinkUnbound"
+  ${StrCase} $R0 $R0 "L"
+  ${StrLoc} $R1 "$R0" "linkunbound-shell.exe" ">"
+  ${If} $R1 != ""
+  ${OrIf} $FormerUninstall == ""
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "LinkUnbound" '"$INSTDIR\linkunbound-shell.exe" --hushed'
+  ${EndIf}
+  ${If} $FormerUninstall == ""
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "LinkUnbound"
+  ${EndIf}
+
   ; And put the resident back. PREINSTALL stopped it to replace the file, the template only ever
   ; relaunches the main binary, and nothing else in the program starts it — so without this every
   ; update ends with no tray icon and no shortcut until the next link happens to arrive.
@@ -108,8 +231,8 @@ FunctionEnd
   ; Both, and the settings window first: the template kills it only *after* this hook, and the
   ; single-instance guard makes a second copy hand its arguments to the live one and exit, so
   ; `--unregister` below would be answered by a window that has no idea what to do with it.
-  !insertmacro CheckIfAppIsRunning "${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
-  !insertmacro CheckIfAppIsRunning "linkunbound-shell.exe" "${PRODUCTNAME}"
+  !insertmacro CloseOwnIfRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !insertmacro CloseOwnIfRunning "$INSTDIR\linkunbound-shell.exe" "${PRODUCTNAME}"
 
   ; Windows keeps offering an application whose keys are still there, so the registration is
   ; handed back before the binary that owns it is taken away.
@@ -154,18 +277,59 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; One by one, and the folder only once nothing else is in it: a file put there by hand stays.
+!macro ForgetSettingsIn DIR
+  Delete "${DIR}\rules.json"
+  Delete "${DIR}\preferences.json"
+  Delete "${DIR}\browsers.json"
+  Delete "${DIR}\shortcut"
+  Delete "${DIR}\theme"
+  Delete "${DIR}\locale"
+  Delete "${DIR}\edge_warning_dismissed"
+  Delete "${DIR}\global_hotkey"
+  Delete "${DIR}\picked"
+  Delete "${DIR}\apps-seen.json"
+  Delete "${DIR}\errors.log"
+  Delete "${DIR}\rules.1x.json"
+  Delete "${DIR}\browsers.1x.json"
+  Delete "${DIR}\preferences.unread.json"
+  Delete "${DIR}\rules.lock"
+  Delete "${DIR}\preferences.lock"
+  Delete "${DIR}\browsers.lock"
+  Delete "${DIR}\update.json"
+  Delete "${DIR}\updating.json"
+  Delete "${DIR}\.sources.json"
+  Delete "${DIR}\.sources.lock"
+  Delete "${DIR}\.tucked"
+  Delete "${DIR}\lives-in.txt"
+  Delete "${DIR}\MOVED.txt"
+  Delete "${DIR}\*.tmp"
+  RMDir /r "${DIR}\icons"
+  RMDir /r "${DIR}\earlier"
+  RMDir "${DIR}"
+!macroend
+
 !macro NSIS_HOOK_POSTUNINSTALL
   ; Rules and browsers are the person's: wanting the program gone is not wanting the choices
   ; gone. Only what the program keeps for itself is swept.
   ${If} $UpdateMode <> 1
     Delete "$LOCALAPPDATA\${HOMENAME}\update.json"
     Delete "$LOCALAPPDATA\${HOMENAME}\updating.json"
-    RMDir /r "$LOCALAPPDATA\${HOMENAME}\icons"
 
-    ; The template's own checkbox deletes ${BUNDLEID}, which holds the webview cache and nothing
-    ; a person would recognise. What they were answering about is this.
-    ${If} $DeleteAppDataCheckboxState = 1
-      RMDir /r "$LOCALAPPDATA\${HOMENAME}"
+    ; A Store copy reads .tabear, and the folder below until it moves in: neither is ours alone.
+    StrCpy $R6 ""
+    FindFirst $R5 $R6 "$LOCALAPPDATA\Packages\rgdevment.LinkUnbound-BrowserPicker_*"
+    FindClose $R5
+    ${If} $R6 == ""
+      RMDir /r "$PROFILE\.tabear\icons"
+      RMDir /r "$LOCALAPPDATA\${HOMENAME}\icons"
+
+      ; The template's own checkbox deletes ${BUNDLEID}, which holds the webview cache and nothing
+      ; a person would recognise. What they were answering about is this.
+      ${If} $DeleteAppDataCheckboxState = 1
+        !insertmacro ForgetSettingsIn "$PROFILE\.tabear"
+        !insertmacro ForgetSettingsIn "$LOCALAPPDATA\${HOMENAME}"
+      ${EndIf}
     ${EndIf}
   ${EndIf}
 !macroend

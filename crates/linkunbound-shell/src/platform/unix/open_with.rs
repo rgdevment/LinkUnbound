@@ -20,7 +20,7 @@ impl OpenWith for System {
         false
     }
 
-    fn app_icon(&self, _source: &str, _id: &str, _side: u32) -> Option<String> {
+    fn app_icon(&self, _source: &str, _id: &str, _dir: &Path, _side: u32) -> Option<String> {
         None
     }
 }
@@ -43,6 +43,10 @@ mod tests {
         let system = System;
         assert_eq!(system.key_of("/usr/bin/viewer"), "/usr/bin/viewer");
         assert!(!system.is_this_package("viewer"));
-        assert_eq!(system.app_icon("src", "app:viewer", 32), None);
+        assert_eq!(system.package_of("/usr/bin/viewer"), None);
+        assert_eq!(
+            system.app_icon("src", "app:viewer", Path::new("icons"), 32),
+            None
+        );
     }
 }

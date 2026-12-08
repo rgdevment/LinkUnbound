@@ -3,6 +3,7 @@
 mod app_lifecycle;
 mod app_names;
 mod autostart;
+mod diagnostics;
 mod legacy;
 mod registration;
 mod shop;

@@ -1,19 +1,22 @@
 mod args;
 mod binaries;
 mod browser;
+pub mod capture;
 mod config;
 mod detect;
 pub mod fonts;
+pub mod home;
 mod hostile;
 mod i18n;
 mod icons;
-mod journal;
+pub mod journal;
 mod launch;
 mod news;
 mod prefs;
 mod private;
 mod report;
 mod rule;
+pub mod runs;
 mod scope;
 mod seen;
 mod shortcut;
@@ -61,12 +64,15 @@ pub use detect::{chromium_home_on_mac, chromium_home_on_windows, id_for, profile
 pub use hostile::{as_file_name, disarm, is_remote};
 pub use i18n::{Language, Strings};
 pub use icons::{cached_icon, prune as prune_icons};
-pub use journal::{JOURNAL, journal, note, scrubbed};
+pub use journal::{JOURNAL, journal, note, routine, scrubbed, warn};
 pub use launch::{Destination, LaunchError, open as launch, spawn_and_forget, where_ours_opens};
 pub use news::{behind as news_behind, untold as untold_news};
 pub use prefs::{Density, Locale, PickerPosition, PickerStyle, Preferences, TextSize, Theme};
 pub use private::private_flag_for;
-pub use report::{diagnostics, redact, yes_or_no};
+pub use report::{
+    FORMAT as REPORT_FORMAT, Facts as ReportFacts, ISSUE_LIMIT, Veil, compose as compose_report,
+    day_of, redact, up_said, update_said,
+};
 pub use rule::{
     Origin, Replaced, Rule, RuleSet, Scope, Target, Why, file_type_named, is_public_suffix,
     same_name, site_of, visible, why_first,
@@ -74,7 +80,9 @@ pub use rule::{
 pub use seen::{APPS_SEEN, SeenApp};
 pub use shortcut::{Claim, ShortcutWaits};
 pub use star::{Asking, asking};
-pub use store::{Store, StoreError, data_dir, seconds_now, unmarked};
+pub use store::{
+    Store, StoreError, data_dir, own_dir, seconds_now, shared_home, store_dir, unmarked,
+};
 pub use url::{
     OWN_SCHEME, contains_address, document_named, ends_with_address, extension_of,
     first_folder_name_of, first_folder_of, host_for_rules, host_of, is_launchable, is_own_scheme,

@@ -350,7 +350,6 @@
     ],
     "system": "Segoe UI"
   },
-  "maintenance_report": "report text",
   "maintenance_rescan": {
     "added": 1,
     "browsers": [
@@ -455,6 +454,9 @@
     "shortcut_held": "Ctrl+Alt+B",
     "shortcut_waits": "needsConfirmation"
   },
+  "report_copy": null,
+  "report_save": "C:/Users/x/Desktop/tabear-report-2026-12-08.txt",
+  "report_text": "tabear report, format 1",
   "rules_add": [
     {
       "browser": "Browser",

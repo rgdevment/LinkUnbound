@@ -59,6 +59,11 @@ percent-encoding = "2"
 png = "0.18"
 base64 = "0.23"
 thiserror = "2"
+tempfile = "3"
+backtrace = "0.3.77"
+log = { version = "0.4", features = ["std"] }
+# Winit, softbuffer and hyper speak through `tracing`; with `log` on, the observer hears them.
+tracing = { version = "0.1", default-features = false, features = ["log"] }
 
 [profile.release]
 # The resident is mapped for the whole session, so its size is working set the
@@ -66,7 +71,9 @@ thiserror = "2"
 # failure into a crash with no notice.
 lto = "fat"
 codegen-units = 1
-strip = "symbols"
+strip = "debuginfo"
+# A panic is logged as offsets: the lines go to the PDB CI keeps, and macOS keeps the names for atos.
+debug = "line-tables-only"
 
 [workspace.lints.rust]
 unsafe_code = "deny"

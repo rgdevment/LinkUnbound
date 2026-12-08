@@ -26,6 +26,15 @@ impl Arrival for Current {
     fn comes_back_after_updates(&self) {
         let _ = linkunbound_win::reopened_with(HUSHED);
     }
+
+    fn settles_in(&self) {
+        linkunbound_win::bring_the_data_home();
+        std::thread::spawn(linkunbound_win::tuck_the_home);
+    }
+
+    fn on_session_end(&self, then: fn()) {
+        let _ = linkunbound_win::on_session_end(then);
+    }
 }
 
 #[cfg(test)]

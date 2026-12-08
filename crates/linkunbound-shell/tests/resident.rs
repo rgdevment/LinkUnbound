@@ -1,7 +1,7 @@
 //! The resident, run as the real binary: a link goes in on the command line, a rule decides, and
 //! a stand-in for the browser writes down what it was started with.
 //!
-//! Nothing here depends on the machine. The data folder is a temporary one (`LOCALAPPDATA` on
+//! Nothing here depends on the machine. The data folder is a temporary one (`USERPROFILE` on
 //! Windows, `HOME` on macOS), the browser is the binary `fake-browser`, and the socket the
 //! resident binds has a name of its own, so a resident already running is never reached.
 //! Only the paths with nobody to answer are covered: the picker on screen is not.
@@ -49,12 +49,12 @@ impl Sandbox {
 
     /// Where the app keeps its files, by the rule each system gives it.
     fn data(&self) -> PathBuf {
-        let base = if cfg!(target_os = "macos") {
-            self.root.join("home/Library/Application Support")
+        if cfg!(target_os = "macos") {
+            self.root
+                .join("home/Library/Application Support/LinkUnbound")
         } else {
-            self.root.join("home")
-        };
-        base.join("LinkUnbound")
+            self.root.join("home").join(linkunbound_core::home::HOME)
+        }
     }
 
     fn fake_browser() -> String {
@@ -96,6 +96,7 @@ impl Sandbox {
             command.env("HOME", self.root.join("home"));
         } else {
             command
+                .env("USERPROFILE", self.root.join("home"))
                 .env("LOCALAPPDATA", self.root.join("home"))
                 .env("APPDATA", self.root.join("home"));
         }

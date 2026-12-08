@@ -3,8 +3,9 @@
 //! with `app:`, and what opens it is the shell, never a command line built here.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
-use linkunbound_core::{Browser, LaunchError, Store, data_dir, local_file_type};
+use linkunbound_core::{Browser, LaunchError, Store, local_file_type};
 
 use crate::Listed;
 use crate::platform::{Current, Focus, OpenWith};
@@ -25,27 +26,51 @@ pub struct Offered {
     pub key: String,
     pub name: String,
     pub icon: String,
+    pub package: Option<String>,
 }
 
 fn is_this_app(key: &str) -> bool {
     key.to_ascii_lowercase().ends_with("linkunbound-shell.exe") || Current.is_this_package(key)
 }
 
-/// The apps worth a row: not one of the browsers already listed, under its program or its name,
-/// and not this app, which would only hand the document back to itself.
+/// The browsers already listed, as an offered app would name them.
+struct BrowsersListed<'a> {
+    browsers: &'a [Browser],
+    programs: Vec<String>,
+    packages: Vec<String>,
+}
+
+impl BrowsersListed<'_> {
+    fn has(&self, app: &Offered) -> bool {
+        self.programs
+            .iter()
+            .any(|program| program.eq_ignore_ascii_case(&app.key))
+            || self
+                .browsers
+                .iter()
+                .any(|b| b.name.eq_ignore_ascii_case(&app.name))
+            || app.package.as_deref().is_some_and(|theirs| {
+                self.packages
+                    .iter()
+                    .any(|package| package.eq_ignore_ascii_case(theirs))
+            })
+    }
+}
+
+/// The apps worth a row: not one of the browsers already listed, under its program, its name or
+/// its package, and not this app, which would only hand the document back to itself.
 fn worth_a_row(offered: Vec<Offered>, browsers: &[Browser]) -> Vec<Offered> {
-    let programs: Vec<String> = browsers.iter().map(|b| Current.key_of(&b.exe)).collect();
+    let listed = BrowsersListed {
+        browsers,
+        programs: browsers.iter().map(|b| Current.key_of(&b.exe)).collect(),
+        packages: browsers
+            .iter()
+            .filter_map(|b| Current.package_of(&b.exe))
+            .collect(),
+    };
     offered
         .into_iter()
-        .filter(|app| {
-            !is_this_app(&app.key)
-                && !programs
-                    .iter()
-                    .any(|program| program.eq_ignore_ascii_case(&app.key))
-                && !browsers
-                    .iter()
-                    .any(|b| b.name.eq_ignore_ascii_case(&app.name))
-        })
+        .filter(|app| !is_this_app(&app.key) && !listed.has(app))
         .collect()
 }
 
@@ -55,14 +80,32 @@ pub fn apps_of_type(kind: &str, browsers: &[Browser]) -> Vec<Offered> {
     worth_a_row(Current.offered(kind), browsers)
 }
 
+/// A key as saved, in a list or in a rule, as an offered app's key reads today.
+#[must_use]
+pub fn current_key(saved: &str) -> String {
+    Current.current_key(saved)
+}
+
+/// A rule's destination as it reads today: an app's key may have been saved by an older version.
+#[must_use]
+pub fn current_id(id: &str) -> String {
+    id.strip_prefix(APP)
+        .map_or_else(|| id.to_owned(), |key| format!("{APP}{}", current_key(key)))
+}
+
 /// Of what is offered, the apps chosen, in the order they were chosen: one chosen that Windows
-/// no longer offers for the type is left out.
-fn chosen_of(offered: &[Offered], chosen: &[String]) -> Vec<Offered> {
-    chosen
-        .iter()
-        .filter_map(|key| offered.iter().find(|app| &app.key == key).cloned())
-        .take(MOST_APPS)
-        .collect()
+/// no longer offers for the type is left out, and one chosen twice is listed once.
+pub(crate) fn chosen_of(offered: &[Offered], chosen: &[String]) -> Vec<Offered> {
+    let mut found: Vec<Offered> = Vec::new();
+    for key in chosen.iter().map(|key| current_key(key)) {
+        if let Some(app) = offered.iter().find(|app| app.key == key)
+            && !found.iter().any(|one| one.key == key)
+        {
+            found.push(app.clone());
+        }
+    }
+    found.truncate(MOST_APPS);
+    found
 }
 
 /// The rows for a link: the browsers, and for a document on this machine the apps the person
@@ -74,6 +117,7 @@ pub fn with_apps(
     file_apps: &BTreeMap<String, Vec<String>>,
     url: &str,
     icon_side: u32,
+    icons: &Path,
 ) -> Vec<Listed> {
     let Some(chosen) = local_file_type(url).and_then(|kind| {
         let picked = file_apps.get(&kind).filter(|picked| !picked.is_empty())?;
@@ -84,7 +128,7 @@ pub fn with_apps(
     for app in chosen {
         let id = format!("{APP}{}", app.key);
         listed.push(Listed {
-            icon: Current.app_icon(&app.icon, &id, icon_side),
+            icon: Current.app_icon(&app.icon, &id, icons, icon_side),
             browser_id: id,
             profile_id: None,
             name: app.name,
@@ -98,9 +142,9 @@ pub fn with_apps(
 
 /// The browsers a picker lists, and for a document on this machine the apps after them.
 #[must_use]
-pub fn listed(browsers: &[Browser], url: &str, icon_side: u32) -> Vec<Listed> {
+pub fn listed(browsers: &[Browser], url: &str, icon_side: u32, data: &Path) -> Vec<Listed> {
     let file_apps = local_file_type(url)
-        .and_then(|_| Store::at(data_dir()).browsers().ok())
+        .and_then(|_| Store::at(data).browsers().ok())
         .map(|config| config.file_apps)
         .unwrap_or_default();
     with_apps(
@@ -109,6 +153,7 @@ pub fn listed(browsers: &[Browser], url: &str, icon_side: u32) -> Vec<Listed> {
         &file_apps,
         url,
         icon_side,
+        &data.join("icons"),
     )
 }
 
@@ -124,7 +169,7 @@ pub fn called(browsers: &[Browser], id: &str, url: &str) -> String {
 /// An app, looked for among the apps of the types given: `None` once it is gone.
 #[must_use]
 pub fn app_found(id: &str, kinds: &[&str]) -> Option<Offered> {
-    let key = id.strip_prefix(APP)?;
+    let key = current_key(id.strip_prefix(APP)?);
     kinds
         .iter()
         .find_map(|kind| Current.offered(kind).into_iter().find(|app| app.key == key))
@@ -135,6 +180,7 @@ pub fn app_found(id: &str, kinds: &[&str]) -> Option<Offered> {
 pub fn named(id: &str, url: &str) -> String {
     id.strip_prefix(APP)
         .and_then(|key| {
+            let key = current_key(key);
             let kind = local_file_type(url)?;
             Current
                 .offered(&kind)
@@ -153,14 +199,31 @@ pub fn launch(
     private: bool,
     url: &str,
 ) -> Result<(), LaunchError> {
-    let Some(key) = id.strip_prefix(APP) else {
+    let began = std::time::Instant::now();
+    let launched = started(browsers, id, profile, private, url);
+    linkunbound_core::capture::slow(
+        linkunbound_core::capture::SLOW_LAUNCH,
+        began.elapsed(),
+        linkunbound_core::capture::LAUNCH_SLOW_AFTER,
+    );
+    launched
+}
+
+fn started(
+    browsers: &[Browser],
+    id: &str,
+    profile: Option<&str>,
+    private: bool,
+    url: &str,
+) -> Result<(), LaunchError> {
+    let Some(key) = id.strip_prefix(APP).map(current_key) else {
         let token = Current.token_for_whoever_opens_next();
         return linkunbound_core::launch(browsers, id, profile, private, url, token.as_deref());
     };
-    let opened = !is_this_app(key)
+    let opened = !is_this_app(&key)
         && local_file_type(url)
             .zip(linkunbound_core::local_document_path(url))
-            .is_some_and(|(kind, path)| Current.open(key, &kind, &path));
+            .is_some_and(|(kind, path)| Current.open(&key, &kind, &path));
     if opened {
         Ok(())
     } else {
@@ -196,6 +259,7 @@ mod tests {
             key: key.to_owned(),
             name: name.to_owned(),
             icon: String::new(),
+            package: None,
         }
     }
 
@@ -219,6 +283,55 @@ mod tests {
         assert_eq!(names, ["IrfanView", "Photos"]);
     }
 
+    fn packaged(key: &str, name: &str, package: Option<&str>) -> Offered {
+        Offered {
+            package: package.map(str::to_owned),
+            ..app(key, name)
+        }
+    }
+
+    #[test]
+    fn an_app_of_a_package_already_listed_is_not_offered_again() {
+        let duck = "63909duckduckgoinc.duckduckgoprivatebrowser_qzdjx70tn762j";
+        let browsers = [browser(
+            "DuckDuckGo Browser",
+            r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\Duck\DuckDuckGoBrowser.exe",
+        )];
+        let listed = super::BrowsersListed {
+            browsers: &browsers,
+            programs: vec!["duck/duckduckgobrowser.exe".to_owned()],
+            packages: vec![duck.to_owned()],
+        };
+        assert!(listed.has(&packaged(
+            "windowsbrowser/duckduckgo.exe",
+            "DuckDuckGo",
+            Some(duck)
+        )));
+        assert!(listed.has(&packaged(
+            "windowsbrowser/duckduckgo.exe",
+            "DuckDuckGo",
+            Some(&duck.to_uppercase())
+        )));
+        assert!(!listed.has(&packaged(
+            "thebrowsercompany.arc/arc.exe",
+            "Arc",
+            Some("thebrowsercompany.arc_ttt1ap7aakyb4")
+        )));
+        assert!(!listed.has(&packaged("irfanview/i_view64.exe", "IrfanView", None)));
+    }
+
+    #[test]
+    fn a_store_browser_program_is_left_out_where_the_system_knows_its_package() {
+        let alias = r"C:\Users\someone\AppData\Local\Microsoft\WindowsApps\63909DuckDuckGoInc.DuckDuckGoPrivateBrowser_qzdjx70tn762j\DuckDuckGoBrowser.exe";
+        let offered = vec![packaged(
+            "windowsbrowser/duckduckgo.exe",
+            "DuckDuckGo",
+            Some("63909duckduckgoinc.duckduckgoprivatebrowser_qzdjx70tn762j"),
+        )];
+        let kept = worth_a_row(offered, &[browser("DuckDuckGo Browser", alias)]);
+        assert_eq!(kept.is_empty(), super::Current.package_of(alias).is_some());
+    }
+
     #[test]
     fn no_more_apps_than_a_picker_has_room_for() {
         let many: Vec<Offered> = (0..20)
@@ -237,6 +350,22 @@ mod tests {
             .map(|one| one.name)
             .collect();
         assert_eq!(names, ["GIMP", "Photos"]);
+    }
+
+    #[test]
+    fn an_app_chosen_twice_is_listed_once() {
+        let offered = [app("gimp/gimp.exe", "GIMP")];
+        let chosen = ["gimp/gimp.exe", "gimp/gimp.exe"].map(str::to_owned);
+        assert_eq!(super::chosen_of(&offered, &chosen).len(), 1);
+    }
+
+    #[test]
+    fn a_rule_naming_a_browser_or_an_app_of_today_keeps_its_id() {
+        assert_eq!(super::current_id("vivaldi"), "vivaldi");
+        assert_eq!(
+            super::current_id("app:irfanview/i_view64.exe"),
+            "app:irfanview/i_view64.exe"
+        );
     }
 
     #[test]
@@ -309,6 +438,7 @@ mod tests {
             &chosen("pdf", NO_SUCH_APP),
             "https://a.test/x.pdf",
             32,
+            std::path::Path::new("icons"),
         );
         assert_eq!(ids(&listed), ["vivaldi"]);
     }
@@ -321,6 +451,7 @@ mod tests {
             &std::collections::BTreeMap::new(),
             A_DOCUMENT,
             32,
+            std::path::Path::new("icons"),
         );
         let empty = super::with_apps(
             vec![row("vivaldi")],
@@ -328,6 +459,7 @@ mod tests {
             &[("pdf".to_owned(), Vec::new())].into(),
             A_DOCUMENT,
             32,
+            std::path::Path::new("icons"),
         );
         assert_eq!(ids(&nothing), ["vivaldi"]);
         assert_eq!(ids(&empty), ["vivaldi"]);
@@ -341,6 +473,7 @@ mod tests {
             &chosen("pdf", NO_SUCH_APP),
             A_DOCUMENT,
             32,
+            std::path::Path::new("icons"),
         );
         assert_eq!(ids(&listed), ["vivaldi"]);
     }

@@ -1,6 +1,9 @@
 //! The double: answers what the test tells it and remembers what it was asked.
 
-use super::{AppLifecycle, AppNames, Autostart, Legacy, Registration, Shop, Updates, WindowChrome};
+use super::{
+    AppLifecycle, AppNames, Autostart, Diagnostics, Legacy, Registration, Shop, Updates,
+    WindowChrome,
+};
 use crate::shop::{Shelf, Trouble};
 use crate::system::{self, Health, SystemState};
 use std::cell::RefCell;
@@ -286,6 +289,12 @@ impl<P: Profile> Updates for System<P> {
     ) -> Result<(), String> {
         self.note(format!("installed {from_the_window}"));
         Ok(())
+    }
+}
+
+impl<P> Diagnostics for System<P> {
+    fn desktop(&self) -> Option<PathBuf> {
+        None
     }
 }
 

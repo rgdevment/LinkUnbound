@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         English or Spanish, whichever you prefer. The
-        [manual](https://github.com/rgdevment/LinkUnbound#table-of-contents) may already have the
+        [manual](https://www.tabear.app/docs/) may already have the
         answer: rules, profiles, private windows, being the default browser and where your data
         lives.
   - type: textarea

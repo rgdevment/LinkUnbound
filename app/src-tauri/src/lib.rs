@@ -3,6 +3,7 @@ mod appearance;
 mod apps;
 mod bundle;
 mod editing;
+mod folders;
 mod fonts;
 #[cfg(test)]
 mod ipc_contract;
@@ -27,7 +28,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 fn icons_dir() -> std::path::PathBuf {
-    linkunbound_core::data_dir().join("icons")
+    folders::data_dir().join("icons")
 }
 
 fn icon_data(source: &str, id: &str) -> Option<String> {
@@ -58,7 +59,7 @@ fn icon_data_in(dir: &std::path::Path, source: &str, id: &str) -> Option<String>
 
 /// Where the 1.x line kept its files, so an upgrade finds them in place.
 fn store() -> Store {
-    Store::at(linkunbound_core::data_dir())
+    Store::at(folders::data_dir())
 }
 
 /// Detection plus what the user saved, which is the only place the two meet.
@@ -350,7 +351,7 @@ async fn update_ready(
     app: AppHandle,
     pressed: Option<bool>,
 ) -> Result<Option<update::Ready>, String> {
-    let dir = store().dir().to_path_buf();
+    let dir = folders::own_dir();
     if !Current::OFFERS_RELEASES {
         update::withdraw(&dir);
         return Ok(None);
@@ -418,7 +419,7 @@ async fn update_ready(
 /// The store never carries candidates, so a copy kept there is not offered the choice.
 #[tauri::command]
 fn update_candidates(wants: bool) -> Result<(), String> {
-    let dir = store().dir().to_path_buf();
+    let dir = folders::own_dir();
     let mut looked = update::looked(&dir);
     looked.candidates = Some(wants);
     // What the old track found is not an offer on the new one.
@@ -453,7 +454,7 @@ async fn update_install(app: AppHandle, busy: tauri::State<'_, Updating>) -> Res
 /// back afterwards on a platform whose installer leaves this process standing: the window
 /// restarts as itself, an errand brings the resident back and goes away.
 async fn install(app: AppHandle, from_the_window: bool) -> Result<(), String> {
-    let dir = store().dir().to_path_buf();
+    let dir = folders::own_dir();
     let started = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let outcome = install_from(app, &dir, from_the_window, &started).await;
     // Only an install this process began is this process's to declare dead: a refusal before
@@ -746,6 +747,12 @@ fn errand_in(args: &[String]) -> Option<Errand> {
     })
 }
 
+/// The installer no longer closes the other build's window, which would take these and answer 0.
+fn asked_by_the_installer(args: &[String]) -> bool {
+    args.iter()
+        .any(|a| a == "--register" || a == "--unregister")
+}
+
 fn run_errand(app: AppHandle, errand: Errand) {
     // A link that arrives while the errand runs is Launch Services' to give to any process of
     // the bundle; this one passes it on and answers to nothing else.
@@ -767,6 +774,11 @@ fn run_errand(app: AppHandle, errand: Errand) {
 }
 
 pub fn run() {
+    linkunbound_core::journal::keep(folders::data_dir, linkunbound_core::journal::Role::Settings);
+    linkunbound_core::capture::catch_panics(|| {
+        linkunbound_shell::platform::Arrival::image_base(&linkunbound_shell::platform::Current)
+    });
+    linkunbound_core::capture::listen_to_libraries();
     Current.before_the_window();
     let args: Vec<String> = std::env::args_os()
         .map(|a| a.to_string_lossy().into_owned())
@@ -803,7 +815,9 @@ pub fn run() {
             browsers_reorder,
             maintenance_rescan,
             maintenance_reset,
-            about::maintenance_report,
+            about::report_text,
+            about::report_copy,
+            about::report_save,
             prefs_get,
             prefs_set,
             shortcut::prefs_shortcut_confirm,
@@ -845,7 +859,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build());
 
-    let builder = if errand.is_some() {
+    let builder = if errand.is_some() || asked_by_the_installer(&args) {
         builder
     } else {
         builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -922,8 +936,9 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{
-        Edit, Errand, Store, added, duplicated_in, edited, errand_in, far_along, free_id,
-        hidden_in, keep_in, ordered, quits, readable, rescanned, spoken, without,
+        Edit, Errand, Store, added, asked_by_the_installer, duplicated_in, edited, errand_in,
+        far_along, free_id, hidden_in, keep_in, ordered, quits, readable, rescanned, spoken,
+        without,
     };
     use crate::editing::seen;
     use linkunbound_core::{Language, Locale, Preferences, Profile};
@@ -961,6 +976,48 @@ mod tests {
         assert!(!quits(&args(&["linkunbound-settings"])));
         assert!(!quits(&args(&["linkunbound-settings", "--browsers"])));
         assert!(!quits(&args(&["linkunbound-settings", "quit"])));
+    }
+
+    /// The installer's flags are read anywhere in the arguments, whole, and nothing else passes for them.
+    #[test]
+    fn the_installer_is_known_by_its_two_flags_alone() {
+        let args = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        assert!(asked_by_the_installer(&args(&[
+            "settings.exe",
+            "--register"
+        ])));
+        assert!(asked_by_the_installer(&args(&[
+            "settings.exe",
+            "--unregister"
+        ])));
+        assert!(asked_by_the_installer(&args(&[
+            "--register",
+            "settings.exe"
+        ])));
+        assert!(asked_by_the_installer(&args(&[
+            "settings.exe",
+            "--hushed",
+            "--unregister"
+        ])));
+        assert!(!asked_by_the_installer(&args(&[])));
+        assert!(!asked_by_the_installer(&args(&["settings.exe"])));
+        assert!(!asked_by_the_installer(&args(&["settings.exe", "--look"])));
+        assert!(!asked_by_the_installer(&args(&[
+            "settings.exe",
+            "https://example.com/register"
+        ])));
+        assert!(!asked_by_the_installer(&args(&[
+            "settings.exe",
+            "--registered"
+        ])));
+        assert!(!asked_by_the_installer(&args(&[
+            "settings.exe",
+            "--register=1"
+        ])));
+        assert!(!asked_by_the_installer(&args(&[
+            "settings.exe",
+            "register"
+        ])));
     }
 
     /// A copy that lands at the end of a long list reads as a browser somebody else added, and

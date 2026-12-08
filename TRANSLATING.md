@@ -63,11 +63,12 @@ Inside, the folder has these files:
 | `shell/tray.json` | The tray (menu bar) menu. |
 | `shell/notices.json` | Notices and messages the app shows. |
 | `shell/update.json` | Update messages. |
-| `shell/report.json` | The problem report window. |
 | `shell/installer.json` | The Windows installer and uninstaller. |
 | `shell/macos_system.json` | What macOS shows for tabear: why it asks for your folders, and the name of the files it opens. |
 | `shell/registry.json` | How Windows names tabear in its settings (the app's description and its link type). |
 | `shell/package.json` | How the installed app describes itself to the system: the Microsoft Store package and the app's description. Leave `package_display_name` as it is in English: the Store only accepts a name reserved for the app, so a new one is reserved first. |
+
+The diagnostic report (Settings → About) is not translated: it is always written in English, so whoever reads it in an issue can.
 
 A file named `<name>.<platform>.json` (platforms: `macos`, `windows`, `linux`) is a variant: it repeats some keys of `<name>.json` with the wording for that system, and only those keys. Translate it like the others; its keys are allowed to repeat.
 

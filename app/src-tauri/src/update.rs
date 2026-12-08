@@ -1,4 +1,5 @@
 use crate::platform::{Current, Updates};
+use linkunbound_core::home::STORE_FAMILY;
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -23,7 +24,6 @@ pub const SPARE_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk
 /// Market and language are fixed, so the request says nothing of the person making it.
 const CATALOG: &str =
     "https://displaycatalog.mp.microsoft.com/v7.0/products/9N9F7C8Q43KC?market=US&languages=en-US";
-const STORE_FAMILY: &str = "rgdevment.LinkUnbound-BrowserPicker_kdjgfdc2rb3gc";
 const STORE_ARCH: &str = if cfg!(target_arch = "aarch64") {
     "arm64"
 } else {

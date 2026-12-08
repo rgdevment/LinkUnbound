@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/rgdevment/LinkUnbound/security/advisories/new
     about: A vulnerability goes through a private advisory, never a public issue.
   - name: 📖 Read the manual first
-    url: https://github.com/rgdevment/LinkUnbound#table-of-contents
+    url: https://www.tabear.app/docs/
     about: Rules, profiles, private windows, the default browser and where your data lives.
