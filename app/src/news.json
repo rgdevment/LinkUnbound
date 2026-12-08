@@ -1,5 +1,40 @@
 [
   {
+    "version": "2.18.0",
+    "headline": {
+      "es": "Una sola carpeta en Windows y tabear listo desde que inicias sesión",
+      "en": "One folder on Windows, and tabear ready from the moment you sign in"
+    },
+    "es": [
+      {
+        "title": "La Store y el instalador comparten tus ajustes",
+        "said": "en Windows, la versión de la Microsoft Store y la del instalador guardan tus reglas, navegadores y ajustes en una misma carpeta, ~/.tabear. La primera vez, tabear lleva ahí lo que tenías. Si las dos versiones tenían ajustes, se queda con los de la que usaste por última vez y guarda los otros aparte, sin perder nada."
+      },
+      {
+        "title": "Arranca con Windows",
+        "said": "tabear arranca con Windows desde la primera instalación, en las dos versiones, así el selector está listo desde que inicias sesión. Si lo tenías apagado, una actualización lo deja apagado."
+      },
+      {
+        "title": "Cambiar de versión sin sorpresas",
+        "said": "pasar de la Store al instalador o al revés, o desinstalar una de las dos, ya no apaga el inicio con Windows ni cierra la otra versión, y desinstalar la del instalador no borra los ajustes que usa la de la Store."
+      }
+    ],
+    "en": [
+      {
+        "title": "The Store and installer share your settings",
+        "said": "On Windows, the Microsoft Store and installer versions keep your rules, browsers and settings in one folder, ~/.tabear. The first time, tabear moves what you had there. If both versions held settings, it keeps the ones you used last and sets the others aside, so nothing is lost."
+      },
+      {
+        "title": "Starts with Windows",
+        "said": "tabear starts with Windows from the first install, in both versions, so the picker is ready from the moment you sign in. If you had turned it off, an update leaves it off."
+      },
+      {
+        "title": "Switching versions without surprises",
+        "said": "Moving from the Store to the installer or back, or uninstalling one of them, no longer stops tabear from starting with Windows or closes the other version, and uninstalling the installer version no longer deletes the settings the Store version uses."
+      }
+    ]
+  },
+  {
     "version": "2.17.0",
     "headline": {
       "es": "Avisos más claros e íconos que no fallan",
