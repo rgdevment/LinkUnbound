@@ -1,6 +1,6 @@
 //! The xdg-activation tokens tabear holds, each good once: taken, never read.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 /// Files sets both; Dolphin and KWin's panel only the first; a terminal neither.
@@ -87,9 +87,41 @@ pub fn take_for_the_browser() -> Option<String> {
         .or_else(|| taken_if(!ARMED.load(Ordering::Relaxed), &PENDING))
 }
 
+/// An X11 startup id is weighed by the `_TIME` in it: a window manager lets the browser take the
+/// front only if that time is no older than the last input it saw.
+#[must_use]
+pub fn startup_id_at(time: u32) -> String {
+    static COUNT: AtomicU32 = AtomicU32::new(0);
+    stamped(
+        std::process::id(),
+        COUNT.fetch_add(1, Ordering::Relaxed),
+        time,
+    )
+}
+
+fn stamped(pid: u32, count: u32, time: u32) -> String {
+    format!("tabear{pid}-{count}_TIME{time}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// GTK and Mutter read the time as the digits after the last `_TIME`.
+    #[test]
+    fn a_startup_id_ends_in_the_time_it_was_stamped_with() {
+        assert_eq!(stamped(6267, 0, 1_139_633), "tabear6267-0_TIME1139633");
+        let id = stamped(6267, 7, u32::MAX);
+        assert_eq!(id.rsplit_once("_TIME").map(|(_, t)| t), Some("4294967295"));
+    }
+
+    #[test]
+    fn each_startup_id_is_told_apart_from_the_last() {
+        let first = startup_id_at(42);
+        let second = startup_id_at(42);
+        assert_ne!(first, second);
+        assert!(first.ends_with("_TIME42") && second.ends_with("_TIME42"));
+    }
 
     #[test]
     fn a_slot_hands_its_token_once() {

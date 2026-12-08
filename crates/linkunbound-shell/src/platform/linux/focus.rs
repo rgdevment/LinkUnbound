@@ -5,6 +5,7 @@ use slint::winit_030::winit::event::{TouchPhase, WindowEvent};
 use slint::winit_030::winit::event_loop::AsyncRequestSerial;
 use slint::winit_030::winit::keyboard::{Key, NamedKey};
 use slint::winit_030::winit::platform::startup_notify::WindowExtStartupNotify;
+use slint::winit_030::winit::window::ActivationToken;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
@@ -72,7 +73,8 @@ fn is_a_modifier(key: &Key) -> bool {
 
 /// The event is heard before the picker acts on it, so the browser it may launch gets a token
 /// naming this very input: KWin refuses one older than the last key or click, and Mutter one
-/// without a serial. Where none comes, as on X11, the one asked on the focus stays.
+/// without a serial. On X11 the startup id is stamped with the server's time now: the one asked
+/// on the focus carries the time of an input heard before, and loses to the choice itself.
 ///
 /// Where the picker waits for the browser (Mutter), the token names the keyboard enter instead:
 /// Mutter honours that one as long as the held picker keeps the focus, after a click as after a
@@ -84,16 +86,19 @@ fn ask_for_this_input(window: &slint::Window) {
     let for_the_focus = linkunbound_linux::focus::the_picker_waits_for_the_browser();
     let token = window
         .with_winit_window(|winit| {
-            if for_the_focus {
+            let token = if for_the_focus {
                 winit.activation_token_for_the_focus_now()
             } else {
                 winit.activation_token_now()
-            }
+            };
+            token
+                .map(ActivationToken::into_raw)
+                .or_else(linkunbound_linux::focus::startup_id_now)
         })
         .flatten();
     if let Some(token) = token {
         *asked() = None;
-        activation::keep_for_the_browser(token.into_raw());
+        activation::keep_for_the_browser(token);
     }
 }
 
@@ -161,6 +166,22 @@ impl Focus for Current {
 
     fn picker_held(&self, held: bool) {
         HELD.store(held, Ordering::Relaxed);
+    }
+
+    fn the_browser_waits_for_the_notice(&self) -> bool {
+        linkunbound_linux::focus::the_picker_waits_for_the_browser()
+    }
+
+    /// Mutter honours the keyboard enter's serial while the notice keeps the keyboard, and the
+    /// notice stays up seconds longer than the browser takes to ask.
+    fn notice_lends_its_focus(&self, window: &slint::Window) {
+        let token = window
+            .with_winit_window(WindowExtStartupNotify::activation_token_for_the_focus_now)
+            .flatten();
+        if let Some(token) = token {
+            *asked() = None;
+            activation::keep_for_the_browser(token.into_raw());
+        }
     }
 
     /// On Wayland the window is made anew and the old one's focus loss may never be heard: the
@@ -239,6 +260,24 @@ mod tests {
         super::heard(window, &WindowEvent::Focused(true));
         assert_eq!(*super::asked(), None);
         assert_eq!(Current.token_for_whoever_opens_next(), None);
+    }
+
+    #[test]
+    fn the_browser_waits_for_the_notice_where_the_picker_waits_for_the_browser() {
+        assert_eq!(
+            Current.the_browser_waits_for_the_notice(),
+            linkunbound_linux::focus::the_picker_waits_for_the_browser()
+        );
+    }
+
+    #[test]
+    fn a_notice_without_a_winit_window_lends_no_token_to_the_browser() {
+        let _turn = heard_alone();
+        let picker = a_picker();
+        let window = slint::ComponentHandle::window(&picker);
+        linkunbound_linux::activation::forget_the_browsers();
+        Current.notice_lends_its_focus(window);
+        assert_eq!(linkunbound_linux::activation::take_for_the_browser(), None);
     }
 
     #[test]

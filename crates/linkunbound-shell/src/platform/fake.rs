@@ -830,6 +830,17 @@ mod tests {
     }
 
     #[test]
+    fn no_fake_system_makes_the_browser_wait_for_the_notice() {
+        assert!(!System::<WindowsLike>::default().the_browser_waits_for_the_notice());
+        assert!(!System::<MacLike>::default().the_browser_waits_for_the_notice());
+        assert!(!System::<OtherLike>::default().the_browser_waits_for_the_notice());
+        i_slint_backend_testing::init_no_event_loop();
+        let picker = crate::Picker::new().expect("a window");
+        System::<OtherLike>::default()
+            .notice_lends_its_focus(slint::ComponentHandle::window(&picker));
+    }
+
+    #[test]
     fn each_profile_keeps_the_constants_its_system_has_today() {
         const {
             assert!(<System<MacLike> as Placing>::IN_POINTS);
