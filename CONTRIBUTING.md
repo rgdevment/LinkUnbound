@@ -82,10 +82,11 @@ first, so nobody builds what would not be merged.
    a `package.json` or a `package-lock.json` also waits for a maintainer to
    read those files and label it `ci: read`, again after every push.
 
-   The lines you change go through mutation testing, and a mutant that
-   survives on one of them is reported in the Mutants check rather than
-   refused. The SonarCloud check is skipped on a pull request from a fork,
-   because the analysis runs on `main` once the change is merged.
+   Mutation testing does not run on a pull request: a sweep of the whole tree
+   measures it twice a week, and `cargo mutants -p <crate>` or
+   `npm run mutants --prefix app -- --inPlace` run it on your machine. The
+   SonarCloud check is skipped on a pull request from a fork, because the
+   analysis runs on `main` once the change is merged.
 
 ### Translate
 
@@ -137,7 +138,7 @@ LinkUnbound/
       nsis/hooks.nsh      # The Windows installer's hooks (1.x removal, registration)
       msix/               # The Store package manifest
   scripts/                # sidecar.sh builds the resident for the bundler; bundle-texts.mjs its texts from locales/; third-party.mjs the notices
-  .github/workflows/      # ci, rules, bundle, release, feed, mutants
+  .github/workflows/      # ci, rules, bundle, release, feed, mutants-sweep
 ```
 
 **Key conventions:**
@@ -211,7 +212,7 @@ application and dies with the console it was started from.
 | `npm run notices`                            | Rewrite THIRD-PARTY-BUNDLED.md from the lockfiles |
 | `npm run lockfiles`                          | Refuse a package that is not its own registry tarball, or that runs a script when installed |
 | `cargo mutants -p <crate>`                   | Hunt for mutants the tests miss                |
-| `npm run mutants --prefix app`               | The same, for the front end                    |
+| `npm run mutants --prefix app -- --inPlace`  | The same, for the front end                    |
 
 ---
 

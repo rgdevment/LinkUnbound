@@ -15,7 +15,7 @@ after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 });
 
-const flagNames = ["rust", "picker", "deps", "packaging", "notices", "crates", "mac", "settings", "window", "stryker"];
+const flagNames = ["rust", "picker", "deps", "packaging", "notices"];
 
 function git(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -100,14 +100,14 @@ test("a path in a new top-level folder runs everything", () => {
   assert.match(stderr, /a path no flag knows: newdir\/x\.txt/);
 });
 
-test("a core crate change is Rust's, packaged, and reaches the crate flags", () => {
+test("a core crate change is Rust's and packaged", () => {
   const flags = flagsOf({ write: ["crates/linkunbound-core/src/lib.rs"] });
-  assert.deepEqual(flags, only("rust", "packaging", "crates", "mac"));
+  assert.deepEqual(flags, only("rust", "packaging"));
 });
 
-test("the picker sources raise picker, packaging, window and notices, not Rust", () => {
+test("the picker sources raise picker, packaging and notices, not Rust", () => {
   const flags = flagsOf({ write: ["app/src/App.tsx"] });
-  assert.deepEqual(flags, only("picker", "packaging", "window", "notices"));
+  assert.deepEqual(flags, only("picker", "packaging", "notices"));
 });
 
 test("news.json is embedded by the resident, so it is Rust's", () => {
@@ -122,7 +122,6 @@ test("the bundled notices answer to the picker and to Rust", () => {
   assert.equal(flags.picker, true);
   assert.equal(flags.rust, true);
   assert.equal(flags.notices, true);
-  assert.equal(flags.crates, false);
 });
 
 test("the ci workflow raises picker and deps", () => {
@@ -130,29 +129,6 @@ test("the ci workflow raises picker and deps", () => {
   assert.equal(flags.picker, true);
   assert.equal(flags.deps, true);
   assert.equal(flags.packaging, true);
-});
-
-test("the mutants config raises crates, mac and settings", () => {
-  const flags = flagsOf({ write: [".cargo/mutants.toml"] });
-  assert.equal(flags.crates, true);
-  assert.equal(flags.mac, true);
-  assert.equal(flags.settings, true);
-  assert.equal(flags.picker, false);
-});
-
-test("the stryker config raises stryker and window", () => {
-  const flags = flagsOf({ write: ["app/stryker.config.json"] });
-  assert.equal(flags.stryker, true);
-  assert.equal(flags.window, true);
-  assert.equal(flags.rust, false);
-});
-
-test("the mutants workflow raises stryker and the crate flags", () => {
-  const flags = flagsOf({ write: [".github/workflows/mutants.yml"] });
-  assert.equal(flags.stryker, true);
-  assert.equal(flags.crates, true);
-  assert.equal(flags.settings, true);
-  assert.equal(flags.window, true);
 });
 
 test("a rename into an unknown folder runs everything", () => {
@@ -164,7 +140,6 @@ test("a rename inside the picker sources keeps Rust out", () => {
   const flags = flagsOf({ base: ["app/src/a.ts"], move: [["app/src/a.ts", "app/src/b.ts"]] });
   assert.equal(flags.rust, false);
   assert.equal(flags.picker, true);
-  assert.equal(flags.window, true);
 });
 
 test("deleting a Tauri file is Rust's, so packaging is raised", () => {
