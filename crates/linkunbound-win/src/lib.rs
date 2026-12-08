@@ -13,6 +13,7 @@ mod system;
 pub use detect::installed_browsers;
 pub use home::{bring_the_data_home, tuck_the_home};
 pub use icons::cached_or_extract as icon_for;
+pub use native::desktop;
 pub use native::{
     FileApp, app_key, apps_for, attach_parent_console, blends_windows, copy_text, current_key,
     current_session, current_user_sid, cursor, digit_behind, foreground_process_path,

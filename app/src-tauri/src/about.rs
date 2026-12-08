@@ -148,21 +148,22 @@ pub fn report_copy(app: tauri::AppHandle) -> Result<(), String> {
     }
 }
 
+/// The desktop the system names, or the temporary folder when it names none that exists.
+fn saved_at(desktop: Option<std::path::PathBuf>, named: &str) -> std::path::PathBuf {
+    desktop
+        .filter(|at| at.is_dir())
+        .unwrap_or_else(std::env::temp_dir)
+        .join(named)
+}
+
 /// Writes the same text as a `.txt` on the desktop, or in the temporary folder without one.
 #[tauri::command(async)]
 pub fn report_save() -> Result<String, String> {
     let day = linkunbound_core::day_of(linkunbound_core::seconds_now().unwrap_or(0));
-    let named = format!("tabear-report-{day}.txt");
-    let target = std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
-        .map_or_else(std::env::temp_dir, std::path::PathBuf::from)
-        .join("Desktop")
-        .join(&named);
-    let target = if target.parent().is_some_and(std::path::Path::is_dir) {
-        target
-    } else {
-        std::env::temp_dir().join(&named)
-    };
+    let target = saved_at(
+        platform::Current.desktop(),
+        &format!("tabear-report-{day}.txt"),
+    );
     std::fs::write(&target, report()).map_err(|e| e.to_string())?;
     Ok(target.to_string_lossy().into_owned())
 }
@@ -185,7 +186,7 @@ impl Build {
 
 #[cfg(test)]
 mod tests {
-    use super::{channel_name, health_name, registration_said};
+    use super::{channel_name, health_name, registration_said, saved_at};
     use crate::system::{Association, Health, SystemState};
     use crate::update::Route;
 
@@ -242,5 +243,20 @@ mod tests {
         assert_eq!(channel_name(Route::Store, &system), "Microsoft Store");
         assert_eq!(channel_name(Route::Brew, &system), "Homebrew");
         assert_eq!(channel_name(Route::Download, &system), "download");
+    }
+
+    #[test]
+    fn the_report_lands_on_the_desktop_the_system_names_or_in_the_temporary_folder() {
+        let moved = tempfile::tempdir().expect("a folder standing in for a OneDrive desktop");
+        assert_eq!(
+            saved_at(Some(moved.path().to_path_buf()), "r.txt"),
+            moved.path().join("r.txt")
+        );
+        let gone = moved.path().join("not-there");
+        assert_eq!(
+            saved_at(Some(gone), "r.txt"),
+            std::env::temp_dir().join("r.txt")
+        );
+        assert_eq!(saved_at(None, "r.txt"), std::env::temp_dir().join("r.txt"));
     }
 }

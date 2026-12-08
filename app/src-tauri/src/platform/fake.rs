@@ -292,7 +292,11 @@ impl<P: Profile> Updates for System<P> {
     }
 }
 
-impl<P> Diagnostics for System<P> {}
+impl<P> Diagnostics for System<P> {
+    fn desktop(&self) -> Option<PathBuf> {
+        None
+    }
+}
 
 impl<P> AppNames for System<P> {
     fn key_named(&self, said: &str) -> Option<String> {

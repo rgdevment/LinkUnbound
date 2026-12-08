@@ -11,6 +11,14 @@ pub trait Diagnostics {
         "download"
     }
 
+    /// The folder the person sees as their desktop, wherever it was moved; `None` when there is
+    /// none to write to.
+    fn desktop(&self) -> Option<std::path::PathBuf> {
+        std::env::var_os("HOME")
+            .map(|home| std::path::PathBuf::from(home).join("Desktop"))
+            .filter(|desktop| desktop.is_dir())
+    }
+
     /// Puts the text on the system clipboard; false where it could not.
     fn copy_text(&self, _text: &str) -> bool {
         false

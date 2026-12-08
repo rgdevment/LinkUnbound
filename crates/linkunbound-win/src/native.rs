@@ -1113,6 +1113,15 @@ pub fn current_key(key: &str) -> String {
         .unwrap_or_else(|| key.to_owned())
 }
 
+/// The folder the person sees as their desktop, asked of the shell: with the Desktop moved to
+/// OneDrive it no longer sits under the profile.
+#[must_use]
+pub fn desktop() -> Option<std::path::PathBuf> {
+    use windows::Win32::UI::Shell::{FOLDERID_Desktop, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
+    let found = unsafe { SHGetKnownFolderPath(&FOLDERID_Desktop, KF_FLAG_DEFAULT, None) }.ok()?;
+    taken(found).map(std::path::PathBuf::from)
+}
+
 fn taken(text: windows::core::PWSTR) -> Option<String> {
     if text.is_null() {
         return None;
