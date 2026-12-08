@@ -66,7 +66,9 @@ tempfile = "3"
 # failure into a crash with no notice.
 lto = "fat"
 codegen-units = 1
-strip = "symbols"
+strip = "debuginfo"
+# A panic is logged as offsets: the lines go to the PDB CI keeps, and macOS keeps the names for atos.
+debug = "line-tables-only"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
