@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::mpsc::channel;
 use std::time::Duration;
 
-use linkunbound_core::{Language, Origin, Store, Strings, data_dir, host_for_rules, normalise};
+use linkunbound_core::{Language, Origin, Strings, host_for_rules, normalise};
 use linkunbound_platform::Launching as _;
 use linkunbound_shell::hotkey::Hotkey;
 use linkunbound_shell::platform::{
@@ -17,6 +17,7 @@ use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, s
 use slint::{ComponentHandle, Model};
 
 mod detected;
+mod folders;
 mod held;
 mod kept;
 mod look;
@@ -25,10 +26,7 @@ mod notice;
 mod offer;
 mod preview;
 use detected::catalogue;
-
-fn store() -> Store {
-    Store::at(data_dir())
-}
+use folders::store;
 
 /// Every separator inside the single argument the shell passes is part of the link.
 fn link_from(args: &[String]) -> Option<String> {
@@ -61,9 +59,10 @@ fn physical_icon_side(picker: &Picker) -> u32 {
 
 fn rows(icon_side: u32, url: &str) -> Vec<Listed> {
     let browsers = catalogue();
-    let icons = data_dir().join("icons");
+    let data = folders::data_dir();
+    let icons = data.join("icons");
     with_icons(
-        opener::listed(&browsers, url, icon_side),
+        opener::listed(&browsers, url, icon_side, &data),
         &browsers,
         |browser| {
             Current

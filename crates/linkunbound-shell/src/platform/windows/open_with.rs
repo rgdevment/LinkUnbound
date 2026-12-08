@@ -36,9 +36,8 @@ impl OpenWith for System {
         linkunbound_win::is_this_package(key)
     }
 
-    fn app_icon(&self, source: &str, id: &str, side: u32) -> Option<String> {
-        let dir = linkunbound_core::data_dir().join("icons");
-        linkunbound_win::icon_for(source, id, &dir, side).map(|p| p.to_string_lossy().into_owned())
+    fn app_icon(&self, source: &str, id: &str, dir: &Path, side: u32) -> Option<String> {
+        linkunbound_win::icon_for(source, id, dir, side).map(|p| p.to_string_lossy().into_owned())
     }
 }
 

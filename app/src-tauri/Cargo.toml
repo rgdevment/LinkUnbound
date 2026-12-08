@@ -78,3 +78,4 @@ linkunbound-mac.workspace = true
 [dev-dependencies]
 linkunbound-platform = { workspace = true, features = ["testing"] }
 linkunbound-shell = { workspace = true, features = ["testing"] }
+tempfile.workspace = true

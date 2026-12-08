@@ -58,6 +58,7 @@ percent-encoding = "2"
 png = "0.18"
 base64 = "0.23"
 thiserror = "2"
+tempfile = "3"
 
 [profile.release]
 # The resident is mapped for the whole session, so its size is working set the
