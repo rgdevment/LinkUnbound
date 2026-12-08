@@ -21,5 +21,5 @@ pub trait OpenWith {
     fn is_this_package(&self, key: &str) -> bool;
 
     /// A PNG for an offered app, drawn where the browsers' own icons are; nothing where none is.
-    fn app_icon(&self, source: &str, id: &str, side: u32) -> Option<String>;
+    fn app_icon(&self, source: &str, id: &str, dir: &Path, side: u32) -> Option<String>;
 }

@@ -23,7 +23,7 @@ pub struct Build {
 
 #[tauri::command]
 pub fn about() -> Build {
-    let kept = update::looked(&linkunbound_core::own_dir());
+    let kept = update::looked(&crate::folders::own_dir());
     let store_copy = update::route().route == update::Route::Store;
     Build {
         version: HERE,

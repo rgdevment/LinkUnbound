@@ -3,8 +3,9 @@
 //! with `app:`, and what opens it is the shell, never a command line built here.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
-use linkunbound_core::{Browser, LaunchError, Store, data_dir, local_file_type};
+use linkunbound_core::{Browser, LaunchError, Store, local_file_type};
 
 use crate::Listed;
 use crate::platform::{Current, OpenWith};
@@ -116,6 +117,7 @@ pub fn with_apps(
     file_apps: &BTreeMap<String, Vec<String>>,
     url: &str,
     icon_side: u32,
+    icons: &Path,
 ) -> Vec<Listed> {
     let Some(chosen) = local_file_type(url).and_then(|kind| {
         let picked = file_apps.get(&kind).filter(|picked| !picked.is_empty())?;
@@ -126,7 +128,7 @@ pub fn with_apps(
     for app in chosen {
         let id = format!("{APP}{}", app.key);
         listed.push(Listed {
-            icon: Current.app_icon(&app.icon, &id, icon_side),
+            icon: Current.app_icon(&app.icon, &id, icons, icon_side),
             browser_id: id,
             profile_id: None,
             name: app.name,
@@ -140,9 +142,9 @@ pub fn with_apps(
 
 /// The browsers a picker lists, and for a document on this machine the apps after them.
 #[must_use]
-pub fn listed(browsers: &[Browser], url: &str, icon_side: u32) -> Vec<Listed> {
+pub fn listed(browsers: &[Browser], url: &str, icon_side: u32, data: &Path) -> Vec<Listed> {
     let file_apps = local_file_type(url)
-        .and_then(|_| Store::at(data_dir()).browsers().ok())
+        .and_then(|_| Store::at(data).browsers().ok())
         .map(|config| config.file_apps)
         .unwrap_or_default();
     with_apps(
@@ -151,6 +153,7 @@ pub fn listed(browsers: &[Browser], url: &str, icon_side: u32) -> Vec<Listed> {
         &file_apps,
         url,
         icon_side,
+        &data.join("icons"),
     )
 }
 
@@ -417,6 +420,7 @@ mod tests {
             &chosen("pdf", NO_SUCH_APP),
             "https://a.test/x.pdf",
             32,
+            std::path::Path::new("icons"),
         );
         assert_eq!(ids(&listed), ["vivaldi"]);
     }
@@ -429,6 +433,7 @@ mod tests {
             &std::collections::BTreeMap::new(),
             A_DOCUMENT,
             32,
+            std::path::Path::new("icons"),
         );
         let empty = super::with_apps(
             vec![row("vivaldi")],
@@ -436,6 +441,7 @@ mod tests {
             &[("pdf".to_owned(), Vec::new())].into(),
             A_DOCUMENT,
             32,
+            std::path::Path::new("icons"),
         );
         assert_eq!(ids(&nothing), ["vivaldi"]);
         assert_eq!(ids(&empty), ["vivaldi"]);
@@ -449,6 +455,7 @@ mod tests {
             &chosen("pdf", NO_SUCH_APP),
             A_DOCUMENT,
             32,
+            std::path::Path::new("icons"),
         );
         assert_eq!(ids(&listed), ["vivaldi"]);
     }

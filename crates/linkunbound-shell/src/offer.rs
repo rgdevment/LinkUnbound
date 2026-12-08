@@ -1,12 +1,13 @@
 use std::rc::Rc;
 use std::time::Duration;
 
+use linkunbound_core::Strings;
 use linkunbound_core::update::{asks_about_automatic, takes_by_itself};
-use linkunbound_core::{Strings, data_dir, own_dir};
 use linkunbound_shell::platform::{Current, Focus};
 use linkunbound_shell::{HERE, Strip, takes_it_here};
 use slint::ComponentHandle;
 
+use super::folders::{data_dir, own_dir};
 use super::{Ui, catalogue, open_settings, run_settings, store, ui};
 
 const ASKING: &str = "ask";
