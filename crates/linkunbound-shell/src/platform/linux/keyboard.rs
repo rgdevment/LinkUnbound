@@ -53,6 +53,10 @@ impl Keyboard for System {
     fn digit_behind(&self, typed: char) -> Option<u32> {
         linkunbound_linux::digit_behind(typed)
     }
+
+    fn keys_let_go(&self) {
+        keyboard::keyboard_lost();
+    }
 }
 
 #[cfg(test)]
@@ -90,6 +94,17 @@ mod tests {
         )));
         heard(&WindowEvent::Focused(false));
         assert!(!System.shift_is_down());
+    }
+
+    #[test]
+    fn shift_is_forgotten_once_the_picker_goes_away() {
+        heard(&WindowEvent::ModifiersChanged(Modifiers::from(
+            ModifiersState::SHIFT,
+        )));
+        assert!(System.shift_is_down());
+        System.keys_let_go();
+        assert!(!System.shift_is_down());
+        assert_eq!(System.digit_behind('!'), None);
     }
 
     #[test]
