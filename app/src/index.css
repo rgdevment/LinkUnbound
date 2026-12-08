@@ -578,6 +578,19 @@ body {
   background: rgb(76 195 138 / 0.12);
 }
 
+.report-preview {
+  margin: 10px 0 0;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  padding: 8px 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-xs);
+  user-select: text;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

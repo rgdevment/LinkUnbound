@@ -289,34 +289,45 @@ After these steps, no tabear data remains on your system.
 
 ## Diagnostics Export
 
-tabear can write a diagnostic report for troubleshooting: Settings → **About** → *Save report*. The file is written locally and **never sent anywhere** — you decide whether to share it and with whom.
+tabear can put together a diagnostic report for troubleshooting: Settings → **About** → *Show report*, *Copy report* or *Save report*. All three give the same text, written on your machine and **never sent anywhere** — you decide whether to share it and with whom.
 
-It is a single Markdown file named `tabear-diagnostico.md`. On Windows it is written to your Desktop; where that folder does not exist, it goes to the system's temporary directory. The message on screen names the exact path it landed in.
+It is one plain-text block, always in English, sized to fit in a GitHub issue. *Save report* writes it as `tabear-report-<date>.txt` on your Desktop; where that folder does not exist, it goes to the system's temporary directory. The message on screen names the exact path it landed in.
 
 ### What the report contains
 
-| Section | Content |
+| Line | Content |
 | :-- | :-- |
-| Heading | The version of tabear you are running |
-| `Sistema` | Operating system, whether tabear is registered and default, the health check, how many associations it holds, whether it starts with the system, whether Edge is installed, and the names of the browsers it detected |
-| `Preferencias` | Theme, language, the global shortcut, and whether a rule announces itself when it decides |
-| `Reglas` | Every rule you have: what it matches, the application it is tied to when it has one, the browser it opens in, and whether it opens privately |
-| `Errores recientes` | The lines of `errors.log`: when, what failed and why, with addresses cut to their host and your user folder written as `~` |
+| `tabear report, format 1` | Which layout follows, so it can be read the same way later |
+| `app` | The version of tabear and where it came from: Microsoft Store, installer, download or Homebrew |
+| `system` | Operating system, its release and build, and the processor architecture |
+| `runtime` | The versions of Tauri, Slint and the system webview |
+| `up`, `last update` | How long tabear has been running and when it last updated, when that was recorded |
+| `data` | Whether the data lives in the usual folder; any other folder is written as `<data>` |
+| `registration` | Whether tabear is registered and default, the health check, how many associations it holds, whether it starts with the system and whether Edge is installed |
+| `browsers` | The names of the browsers it detected or you added |
+| `settings` | Theme, language, the global shortcut, how the picker looks, whether a rule announces itself and how updates are handled; a font you chose is written only as `own` |
+| `rules` | How many rules you have and up to 50 of them: what each matches, the application it is tied to, the browser it opens in and whether it opens privately |
+| `last 24 h`, `last panic` | How many errors, warnings, crashes and runs that ended without closing were logged in the last day, and the last crash |
+| `what went wrong` | The errors and warnings of the log, grouped when only their numbers differ, with how many times each happened |
+| `last lines` | The latest lines of the log, with repeated ones folded into a count |
 
 ### What the report does not contain
 
 - **The addresses you open.** It carries your rules, not your browsing. A rule for one exact
-  address is written as its scheme, host and port only (`https://mail.google.com/…`).
+  address or a prefix is written as its scheme, host and port only (`https://mail.google.com/…`);
+  a rule for an ending or a piece of an address shows neither.
 - **Passwords, tokens or anything from a URL's authority** — the report drops them. The
   rules file itself does not: a rule for one exact address keeps the whole address.
+- **Your user name or folders.** Your user folder is written as `~`, your account name as
+  `<user>`, and the owner of any other `Users` or `home` path as `…`.
 - **Icons, executables or the contents of any browser profile.**
 
-**Worth knowing before you share one:** the rules section names the sites you
-wrote rules for and the applications they answer to — `desde ms-teams`, for
-example — and the system section lists the browsers installed on the machine.
-That is the point of the file, because a rule is usually what decided where a
-link went, but it is your information: open it and read it before attaching it
-to a public issue.
+**Worth knowing before you share one:** the rules lines name the sites you
+wrote rules for and the applications they answer to — `from ms-teams`, for
+example — and the browsers line lists the browsers installed on the machine.
+That is the point of the report, because a rule is usually what decided where a
+link went, but it is your information: read it before pasting it into
+a public issue.
 
 ---
 
