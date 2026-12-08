@@ -29,7 +29,8 @@ pub const SETTINGS: [&str; 8] = [
     "edge_warning_dismissed",
     "global_hotkey",
 ];
-pub const WITH_THEM: [&str; 2] = ["picked", crate::APPS_SEEN];
+const PICKED: &str = "picked";
+pub const WITH_THEM: [&str; 2] = [PICKED, crate::APPS_SEEN];
 pub const CARRIED: [&str; 4] = [
     crate::JOURNAL,
     "rules.1x.json",
@@ -339,7 +340,14 @@ fn taken_last_used(new: &Path, source: &Source, at: SystemTime, say: &dyn Fn(&st
         return true;
     }
     let mut whole = true;
-    for name in SETTINGS.iter().chain(&WITH_THEM) {
+    let (last, rest): (Vec<&str>, Vec<&str>) = SETTINGS
+        .iter()
+        .chain(&WITH_THEM)
+        .partition(|name| **name == PICKED);
+    for name in rest.into_iter().chain(last) {
+        if !whole && name == PICKED {
+            break;
+        }
         if let Err(why) = replaced(new, name, source.file(name).as_deref()) {
             say(&format!("{name} was not brought over: {why}"));
             whole = false;
@@ -382,7 +390,7 @@ fn replaced(new: &Path, name: &str, from: Option<&Path>) -> Result<(), crate::St
 
 fn last_used(source: &Source) -> u64 {
     source
-        .file("picked")
+        .file(PICKED)
         .and_then(|at| fs::read_to_string(at).ok())
         .and_then(|said| said.trim().parse::<u64>().ok())
         .map(|seconds| seconds.saturating_mul(1000))
@@ -1080,6 +1088,33 @@ mod tests {
             unrelated.exists(),
             "only part folders of this one are swept"
         );
+    }
+
+    #[test]
+    fn a_swap_cut_short_leaves_picked_and_the_ledger_so_the_next_start_finishes_it() {
+        let root = Scratch::new("closing-cut-short");
+        let base = ahead(3600);
+        let (new, old, store) = moved_as_local(&root, base);
+        changed_store(&store, "2000", base + Duration::from_secs(3600));
+        let blocker = new.join("browsers.json");
+        put(&blocker, "inside", "held");
+        let at = base + Duration::from_secs(7200);
+
+        settle(&new, &store_only(&store, &old), Flavor::Store, at, &silent);
+
+        assert_eq!(
+            read(&new, "picked"),
+            "1000",
+            "the swap is not marked as done"
+        );
+        assert_eq!(ledger_of(&new).open, vec![Flavor::Store]);
+
+        fs::remove_dir_all(&blocker).expect("the blocker goes");
+        settle(&new, &store_only(&store, &old), Flavor::Store, at, &silent);
+
+        assert_eq!(read(&new, "rules.json"), "STORE");
+        assert_eq!(read(&new, "picked"), "2000");
+        assert!(ledger_of(&new).open.is_empty());
     }
 
     #[test]
