@@ -1,7 +1,8 @@
 use serde::Serialize;
 
-use linkunbound_core::{Language, yes_or_no};
+use linkunbound_core::{ReportFacts, Veil, compose_report, log_entries};
 
+use crate::platform::Diagnostics;
 use crate::rules::shown_origin;
 use crate::{HERE, catalogue, platform, shop, store, system, update};
 use linkunbound_core::same_name;
@@ -41,72 +42,48 @@ pub fn notices(licences: bool) -> &'static str {
     if licences { LICENCES } else { NOTICES }
 }
 
-/// The system facts a report opens with, in the words of the language the person chose.
-fn facts(
-    state: &system::SystemState,
-    browsers: &[String],
-    words: &linkunbound_core::Strings,
-) -> Vec<(String, String)> {
-    let yes_no = |on| yes_or_no(on, words).to_owned();
+/// What the registration looks like today, in the report's fixed English.
+fn registration_said(state: &system::SystemState) -> String {
+    let yes_no = |on: bool| if on { "yes" } else { "no" };
     let held = state.associations.iter().filter(|a| a.held).count();
-    vec![
-        (
-            words.report_fact_version.to_owned(),
-            env!("CARGO_PKG_VERSION").to_owned(),
-        ),
-        (
-            words.report_fact_system.to_owned(),
-            std::env::consts::OS.to_owned(),
-        ),
-        (
-            words.report_fact_registered.to_owned(),
-            yes_no(state.registered),
-        ),
-        (
-            words.report_fact_default.to_owned(),
-            yes_no(state.is_default),
-        ),
-        (
-            words.report_fact_health.to_owned(),
-            health_name(state.health, words).to_owned(),
-        ),
-        (
-            words.report_fact_associations.to_owned(),
-            words.report_associations(&held.to_string(), &state.associations.len().to_string()),
-        ),
-        (
-            words.report_fact_startup.to_owned(),
-            yes_no(state.starts_with_system),
-        ),
-        (
-            words.report_fact_edge.to_owned(),
-            yes_no(state.edge_installed),
-        ),
-        (words.report_fact_browsers.to_owned(), browsers.join(", ")),
-    ]
+    format!(
+        "registered {} · default {} · health {} · associations {held} of {} · starts with the system {} · Edge installed {}",
+        yes_no(state.registered),
+        yes_no(state.is_default),
+        health_name(state.health),
+        state.associations.len(),
+        yes_no(state.starts_with_system),
+        yes_no(state.edge_installed),
+    )
 }
 
-fn health_name(health: system::Health, words: &linkunbound_core::Strings) -> &'static str {
+const fn health_name(health: system::Health) -> &'static str {
     use system::Health;
     match health {
-        Health::Fine => words.report_health_fine,
-        Health::Stale => words.report_health_stale,
-        Health::BuildTree => words.report_health_build_tree,
-        Health::WrongBinary => words.report_health_wrong_binary,
-        Health::NoResident => words.report_health_no_resident,
-        Health::Mounted => words.report_health_mounted,
-        Health::NotRegistered => words.report_health_not_registered,
+        Health::Fine => "all good",
+        Health::Stale => "the registration points where tabear no longer is",
+        Health::BuildTree => "running from a build folder",
+        Health::WrongBinary => "the registration points at the settings window",
+        Health::NoResident => "the program that opens links is missing",
+        Health::Mounted => "running from the disk image",
+        Health::NotRegistered => "not registered",
     }
 }
 
-#[tauri::command]
-pub fn maintenance_report() -> Result<String, String> {
+fn channel_name(route: update::Route, system: &impl Diagnostics) -> &'static str {
+    match route {
+        update::Route::Store => "Microsoft Store",
+        update::Route::Brew => "Homebrew",
+        update::Route::Download => system.downloaded_as(),
+    }
+}
+
+/// The whole report, from the one composer the preview, Copy and Save share.
+fn report() -> String {
     let store = store();
     let prefs = store.prefs();
-    let words = Language::chosen(&prefs.locale).strings();
-    let state = platform::Registration::state(&platform::Current);
-    let names: Vec<String> = catalogue().iter().map(|b| b.name.clone()).collect();
-    let facts = facts(&state, &names, &words);
+    let dir = store.dir().to_path_buf();
+    let usual = linkunbound_core::shared_home().is_some_and(|shared| shared == dir);
     let mut rules = store.rules().unwrap_or_default();
     for rule in &mut rules.rules {
         // The name a person reads, with the key the rule matches by when they differ.
@@ -118,10 +95,64 @@ pub fn maintenance_report() -> Result<String, String> {
                 name => format!("{name} ({saved})"),
             });
     }
-    let errors = linkunbound_core::journal(store.dir());
-    let body = linkunbound_core::diagnostics(HERE, &facts, &rules, &prefs, &words, &errors);
+    let facts = ReportFacts {
+        version: HERE.to_owned(),
+        channel: channel_name(update::route().route, &platform::Current).to_owned(),
+        system: format!(
+            "{} · {}",
+            platform::Current.system_name(),
+            std::env::consts::ARCH
+        ),
+        runtime: format!(
+            "Tauri {} · Slint {} · WebView {}",
+            tauri::VERSION,
+            env!("TABEAR_SLINT"),
+            tauri::webview_version().unwrap_or_else(|_| "unknown".to_owned())
+        ),
+        up: None,
+        last_update: None,
+        data: if usual {
+            format!("usual folder, {}", dir.display())
+        } else {
+            "this build's own folder, <data>".to_owned()
+        },
+        registration: registration_said(&platform::Registration::state(&platform::Current)),
+        browsers: catalogue().iter().map(|b| b.name.clone()).collect(),
+        now: linkunbound_core::seconds_now().unwrap_or(0),
+    };
+    let veil = Veil::of_this_account((!usual).then_some(dir.as_path()));
+    compose_report(&facts, &rules, &prefs, &log_entries(&dir), &veil)
+}
 
-    let named = format!("{}.md", words.report_file);
+/// The text the page shows and copies.
+#[tauri::command(async)]
+pub fn report_text() -> String {
+    report()
+}
+
+/// Puts the same text on the clipboard natively: the page's own clipboard needs a gesture that
+/// an awaited call has already spent. Composed off the main thread, so the window keeps drawing,
+/// and handed to the clipboard on it.
+#[tauri::command(async)]
+pub fn report_copy(app: tauri::AppHandle) -> Result<(), String> {
+    let text = report();
+    let (said, heard) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        let _ = said.send(platform::Current.copy_text(&text));
+    })
+    .map_err(|e| e.to_string())?;
+    if heard.recv().unwrap_or(false) {
+        Ok(())
+    } else {
+        Err("the clipboard would not take the report".to_owned())
+    }
+}
+
+/// Writes the same text as a `.txt` on the desktop, or in the temporary folder without one.
+#[tauri::command(async)]
+pub fn report_save() -> Result<String, String> {
+    let day = linkunbound_core::day_of(linkunbound_core::seconds_now().unwrap_or(0));
+    let named = format!("tabear-report-{day}.txt");
     let target = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map_or_else(std::env::temp_dir, std::path::PathBuf::from)
@@ -132,7 +163,7 @@ pub fn maintenance_report() -> Result<String, String> {
     } else {
         std::env::temp_dir().join(&named)
     };
-    std::fs::write(&target, body).map_err(|e| e.to_string())?;
+    std::fs::write(&target, report()).map_err(|e| e.to_string())?;
     Ok(target.to_string_lossy().into_owned())
 }
 
@@ -154,9 +185,9 @@ impl Build {
 
 #[cfg(test)]
 mod tests {
-    use super::{facts, health_name};
+    use super::{channel_name, health_name, registration_said};
     use crate::system::{Association, Health, SystemState};
-    use linkunbound_core::Language;
+    use crate::update::Route;
 
     fn state(health: Health) -> SystemState {
         SystemState {
@@ -181,48 +212,35 @@ mod tests {
     }
 
     #[test]
-    fn the_facts_come_from_the_chosen_language_and_never_from_a_debug() {
-        let browsers = ["Firefox".to_owned(), "Brave".to_owned()];
-        for (code, yes, no, held, health) in [
-            ("es", "sí", "no", "1 de 2", "todo en orden"),
-            ("en", "yes", "no", "1 of 2", "all good"),
-        ] {
-            let words = Language::of_code(code).expect("embedded").strings();
-            let got = facts(&state(Health::Fine), &browsers, &words);
-            let value = |label: &str| {
-                got.iter()
-                    .find(|(k, _)| k == label)
-                    .unwrap_or_else(|| panic!("{label} in {got:?}"))
-                    .1
-                    .clone()
-            };
-            assert_eq!(value(words.report_fact_registered), yes);
-            assert_eq!(value(words.report_fact_default), no);
-            assert_eq!(value(words.report_fact_associations), held);
-            assert_eq!(value(words.report_fact_health), health);
-            assert_eq!(value(words.report_fact_browsers), "Firefox, Brave");
-            assert!(
-                got.iter()
-                    .all(|(_, v)| v != "true" && v != "false" && v != "Fine")
-            );
-        }
+    fn the_registration_reads_as_words_and_never_as_a_debug() {
+        let said = registration_said(&state(Health::Fine));
+        assert_eq!(
+            said,
+            "registered yes · default no · health all good · associations 1 of 2 · starts with the system yes · Edge installed no"
+        );
+        assert!(!said.contains("true") && !said.contains("Fine"));
     }
 
     #[test]
     fn every_health_has_its_own_sentence() {
-        for code in ["es", "en"] {
-            let words = Language::of_code(code).expect("embedded").strings();
-            let all = [
-                Health::Fine,
-                Health::Stale,
-                Health::BuildTree,
-                Health::WrongBinary,
-                Health::NoResident,
-                Health::NotRegistered,
-            ];
-            let said: std::collections::HashSet<_> =
-                all.iter().map(|h| health_name(*h, &words)).collect();
-            assert_eq!(said.len(), all.len());
-        }
+        let all = [
+            Health::Fine,
+            Health::Stale,
+            Health::BuildTree,
+            Health::WrongBinary,
+            Health::NoResident,
+            Health::Mounted,
+            Health::NotRegistered,
+        ];
+        let said: std::collections::HashSet<_> = all.iter().map(|h| health_name(*h)).collect();
+        assert_eq!(said.len(), all.len());
+    }
+
+    #[test]
+    fn every_channel_is_named() {
+        let system = crate::platform::fake::System::<crate::platform::fake::WindowsLike>::default();
+        assert_eq!(channel_name(Route::Store, &system), "Microsoft Store");
+        assert_eq!(channel_name(Route::Brew, &system), "Homebrew");
+        assert_eq!(channel_name(Route::Download, &system), "download");
     }
 }

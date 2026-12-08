@@ -484,12 +484,12 @@ describe("about", () => {
   /// promise what the core actually redacts.
   it("saves a report and says where it landed", async () => {
     answers({
-      maintenance_report: () => Promise.resolve("C:/Users/x/Desktop/linkunbound-diagnostico.md"),
+      report_save: () => Promise.resolve("C:/Users/x/Desktop/tabear-report-2026-12-08.txt"),
     });
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Guardar informe…" }));
-    expect(invoke).toHaveBeenCalledWith("maintenance_report");
-    expect(await screen.findByText(/linkunbound-diagnostico\.md/)).toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledWith("report_save");
+    expect(await screen.findByText(/tabear-report-2026-12-08\.txt/)).toBeInTheDocument();
   });
 
   it("saves the report without asking, since it destroys nothing", async () => {
@@ -499,10 +499,55 @@ describe("about", () => {
   });
 
   it("says a refusal instead of leaving the report looking saved", async () => {
-    answers({ maintenance_report: () => Promise.reject("the folder refused the write") });
+    answers({ report_save: () => Promise.reject("the folder refused the write") });
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Guardar informe…" }));
     expect(await screen.findByText(/folder refused/)).toBeInTheDocument();
+    expect(screen.queryByText(/Guardado en/)).toBeNull();
+  });
+
+  it("shows the report as text, and hides it when pressed again", async () => {
+    answers({ report_text: () => Promise.resolve("tabear report, format 1\napp: 2.0.0") });
+    show();
+    const button = await screen.findByRole("button", { name: "Ver informe" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(button);
+    expect(invoke).toHaveBeenCalledWith("report_text");
+    const pre = await screen.findByText(/tabear report, format 1/);
+    expect(pre.tagName).toBe("PRE");
+    expect(pre).toHaveTextContent("app: 2.0.0");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Ocultar informe" }));
+    expect(screen.queryByText(/tabear report, format 1/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Ver informe" })).toBeInTheDocument();
+  });
+
+  it("says a refusal when the report cannot be shown", async () => {
+    answers({ report_text: () => Promise.reject("the log is unreadable") });
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Ver informe" }));
+    expect(await screen.findByText(/log is unreadable/)).toBeInTheDocument();
+    expect(screen.queryByText(/tabear report, format 1/)).toBeNull();
+  });
+
+  it("copies the report through the app and says it was copied", async () => {
+    const copy = vi.fn(() => Promise.resolve());
+    answers({ report_copy: copy });
+    show();
+    expect(screen.queryByText("Copiado. Pégalo en el issue.")).toBeNull();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Copiar informe" }));
+    expect(invoke).toHaveBeenCalledWith("report_copy");
+    expect(await screen.findByText("Copiado. Pégalo en el issue.")).toBeInTheDocument();
+  });
+
+  it("says a refusal instead of claiming the report was copied", async () => {
+    answers({ report_copy: () => Promise.reject("the clipboard is busy") });
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Copiar informe" }));
+    expect(await screen.findByText(/clipboard is busy/)).toBeInTheDocument();
+    expect(screen.queryByText("Copiado. Pégalo en el issue.")).toBeNull();
   });
 });
 

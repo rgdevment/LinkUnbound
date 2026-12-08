@@ -358,6 +358,9 @@ export default function About({
   const [trouble, setTrouble] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [reportProblem, setReportProblem] = useState<string | null>(null);
   const [shown, setShown] = useState<{ which: Shelf; text: string } | null>(null);
   const [reading, setReading] = useState(false);
   const [refused, setRefused] = useState<Shelf | null>(null);
@@ -373,11 +376,25 @@ export default function About({
       .finally(() => setReading(false));
   };
 
+  const failed = (e: unknown) => setReportProblem(saidPlainly(language, e));
+
+  const showReport = () => {
+    if (preview !== null) return setPreview(null);
+    setReportProblem(null);
+    invoke<string>("report_text").then(setPreview).catch(failed);
+  };
+
+  const copyReport = () => {
+    setReportProblem(null);
+    setCopied(false);
+    invoke("report_copy")
+      .then(() => setCopied(true))
+      .catch(failed);
+  };
+
   const report = () => {
-    setProblem(null);
-    invoke<string>("maintenance_report")
-      .then(setSaved)
-      .catch((e: unknown) => setProblem(saidPlainly(language, e)));
+    setReportProblem(null);
+    invoke<string>("report_save").then(setSaved).catch(failed);
   };
 
   const look = useCallback(() => {
@@ -541,6 +558,17 @@ export default function About({
         {t("reportWhat")} <b>{t("reportStays")}</b> {t("reportPick")}
       </p>
       <div className="row">
+        <button
+          type="button"
+          onClick={showReport}
+          aria-expanded={preview !== null}
+          className="mild"
+        >
+          {t(preview === null ? "reportShow" : "reportHide")}
+        </button>
+        <button type="button" onClick={copyReport} className="mild">
+          {t("reportCopy")}
+        </button>
         <button type="button" onClick={report} className="mild">
           {t("reportGo")}
         </button>
@@ -552,7 +580,18 @@ export default function About({
           {t("aboutIssue")}
         </button>
       </div>
+      {reportProblem && (
+        <p role="alert" className="alarm">
+          {reportProblem}
+        </p>
+      )}
+      {copied && <p className="saved">{t("reportCopied")}</p>}
       {saved && <p className="saved">{t("reportSaved", { path: saved })}</p>}
+      {preview !== null && (
+        <section aria-label={t("reportShow")}>
+          <pre className="report-preview">{preview}</pre>
+        </section>
+      )}
 
       <div className="links">
         <External href={build?.repository ?? REPO}>{t("aboutRepo")}</External>
