@@ -1,3 +1,35 @@
+; One pass over the processes the Restart Manager listed: counts ($R7) or ends ours, never another.
+!macro CloseOwnEach executablePath ending
+  StrCpy $8 0
+  ${DoWhile} $8 < $7
+    IntOp $R4 $8 * 668
+    IntOp $R4 $9 + $R4
+    System::Call '*$R4(i .R4)'
+    System::Call 'kernel32::OpenProcess(i 0x1000, i 0, i R4) p .R5'
+    ${If} $R5 <> 0
+      System::Call 'kernel32::QueryFullProcessImageNameW(p R5, i 0, w .R6, *i ${NSIS_MAX_STRLEN}) i .r0'
+      System::Call 'kernel32::CloseHandle(p R5)'
+      ${If} $0 <> 0
+      ${AndIf} $R6 == "${executablePath}"
+        !if ${ending} == 1
+          System::Call 'kernel32::OpenProcess(i 0x00100001, i 0, i R4) p .R5'
+          ${If} $R5 <> 0
+            System::Call 'kernel32::TerminateProcess(p R5, i 1)'
+            System::Call 'kernel32::WaitForSingleObject(p R5, i 5000) i .r0'
+            System::Call 'kernel32::CloseHandle(p R5)'
+            ${IfThen} $0 <> 0 ${|} StrCpy $R0 2 ${|}
+          ${Else}
+            StrCpy $R0 2
+          ${EndIf}
+        !else
+          IntOp $R7 $R7 + 1
+        !endif
+      ${EndIf}
+    ${EndIf}
+    IntOp $8 $8 + 1
+  ${Loop}
+!macroend
+
 ; By the file under $INSTDIR, never by name: the Store build runs a linkunbound-shell.exe of its own.
 !macro CloseOwnIfRunning executablePath productName
   !define CloseOwnID ${__LINE__}
@@ -9,6 +41,8 @@
   Push $9
   Push $R4
   Push $R5
+  Push $R6
+  Push $R7
   nsis_tauri_utils::StrReplace "$(appRunning)" "{{product_name}}" "${productName}"
   Pop $R1
   nsis_tauri_utils::StrReplace "$(appRunningOkKill)" "{{product_name}}" "${productName}"
@@ -16,6 +50,7 @@
   nsis_tauri_utils::StrReplace "$(failedToKillApp)" "{{product_name}}" "${productName}"
   Pop $R3
   StrCpy $R0 0
+  StrCpy $R7 0
   System::Call 'RSTRTMGR::RmStartSession(*i .r4, i 0, w .r5) i .r0'
   ${If} $0 = 0
     System::Call '*(&w${NSIS_MAX_STRLEN} "${executablePath}") p .r5'
@@ -23,44 +58,29 @@
     System::Call 'RSTRTMGR::RmRegisterResources(i r4, i 1, p r6, i 0, p 0, i 0, p 0) i .r0'
     ${If} $0 = 0
       System::Call 'RSTRTMGR::RmGetList(i r4, *i .r7, *i 0, p 0, *i .r8) i .r0'
-      ${If} $0 <> 0
-      ${AndIf} $0 <> 234
-        DetailPrint "RmGetList: $0"
-      ${EndIf}
       ${If} $0 = 234
-        IfSilent close_${CloseOwnID} 0
-        ${IfThen} $PassiveMode != 1 ${|} MessageBox MB_OKCANCEL $R2 IDOK close_${CloseOwnID} IDCANCEL cancel_${CloseOwnID} ${|}
-        close_${CloseOwnID}:
-          ; RmShutdown asks first and forces only after about 30 s: each listed process is ended.
-          IntOp $8 $7 * 668
-          System::Alloc $8
-          Pop $9
-          System::Call 'RSTRTMGR::RmGetList(i r4, *i .r8, *i r7 r7, p r9, *i .r8) i .r0'
-          ${If} $0 = 0
-            StrCpy $8 0
-            ${DoWhile} $8 < $7
-              IntOp $R4 $8 * 668
-              IntOp $R4 $9 + $R4
-              System::Call '*$R4(i .R5)'
-              System::Call 'kernel32::OpenProcess(i 0x00100001, i 0, i R5) p .R5'
-              ${If} $R5 <> 0
-                System::Call 'kernel32::TerminateProcess(p R5, i 1)'
-                System::Call 'kernel32::WaitForSingleObject(p R5, i 5000)'
-                System::Call 'kernel32::CloseHandle(p R5)'
-              ${EndIf}
-              IntOp $8 $8 + 1
-            ${Loop}
+        IntOp $8 $7 * 668
+        System::Alloc $8
+        Pop $9
+        System::Call 'RSTRTMGR::RmGetList(i r4, *i .r8, *i r7 r7, p r9, *i .r8) i .r0'
+        ${If} $0 = 0
+          !insertmacro CloseOwnEach "${executablePath}" 0
+          ${If} $R7 > 0
+            IfSilent close_${CloseOwnID} 0
+            ${IfThen} $PassiveMode != 1 ${|} MessageBox MB_OKCANCEL $R2 IDOK close_${CloseOwnID} IDCANCEL cancel_${CloseOwnID} ${|}
+            close_${CloseOwnID}:
+              !insertmacro CloseOwnEach "${executablePath}" 1
+              Goto closed_${CloseOwnID}
+            cancel_${CloseOwnID}:
+              StrCpy $R0 1
+            closed_${CloseOwnID}:
           ${EndIf}
-          System::Free $9
-          System::Call 'RSTRTMGR::RmGetList(i r4, *i .r7, *i 0, p 0, *i .r8) i .r0'
-          ${If} $0 = 234
-            System::Call 'RSTRTMGR::RmShutdown(i r4, i 1, p 0) i .r0'
-            ${IfThen} $0 <> 0 ${|} StrCpy $R0 2 ${|}
-          ${EndIf}
-          Goto closed_${CloseOwnID}
-        cancel_${CloseOwnID}:
-          StrCpy $R0 1
-        closed_${CloseOwnID}:
+        ${Else}
+          DetailPrint "RmGetList: $0"
+        ${EndIf}
+        System::Free $9
+      ${ElseIf} $0 <> 0
+        DetailPrint "RmGetList: $0"
       ${EndIf}
     ${Else}
       DetailPrint "RmRegisterResources: $0"
@@ -71,6 +91,8 @@
   ${Else}
     DetailPrint "RmStartSession: $0"
   ${EndIf}
+  Pop $R7
+  Pop $R6
   Pop $R5
   Pop $R4
   Pop $9
