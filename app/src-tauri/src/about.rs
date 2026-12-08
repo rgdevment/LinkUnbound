@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use linkunbound_core::{ReportFacts, Veil, compose_report, log_entries};
+use linkunbound_core::{ReportFacts, Veil, compose_report};
 
 use crate::platform::Diagnostics;
 use crate::rules::shown_origin;
@@ -95,6 +95,7 @@ fn report() -> String {
                 name => format!("{name} ({saved})"),
             });
     }
+    let runs = linkunbound_core::runs::runs(&dir);
     let facts = ReportFacts {
         version: HERE.to_owned(),
         channel: channel_name(update::route().route, &platform::Current).to_owned(),
@@ -109,8 +110,8 @@ fn report() -> String {
             env!("TABEAR_SLINT"),
             tauri::webview_version().unwrap_or_else(|_| "unknown".to_owned())
         ),
-        up: None,
-        last_update: None,
+        up: linkunbound_core::up_said(runs.as_ref(), linkunbound_core::runs::now_ms()),
+        last_update: linkunbound_core::update_said(runs.as_ref()),
         data: if usual {
             format!("usual folder, {}", dir.display())
         } else {
@@ -121,7 +122,13 @@ fn report() -> String {
         now: linkunbound_core::seconds_now().unwrap_or(0),
     };
     let veil = Veil::of_this_account((!usual).then_some(dir.as_path()));
-    compose_report(&facts, &rules, &prefs, &log_entries(&dir), &veil)
+    compose_report(
+        &facts,
+        &rules,
+        &prefs,
+        &linkunbound_core::journal::entries(&dir),
+        &veil,
+    )
 }
 
 /// The text the page shows and copies.

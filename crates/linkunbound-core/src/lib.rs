@@ -69,8 +69,8 @@ pub use news::{behind as news_behind, untold as untold_news};
 pub use prefs::{Density, Locale, PickerPosition, PickerStyle, Preferences, TextSize, Theme};
 pub use private::private_flag_for;
 pub use report::{
-    Entry, FORMAT as REPORT_FORMAT, Facts as ReportFacts, ISSUE_LIMIT, Level, Veil,
-    compose as compose_report, day_of, entries_in as log_entries, redact,
+    FORMAT as REPORT_FORMAT, Facts as ReportFacts, ISSUE_LIMIT, Veil, compose as compose_report,
+    day_of, redact, up_said, update_said,
 };
 pub use rule::{
     Origin, Replaced, Rule, RuleSet, Scope, Target, Why, file_type_named, is_public_suffix,

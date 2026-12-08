@@ -2,11 +2,11 @@
 //! line per topic, then groups what went wrong, then ends with the last lines of the log. Preview,
 //! Copy and Save all take it from [`compose`], so the three never tell different stories.
 
-use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
-use crate::journal::scrubbed;
+use crate::journal::{Entry, Level, scrubbed};
 use crate::prefs::{Locale, Theme};
+use crate::runs::{DEAF, Runs, WITHOUT_GOODBYE};
 use crate::{Preferences, RuleSet, Scope};
 
 pub const FORMAT: &str = "tabear report, format 1";
@@ -20,13 +20,8 @@ const PANIC_LINE: usize = 1_000;
 const RULES_SHOWN: usize = 50;
 const GROUPS_SHOWN: usize = 40;
 const TAIL: usize = 150;
-const READ_UP_TO: u64 = 2 * 1024 * 1024;
 const DAY: u64 = 86_400;
 const GONE: &str = "[redacted]";
-/// Oldest first: the 1.x-era journal, then the rotated log, then the live one.
-const LOGS: [&str; 3] = ["errors.log", "tabear.log.1", "tabear.log"];
-/// What the resident writes under `[run]` when the run before it never closed.
-pub const WITHOUT_GOODBYE: &str = "without saying goodbye";
 
 /// A report is meant to be pasted into a public issue, so nothing that names a
 /// place the user has been may survive it: the host stays, the rest goes.
@@ -111,98 +106,6 @@ impl Veil {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Level {
-    Error,
-    Warn,
-    Note,
-}
-
-impl Level {
-    const fn word(self) -> &'static str {
-        match self {
-            Self::Error => "ERROR",
-            Self::Warn => "WARN",
-            Self::Note => "NOTE",
-        }
-    }
-}
-
-/// One line of the log, read by the contract: `<stamp> <pid> <role> <LEVEL> [area] <text>`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Entry {
-    pub stamp: String,
-    pub at: u64,
-    pub pid: Option<u32>,
-    /// `r` the resident, `s` the settings window, `?` a line from before roles were written.
-    pub role: char,
-    pub level: Level,
-    pub area: String,
-    pub text: String,
-}
-
-/// The log's lines from oldest to newest. Lines that do not follow either shape are left out.
-///
-/// The only place that knows how the log is laid out on disk, until the journal reads its own.
-#[must_use]
-pub fn entries_in(dir: &Path) -> Vec<Entry> {
-    let mut all: Vec<Entry> = LOGS
-        .iter()
-        .filter_map(|name| tail_of(&dir.join(name), READ_UP_TO))
-        .flat_map(|text| text.lines().filter_map(parsed).collect::<Vec<_>>())
-        .collect();
-    all.sort_by_key(|entry| entry.at);
-    all
-}
-
-/// Both shapes: the contract's, and the older `<stamp> [area] text`, which only held errors.
-#[must_use]
-pub fn parsed(line: &str) -> Option<Entry> {
-    let (stamp, rest) = line.split_once(' ')?;
-    let at = secs_of(stamp)?;
-    let rest = rest.trim_start();
-    if rest.starts_with('[') {
-        let (area, text) = bracketed(rest)?;
-        return Some(Entry {
-            stamp: stamp.to_owned(),
-            at,
-            pid: None,
-            role: '?',
-            level: Level::Error,
-            area,
-            text,
-        });
-    }
-    let mut parts = rest.splitn(4, ' ');
-    let pid = parts.next()?.parse::<u32>().ok()?;
-    let mut role = parts.next()?.chars();
-    let (Some(role), None) = (role.next(), role.next()) else {
-        return None;
-    };
-    let level = match parts.next()? {
-        "ERROR" => Level::Error,
-        "WARN" => Level::Warn,
-        "NOTE" => Level::Note,
-        _ => return None,
-    };
-    let (area, text) = bracketed(parts.next()?)?;
-    Some(Entry {
-        stamp: stamp.to_owned(),
-        at,
-        pid: Some(pid),
-        role,
-        level,
-        area,
-        text,
-    })
-}
-
-fn bracketed(rest: &str) -> Option<(String, String)> {
-    let inside = rest.strip_prefix('[')?;
-    let (area, text) = inside.split_once(']')?;
-    Some((area.to_owned(), text.trim_start().to_owned()))
-}
-
 /// `YYYY-MM-DDTHH:MM:SS`, with or without fractions, ending in `Z`.
 #[must_use]
 pub fn secs_of(stamp: &str) -> Option<u64> {
@@ -272,20 +175,70 @@ pub fn day_of(secs: u64) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
-fn tail_of(path: &Path, up_to: u64) -> Option<String> {
-    let mut file = std::fs::File::open(path).ok()?;
-    let size = file.metadata().ok()?.len();
-    let from = size.saturating_sub(up_to);
-    file.seek(SeekFrom::Start(from)).ok()?;
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes).ok()?;
-    let text = String::from_utf8_lossy(&bytes);
-    let whole = if from > 0 {
-        text.split_once('\n').map_or("", |(_, rest)| rest)
+/// A line of the log as the report reads it: its moment, when its stamp could be read, and its
+/// text already veiled.
+struct Seen {
+    stamp: String,
+    at: Option<u64>,
+    pid: Option<u32>,
+    role: char,
+    level: Level,
+    area: String,
+    text: String,
+}
+
+impl Seen {
+    fn since(&self, since: u64) -> bool {
+        self.at.is_some_and(|at| at >= since)
+    }
+}
+
+/// How long the resident has been up, from `runs.json`; a run that said goodbye is not up.
+#[must_use]
+pub fn up_said(runs: Option<&Runs>, now_ms: i64) -> Option<String> {
+    let runs = runs?;
+    if runs.ended {
+        return Some(format!(
+            "not running, the last run started {}",
+            stamp_of_ms(runs.started_ms)
+        ));
+    }
+    let secs = u64::try_from((now_ms - runs.started_ms) / 1_000).ok()?;
+    Some(span(secs))
+}
+
+/// When tabear last updated and from which version, from `runs.json`.
+#[must_use]
+pub fn update_said(runs: Option<&Runs>) -> Option<String> {
+    let runs = runs?;
+    Some(format!(
+        "{}, from {}",
+        stamp_of_ms(runs.updated_ms?),
+        runs.updated_from.as_deref()?
+    ))
+}
+
+fn span(secs: u64) -> String {
+    let (days, hours, minutes) = (secs / DAY, secs % DAY / 3_600, secs % 3_600 / 60);
+    if days > 0 {
+        format!("{days} d {hours} h {minutes} min")
+    } else if hours > 0 {
+        format!("{hours} h {minutes} min")
     } else {
-        &text
-    };
-    Some(whole.to_owned())
+        format!("{minutes} min")
+    }
+}
+
+fn stamp_of_ms(ms: i64) -> String {
+    let secs = u64::try_from(ms.div_euclid(1_000)).unwrap_or(0);
+    let rest = secs % DAY;
+    format!(
+        "{}T{:02}:{:02}:{:02}Z",
+        day_of(secs),
+        rest / 3_600,
+        rest % 3_600 / 60,
+        rest % 60
+    )
 }
 
 /// The whole report. Pure: what it says comes from its arguments alone.
@@ -297,19 +250,35 @@ pub fn compose(
     entries: &[Entry],
     veil: &Veil,
 ) -> String {
-    let seen: Vec<Entry> = entries
+    let seen: Vec<Seen> = entries
         .iter()
-        .map(|entry| Entry {
-            area: area_of(&entry.area),
-            text: veil.text(
-                &entry.text,
-                if entry.area == "panic" {
-                    PANIC_LINE
+        .map(|entry| {
+            let at = secs_of(&entry.stamp);
+            Seen {
+                // A line that could not be read keeps no stamp of its own, only veiled text.
+                stamp: if at.is_some() {
+                    entry.stamp.clone()
                 } else {
-                    LINE
+                    "-".to_owned()
                 },
-            ),
-            ..entry.clone()
+                at,
+                pid: entry.pid,
+                role: if entry.role.is_ascii_alphabetic() {
+                    entry.role
+                } else {
+                    '?'
+                },
+                level: entry.level,
+                area: area_of(&entry.area),
+                text: veil.text(
+                    &entry.text,
+                    if entry.area == "panic" {
+                        PANIC_LINE
+                    } else {
+                        LINE
+                    },
+                ),
+            }
         })
         .collect();
     let since = facts.now.saturating_sub(DAY);
@@ -361,7 +330,7 @@ pub fn compose(
     let last_panic = seen
         .iter()
         .rev()
-        .find(|entry| entry.area == "panic")
+        .find(|entry| entry.area == "panic" && entry.at.is_some())
         .map_or_else(|| "none".to_owned(), |e| format!("{} {}", e.stamp, e.text));
     head.push_str(&format!("last panic: {last_panic}\n"));
 
@@ -419,18 +388,21 @@ fn after_notes(tail: &[String], mut from: usize) -> usize {
     from
 }
 
-fn day_said(seen: &[Entry], since: u64) -> String {
-    let recent = || seen.iter().filter(move |entry| entry.at >= since);
+fn day_said(seen: &[Seen], since: u64) -> String {
+    let recent = || seen.iter().filter(move |entry| entry.since(since));
     let errors = recent()
         .filter(|e| e.level == Level::Error && e.area != "panic")
         .count();
     let warnings = recent().filter(|e| e.level == Level::Warn).count();
     let panics = recent().filter(|e| e.area == "panic").count();
     let goodbye = recent()
-        .filter(|e| e.area == "run" && e.text.contains(WITHOUT_GOODBYE))
+        .filter(|e| e.area == "run" && e.text.starts_with(WITHOUT_GOODBYE))
+        .count();
+    let deaf = recent()
+        .filter(|e| e.area == "run" && e.text.starts_with(DEAF))
         .count();
     format!(
-        "errors {errors} · warnings {warnings} · panics {panics} · runs ended without goodbye {goodbye}"
+        "errors {errors} · warnings {warnings} · panics {panics} · runs ended without goodbye {goodbye} · resident left unreachable {deaf}"
     )
 }
 
@@ -446,11 +418,16 @@ struct Group {
 }
 
 /// ERROR and WARN by shape: the same area and the same words, whatever the numbers in them.
-fn grouped(seen: &[Entry], since: u64) -> Vec<String> {
+fn grouped(seen: &[Seen], since: u64) -> Vec<String> {
     let mut groups: Vec<Group> = Vec::new();
-    for entry in seen.iter().filter(|e| e.level != Level::Note) {
+    // A line that could not be read is only shown among the last lines, never counted.
+    for entry in seen
+        .iter()
+        .filter(|e| e.level != Level::Note && e.at.is_some())
+    {
+        let at = entry.at.unwrap_or_default();
         let shape = shape_of(&entry.text);
-        let recent = usize::from(entry.at >= since);
+        let recent = usize::from(at >= since);
         match groups
             .iter_mut()
             .find(|g| g.area == entry.area && g.shape == shape)
@@ -459,8 +436,8 @@ fn grouped(seen: &[Entry], since: u64) -> Vec<String> {
                 group.count += 1;
                 group.recent += recent;
                 group.level = group.level.min(entry.level);
-                if entry.at >= group.last {
-                    group.last = entry.at;
+                if at >= group.last {
+                    group.last = at;
                     group.stamp.clone_from(&entry.stamp);
                     group.example.clone_from(&entry.text);
                 }
@@ -473,7 +450,7 @@ fn grouped(seen: &[Entry], since: u64) -> Vec<String> {
                 stamp: entry.stamp.clone(),
                 count: 1,
                 recent,
-                last: entry.at,
+                last: at,
             }),
         }
     }
@@ -501,7 +478,7 @@ fn grouped(seen: &[Entry], since: u64) -> Vec<String> {
 }
 
 /// The log's last lines, with lines that only change in their numbers folded into a count.
-fn fold(seen: &[Entry]) -> Vec<String> {
+fn fold(seen: &[Seen]) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     let mut said: Option<(String, String)> = None;
     let mut again = 0;
@@ -758,7 +735,9 @@ mod tests {
     }
 
     fn line(text: &str) -> Entry {
-        parsed(text).unwrap_or_else(|| panic!("a log line: {text}"))
+        let one = crate::journal::entry(text);
+        assert!(!one.area.is_empty(), "a log line: {text}");
+        one
     }
 
     fn report(rules: &RuleSet, entries: &[Entry], veil: &Veil) -> String {
@@ -848,55 +827,6 @@ mod tests {
     }
 
     #[test]
-    fn the_contract_line_is_read_with_its_pid_role_level_and_area() {
-        let one = line("2026-12-08T10:00:00Z 4242 r WARN [launch] firefox: slow");
-        assert_eq!(one.at, 1_796_724_000);
-        assert_eq!(one.pid, Some(4242));
-        assert_eq!(one.role, 'r');
-        assert_eq!(one.level, Level::Warn);
-        assert_eq!(one.area, "launch");
-        assert_eq!(one.text, "firefox: slow");
-    }
-
-    #[test]
-    fn the_older_line_without_a_contract_counts_as_an_error_from_an_unknown_role() {
-        let one = line("2026-10-04T23:00:00Z [launch] firefox: the browser would not start");
-        assert_eq!(one.level, Level::Error);
-        assert_eq!(one.role, '?');
-        assert_eq!(one.pid, None);
-        assert_eq!(one.area, "launch");
-        assert_eq!(one.text, "firefox: the browser would not start");
-    }
-
-    #[test]
-    fn a_stamp_with_fractions_reads_as_the_same_second() {
-        let one = line("2026-12-08T10:00:00.123Z 1 s NOTE [run] started");
-        assert_eq!(one.at, 1_796_724_000);
-        assert_eq!(one.level, Level::Note);
-        assert_eq!(one.role, 's');
-    }
-
-    #[test]
-    fn garbage_and_bad_stamps_are_not_entries() {
-        for bad in [
-            "",
-            "hello",
-            "hello world [x] y",
-            "2026-13-08T10:00:00Z 1 r ERROR [x] y",
-            "2026-12-08T25:00:00Z 1 r ERROR [x] y",
-            "2026-12-08 10:00:00Z 1 r ERROR [x] y",
-            "2026-12-08T10:00:00 1 r ERROR [x] y",
-            "2026-12-08T10:00:00Z abc r ERROR [x] y",
-            "2026-12-08T10:00:00Z 1 rr ERROR [x] y",
-            "2026-12-08T10:00:00Z 1 r LOUD [x] y",
-            "2026-12-08T10:00:00Z 1 r ERROR no brackets",
-            "2026-12-08T10:00:00Z",
-        ] {
-            assert!(parsed(bad).is_none(), "`{bad}` is not a line of the log");
-        }
-    }
-
-    #[test]
     fn seconds_and_days_go_back_and_forth_for_known_dates() {
         for (stamp, secs, day) in [
             ("1970-01-01T00:00:00Z", 0, "1970-01-01"),
@@ -910,42 +840,79 @@ mod tests {
     }
 
     #[test]
-    fn the_log_files_come_back_oldest_first_without_the_lines_that_are_not_lines() {
+    fn the_report_reads_the_log_through_the_journal_old_lines_included() {
         let dir =
             std::env::temp_dir().join(format!("linkunbound-report-logs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a folder");
         std::fs::write(
             dir.join("errors.log"),
-            "2026-10-04T23:00:00Z [launch] old one\nnot a line at all\n2026-12-08T09:00:00Z [launch] older than the rotated one\n",
+            "2026-12-08T09:00:00Z [launch] an old error\n",
         )
         .expect("the old journal");
         std::fs::write(
-            dir.join("tabear.log.1"),
-            "2026-12-08T08:00:00Z 7 r WARN [run] rotated\n",
-        )
-        .expect("the rotated log");
-        std::fs::write(
             dir.join("tabear.log"),
-            "2026-12-08T10:00:00Z 8 r ERROR [launch] live\n\n2026-99-99T10:00:00Z 8 r ERROR [x] bad stamp\n",
+            "2026-12-08T10:00:00Z 8 r ERROR [launch] a live error\n",
         )
         .expect("the live log");
-
-        let all = entries_in(&dir);
-        let texts: Vec<&str> = all.iter().map(|e| e.text.as_str()).collect();
-        assert_eq!(
-            texts,
-            ["old one", "rotated", "older than the rotated one", "live"]
+        let out = plain(&crate::journal::entries(&dir));
+        let wrong = between(&out, "what went wrong\n", "\nlast lines");
+        assert!(wrong.contains("[launch] an old error"), "{out}");
+        assert!(wrong.contains("[launch] a live error"), "{out}");
+        assert!(
+            out.contains("2026-12-08T09:00:00Z - ? ERROR [launch] an old error"),
+            "{out}"
         );
-        assert!(all.windows(2).all(|pair| pair[0].at <= pair[1].at));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
-    fn a_folder_without_logs_has_no_entries() {
-        let dir =
-            std::env::temp_dir().join(format!("linkunbound-report-none-{}", std::process::id()));
-        assert!(entries_in(&dir).is_empty());
+    fn a_line_the_journal_could_not_read_is_shown_veiled_but_never_counted() {
+        let unreadable = crate::journal::entry(r"garbage from C:\Users\Anacanary\x.json");
+        assert!(unreadable.area.is_empty());
+        let veil = Veil {
+            homes: vec![r"C:\Users\Anacanary".into()],
+            ..Veil::default()
+        };
+        let out = report(&rules(vec![]), &[unreadable], &veil);
+        assert!(between(&out, "what went wrong\n", "\nlast lines").contains("nothing"));
+        assert!(out.contains("last 24 h: errors 0 "), "{out}");
+        assert!(
+            out.contains(r"- - ? ERROR [?] garbage from ~\x.json"),
+            "{out}"
+        );
+        assert!(!out.contains("Anacanary"), "{out}");
+    }
+
+    #[test]
+    fn runs_say_how_long_the_resident_has_been_up_and_when_it_last_updated() {
+        let runs = Runs {
+            version: "2.18.0".into(),
+            started_ms: 1_796_724_000_000,
+            ended: false,
+            updated_from: Some("2.17.0".into()),
+            updated_ms: Some(1_796_724_000_000),
+        };
+        let later = 1_796_724_000_000 + (26 * 3_600 + 5 * 60) * 1_000;
+        assert_eq!(
+            up_said(Some(&runs), later).as_deref(),
+            Some("1 d 2 h 5 min")
+        );
+        assert_eq!(
+            update_said(Some(&runs)).as_deref(),
+            Some("2026-12-08T10:00:00Z, from 2.17.0")
+        );
+        let ended = Runs {
+            ended: true,
+            updated_from: None,
+            ..runs
+        };
+        assert_eq!(
+            up_said(Some(&ended), later).as_deref(),
+            Some("not running, the last run started 2026-12-08T10:00:00Z")
+        );
+        assert_eq!(update_said(Some(&ended)), None);
+        assert_eq!(up_said(None, later), None);
     }
 
     #[test]
@@ -1036,16 +1003,21 @@ mod tests {
             line("2026-12-08T10:00:00Z 1 r ERROR [launch] one"),
             line("2026-12-08T10:00:01Z 1 r WARN [launch] two"),
             line("2026-12-08T10:00:02Z 1 r ERROR [panic] crash"),
-            line("2026-12-08T10:00:03Z 1 r NOTE [run] last run ended without saying goodbye"),
-            line("2026-12-08T10:00:04Z 1 r NOTE [run] started"),
+            line(&format!(
+                "2026-12-08T10:00:03Z 1 r WARN [run] {WITHOUT_GOODBYE}"
+            )),
+            line("2026-12-08T10:00:04Z 1 r NOTE [run] started 2.18.0"),
+            line(&format!("2026-12-08T10:00:05Z 1 r ERROR [run] {DEAF}")),
             line("2026-12-06T10:00:00Z 1 r ERROR [launch] too old"),
             line("2026-12-06T10:00:01Z 1 r WARN [launch] too old"),
             line("2026-12-06T10:00:02Z 1 r ERROR [panic] too old"),
-            line("2026-12-06T10:00:03Z 1 r NOTE [run] ended without saying goodbye"),
+            line(&format!(
+                "2026-12-06T10:00:03Z 1 r WARN [run] {WITHOUT_GOODBYE}"
+            )),
         ]);
         assert!(
             out.contains(
-                "\nlast 24 h: errors 1 · warnings 1 · panics 1 · runs ended without goodbye 1\n"
+                "\nlast 24 h: errors 2 · warnings 2 · panics 1 · runs ended without goodbye 1 · resident left unreachable 1\n"
             ),
             "{out}"
         );
