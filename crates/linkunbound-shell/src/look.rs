@@ -7,6 +7,7 @@ use linkunbound_shell::{
 };
 use slint::ComponentHandle;
 use slint::winit_030::WinitWindowAccessor;
+use std::cell::Cell;
 use std::time::{Duration, Instant};
 
 pub fn obey(picker: &Picker, notice: &Notice, prefs: &Preferences) {
@@ -105,8 +106,42 @@ pub fn dress_the_window(picker: &Picker) {
     Current.take_the_keyboard(handle);
 }
 
+thread_local! {
+    static PLACED: Cell<Option<place::Placed>> = const { Cell::new(None) };
+}
+
+/// The person took hold of the picker to drag it.
+pub fn grabbed() {
+    PLACED.set(PLACED.get().map(|placed| place::Placed {
+        grabbed: true,
+        ..placed
+    }));
+}
+
+/// The scale the window now reports is not the one it was placed with.
+pub fn put_in_place_again(picker: &Picker) {
+    place_again(picker, &Current);
+}
+
+fn place_again<S: Placing>(picker: &Picker, system: &S) {
+    if !S::PLACES_AGAIN_AT_A_NEW_SCALE {
+        return;
+    }
+    let window = picker.window();
+    let scale = window.scale_factor();
+    let now = linkunbound_shell::units::placed::<S>(window.position(), scale);
+    let Some(pointer) = PLACED.get().and_then(|placed| placed.again(scale, now)) else {
+        return;
+    };
+    if let Some(area) = system.work_area_at(pointer.0, pointer.1) {
+        place_for(picker, pointer, area);
+    }
+}
+
 /// Centered or not, the picker opens on the pointer's screen, the one the person is looking at.
 pub fn put_in_place(picker: &Picker) {
+    // With no screen to read, nothing is placed, and an earlier spot must not come back.
+    PLACED.set(None);
     let Some(pointer) = Current.cursor() else {
         fit(picker);
         return;
@@ -163,6 +198,12 @@ fn place_for(
     // The margin holds the shadow, not the sheet: the sheet's edge is what sits by the pointer,
     // and the transparent rim may hang past the screen without anyone seeing it.
     let (at_x, at_y) = (at_x - halo, at_y - halo);
+    PLACED.set(Some(place::Placed {
+        pointer: (cx, cy),
+        scale: picker.window().scale_factor(),
+        at: (at_x, at_y),
+        grabbed: false,
+    }));
     if let Some(ui) = crate::ui() {
         ui.mascot.anchor(at_x, at_y);
     }
@@ -290,10 +331,13 @@ mod host_baselines;
 
 #[cfg(test)]
 mod tests {
-    use super::{corner_of, dress_for, obey, place_for, settle, style, wear_backdrop};
+    use super::{
+        PLACED, corner_of, dress_for, grabbed, obey, place_again, place_for, settle, style,
+        wear_backdrop,
+    };
     use linkunbound_core::PickerStyle;
     use linkunbound_shell::platform::fake::{MacLike, OtherLike, System, WindowsLike, Worn};
-    use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus};
+    use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Placing};
     use linkunbound_shell::{CLASSIC_CORNER, CORNER, HALO, Palette, Picker};
     use slint::ComponentHandle;
 
@@ -969,5 +1013,160 @@ mod tests {
         style(&picker, PickerStyle::Sheet);
         settle(&picker);
         assert_eq!(picker.global::<Palette>().get_solid(), !Current.blends());
+    }
+
+    const POINTER: (i32, i32) = (400, 300);
+    const UNTOUCHED: f32 = -1.0;
+
+    fn windows() -> System<WindowsLike> {
+        System::<WindowsLike>::new().with_work_area(0, 0, 1920, 1080)
+    }
+
+    /// Placing sets the room, so a room still `UNTOUCHED` is a picker nothing placed again.
+    fn placed_picker() -> Picker {
+        let picker = picker();
+        place_for(&picker, POINTER, (0, 0, 1920, 1080));
+        picker.set_room_width(UNTOUCHED);
+        picker
+    }
+
+    fn rescale(picker: &Picker) -> f32 {
+        let scale_factor = picker.window().scale_factor() * 1.5;
+        picker
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor });
+        assert_eq!(picker.window().scale_factor(), scale_factor);
+        scale_factor
+    }
+
+    /// A session where no screen can be asked for places nothing a second time.
+    fn screens_can_be_asked_for() -> bool {
+        Current.work_area_at(POINTER.0, POINTER.1).is_some()
+    }
+
+    fn remembered() -> linkunbound_shell::place::Placed {
+        PLACED.get().expect("placed")
+    }
+
+    #[test]
+    fn placing_the_picker_remembers_the_pointer_and_the_scale_it_was_placed_with() {
+        let picker = picker();
+        let scale = rescale(&picker);
+
+        place_for(&picker, POINTER, (0, 0, 1920, 1080));
+
+        assert_eq!(remembered().pointer, POINTER);
+        assert_eq!(remembered().scale, scale);
+        assert!(!remembered().grabbed);
+    }
+
+    #[test]
+    fn a_picker_at_another_scale_is_placed_again_once_by_the_same_pointer() {
+        let picker = placed_picker();
+        let scale = rescale(&picker);
+
+        place_again(&picker, &windows());
+
+        assert_ne!(picker.get_room_width(), UNTOUCHED);
+        assert_eq!(remembered().pointer, POINTER);
+        assert_eq!(remembered().scale, scale);
+
+        picker.set_room_width(UNTOUCHED);
+        place_again(&picker, &windows());
+        assert_eq!(picker.get_room_width(), UNTOUCHED);
+    }
+
+    #[test]
+    fn a_system_that_needs_no_second_placing_leaves_the_picker_where_it_was_put() {
+        let picker = placed_picker();
+        rescale(&picker);
+
+        place_again(
+            &picker,
+            &System::<MacLike>::new().with_work_area(0, 0, 1920, 1080),
+        );
+
+        assert_eq!(picker.get_room_width(), UNTOUCHED);
+    }
+
+    #[test]
+    fn a_picker_still_at_the_scale_it_was_placed_with_is_not_placed_again() {
+        let picker = placed_picker();
+
+        place_again(&picker, &windows());
+
+        assert_eq!(picker.get_room_width(), UNTOUCHED);
+    }
+
+    #[test]
+    fn a_dragged_picker_stays_put_until_it_is_placed_anew() {
+        let picker = placed_picker();
+        let placed_at = remembered().scale;
+        grabbed();
+        let (x, y) = remembered().at;
+        picker
+            .window()
+            .set_position(slint::PhysicalPosition::new(x + 400, y));
+        rescale(&picker);
+
+        place_again(&picker, &windows());
+
+        assert_eq!(picker.get_room_width(), UNTOUCHED);
+        assert!(remembered().grabbed);
+        assert_eq!(remembered().pointer, POINTER);
+        assert_eq!(remembered().scale, placed_at);
+
+        place_for(&picker, POINTER, (0, 0, 1920, 1080));
+        assert!(!remembered().grabbed);
+    }
+
+    #[test]
+    fn a_picker_never_placed_is_left_alone() {
+        let picker = picker();
+        PLACED.set(None);
+        picker.set_room_width(UNTOUCHED);
+
+        grabbed();
+        rescale(&picker);
+        place_again(&picker, &windows());
+
+        assert!(PLACED.get().is_none());
+        assert_eq!(picker.get_room_width(), UNTOUCHED);
+    }
+
+    #[test]
+    fn grabbing_the_picker_is_remembered() {
+        let picker = placed_picker();
+        crate::mascot::listen(&picker);
+
+        picker.invoke_grabbed();
+
+        assert!(remembered().grabbed);
+    }
+
+    #[test]
+    fn after_a_change_of_scale_only_a_picker_on_screen_is_placed_again() {
+        if !screens_can_be_asked_for() {
+            return;
+        }
+        let ui = crate::tests::headless_ui();
+        place_for(&ui.picker, POINTER, (0, 0, 1920, 1080));
+        ui.picker.set_room_width(UNTOUCHED);
+        rescale(&ui.picker);
+        let turn_the_loop = || {
+            crate::redrawn::after_the_listener();
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
+        };
+
+        turn_the_loop();
+        assert_eq!(ui.picker.get_room_width(), UNTOUCHED, "hidden");
+
+        ui.picker.show().expect("shown");
+        ui.picker.set_room_width(UNTOUCHED);
+        turn_the_loop();
+        assert_eq!(
+            ui.picker.get_room_width() != UNTOUCHED,
+            <Current as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE
+        );
     }
 }

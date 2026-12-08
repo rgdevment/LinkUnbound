@@ -37,6 +37,7 @@ impl Dressing for Current {
 
     fn keep_off_the_taskbar(&self, window: isize, _corner: f64) {
         linkunbound_win::keep_off_the_taskbar(window);
+        linkunbound_win::follow_the_scale(window);
     }
 
     fn never_activates(&self, window: isize) {
@@ -48,6 +49,7 @@ impl Dressing for Current {
             linkunbound_win::keep_see_through(window);
             linkunbound_win::keep_off_the_taskbar(window);
             linkunbound_win::never_activates(window);
+            linkunbound_win::follow_the_scale(window);
         }
         linkunbound_win::tuck_under(head, picker);
     }

@@ -4,6 +4,7 @@ use linkunbound_platform::System;
 impl Placing for System {
     const IN_POINTS: bool = false;
     const SWALLOWS_THE_DRAG_RELEASE: bool = false;
+    const PLACES_AGAIN_AT_A_NEW_SCALE: bool = false;
     const HALO: f32 = 18.0;
 
     fn cursor(&self) -> Option<(i32, i32)> {
@@ -43,6 +44,11 @@ mod tests {
         assert_eq!(
             <Current as Placing>::SWALLOWS_THE_DRAG_RELEASE,
             <fake::System<OtherLike> as Placing>::SWALLOWS_THE_DRAG_RELEASE
+        );
+        const { assert!(!<Current as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE) };
+        assert_eq!(
+            <Current as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE,
+            <fake::System<OtherLike> as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE
         );
         assert!((<Current as Placing>::HALO - 18.0).abs() < f32::EPSILON);
         assert_eq!(

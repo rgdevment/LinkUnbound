@@ -21,6 +21,7 @@ pub trait Profile {
     const IN_POINTS: bool;
     const HALO: f32;
     const SWALLOWS_THE_DRAG_RELEASE: bool;
+    const PLACES_AGAIN_AT_A_NEW_SCALE: bool;
     const TAKES_THE_FRONT_BACK: bool;
     const YIELDS_AFTER_A_NOTICE: bool;
     const HEARS_ITS_OWN_FOCUS: bool;
@@ -39,6 +40,7 @@ impl Profile for WindowsLike {
     const IN_POINTS: bool = false;
     const HALO: f32 = 18.0;
     const SWALLOWS_THE_DRAG_RELEASE: bool = false;
+    const PLACES_AGAIN_AT_A_NEW_SCALE: bool = true;
     const TAKES_THE_FRONT_BACK: bool = true;
     const YIELDS_AFTER_A_NOTICE: bool = false;
     const HEARS_ITS_OWN_FOCUS: bool = false;
@@ -57,6 +59,7 @@ impl Profile for MacLike {
     const IN_POINTS: bool = true;
     const HALO: f32 = 0.0;
     const SWALLOWS_THE_DRAG_RELEASE: bool = true;
+    const PLACES_AGAIN_AT_A_NEW_SCALE: bool = false;
     const TAKES_THE_FRONT_BACK: bool = false;
     const YIELDS_AFTER_A_NOTICE: bool = true;
     const HEARS_ITS_OWN_FOCUS: bool = false;
@@ -75,6 +78,7 @@ impl Profile for OtherLike {
     const IN_POINTS: bool = false;
     const HALO: f32 = 18.0;
     const SWALLOWS_THE_DRAG_RELEASE: bool = false;
+    const PLACES_AGAIN_AT_A_NEW_SCALE: bool = false;
     const TAKES_THE_FRONT_BACK: bool = false;
     const YIELDS_AFTER_A_NOTICE: bool = false;
     const HEARS_ITS_OWN_FOCUS: bool = false;
@@ -512,6 +516,7 @@ impl<P: Profile> Placing for System<P> {
     const IN_POINTS: bool = P::IN_POINTS;
     const HALO: f32 = P::HALO;
     const SWALLOWS_THE_DRAG_RELEASE: bool = P::SWALLOWS_THE_DRAG_RELEASE;
+    const PLACES_AGAIN_AT_A_NEW_SCALE: bool = P::PLACES_AGAIN_AT_A_NEW_SCALE;
 
     fn cursor(&self) -> Option<(i32, i32)> {
         self.cursor
@@ -848,6 +853,9 @@ mod tests {
             assert!(<System<MacLike> as Placing>::SWALLOWS_THE_DRAG_RELEASE);
             assert!(!<System<WindowsLike> as Placing>::SWALLOWS_THE_DRAG_RELEASE);
             assert!(!<System<OtherLike> as Placing>::SWALLOWS_THE_DRAG_RELEASE);
+            assert!(<System<WindowsLike> as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE);
+            assert!(!<System<MacLike> as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE);
+            assert!(!<System<OtherLike> as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE);
             assert!(<System<WindowsLike> as Focus>::TAKES_THE_FRONT_BACK);
             assert!(!<System<OtherLike> as Focus>::TAKES_THE_FRONT_BACK);
             assert!(<System<MacLike> as Focus>::YIELDS_AFTER_A_NOTICE);
