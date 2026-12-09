@@ -132,7 +132,7 @@ fn five_rows() -> Vec<crate::Listed> {
     listed
 }
 
-/// A picker dressed with the fixed catalogue, no halo and the given look and zoom.
+/// A picker dressed with the fixed catalogue apart, no halo and the given look and zoom.
 fn sized(look: crate::Look, zoom: f32) -> crate::Picker {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(headless);
@@ -140,6 +140,7 @@ fn sized(look: crate::Look, zoom: f32) -> crate::Picker {
     window.global::<crate::Measures>().set_zoom(zoom);
     window.set_look(look);
     window.set_halo(0.0);
+    window.set_group_profiles(false);
     dress(&window, &english(), "https://a.test/x", None, &five_rows());
     window
 }

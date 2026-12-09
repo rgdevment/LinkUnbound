@@ -654,16 +654,7 @@ fn main() -> Result<(), slint::PlatformError> {
             .is_some()
         });
     }
-    {
-        let handle = picker.as_weak();
-        picker.on_step_reach(move |delta| {
-            let Some(window) = handle.upgrade() else {
-                return 0;
-            };
-            let dead: Vec<bool> = window.get_all_reaches().iter().map(|r| r.dead).collect();
-            linkunbound_shell::next_live(&dead, window.get_reach_index(), delta)
-        });
-    }
+    linkunbound_shell::steer(&picker);
     {
         let handle = picker.as_weak();
         let shown = Rc::clone(&shown);

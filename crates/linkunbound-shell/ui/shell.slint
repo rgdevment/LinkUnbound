@@ -29,6 +29,19 @@ export component Picker inherits Window {
     in property <string> add;
     in property <string> add-more;
     in property <[Destination]> rows;
+    // The person's choice; `grouped` is whether this look and these rows take it, worked out in
+    // Rust with `tall` (some card carries profiles beside it) and the cards or lines drawn.
+    in property <bool> group-profiles: true;
+    in property <bool> grouped: false;
+    in property <bool> tall: false;
+    in property <int> places: 0;
+    in property <int> browsers: 0;
+    // The shortcuts Keys lists at its foot.
+    in property <string> hint-move;
+    in property <string> hint-open;
+    in property <string> hint-remember;
+    in property <string> hint-private;
+    in property <string> hint-close;
     in property <[Reach]> reaches;
     in property <[Reach]> reaches-more;
     in property <[Reach]> all-reaches;
@@ -84,6 +97,8 @@ export component Picker inherits Window {
     callback typed(string, bool, bool) -> bool;
     /// The reach the keys land on next, one step either way; the dead ones are stepped over.
     pure callback step-reach(int) -> int;
+    /// The row the arrows land on: so many rows along, profiles included, or so many cards.
+    pure callback step-row(int, bool) -> int;
     callback dismissed();
     callback copy();
     callback grabbed();
@@ -105,15 +120,18 @@ export component Picker inherits Window {
 
     property <int> hovered-at: -1;
     property <int> aimed: root.hovered-at >= 0 ? root.hovered-at : root.chosen-at;
-    property <float> count: root.rows.length;
-    // Tabear and Tiles lay their cards in three columns; Classic and the looks still drawn as it
-    // stand in rows.
+    // What is drawn: a browser's profiles share its card or line when grouped.
+    property <float> count: root.places;
+    property <int> aimed-card: root.aimed < 0 ? -1 : root.rows[root.aimed].card;
+    // Tabear and Tiles lay their cards in three columns; Classic and the looks still drawn
+    // as it stand in rows.
     property <bool> cards: root.look == Look.bear || root.look == Look.tiles;
+    property <int> columns: 3;
     property <bool> classic: root.look == Look.list || root.look == Look.keys || root.look == Look.orbit || root.look == Look.text;
     property <float> aim:
-        root.aimed < 0 ? 0
-        : root.cards ? (Math.mod(root.aimed, 3) - 1) * 0.7
-        : ((root.aimed + 0.5) / max(1, root.count) - 0.5) * 2;
+        root.aimed-card < 0 ? 0
+        : root.cards ? (Math.mod(root.aimed-card, root.columns) - (root.columns - 1) / 2) * 1.4 / (root.columns - 1)
+        : ((root.aimed-card + 0.5) / max(1, root.count) - 0.5) * 2;
     changed aim => { root.mood(root.aim, root.private-on); }
     changed private-on => { root.mood(root.aim, root.private-on); }
 
@@ -171,8 +189,11 @@ export component Picker inherits Window {
         clip.copy();
     }
 
-    // Three columns of cards; four rows on screen and the rest scroll.
-    property <length> cards-room: min(min(4, max(1, Math.ceil(root.count / 3))) * (Measures.card + 6px) + 10px, max(Measures.card + 16px, root.body-most));
+    // Four rows of cards on screen and the rest scroll. A Tabear card with profiles beside it is
+    // taller by their chips, and then all of them are.
+    property <length> chips-room: root.tall && root.look == Look.bear ? 34px : 0px;
+    property <length> card-room: Measures.card + root.chips-room;
+    property <length> cards-room: min(min(4, max(1, Math.ceil(root.count / root.columns))) * (root.card-room + 6px) + 10px, max(root.card-room + 16px, root.body-most));
 
     property <float> icons-shown: max(1, root.count);
     property <length> compact-address-room: 196px;
@@ -202,13 +223,8 @@ export component Picker inherits Window {
         root.pinned-private = !root.pinned-private;
         root.private-on = root.pinned-private;
     }
-    function step-chosen(by: int) {
-        if (root.count == 0) {
-            return;
-        }
-        root.chosen-at = root.chosen-at < 0
-            ? (by > 0 ? 0 : root.count - 1)
-            : Math.mod(root.chosen-at + by + root.count * 4, root.count);
+    function step-chosen(by: int, by-card: bool) {
+        root.chosen-at = root.step-row(by, by-card);
     }
 
     keys := FocusScope {
@@ -230,20 +246,25 @@ export component Picker inherits Window {
                 root.open(root.chosen-at, root.private-on);
                 return accept;
             }
-            // The icons of the compact look lie in a row, so the arrows across walk them there;
-            // everywhere else they walk the reaches, as they always did.
-            if (root.look == Look.compact && (event.text == Key.LeftArrow || event.text == Key.RightArrow)) {
-                root.step-chosen(event.text == Key.RightArrow ? 1 : -1);
+            // Where the icons or the cards lie side by side, the arrows across walk them, profiles
+            // included; elsewhere they walk the reaches. Tab and Shift+Tab walk them everywhere.
+            if ((root.cards || root.look == Look.compact) && (event.text == Key.LeftArrow || event.text == Key.RightArrow)) {
+                root.step-chosen(event.text == Key.RightArrow ? 1 : -1, false);
                 return accept;
             }
+            // Up and down go a row of cards at a time, onto each card's browser.
             if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
-                root.step-chosen((event.text == Key.DownArrow ? 1 : -1)
-                    * (root.cards ? 3 : 1));
+                root.step-chosen((event.text == Key.DownArrow ? 1 : -1) * (root.cards ? root.columns : 1), root.cards);
                 return accept;
             }
             // Every reach, not only the ones the track draws: the keyboard reaches those behind
             // the opener without having to open it.
             if (event.text == Key.LeftArrow) {
+                root.reach-index = root.step-reach(-1);
+                root.more-open = false;
+                return accept;
+            }
+            if (event.text == Key.Backtab || (event.text == Key.Tab && event.modifiers.shift)) {
                 root.reach-index = root.step-reach(-1);
                 root.more-open = false;
                 return accept;
@@ -298,7 +319,7 @@ export component Picker inherits Window {
             y: root.halo;
             width: root.sheet-width;
             height: root.sheet-height;
-            border-radius: Palette.clear || Palette.solid ? Palette.glass-corner : (root.classic ? 10px : Measures.r-win);
+            border-radius: Palette.clear || Palette.solid ? Palette.glass-corner : Measures.r-win;
             background: Palette.clear ? Palette.veil : Palette.pane;
             border-width: Palette.clear && !root.private-on ? 0px : 1px;
             border-color: root.private-on ? Palette.secret : Palette.glow;
@@ -400,7 +421,7 @@ export component Picker inherits Window {
                 if root.look == Look.bear: CardsLook {
                     height: root.cards-room;
                     room: root.cards-room;
-                    empty: root.count > 0 && root.count < 3 ? 3 - root.count : 0;
+                    empty: root.count > 0 && root.count < root.columns ? root.columns - root.count : 0;
                     add: root.add;
                     add-more: root.add-more;
                     adding => { root.add-browser(); }
@@ -413,7 +434,7 @@ export component Picker inherits Window {
                 if root.look == Look.tiles: TilesLook {
                     height: root.cards-room;
                     room: root.cards-room;
-                    empty: root.count > 0 && root.count < 3 ? 3 - root.count : 0;
+                    empty: root.count > 0 && root.count < root.columns ? root.columns - root.count : 0;
                     add: root.add;
                     add-more: root.add-more;
                     adding => { root.add-browser(); }
