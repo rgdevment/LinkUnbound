@@ -196,18 +196,14 @@ mod tests {
                     "--profile-directory=Default".to_owned(),
                     "--renderer-cmd-prefix=calc.exe".to_owned(),
                 ],
+                ..Default::default()
             }],
             extra_args: vec![
                 "--new-window".to_owned(),
                 "--gpu-launcher=calc.exe".to_owned(),
             ],
             private_flag: Some("--incognito".to_owned()),
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 

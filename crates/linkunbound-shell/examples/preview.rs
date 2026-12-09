@@ -35,7 +35,10 @@ fn main() -> Result<(), slint::PlatformError> {
         _ => Density::Normal,
     };
     let side = match look {
-        Look::List => linkunbound_shell::measure::stands(density).1 as u32,
+        // Keys, Orbit and Text are drawn as Classic's rows until each has its own look.
+        Look::List | Look::Keys | Look::Orbit | Look::Text => {
+            linkunbound_shell::measure::stands(density).1 as u32
+        }
         Look::Tiles | Look::Compact | Look::Bear => 32,
     } * scale;
     let icons = linkunbound_core::data_dir().join("icons");
@@ -61,6 +64,7 @@ fn main() -> Result<(), slint::PlatformError> {
             icon: icon("google-chrome"),
             can_private: true,
             key: None,
+            ..Default::default()
         },
         Listed {
             browser_id: "firefox".to_owned(),
@@ -70,6 +74,7 @@ fn main() -> Result<(), slint::PlatformError> {
             icon: icon("firefox-308046b0af4a39cb"),
             can_private: true,
             key: None,
+            ..Default::default()
         },
         Listed {
             browser_id: "vivaldi".to_owned(),
@@ -79,6 +84,7 @@ fn main() -> Result<(), slint::PlatformError> {
             icon: icon("vivaldi-xzttkvpr7ou6s6fgtka6s5fohm"),
             can_private: false,
             key: None,
+            ..Default::default()
         },
     ];
 
@@ -197,15 +203,7 @@ fn main() -> Result<(), slint::PlatformError> {
             true
         });
     }
-    {
-        let handle = window.as_weak();
-        window.on_step_reach(move |delta| {
-            use slint::Model;
-            let Some(w) = handle.upgrade() else { return 0 };
-            let dead: Vec<bool> = w.get_all_reaches().iter().map(|r| r.dead).collect();
-            linkunbound_shell::next_live(&dead, w.get_reach_index(), delta)
-        });
-    }
+    linkunbound_shell::steer(&window);
 
     if flag("--notice") {
         notice.set_headline(words.notice_opened("Mozilla Firefox").into());

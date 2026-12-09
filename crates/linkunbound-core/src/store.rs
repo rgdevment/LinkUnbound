@@ -641,15 +641,9 @@ mod tests {
             id: "chrome".to_owned(),
             name: "Google Chrome".to_owned(),
             exe: "chrome.exe".to_owned(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
             private_flag: Some("--incognito".to_owned()),
-            icon_path: None,
             custom: true,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         });
         store.save_browsers(&browsers).expect("saved");
         let read = Store::at(&dir).browsers().expect("read back");

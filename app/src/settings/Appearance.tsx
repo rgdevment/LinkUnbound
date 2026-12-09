@@ -4,15 +4,17 @@ import { type Key, useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
 import { refresh } from "../theme";
 import FontPicker from "./FontPicker";
-import LookPreview from "./LookPreview";
+import LookPreview, { StyleThumb } from "./LookPreview";
 import {
   CARD,
   type Density,
   type Fonts,
   type Look,
+  ORBIT_MOST,
   type PickerPosition,
   type PickerStyle,
   ROW,
+  STYLES,
   type TextSize,
   type Theme,
 } from "./look";
@@ -30,12 +32,15 @@ const SIZES: { id: TextSize; label: Key }[] = [
   { id: "large", label: "sizeLarge" },
 ];
 
-const PICKERS: { id: PickerStyle; label: Key }[] = [
-  { id: "bear", label: "pickerBear" },
-  { id: "classic", label: "pickerClassic" },
-  { id: "sheet", label: "pickerSheet" },
-  { id: "compact", label: "pickerCompact" },
-];
+const PICKERS: Record<PickerStyle, { label: Key; note: Key }> = {
+  bear: { label: "pickerBear", note: "pickerBearNote" },
+  classic: { label: "pickerClassic", note: "pickerClassicNote" },
+  sheet: { label: "pickerSheet", note: "pickerSheetNote" },
+  compact: { label: "pickerCompact", note: "pickerCompactNote" },
+  keys: { label: "pickerKeys", note: "pickerKeysNote" },
+  orbit: { label: "pickerOrbit", note: "pickerOrbitNote" },
+  text: { label: "pickerText", note: "pickerTextNote" },
+};
 
 const DENSITIES: { id: Density; label: Key }[] = [
   { id: "compact", label: "densityCompact" },
@@ -48,10 +53,82 @@ const POSITIONS: { id: PickerPosition; label: Key }[] = [
   { id: "center", label: "pickerCentered" },
 ];
 
+type Measured = "none" | "rows" | "cards";
+
+// Keys, Orbit and Text are drawn as rows until the shell gives them their own look.
+const MEASURED: Record<PickerStyle, Measured> = {
+  bear: "cards",
+  classic: "rows",
+  sheet: "cards",
+  compact: "none",
+  keys: "rows",
+  orbit: "rows",
+  text: "rows",
+};
+
 function densityNote(look: Look, t: ReturnType<typeof useWords>): string {
-  if (look.picker_style === "compact") return t("lookDensityNone");
-  if (look.picker_style === "classic") return t("lookDensityRows", { pixels: ROW[look.density] });
+  const measured = MEASURED[look.picker_style];
+  if (measured === "none") return t("lookDensityNone");
+  if (measured === "rows") return t("lookDensityRows", { pixels: ROW[look.density] });
   return t("lookDensityCards", { pixels: CARD[look.density] });
+}
+
+function StyleCards({
+  value,
+  onPick,
+}: {
+  value: PickerStyle;
+  onPick: (next: PickerStyle) => void;
+}) {
+  const t = useWords();
+  const label = t("pickerLook");
+  return (
+    <fieldset className="border-hair px-3.5 py-[11px]">
+      <legend className="float-left mb-2.5 w-full text-md font-medium">{label}</legend>
+      <div className="clear-left grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-2">
+        {STYLES.map((style) => {
+          const chosen = style === value;
+          const { label: name, note } = PICKERS[style];
+          return (
+            <label key={style} className="contents">
+              <input
+                type="radio"
+                name={label}
+                className="peer sr-only"
+                checked={chosen}
+                aria-label={t(name)}
+                aria-describedby={`style-note-${style}`}
+                onChange={() => onPick(style)}
+              />
+              <span
+                className={`flex flex-col gap-1.5 rounded-card border p-1.5 transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand ${
+                  chosen
+                    ? "border-brand bg-brand-soft ring-1 ring-brand"
+                    : "cursor-pointer border-hair bg-card hover:bg-fill-h contrast:border-edge"
+                }`}
+              >
+                <StyleThumb style={style} />
+                <span className="flex flex-col px-0.5 pb-0.5">
+                  <span className={`text-sm ${chosen ? "font-semibold text-ink" : "font-medium"}`}>
+                    {t(name)}
+                  </span>
+                  <span
+                    id={`style-note-${style}`}
+                    className={`text-xs ${chosen ? "text-ink2" : "text-mut"}`}
+                  >
+                    {t(note)}
+                  </span>
+                </span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {value === "orbit" && (
+        <p className="mt-2.5 text-sm text-mut">{t("pickerOrbitMore", { count: ORBIT_MOST })}</p>
+      )}
+    </fieldset>
+  );
 }
 
 export default function Appearance() {
@@ -153,14 +230,10 @@ export default function Appearance() {
 
       <Section title={t("appPicker")}>
         <Card>
-          <Line title={t("pickerLook")}>
-            <Choice
-              options={PICKERS}
-              value={look.picker_style}
-              label={t("pickerLook")}
-              onPick={(picker_style) => change({ picker_style })}
-            />
-          </Line>
+          <StyleCards
+            value={look.picker_style}
+            onPick={(picker_style) => change({ picker_style })}
+          />
           <Line title={t("lookDensity")} note={densityNote(look, t)}>
             <Choice
               options={DENSITIES}

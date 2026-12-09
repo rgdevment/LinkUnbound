@@ -1,33 +1,12 @@
+use crate::profiles::{self, Homes, Packaged};
 use freedesktop_desktop_entry::DesktopEntry;
-use linkunbound_core::{Browser, Profile, id_for, private_flag_for, profiles_in};
-use std::collections::HashSet;
+use linkunbound_core::{Browser, id_for, private_flag_for};
+use std::collections::HashMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 const OUR_IDS: [&str; 3] = ["dev.rgdevment.linkunbound", "tabear", "linkunbound"];
 const OUR_PROGRAMS: [&str; 2] = ["linkunbound-shell", "linkunbound-settings"];
-
-#[rustfmt::skip]
-const CHROMIUM_HOMES_MOST_SPECIFIC_FIRST: [(&str, &str); 18] = [
-    ("google chrome beta", "google-chrome-beta"),
-    ("google chrome unstable", "google-chrome-unstable"),
-    ("google chrome dev", "google-chrome-unstable"),
-    ("google chrome", "google-chrome"),
-    ("ungoogled chromium", "chromium"),
-    ("chromium", "chromium"),
-    ("microsoft edge beta", "microsoft-edge-beta"),
-    ("microsoft edge dev", "microsoft-edge-dev"),
-    ("microsoft edge", "microsoft-edge"),
-    ("brave browser beta", "BraveSoftware/Brave-Browser-Beta"),
-    ("brave browser nightly", "BraveSoftware/Brave-Browser-Nightly"),
-    ("brave", "BraveSoftware/Brave-Browser"),
-    ("vivaldi snapshot", "vivaldi-snapshot"),
-    ("vivaldi", "vivaldi"),
-    ("opera beta", "opera-beta"),
-    ("opera developer", "opera-developer"),
-    ("opera", "opera"),
-    ("thorium", "thorium"),
-];
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Places {
@@ -46,11 +25,12 @@ impl Places {
             .map(PathBuf::from)
             .or_else(|| home.as_ref().map(|h| h.join(".local/share")));
         let system = var("XDG_DATA_DIRS").unwrap_or_else(|| "/usr/local/share:/usr/share".into());
-        let data_dirs_first_wins = data_home
+        let listed = data_home
             .into_iter()
             .chain(std::env::split_paths(&system))
             .filter(|dir| dir.is_absolute())
             .collect();
+        let data_dirs_first_wins = with_exports(listed, home.as_deref());
         let config_home = var("XDG_CONFIG_HOME")
             .map(PathBuf::from)
             .or_else(|| home.as_ref().map(|h| h.join(".config")));
@@ -64,6 +44,56 @@ impl Places {
             config_home,
             locales: locales_from_env(),
         }
+    }
+}
+
+/// A session started by systemd or autostart may not carry the Flatpak and snapd exports.
+fn with_exports(mut dirs: Vec<PathBuf>, home: Option<&Path>) -> Vec<PathBuf> {
+    let fixed = home
+        .into_iter()
+        .flat_map(|h| {
+            [
+                h.join(".local/share"),
+                h.join(".local/share/flatpak/exports/share"),
+            ]
+        })
+        .chain(["/var/lib/flatpak/exports/share", "/var/lib/snapd/desktop"].map(PathBuf::from));
+    for dir in fixed {
+        if !dirs.contains(&dir) {
+            dirs.push(dir);
+        }
+    }
+    dirs
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Shelf {
+    System,
+    Flatpak,
+    Snap,
+}
+
+fn shelf_of(data_dir: &Path) -> Shelf {
+    if data_dir.ends_with("exports/share") {
+        Shelf::Flatpak
+    } else if data_dir.ends_with("snapd/desktop") {
+        Shelf::Snap
+    } else {
+        Shelf::System
+    }
+}
+
+struct First {
+    shelf: Shelf,
+    command: Option<(String, Vec<String>)>,
+    deleted: bool,
+    offered: bool,
+}
+
+impl First {
+    /// A native package's reverse-DNS alias shares its id with the Flatpak of the same browser.
+    fn hides(&self, shelf: Shelf, command: Option<&(String, Vec<String>)>) -> bool {
+        self.offered || self.deleted || self.shelf == shelf || self.command.as_ref() == command
     }
 }
 
@@ -95,19 +125,36 @@ pub fn installed_browsers() -> Vec<Browser> {
 }
 
 pub(crate) fn browsers_in(places: &Places) -> Vec<Browser> {
-    let mut seen: HashSet<String> = HashSet::new();
+    let mut firsts: HashMap<String, First> = HashMap::new();
     let mut found: Vec<Browser> = Vec::new();
+    let mut runs: Vec<(String, Vec<String>)> = Vec::new();
     for dir in &places.data_dirs_first_wins {
+        let shelf = shelf_of(dir);
         for (id, file) in entries_below(&dir.join("applications")) {
-            // The first entry with an id decides, even when it hides the browser.
-            if !seen.insert(id.clone()) {
+            // Every name it has, not only the session's: one saved in another language is not a rename.
+            let entry = DesktopEntry::from_path::<&str>(file, None).ok();
+            let command = entry.as_ref().and_then(|e| command_of(e.exec()?));
+            if let Some(first) = firsts.get(&id)
+                && first.hides(shelf, command.as_ref())
+            {
                 continue;
             }
-            let Ok(entry) = DesktopEntry::from_path(file, Some(&places.locales)) else {
-                continue;
-            };
-            if let Some(browser) = browser_of(&id, &entry, places) {
-                found.push(browser);
+            let deleted = entry.as_ref().is_some_and(DesktopEntry::hidden);
+            let browser = entry.and_then(|e| browser_of(&id, &e, places));
+            let first = firsts.entry(id).or_insert(First {
+                shelf,
+                command,
+                deleted,
+                offered: false,
+            });
+            // A visible alias of a native package runs what its main entry runs.
+            if let Some(browser) = browser {
+                first.offered = true;
+                let run = (browser.exe.clone(), browser.extra_args.clone());
+                if !runs.contains(&run) {
+                    runs.push(run);
+                    found.push(browser);
+                }
             }
         }
     }
@@ -160,9 +207,8 @@ fn browser_of(id: &str, entry: &DesktopEntry, places: &Places) -> Option<Browser
         return None;
     }
     // Not `entry.name()`: on Ubuntu entries it reaches gettext, which resets the process's locale.
-    let name = entry
-        .groups
-        .desktop_entry()?
+    let names = entry.groups.desktop_entry()?;
+    let name = names
         .localized_entry("Name", &places.locales)?
         .trim()
         .to_owned();
@@ -170,14 +216,27 @@ fn browser_of(id: &str, entry: &DesktopEntry, places: &Places) -> Option<Browser
         return None;
     }
     let words = as_words(id);
+    let program_words = as_words(base_name(&runs));
     let private_flag = private_flag_for(&words)
-        .or_else(|| private_flag_for(&as_words(base_name(&runs))))
+        .or_else(|| private_flag_for(&program_words))
         .map(str::to_owned);
+    let found = profiles::of(
+        &words.split_whitespace().collect::<Vec<_>>(),
+        &program_words.split_whitespace().collect::<Vec<_>>(),
+        packaged(entry),
+        Homes {
+            home: places.home.as_deref(),
+            config: places.config_home.as_deref(),
+        },
+    );
     Some(Browser {
         id: id_for(id),
+        former_names: other_names(names, &name),
         name,
         exe: exe.to_string_lossy().into_owned(),
-        profiles: chromium_profiles(&words, entry, places),
+        profiles: found.profiles,
+        profile_order: found.seed,
+        profile_sources: found.sources,
         extra_args,
         private_flag,
         icon_path: entry
@@ -185,12 +244,37 @@ fn browser_of(id: &str, entry: &DesktopEntry, places: &Places) -> Option<Browser
             .map(str::trim)
             .filter(|i| !i.is_empty())
             .map(str::to_owned),
-        custom: false,
-        hidden: false,
-        keys: Default::default(),
-        hidden_profiles: Default::default(),
-        profile_order: Default::default(),
+        ..Default::default()
     })
+}
+
+fn other_names(names: &freedesktop_desktop_entry::Group, chosen: &str) -> Vec<String> {
+    let Some((plain, localized)) = names.0.get("Name") else {
+        return Vec::new();
+    };
+    let mut out: Vec<String> = Vec::new();
+    for other in std::iter::once(plain)
+        .chain(localized.values())
+        .map(|n| n.trim())
+    {
+        if !other.is_empty() && other != chosen && !out.iter().any(|o| o == other) {
+            out.push(other.to_owned());
+        }
+    }
+    out
+}
+
+fn packaged(entry: &DesktopEntry) -> Packaged<'_> {
+    fn named(value: Option<&str>) -> Option<&str> {
+        value.map(str::trim).filter(|v| !v.is_empty())
+    }
+    if let Some(app) = named(entry.flatpak()) {
+        Packaged::Flatpak(app)
+    } else if let Some(snap) = named(entry.desktop_entry("X-SnapInstanceName")) {
+        Packaged::Snap(snap)
+    } else {
+        Packaged::Native
+    }
 }
 
 fn is_a_browser(entry: &DesktopEntry) -> bool {
@@ -339,49 +423,11 @@ fn as_words(name: &str) -> String {
     name.to_ascii_lowercase().replace(['.', '-', '_'], " ")
 }
 
-fn chromium_profiles(words: &str, entry: &DesktopEntry, places: &Places) -> Vec<Profile> {
-    let Some(dir) = CHROMIUM_HOMES_MOST_SPECIFIC_FIRST
-        .iter()
-        .find(|(marker, _)| words.contains(marker))
-        .map(|(_, dir)| *dir)
-    else {
-        return Vec::new();
-    };
-    let mut homes: Vec<PathBuf> = Vec::new();
-    if let Some(home) = &places.home {
-        if let Some(app) = entry.flatpak().map(str::trim).filter(|a| !a.is_empty()) {
-            homes.push(home.join(".var/app").join(app).join("config").join(dir));
-        }
-        if let Some(snap) = entry
-            .desktop_entry("X-SnapInstanceName")
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            homes.push(home.join("snap").join(snap).join("common").join(dir));
-            homes.push(
-                home.join("snap")
-                    .join(snap)
-                    .join("current/.config")
-                    .join(dir),
-            );
-        }
-    }
-    if homes.is_empty()
-        && let Some(config) = &places.config_home
-    {
-        homes.push(config.join(dir));
-    }
-    homes
-        .iter()
-        .find_map(|home| std::fs::read_to_string(home.join("Local State")).ok())
-        .map(|state| profiles_in(&state))
-        .unwrap_or_default()
-}
-
 #[cfg(test)]
 mod tests {
     use super::command_of as command;
     use super::*;
+    use linkunbound_core::Profile;
 
     const STATE: &str =
         r#"{"profile":{"info_cache":{"Profile 1":{"name":"Work"},"Default":{"name":"Personal"}}}}"#;
@@ -624,7 +670,7 @@ MimeType=x-scheme-handler/https;
             "data/applications/by-path.desktop",
             &browser_text(
                 "By path",
-                "launcher %u",
+                "launcher --by-path %u",
                 &format!("TryExec={}", launcher.display()),
             ),
         );
@@ -850,7 +896,7 @@ MimeType=x-scheme-handler/https;
             write(
                 &root,
                 &format!("data/applications/{file}"),
-                &browser_text(name, "launcher %u", ""),
+                &browser_text(name, &format!("launcher --{file} %u"), ""),
             );
         }
         let names: Vec<String> = browsers_in(&places(&root, &["data"]))
@@ -1111,5 +1157,237 @@ MimeType=x-scheme-handler/https;
             "X-Ubuntu-Gettext-Domain=firefox",
         );
         assert_eq!(browser.name, "Some Browser");
+    }
+
+    fn chrome_alias_places(root: &Path, later: &str, later_exec: &str) -> Places {
+        let system_exec = format!("{} %U", root.join("bin/google-chrome-stable").display());
+        write(
+            root,
+            "system/applications/com.google.Chrome.desktop",
+            &browser_text("Google Chrome", &system_exec, "NoDisplay=true"),
+        );
+        write(
+            root,
+            "system/applications/google-chrome.desktop",
+            &browser_text("Google Chrome", &system_exec, ""),
+        );
+        write(
+            root,
+            &format!("{later}/applications/com.google.Chrome.desktop"),
+            &browser_text("Google Chrome", later_exec, "X-Flatpak=com.google.Chrome"),
+        );
+        places(root, &["system", later])
+    }
+
+    fn sorted_ids(found: Vec<Browser>) -> Vec<String> {
+        let mut ids: Vec<String> = found.into_iter().map(|b| b.id).collect();
+        ids.sort();
+        ids
+    }
+
+    #[test]
+    fn the_exports_folders_are_appended_after_the_given_ones() {
+        let given = vec![PathBuf::from("/a"), PathBuf::from("/b")];
+        let out = with_exports(given, Some(Path::new("/home/me")));
+        let expected: Vec<PathBuf> = [
+            "/a",
+            "/b",
+            "/home/me/.local/share",
+            "/home/me/.local/share/flatpak/exports/share",
+            "/var/lib/flatpak/exports/share",
+            "/var/lib/snapd/desktop",
+        ]
+        .map(PathBuf::from)
+        .to_vec();
+        assert_eq!(out, expected);
+    }
+
+    #[test]
+    fn an_exports_folder_already_listed_is_not_added_twice() {
+        let given: Vec<PathBuf> = ["/home/me/.local/share", "/var/lib/snapd/desktop"]
+            .map(PathBuf::from)
+            .to_vec();
+        let out = with_exports(given, Some(Path::new("/home/me")));
+        let expected: Vec<PathBuf> = [
+            "/home/me/.local/share",
+            "/var/lib/snapd/desktop",
+            "/home/me/.local/share/flatpak/exports/share",
+            "/var/lib/flatpak/exports/share",
+        ]
+        .map(PathBuf::from)
+        .to_vec();
+        assert_eq!(out, expected);
+    }
+
+    #[test]
+    fn without_a_home_only_the_system_exports_are_appended() {
+        let out = with_exports(Vec::new(), None);
+        let expected: Vec<PathBuf> = ["/var/lib/flatpak/exports/share", "/var/lib/snapd/desktop"]
+            .map(PathBuf::from)
+            .to_vec();
+        assert_eq!(out, expected);
+    }
+
+    #[test]
+    fn a_native_alias_does_not_hide_the_flatpak_of_the_same_browser() {
+        let root = scratch("alias-flatpak");
+        program(&root, "google-chrome-stable");
+        program(&root, "flatpak");
+        let places = chrome_alias_places(
+            &root,
+            "flatpak/exports/share",
+            "flatpak run com.google.Chrome @@u %U @@",
+        );
+        assert_eq!(
+            sorted_ids(browsers_in(&places)),
+            strings(&["com-google-chrome", "google-chrome"])
+        );
+    }
+
+    #[test]
+    fn a_native_alias_hides_a_later_entry_that_runs_the_same_command() {
+        let root = scratch("alias-same-exec");
+        let exec = format!("{} %U", root.join("bin/google-chrome-stable").display());
+        program(&root, "google-chrome-stable");
+        let places = chrome_alias_places(&root, "flatpak/exports/share", &exec);
+        assert_eq!(
+            sorted_ids(browsers_in(&places)),
+            strings(&["google-chrome"])
+        );
+    }
+
+    #[test]
+    fn a_native_alias_hides_a_later_entry_in_another_system_folder() {
+        let root = scratch("alias-same-shelf");
+        program(&root, "google-chrome-stable");
+        program(&root, "flatpak");
+        let places = chrome_alias_places(&root, "other", "flatpak run com.google.Chrome @@u %U @@");
+        assert_eq!(
+            sorted_ids(browsers_in(&places)),
+            strings(&["google-chrome"])
+        );
+    }
+
+    #[test]
+    fn a_visible_alias_that_runs_the_same_command_is_offered_once() {
+        let root = scratch("alias-visible");
+        program(&root, "google-chrome-stable");
+        for file in ["google-chrome.desktop", "com.google.Chrome.desktop"] {
+            write(
+                &root,
+                &format!("data/applications/{file}"),
+                &browser_text("Google Chrome", "google-chrome-stable %U", ""),
+            );
+        }
+        assert_eq!(
+            sorted_ids(browsers_in(&places(&root, &["data"]))),
+            strings(&["com-google-chrome"])
+        );
+    }
+
+    #[test]
+    fn a_deleted_entry_hides_the_flatpak_even_without_an_exec() {
+        let root = scratch("alias-deleted");
+        program(&root, "flatpak");
+        write(
+            &root,
+            "home/applications/com.google.Chrome.desktop",
+            "[Desktop Entry]\nHidden=true\n",
+        );
+        write(
+            &root,
+            "flatpak/exports/share/applications/com.google.Chrome.desktop",
+            &browser_text(
+                "Google Chrome",
+                "flatpak run com.google.Chrome @@u %U @@",
+                "X-Flatpak=com.google.Chrome",
+            ),
+        );
+        let places = places(&root, &["home", "flatpak/exports/share"]);
+        assert!(browsers_in(&places).is_empty());
+    }
+
+    #[test]
+    fn the_same_flatpak_id_seen_in_two_export_folders_is_offered_once() {
+        let root = scratch("flatpak-twice");
+        program(&root, "flatpak");
+        for (dir, exec) in [
+            (
+                "user/exports/share",
+                "flatpak run com.google.Chrome @@u %U @@",
+            ),
+            (
+                "system/exports/share",
+                "flatpak run --user com.google.Chrome @@u %U @@",
+            ),
+        ] {
+            write(
+                &root,
+                &format!("{dir}/applications/com.google.Chrome.desktop"),
+                &browser_text("Google Chrome", exec, "X-Flatpak=com.google.Chrome"),
+            );
+        }
+        let found = browsers_in(&places(
+            &root,
+            &["user/exports/share", "system/exports/share"],
+        ));
+        assert_eq!(sorted_ids(found), strings(&["com-google-chrome"]));
+    }
+
+    #[test]
+    fn the_other_names_of_an_entry_are_its_former_names() {
+        let root = scratch("former-names");
+        program(&root, "launcher");
+        write(
+            &root,
+            "data/applications/b.desktop",
+            &browser_text(
+                "Web Browser",
+                "launcher %u",
+                "Name[es]=Navegador\nName[de]=Webbrowser\nName[fr]=Navegador",
+            ),
+        );
+        let mut places = places(&root, &["data"]);
+        places.locales = strings(&["es"]);
+        let found = browsers_in(&places);
+        assert_eq!(found[0].name, "Navegador");
+        let mut former = found[0].former_names.clone();
+        former.sort();
+        assert_eq!(former, strings(&["Web Browser", "Webbrowser"]));
+    }
+
+    #[test]
+    fn an_entry_with_a_single_name_has_no_former_names() {
+        let browser = lone_browser("former-none", "a.desktop", "launcher %u", "");
+        assert!(browser.former_names.is_empty());
+    }
+
+    #[test]
+    fn a_firefox_entry_carries_its_profile_order_and_sources() {
+        let root = scratch("firefox-order");
+        program(&root, "firefox");
+        let folder = "home/.mozilla/firefox";
+        for dir in ["a1.alpha", "z1.zeta"] {
+            std::fs::create_dir_all(root.join(folder).join(dir)).expect("a profile folder");
+        }
+        write(
+            &root,
+            &format!("{folder}/profiles.ini"),
+            "[Profile0]\nName=Alpha\nIsRelative=1\nPath=a1.alpha\n\n[Profile1]\nName=Zeta\nIsRelative=1\nPath=z1.zeta\nDefault=1\n",
+        );
+        write(
+            &root,
+            "data/applications/firefox.desktop",
+            &browser_text("Firefox", "firefox %u", ""),
+        );
+        let found = browsers_in(&places(&root, &["data"]));
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].profile_order, strings(&["z1.zeta", "a1.alpha"]));
+        assert_eq!(
+            found[0].profile_sources,
+            vec![root.join(folder).join("profiles.ini")]
+        );
+        let names: Vec<&str> = found[0].profiles.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["Zeta", "Alpha"]);
     }
 }

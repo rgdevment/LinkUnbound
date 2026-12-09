@@ -203,14 +203,8 @@ mod tests {
             is_default: false,
             health,
             associations: vec![
-                Association {
-                    scheme: "http".to_owned(),
-                    held: true,
-                },
-                Association {
-                    scheme: "https".to_owned(),
-                    held: false,
-                },
+                Association::new("http".to_owned(), true),
+                Association::new("https".to_owned(), false),
             ],
             starts_with_system: true,
             edge_installed: false,

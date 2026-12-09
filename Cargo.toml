@@ -59,6 +59,9 @@ percent-encoding = "2"
 png = "0.18"
 base64 = "0.23"
 thiserror = "2"
+# Firefox's new profile manager keeps its profiles only in SQLite. Bundled, so every platform
+# reads the same SQLite whatever the system ships; tabear only ever reads a copy of it.
+rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
 tempfile = "3"
 backtrace = "0.3.77"
 log = { version = "0.4", features = ["std"] }

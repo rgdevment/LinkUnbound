@@ -1,0 +1,30 @@
+// What Rust hands the picker: a destination per row, the reaches of «Recordar» and the look.
+
+export struct Destination {
+    key: string,
+    name: string,
+    short: string,
+    profile: string,
+    title: string,
+    under: string,
+    initial: string,
+    color: color,
+    picture: image,
+    first: bool,
+    siblings: int,
+    only-browser: bool,
+    icon: image,
+    can-private: bool,
+    card: int,
+    slot: int,
+}
+
+export struct Reach {
+    label: string,
+    full: string,
+    keeps: bool,
+    dead: bool,
+    index: int,
+}
+
+export enum Look { list, tiles, compact, bear, keys, orbit, text }

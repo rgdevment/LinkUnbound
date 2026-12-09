@@ -46,6 +46,30 @@ pub enum Health {
 pub struct Association {
     pub scheme: String,
     pub held: bool,
+    pub owner: Option<Owner>,
+    pub optional: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Owner {
+    pub name: String,
+    pub icon: Option<String>,
+}
+
+const COUNTED_FOR_RECEIVES_EVERYTHING: [&str; 5] = ["http", "https", ".htm", ".html", ".xhtml"];
+
+impl Association {
+    pub fn new(scheme: String, held: bool) -> Self {
+        let optional = !COUNTED_FOR_RECEIVES_EVERYTHING
+            .iter()
+            .any(|counted| counted.eq_ignore_ascii_case(&scheme));
+        Self {
+            scheme,
+            held,
+            owner: None,
+            optional,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -56,7 +80,8 @@ pub struct Legacy {
 
 pub use crate::platform::browsers;
 
-#[tauri::command]
+/// Off the main thread: it resolves the owners' pictures, and the window asks on every focus.
+#[tauri::command(async)]
 pub fn system_state() -> SystemState {
     Current.state()
 }
@@ -107,4 +132,32 @@ pub fn system_register_anyway() -> Result<SystemState, String> {
 #[tauri::command]
 pub fn system_open_default_apps() -> Result<(), String> {
     Current.open_default_apps()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Association;
+
+    #[test]
+    fn only_the_web_schemes_and_pages_count_and_every_other_type_is_optional() {
+        for counted in ["http", "https", ".htm", ".html", ".xhtml", ".HTML"] {
+            assert!(
+                !Association::new(counted.to_owned(), true).optional,
+                "{counted}"
+            );
+        }
+        for optional in [
+            ".pdf", ".svg", ".webp", ".avif", ".mht", ".mhtml", ".shtml", ".xht",
+        ] {
+            assert!(
+                Association::new(optional.to_owned(), true).optional,
+                "{optional}"
+            );
+        }
+    }
+
+    #[test]
+    fn no_platform_names_an_owner_yet() {
+        assert!(Association::new("https".to_owned(), false).owner.is_none());
+    }
 }

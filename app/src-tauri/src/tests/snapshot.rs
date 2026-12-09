@@ -65,7 +65,7 @@ fn creating_editing_retargeting_and_deleting_rules_leaves_the_same_rules_file() 
     work.profiles.push(linkunbound_core::Profile {
         id: "Profile 1".to_owned(),
         name: "Work".to_owned(),
-        args: Vec::new(),
+        ..Default::default()
     });
     let mut no_private = detected("plain");
     no_private.private_flag = None;
@@ -173,7 +173,7 @@ fn adding_editing_hiding_ordering_and_removing_browsers_leaves_the_same_browsers
     chrome.profiles.push(linkunbound_core::Profile {
         id: "Profile 1".to_owned(),
         name: "Work".to_owned(),
-        args: Vec::new(),
+        ..Default::default()
     });
     let mut all = vec![chrome, detected("firefox")];
 

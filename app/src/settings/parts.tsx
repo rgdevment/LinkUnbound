@@ -1,10 +1,10 @@
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { type Key, useWords } from "../i18n";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-xs font-semibold tracking-[0.09em] text-muted uppercase">{title}</h2>
+      <h2 className="text-sm font-semibold text-mut">{title}</h2>
       {children}
     </section>
   );
@@ -12,7 +12,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 
 export function Card({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-hair bg-black/[0.015] dark:bg-white/[0.02]">
+    <div className="overflow-hidden rounded-card border border-hair bg-card contrast:border-edge">
       {children}
     </div>
   );
@@ -28,13 +28,63 @@ export function Line({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-3 border-hair px-3.5 py-3 not-first:border-t">
+    <div className="flex min-h-[52px] items-center gap-3 border-hair px-3.5 py-[11px] not-first:border-t">
       <div className="min-w-0 flex-1">
-        <p className="text-md">{title}</p>
-        {note && <p className="mt-px text-sm text-muted">{note}</p>}
+        <p className="text-md font-medium">{title}</p>
+        {note && <p className="mt-px text-sm text-mut">{note}</p>}
       </div>
       {children}
     </div>
+  );
+}
+
+const BUTTON_KINDS = {
+  plain: "border-edge bg-card text-ink enabled:hover:bg-fill-h",
+  primary: "border-transparent bg-brand font-semibold text-brand-ink enabled:hover:brightness-110",
+  ghost: "border-transparent bg-transparent text-brand enabled:hover:bg-fill-h",
+} as const;
+
+export function Button({
+  kind = "plain",
+  small,
+  className = "",
+  type = "button",
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  kind?: keyof typeof BUTTON_KINDS;
+  small?: boolean;
+}) {
+  return (
+    <button
+      type={type}
+      className={`shrink-0 rounded-btn border whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand enabled:cursor-pointer disabled:opacity-40 ${
+        small ? "px-[9px] py-1 text-sm" : "px-3 py-1.5 text-md"
+      } ${BUTTON_KINDS[kind]} ${className}`}
+      {...rest}
+    />
+  );
+}
+
+// No brand tone: brand text on brand-soft reads below 4.5:1 on the light theme.
+const TAG_TONES = {
+  plain: "bg-fill-h text-ink2",
+  good: "bg-good-soft text-good",
+  caution: "bg-caution-soft text-caution",
+} as const;
+
+export function Tag({
+  tone = "plain",
+  children,
+}: {
+  tone?: keyof typeof TAG_TONES;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${TAG_TONES[tone]}`}
+    >
+      {children}
+    </span>
   );
 }
 
@@ -57,22 +107,18 @@ export function Switch({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative h-[19px] w-[34px] shrink-0 rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent enabled:cursor-pointer enabled:hover:ring-4 enabled:hover:ring-accent/20 disabled:opacity-40 ${
-        on ? "bg-accent" : "bg-edge enabled:hover:bg-ink-2/40"
+      className={`relative h-5 w-9 shrink-0 rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand enabled:cursor-pointer enabled:hover:ring-4 enabled:hover:ring-brand/20 disabled:opacity-40 ${
+        on ? "bg-brand" : "bg-edge"
       }`}
     >
       <span
-        className={`absolute top-[3px] block h-[13px] w-[13px] rounded-full transition-all ${
-          on ? "left-[18px] bg-white" : "left-[3px] bg-muted"
+        className={`absolute top-[3px] block h-3.5 w-3.5 rounded-full transition-all ${
+          on ? "left-[19px] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.3)]" : "left-[3px] bg-mut"
         }`}
       />
     </button>
   );
 }
-
-const CHOSEN_HOVER = "cursor-pointer hover:bg-accent/[0.2] dark:hover:bg-accent/[0.26]";
-const OTHER_HOVER =
-  "cursor-pointer hover:bg-black/[0.09] hover:text-ink dark:hover:bg-white/[0.12]";
 
 export function Choice<T extends string>({
   options,
@@ -90,7 +136,10 @@ export function Choice<T extends string>({
   const t = useWords();
   return (
     // Relative, so the hidden radios scroll with the page instead of stretching the window.
-    <fieldset disabled={disabled} className="relative flex shrink-0 gap-1 disabled:opacity-40">
+    <fieldset
+      disabled={disabled}
+      className="relative flex shrink-0 gap-0.5 rounded-[calc(var(--r-ctl)+3px)] bg-track p-[3px] disabled:opacity-40"
+    >
       <legend className="sr-only">{label}</legend>
       {options.map((o) => (
         <label key={o.id} className="contents">
@@ -102,11 +151,11 @@ export function Choice<T extends string>({
             onChange={() => onPick(o.id)}
           />
           <span
-            className={`rounded-md px-2.5 py-1 text-sm transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-accent ${
+            className={`rounded-ctl px-[11px] py-[5px] text-sm whitespace-nowrap transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-brand ${
               o.id === value
-                ? "bg-accent/[0.13] font-semibold text-accent dark:bg-accent/[0.17]"
-                : "bg-black/[0.045] text-ink-2 dark:bg-white/[0.06]"
-            } ${disabled ? "" : o.id === value ? CHOSEN_HOVER : OTHER_HOVER}`}
+                ? "bg-thumb font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.18)] contrast:ring-1 contrast:ring-edge"
+                : "text-mut"
+            } ${disabled || o.id === value ? "" : "cursor-pointer hover:text-ink"}`}
           >
             {t(o.label)}
           </span>

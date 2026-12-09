@@ -105,7 +105,12 @@ pub enum PickerStyle {
     Classic,
     Sheet,
     Compact,
+    Keys,
+    Orbit,
+    Text,
+    /// Last for serde: a style from a newer release reads as the bear instead of resetting the file.
     #[default]
+    #[serde(other)]
     Bear,
 }
 
@@ -184,6 +189,8 @@ pub struct Preferences {
     /// settings window ever asks, and only while it is open.
     #[serde(default = "yes")]
     pub looks_for_updates: bool,
+    #[serde(default = "yes")]
+    pub group_profiles: bool,
     /// `None` until the person answers, and while it is the picker asks once a minor version.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updates_automatically: Option<bool>,
@@ -225,6 +232,7 @@ impl Default for Preferences {
             high_contrast: false,
             font: None,
             looks_for_updates: true,
+            group_profiles: true,
             updates_automatically: None,
             updates_asked_in: None,
             here_since: None,
@@ -343,6 +351,20 @@ mod tests {
         let read: Preferences =
             serde_json::from_str(&serde_json::to_string(&given).expect("written")).expect("read");
         assert_eq!(read, given);
+    }
+
+    #[test]
+    fn profiles_are_grouped_unless_the_person_said_otherwise() {
+        let old: Preferences = serde_json::from_str(r#"{"looks_for_updates": true}"#).expect("old");
+        assert!(old.group_profiles);
+        assert!(Preferences::default().group_profiles);
+        let apart = Preferences {
+            group_profiles: false,
+            ..Preferences::default()
+        };
+        let read: Preferences =
+            serde_json::from_str(&serde_json::to_string(&apart).expect("written")).expect("read");
+        assert!(!read.group_profiles);
     }
 
     #[test]
@@ -736,5 +758,26 @@ mod tests {
         assert_eq!(Locale::System.to_string(), "system");
         assert_eq!(Locale::Code("es".to_owned()).to_string(), "es");
         assert_eq!(Locale::Code("pt-BR".to_owned()).to_string(), "pt-BR");
+    }
+
+    #[test]
+    fn the_newer_picker_styles_round_trip_by_name() {
+        for (style, name) in [
+            (PickerStyle::Keys, "keys"),
+            (PickerStyle::Orbit, "orbit"),
+            (PickerStyle::Text, "text"),
+        ] {
+            let json = serde_json::to_string(&style).unwrap();
+            assert_eq!(json, format!("\"{name}\""));
+            assert_eq!(serde_json::from_str::<PickerStyle>(&json).unwrap(), style);
+        }
+    }
+
+    #[test]
+    fn a_style_from_a_newer_release_reads_as_the_bear_and_keeps_the_rest() {
+        let read: Preferences =
+            serde_json::from_str(r#"{"picker_style": "galaxy", "notify_on_rule": false}"#).unwrap();
+        assert_eq!(read.picker_style, PickerStyle::Bear);
+        assert!(!read.notify_on_rule);
     }
 }

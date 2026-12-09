@@ -1,12 +1,13 @@
 use crate::platform::Registration;
-use crate::system::{Association, Health, SystemState};
+use crate::system::{Association, Health, Owner, SystemState};
 use linkunbound_core::{Language, Registered, link_handler, what_is_registered};
 use linkunbound_platform::System;
 use linkunbound_win::{
-    Registration as Keys, association_report, installed_browsers, is_build_tree,
+    Registration as Keys, app_key, association_report, installed_browsers, is_build_tree,
     is_default_browser, notify_associations_changed, reclaim_startup, startup_state,
     sweep_legacy_edge_capture,
 };
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 /// The entries Windows lists are worded in the language chosen in the preferences, so a
@@ -76,6 +77,26 @@ fn handler() -> Option<PathBuf> {
     Some(link_handler(&std::env::current_exe().ok()?))
 }
 
+/// Each owner's picture once, however many types it holds.
+fn associations() -> Vec<Association> {
+    let mut pictures: HashMap<String, Option<String>> = HashMap::new();
+    association_report()
+        .into_iter()
+        .map(|found| Association {
+            owner: found.owner.map(|owner| Owner {
+                icon: owner.icon.and_then(|source| {
+                    pictures
+                        .entry(source.clone())
+                        .or_insert_with(|| crate::app_icon_data(&source, &app_key(&source)))
+                        .clone()
+                }),
+                name: owner.name,
+            }),
+            ..Association::new(found.kind, found.held)
+        })
+        .collect()
+}
+
 impl Registration for System {
     /// Follows an install that moved, on every launch: an update moves the executable and the
     /// keys keep pointing at a path that no longer exists. Only keys that are there are
@@ -143,10 +164,7 @@ impl Registration for System {
             // The manifest registers a packaged copy; the keys a person could flip are not read.
             registered: linkunbound_win::packaged() || registration.is_registered(),
             is_default: is_default_browser(),
-            associations: association_report()
-                .into_iter()
-                .map(|(scheme, held)| Association { scheme, held })
-                .collect(),
+            associations: associations(),
             starts_with_system: startup.is_some_and(|s| s.enabled),
             startup_is_ours: startup.is_none_or(|s| s.ours_to_change),
         }
@@ -324,5 +342,17 @@ mod tests {
         assert_eq!(first.starts_with_system, again.starts_with_system);
         assert_eq!(first.startup_is_ours, again.startup_is_ours);
         assert_eq!(first.associations.len(), again.associations.len());
+    }
+
+    #[test]
+    fn the_types_it_reports_count_for_receiving_everything_by_the_names_it_gives_them() {
+        let counted: Vec<String> = Current
+            .state()
+            .associations
+            .into_iter()
+            .filter(|a| !a.optional)
+            .map(|a| a.scheme)
+            .collect();
+        assert_eq!(counted, ["http", "https", ".htm", ".html", ".xhtml"]);
     }
 }

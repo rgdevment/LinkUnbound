@@ -10,24 +10,28 @@ use crate::RegistrationError;
 pub const PROG_ID: &str = "LinkUnboundURL";
 /// Keys keep the name they always had: a person's default browser hangs off them.
 const KEY_NAME: &str = "LinkUnbound";
-const SHOWN_NAME: &str = APP_NAME;
+pub(crate) const SHOWN_NAME: &str = APP_NAME;
 const PACKAGED_APP_ID: &str = "LinkUnbound";
 
 const URL_SCHEMES: [&str; 2] = ["http", "https"];
 
-const FILE_EXTENSIONS: [&str; 11] = [
+pub(crate) const FILE_EXTENSIONS: [&str; 11] = [
     ".htm", ".html", ".xhtml", ".xht", ".pdf", ".svg", ".mhtml", ".mht", ".shtml", ".webp", ".avif",
 ];
 
-const USER_CHOICE_PATHS: [&str; 7] = [
-    r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice",
-    r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice",
-    r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.htm\UserChoice",
-    r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.html\UserChoice",
-    r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.xhtml\UserChoice",
-    r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.svg\UserChoice",
-    r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice",
-];
+pub(crate) const CHOICES_ROOT: &str = r"Software\Microsoft\Windows";
+
+pub(crate) fn user_choice_path(choices_root: &str, kind: &str) -> String {
+    if kind.starts_with('.') {
+        format!(r"{choices_root}\CurrentVersion\Explorer\FileExts\{kind}\UserChoice")
+    } else {
+        format!(r"{choices_root}\Shell\Associations\UrlAssociations\{kind}\UserChoice")
+    }
+}
+
+pub(crate) fn declared_kinds() -> impl Iterator<Item = &'static str> {
+    URL_SCHEMES.into_iter().chain(FILE_EXTENSIONS)
+}
 
 /// Every path is relative to a root so tests can write somewhere disposable
 /// instead of the live association keys.
@@ -400,16 +404,16 @@ pub fn sweep_legacy_edge_capture() {
 pub fn is_default_browser() -> bool {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let classes = RegKey::predef(HKEY_CLASSES_ROOT);
-    USER_CHOICE_PATHS
-        .iter()
-        .take(2)
-        .all(|path| chosen(&hkcu, path).is_some_and(|id| still_held(&classes, &id)))
+    URL_SCHEMES.iter().all(|scheme| {
+        chosen(&hkcu, &user_choice_path(CHOICES_ROOT, scheme))
+            .is_some_and(|id| still_held(&classes, &id))
+    })
 }
 
 /// Windows 11 from 24H2 writes the person's choice to `UserChoiceLatest\ProgId` and stops
 /// updating `UserChoice`, which keeps naming whatever held the type before. The newer key decides
 /// when it is there; the older one answers only on a Windows that never wrote it.
-fn chosen(hkcu: &RegKey, path: &str) -> Option<String> {
+pub(crate) fn chosen(hkcu: &RegKey, path: &str) -> Option<String> {
     hkcu.open_subkey(format!(r"{path}Latest\ProgId"))
         .and_then(|k| k.get_value::<String, _>("ProgId"))
         .or_else(|_| {
@@ -420,7 +424,7 @@ fn chosen(hkcu: &RegKey, path: &str) -> Option<String> {
         .filter(|id| !id.is_empty())
 }
 
-fn still_held(classes: &RegKey, prog_id: &str) -> bool {
+pub(crate) fn still_held(classes: &RegKey, prog_id: &str) -> bool {
     if !prog_id_is_ours(prog_id) {
         return false;
     }
@@ -435,7 +439,7 @@ fn still_held(classes: &RegKey, prog_id: &str) -> bool {
         })
 }
 
-fn command_target(command: &str) -> Option<String> {
+pub(crate) fn command_target(command: &str) -> Option<String> {
     let command = command.trim();
     match command.strip_prefix('"') {
         Some(quoted) => quoted.split('"').next(),
@@ -443,22 +447,6 @@ fn command_target(command: &str) -> Option<String> {
     }
     .filter(|exe| !exe.is_empty())
     .map(str::to_owned)
-}
-
-/// Which associations the app holds and which another application took, so the
-/// interface can say what is wrong instead of just that something is.
-#[must_use]
-pub fn association_report() -> Vec<(String, bool)> {
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let classes = RegKey::predef(HKEY_CLASSES_ROOT);
-    USER_CHOICE_PATHS
-        .iter()
-        .map(|path| {
-            let held = chosen(&hkcu, path).is_some_and(|id| still_held(&classes, &id));
-            let name = path.rsplit('\\').nth(1).unwrap_or(path).to_owned();
-            (name, held)
-        })
-        .collect()
 }
 
 #[cfg(test)]

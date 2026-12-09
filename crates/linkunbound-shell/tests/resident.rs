@@ -221,12 +221,8 @@ fn browser_named(id: &str, extra_args: Vec<String>, profiles: Vec<Profile>) -> B
         profiles,
         extra_args,
         private_flag: Some("--incognito".to_owned()),
-        icon_path: None,
         custom: true,
-        hidden: false,
-        keys: Default::default(),
-        hidden_profiles: Default::default(),
-        profile_order: Default::default(),
+        ..Default::default()
     }
 }
 
@@ -235,6 +231,7 @@ fn profile(id: &str, args: &str) -> Profile {
         id: id.to_owned(),
         name: id.to_owned(),
         args: split_args(args),
+        ..Default::default()
     }
 }
 

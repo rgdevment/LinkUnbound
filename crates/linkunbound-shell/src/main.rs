@@ -654,16 +654,7 @@ fn main() -> Result<(), slint::PlatformError> {
             .is_some()
         });
     }
-    {
-        let handle = picker.as_weak();
-        picker.on_step_reach(move |delta| {
-            let Some(window) = handle.upgrade() else {
-                return 0;
-            };
-            let dead: Vec<bool> = window.get_all_reaches().iter().map(|r| r.dead).collect();
-            linkunbound_shell::next_live(&dead, window.get_reach_index(), delta)
-        });
-    }
+    linkunbound_shell::steer(&picker);
     {
         let handle = picker.as_weak();
         let shown = Rc::clone(&shown);
@@ -1048,12 +1039,8 @@ mod tests {
     fn row_for(browser_id: &str) -> Listed {
         Listed {
             browser_id: browser_id.to_owned(),
-            profile_id: None,
             name: browser_id.to_owned(),
-            profile: String::new(),
-            icon: None,
-            can_private: false,
-            key: None,
+            ..Default::default()
         }
     }
     fn browser_named(id: &str) -> linkunbound_core::Browser {
@@ -1061,15 +1048,7 @@ mod tests {
             id: id.to_owned(),
             name: id.to_owned(),
             exe: "x.exe".to_owned(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
     fn args(rest: &[&str]) -> Vec<String> {

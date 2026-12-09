@@ -135,6 +135,8 @@ pub fn with_apps(
             profile: String::new(),
             can_private: false,
             key: None,
+            first_of_group: true,
+            ..Default::default()
         });
     }
     listed
@@ -242,15 +244,7 @@ mod tests {
             id: name.to_lowercase(),
             name: name.to_owned(),
             exe: exe.to_owned(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
-            keys: Default::default(),
+            ..Default::default()
         }
     }
 
@@ -416,6 +410,7 @@ mod tests {
             can_private: false,
             icon: None,
             key: None,
+            ..Default::default()
         }
     }
 

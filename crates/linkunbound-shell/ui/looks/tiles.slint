@@ -1,0 +1,391 @@
+import { Destination } from "../contract.slint";
+import { Palette, Measures } from "../tokens.slint";
+import { KeyCap } from "../parts.slint";
+
+// The measure of a tile, for the sheet to know how tall the tiles are before they are drawn.
+export global TilesRoom {
+    out property <length> gap: 6px;
+    // The density sets how far the icon stands from the top, as it sets a card's height.
+    out property <length> pad-top: 16px * Measures.card / 52px;
+    out property <length> face: self.pad-top + 40px + 8px + (Measures.text-body + Measures.text-small) * 1.4 + 9px;
+    // Every tile is as tall as any other: grouped, each keeps room for the badges.
+    public pure function tile(grouped: bool) -> length {
+        self.face + (grouped ? 26px + 7px : 0px)
+    }
+    public pure function pitch(grouped: bool) -> length {
+        self.tile(grouped) + self.gap
+    }
+    // Four to a line, three lines at most on screen and the rest scroll.
+    public pure function wanted(tiles: int, grouped: bool) -> length {
+        min(3, max(1, Math.ceil(tiles / 4))) * self.pitch(grouped) + 10px
+    }
+}
+
+// A profile's badge: its picture, or its initial on its colour, ringed in the sheet's colour.
+component Avatar inherits Rectangle {
+    in property <Destination> who;
+    in property <length> side;
+    in property <length> ring: 0px;
+    width: self.side + 2 * self.ring;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: self.ring > 0 ? Palette.ground : transparent;
+    Rectangle {
+        x: root.ring;
+        y: root.ring;
+        width: root.side;
+        height: root.side;
+        border-radius: root.side / 2;
+        background: root.who.color;
+        clip: true;
+        if root.who.picture.width > 0: Image {
+            source: root.who.picture;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+            image-rendering: smooth;
+        }
+        if root.who.picture.width == 0: Text {
+            text: root.who.initial;
+            font-size: root.side * 0.56;
+            font-weight: 700;
+            color: #FFFFFF;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            width: 100%;
+            height: 100%;
+        }
+    }
+}
+
+// One of a browser's other profiles under its name: the badge and its key.
+component Chip inherits Rectangle {
+    in property <Destination> who;
+    in property <bool> lit;
+    callback open();
+    callback hovered(bool);
+    width: 4px + 18px + 4px + cap.width + 4px;
+    height: 26px;
+    border-radius: max(2px, Measures.r-card - 3px);
+    background: self.lit || touch.has-hover ? Palette.brand-soft : Palette.fill;
+    accessible-role: button;
+    accessible-label: root.who.short + " · " + root.who.profile;
+    accessible-action-default => { root.open(); }
+    touch := TouchArea {
+        clicked => { root.open(); }
+        changed has-hover => { root.hovered(self.has-hover); }
+    }
+    Avatar {
+        x: 4px;
+        y: (parent.height - self.height) / 2;
+        who: root.who;
+        side: 18px;
+    }
+    cap := KeyCap {
+        x: 4px + 18px + 4px;
+        y: (parent.height - self.height) / 2;
+        key: root.who.key;
+        lit: root.lit;
+    }
+}
+
+// A tile: the icon with the profile's badge, the name and what goes under it centred below,
+// the key in the corner and, when profiles are grouped, the browser's other profiles at the foot.
+component Tile inherits Rectangle {
+    in property <[Destination]> rows;
+    // Where in the flat rows this tile's own destination sits.
+    in property <int> at;
+    in property <bool> private-on;
+    in property <int> chosen-at;
+    in property <length> pad-top;
+    in property <length> face;
+    callback open(int);
+    callback hovered(int);
+    // The tile holds the chosen row, its own or a badge's: the sheet scrolls it into view.
+    callback holds-chosen(length);
+
+    property <Destination> item: root.rows[root.at];
+    in property <bool> grouped;
+    // Grouped, the browser's other profiles follow its first one in the rows.
+    property <int> others: root.grouped && root.item.first ? root.item.siblings : 0;
+    // As many chips as the tile is wide for; with more profiles the last place says «+N».
+    property <int> fit: max(1, Math.floor((root.width - 6px) / 52px));
+    property <int> shown: root.others <= root.fit ? root.others : root.fit - 1;
+    property <int> rest: root.others - root.shown;
+    property <int> peek: -1;
+    property <bool> greyed: root.private-on && !root.item.can-private;
+    property <bool> lit: (face-touch.has-hover || root.chosen-at == root.at) && !root.greyed;
+    property <bool> chosen-inside: root.chosen-at >= root.at && root.chosen-at <= root.at + root.others;
+    property <bool> chosen-in-rest: root.chosen-at > root.at + root.shown && root.chosen-at <= root.at + root.others;
+
+    changed rows => {
+        self.peek = -1;
+    }
+    changed at => {
+        self.peek = -1;
+    }
+    changed chosen-inside => {
+        if self.chosen-inside {
+            root.holds-chosen(self.height);
+        }
+    }
+
+    border-radius: Measures.r-card;
+    background: root.lit ? Palette.brand-soft : Palette.fill;
+    border-width: root.lit ? 1.5px : (Palette.contrast ? 1px : 0px);
+    border-color: root.lit ? Palette.brand : Palette.row-edge;
+    opacity: root.greyed ? 0.42 : 1.0;
+    accessible-role: button;
+    accessible-label: root.item.under != "" ? root.item.title + " · " + root.item.under : root.item.title;
+    accessible-action-default => {
+        if !root.greyed {
+            root.open(root.at);
+        }
+    }
+
+    face-touch := TouchArea {
+        enabled: !root.greyed;
+        clicked => { root.open(root.at); }
+        changed has-hover => { root.hovered(self.has-hover ? root.at : -1); }
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: root.pad-top;
+        width: 40px;
+        height: 40px;
+        Image {
+            source: root.item.icon;
+            width: 100%;
+            height: 100%;
+            image-fit: contain;
+            image-rendering: smooth;
+        }
+        // Shown even when the browser has only the one profile.
+        if root.item.profile != "": Avatar {
+            x: parent.width - 16px + 5px - 2px;
+            y: parent.height - 16px + 4px - 2px;
+            who: root.item;
+            side: 16px;
+            ring: 2px;
+        }
+        if root.private-on && root.item.can-private: Rectangle {
+            x: -3px - 2px;
+            y: -3px - 2px;
+            width: 15px;
+            height: 15px;
+            border-radius: 7.5px;
+            background: Palette.ground;
+            Rectangle {
+                x: 2px;
+                y: 2px;
+                width: 11px;
+                height: 11px;
+                border-radius: 5.5px;
+                background: Palette.secret;
+            }
+        }
+    }
+
+    VerticalLayout {
+        x: 8px;
+        y: root.pad-top + 40px + 8px;
+        width: parent.width - 16px;
+        height: root.face - self.y - 9px;
+        alignment: start;
+        spacing: 0px;
+        Text {
+            text: root.item.title;
+            font-size: Measures.text-body;
+            font-weight: Measures.weight-strong;
+            color: Palette.ink;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: root.peek >= 0 ? root.rows[root.peek].profile : root.item.under;
+            font-size: Measures.text-small;
+            color: Palette.dim;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    KeyCap {
+        x: parent.width - self.width - 6px;
+        y: 6px;
+        key: root.item.key;
+        lit: root.lit;
+    }
+
+    if root.others > 0: HorizontalLayout {
+        x: 0px;
+        y: root.face;
+        width: parent.width;
+        height: 26px;
+        alignment: center;
+        spacing: 2px;
+        for k in root.shown: Chip {
+            who: root.rows[root.at + 1 + k];
+            lit: root.chosen-at == root.at + 1 + k && !root.greyed;
+            open => {
+                if !root.greyed {
+                    root.open(root.at + 1 + k);
+                }
+            }
+            hovered(on) => {
+                root.peek = on ? root.at + 1 + k : -1;
+                root.hovered(on ? root.at + 1 + k : -1);
+            }
+        }
+        if root.rest > 0: Rectangle {
+            width: plus.preferred-width + 16px;
+            height: 26px;
+            border-radius: max(2px, Measures.r-card - 3px);
+            background: root.chosen-in-rest || more-touch.has-hover ? Palette.brand-soft : Palette.fill;
+            accessible-role: button;
+            accessible-label: "+" + root.rest;
+            accessible-action-default => { more.show(); }
+            plus := Text {
+                text: "+" + root.rest;
+                font-size: Measures.text-note;
+                font-weight: Measures.weight-strong;
+                color: Palette.dim;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                width: 100%;
+                height: 100%;
+            }
+            more-touch := TouchArea {
+                enabled: !root.greyed;
+                clicked => { more.show(); }
+            }
+            more := PopupWindow {
+                x: 0px;
+                y: parent.height + 4px;
+                width: 200px;
+                Rectangle {
+                    background: Palette.surface;
+                    border-radius: Measures.r-card;
+                    border-width: 1px;
+                    border-color: Palette.edge;
+                    drop-shadow-blur: 12px;
+                    drop-shadow-color: #00000033;
+                    VerticalLayout {
+                        padding: 4px;
+                        spacing: 1px;
+                        for n in root.rest: line := Rectangle {
+                            property <int> it: root.at + 1 + root.shown + n;
+                            height: 30px;
+                            border-radius: max(2px, Measures.r-card - 3px);
+                            background: line-touch.has-hover || root.chosen-at == self.it ? Palette.brand-soft : transparent;
+                            accessible-role: button;
+                            accessible-label: root.rows[self.it].short + " · " + root.rows[self.it].profile;
+                            accessible-action-default => { root.open(self.it); }
+                            line-touch := TouchArea {
+                                clicked => { root.open(line.it); }
+                                changed has-hover => { root.hovered(self.has-hover ? line.it : -1); }
+                            }
+                            HorizontalLayout {
+                                padding-left: 6px;
+                                padding-right: 6px;
+                                spacing: 8px;
+                                Avatar {
+                                    y: (parent.height - self.height) / 2;
+                                    who: root.rows[line.it];
+                                    side: 18px;
+                                }
+                                Text {
+                                    text: root.rows[line.it].profile;
+                                    font-size: Measures.text-label;
+                                    color: Palette.ink;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
+                                }
+                                KeyCap {
+                                    y: (parent.height - self.height) / 2;
+                                    key: root.rows[line.it].key;
+                                    lit: root.chosen-at == line.it;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Tiles: four columns of tiles of one size, the icon at 40, the name centred under it and, when
+// profiles are grouped, the browser's other profiles as badges at the foot of its tile.
+export component TilesLook inherits Rectangle {
+    in property <[Destination]> rows;
+    in property <bool> private-on;
+    in property <int> chosen-at;
+    in property <length> room;
+    // Grouped, a browser's first profile takes the tile and the rest follow it as badges.
+    in property <bool> grouped;
+    // Kept for the sheet that still hands them: Tiles has no tile to add a browser.
+    in property <int> empty;
+    in property <string> add;
+    in property <string> add-more;
+    callback open(int);
+    callback hovered(int);
+    callback adding();
+
+    property <int> columns: 4;
+    property <length> gap: TilesRoom.gap;
+    // Each tile sits in a cell a gap wider, so a row drawn on a tile of its browser takes no room.
+    property <length> cell: (self.width - 20px + root.gap) / root.columns - 0.01px;
+    property <length> pad-top: TilesRoom.pad-top;
+    property <length> face: TilesRoom.face;
+    property <length> tile-height: TilesRoom.tile(root.grouped);
+    property <length> pitch: TilesRoom.pitch(root.grouped);
+    // The height the tiles ask for: three lines at most on screen and the rest scroll.
+    out property <length> wanted: min(3 * root.pitch, max(root.pitch, tiles.preferred-height)) + 10px;
+
+    changed rows => {
+        sheet.content-y = 0;
+    }
+    changed chosen-at => {
+        if root.chosen-at < 0 {
+            sheet.content-y = 0;
+        }
+    }
+    sheet := Flickable {
+        height: root.room;
+        content-height: tiles.preferred-height + 10px;
+        tiles := FlexboxLayout {
+            x: 10px;
+            y: 8px;
+            width: root.width - 20px + root.gap;
+            spacing: 0px;
+            padding: 0px;
+            for item[i] in root.rows: Rectangle {
+                property <bool> own: !root.grouped || item.first;
+                width: self.own ? root.cell : 0px;
+                height: self.own ? root.pitch : 0px;
+                Tile {
+                    x: 0px;
+                    y: 0px;
+                    width: root.cell - root.gap;
+                    height: root.tile-height;
+                    visible: parent.own;
+                    rows: root.rows;
+                    at: i;
+                    grouped: root.grouped;
+                    private-on: root.private-on;
+                    chosen-at: root.chosen-at;
+                    pad-top: root.pad-top;
+                    face: root.face;
+                    open(at) => { root.open(at); }
+                    hovered(at) => { root.hovered(at); }
+                    holds-chosen(tall) => {
+                        sheet.content-y = clamp(sheet.content-y, -(parent.y + 8px) + 8px, root.room - (parent.y + 8px) - tall - 10px);
+                    }
+                }
+            }
+        }
+    }
+}

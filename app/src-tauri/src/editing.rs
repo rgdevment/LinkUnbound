@@ -3,14 +3,38 @@
 use std::collections::BTreeMap;
 
 use crate::platform::{AppNames, Current};
-use linkunbound_core::{Browser, usable_key};
+use linkunbound_core::{Browser, Profile, usable_key};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ColorFrom {
+    Person,
+    Browser,
+    Tabear,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct ProfileView {
+    pub id: String,
+    pub name: String,
+    pub color: String,
+    pub color_from: ColorFrom,
+    pub initial: String,
+    /// A data URL: the page cannot read a path.
+    pub picture: Option<String>,
+    pub is_default: bool,
+    pub hidden: bool,
+    pub key: Option<char>,
+}
 
 #[derive(serde::Serialize)]
 pub struct BrowserView {
     pub id: String,
     pub name: String,
+    /// What the picker calls it: short for a detected one, as written for one the person named.
+    pub short: String,
     pub exe: String,
-    pub profiles: usize,
+    pub profiles: Vec<ProfileView>,
     /// Named, not just counted: a rule can point at one profile of a browser,
     /// so the screen has to be able to offer them apart.
     pub profile_names: Vec<(String, String)>,
@@ -32,8 +56,22 @@ pub struct BrowserView {
 }
 
 pub fn seen(browser: &Browser, shown_keys: BTreeMap<String, char>) -> BrowserView {
+    seen_with(browser, shown_keys, picture_data)
+}
+
+pub fn seen_with(
+    browser: &Browser,
+    shown_keys: BTreeMap<String, char>,
+    picture: impl Fn(&str) -> Option<String>,
+) -> BrowserView {
+    let default = browser.default_profile().map(|p| p.id.as_str());
+    let profiles = browser
+        .profiles
+        .iter()
+        .map(|p| profile_view(browser, p, default, &shown_keys, &picture))
+        .collect();
     BrowserView {
-        profiles: browser.profiles.len(),
+        profiles,
         profile_names: browser
             .profiles
             .iter()
@@ -43,6 +81,7 @@ pub fn seen(browser: &Browser, shown_keys: BTreeMap<String, char>) -> BrowserVie
         icon: crate::icon_data(browser.icon_source(), &browser.id),
         id: browser.id.clone(),
         name: browser.name.clone(),
+        short: short_of(browser),
         exe: browser.exe.clone(),
         custom: browser.custom,
         hidden: browser.hidden,
@@ -55,11 +94,87 @@ pub fn seen(browser: &Browser, shown_keys: BTreeMap<String, char>) -> BrowserVie
     }
 }
 
+fn short_of(browser: &Browser) -> String {
+    if browser.renamed || browser.custom {
+        browser.name.trim().to_owned()
+    } else {
+        linkunbound_shell::short_name(&browser.name)
+    }
+}
+
+fn profile_view(
+    browser: &Browser,
+    profile: &Profile,
+    default: Option<&str>,
+    shown_keys: &BTreeMap<String, char>,
+    picture: &impl Fn(&str) -> Option<String>,
+) -> ProfileView {
+    let chosen = browser.profile_colors.get(&profile.id).and_then(|c| hex(c));
+    let own = profile.color.as_deref().and_then(hex);
+    let color_from = match (&chosen, &own) {
+        (Some(_), _) => ColorFrom::Person,
+        (None, Some(_)) => ColorFrom::Browser,
+        (None, None) => ColorFrom::Tabear,
+    };
+    ProfileView {
+        id: profile.id.clone(),
+        name: profile.name.clone(),
+        color: browser.badge_color(profile),
+        color_from,
+        initial: profile.initial(),
+        picture: profile.picture.as_deref().and_then(picture),
+        is_default: default == Some(profile.id.as_str()),
+        hidden: browser.hidden_profiles.contains(&profile.id),
+        key: shown_keys.get(&profile.id).copied(),
+    }
+}
+
+/// The core's own rule, which it keeps private.
+fn hex(raw: &str) -> Option<String> {
+    let digits = raw.trim().strip_prefix('#')?;
+    (digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| format!("#{}", digits.to_ascii_lowercase()))
+}
+
+/// Read on every list; an account photo is a few kilobytes.
+const PICTURE_MOST: u64 = 1024 * 1024;
+
+fn picture_data(path: &str) -> Option<String> {
+    use base64::Engine;
+    let path = std::path::Path::new(path);
+    if !path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("png"))
+        || linkunbound_core::is_remote(&path.to_string_lossy())
+    {
+        return None;
+    }
+    if std::fs::metadata(path).ok()?.len() > PICTURE_MOST {
+        return None;
+    }
+    let bytes = std::fs::read(path).ok()?;
+    Some(format!(
+        "data:image/png;base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    ))
+}
+
 pub fn views(all: &[Browser]) -> Vec<BrowserView> {
     let shown = linkunbound_core::picker_keys(all);
+    // The picker's own names, so two alike carry the same channel or folder they carry there.
+    let named: BTreeMap<String, String> = linkunbound_shell::destinations(all)
+        .into_iter()
+        .map(|row| (row.browser_id.clone(), row.shown_name()))
+        .collect();
     all.iter()
         .zip(shown)
-        .map(|(b, keys)| seen(b, keys))
+        .map(|(b, keys)| {
+            let mut view = seen(b, keys);
+            if let Some(short) = named.get(&b.id) {
+                view.short.clone_from(short);
+            }
+            view
+        })
         .collect()
 }
 
@@ -88,26 +203,37 @@ pub fn readable(path: &str) -> bool {
 }
 
 pub fn hidden_in(mut all: Vec<Browser>, id: &str, hidden: bool) -> Result<Vec<Browser>, String> {
-    // Hidden, its keys were free to give away; back in the picker, it lets go of those now taken.
+    let Some(at) = all.iter().position(|b| b.id == id) else {
+        return Err("browserGone".to_owned());
+    };
+    if hidden {
+        all[at].hidden = true;
+    } else {
+        shown_at(&mut all, at);
+    }
+    Ok(all)
+}
+
+/// Hidden, its keys were free to give away; back in the picker, it lets go of those now taken.
+fn shown_at(all: &mut [Browser], at: usize) {
+    if !all[at].hidden {
+        return;
+    }
     let taken: Vec<char> = all
         .iter()
-        .filter(|b| b.id != id && !b.hidden)
-        .flat_map(|b| {
+        .enumerate()
+        .filter(|(i, b)| *i != at && !b.hidden)
+        .flat_map(|(_, b)| {
             b.keys
                 .values()
                 .filter_map(|k| linkunbound_core::usable_key(*k))
         })
         .collect();
-    let Some(found) = all.iter_mut().find(|b| b.id == id) else {
-        return Err("browserGone".to_owned());
-    };
-    if found.hidden && !hidden {
-        found
-            .keys
-            .retain(|_, k| linkunbound_core::usable_key(*k).is_none_or(|k| !taken.contains(&k)));
-    }
-    found.hidden = hidden;
-    Ok(all)
+    let found = &mut all[at];
+    found
+        .keys
+        .retain(|_, k| linkunbound_core::usable_key(*k).is_none_or(|k| !taken.contains(&k)));
+    found.hidden = false;
 }
 
 /// One profile out of the picker or back in it; the browser's other rows are left as they are.
@@ -151,6 +277,54 @@ pub fn profiles_ordered_in(
     Ok(all)
 }
 
+pub fn profile_colored_in(
+    mut all: Vec<Browser>,
+    id: &str,
+    profile: &str,
+    color: Option<&str>,
+) -> Result<Vec<Browser>, String> {
+    let Some(found) = all.iter_mut().find(|b| b.id == id) else {
+        return Err("browserGone".to_owned());
+    };
+    if found.profile(profile).is_none() {
+        return Err("browserGone".to_owned());
+    }
+    match color.map(str::trim).filter(|c| !c.is_empty()) {
+        None => {
+            found.profile_colors.remove(profile);
+        }
+        Some(said) => {
+            let color = hex(said).ok_or_else(|| format!("colorUnusable:{said}"))?;
+            found.profile_colors.insert(profile.to_owned(), color);
+        }
+    }
+    Ok(all)
+}
+
+/// The default is the first profile shown, so a hidden one has to come back to be it.
+pub fn profile_made_default_in(
+    mut all: Vec<Browser>,
+    id: &str,
+    profile: &str,
+) -> Result<Vec<Browser>, String> {
+    let Some(found) = all.iter_mut().find(|b| b.id == id) else {
+        return Err("browserGone".to_owned());
+    };
+    if found.profile(profile).is_none() {
+        return Err("browserGone".to_owned());
+    }
+    found.hidden_profiles.remove(profile);
+    profiles_ordered_in(all, id, &[profile.to_owned()])
+}
+
+pub fn all_shown(mut all: Vec<Browser>) -> Vec<Browser> {
+    for at in 0..all.len() {
+        shown_at(&mut all, at);
+        all[at].hidden_profiles.clear();
+    }
+    all
+}
+
 /// A detected browser is hidden, never removed: the next scan would bring it
 /// back and the deletion would look like it failed.
 pub fn without(mut all: Vec<Browser>, id: &str) -> Result<Vec<Browser>, String> {
@@ -185,15 +359,12 @@ pub fn added(
         id,
         name: edit.name,
         exe: edit.exe,
-        profiles: Vec::new(),
         extra_args: linkunbound_core::split_args(&edit.args),
         private_flag,
         icon_path: edit.icon_path.filter(|p| !p.is_empty()),
         custom: true,
-        hidden: false,
         keys,
-        hidden_profiles: Default::default(),
-        profile_order: Default::default(),
+        ..Default::default()
     });
     Ok(all)
 }
@@ -290,7 +461,10 @@ fn holder_of(all: &[Browser], id: &str, key: char) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Edit, added, hidden_in, keyed, profile_hidden_in, profiles_ordered_in};
+    use super::{
+        ColorFrom, Edit, added, all_shown, hidden_in, keyed, picture_data, profile_colored_in,
+        profile_hidden_in, profile_made_default_in, profiles_ordered_in, seen, seen_with,
+    };
     use linkunbound_core::{Browser, Profile};
     use std::collections::BTreeMap;
 
@@ -304,18 +478,59 @@ mod tests {
                 .map(|(id, name)| Profile {
                     id: (*id).to_owned(),
                     name: (*name).to_owned(),
-                    args: Vec::new(),
+                    ..Default::default()
                 })
                 .collect(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: BTreeMap::new(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_detected_browser_gets_the_short_name_and_keeps_the_full_one() {
+        let view = seen(&browser("chrome", &[("Default", "Work")]), BTreeMap::new());
+        assert_eq!(view.short, "Chrome");
+        assert_eq!(view.name, "Google Chrome");
+    }
+
+    #[test]
+    fn a_renamed_browser_keeps_its_name_as_the_short_one() {
+        let mut renamed = browser("chrome", &[("Default", "Work")]);
+        renamed.name = "  Work Chrome ".to_owned();
+        renamed.renamed = true;
+        assert_eq!(seen(&renamed, BTreeMap::new()).short, "Work Chrome");
+    }
+
+    #[test]
+    fn a_custom_browser_keeps_its_name_as_the_short_one() {
+        let mut own = browser("mine", &[("Default", "Main")]);
+        own.name = "Google Chrome".to_owned();
+        own.custom = true;
+        assert_eq!(seen(&own, BTreeMap::new()).short, "Google Chrome");
+    }
+
+    #[test]
+    fn views_give_two_alike_browsers_the_names_the_picker_gives_them() {
+        let mut second = browser("chrome-two", &[("Default", "Home")]);
+        second.exe = "other/chrome.exe".to_owned();
+        let all = vec![browser("chrome", &[("Default", "Work")]), second];
+        let expected: Vec<(String, String)> = linkunbound_shell::destinations(&all)
+            .into_iter()
+            .map(|row| (row.browser_id.clone(), row.shown_name()))
+            .collect();
+        assert_eq!(expected.len(), 2);
+        let got: Vec<(String, String)> = super::views(&all)
+            .into_iter()
+            .map(|v| (v.id, v.short))
+            .collect();
+        assert_eq!(got, expected);
+    }
+
+    #[test]
+    fn a_hidden_browser_still_has_a_short_name() {
+        let mut gone = browser("chrome", &[("Default", "Work")]);
+        gone.hidden = true;
+        let views = super::views(&[gone]);
+        assert_eq!(views[0].short, "Chrome");
     }
 
     /// One profile leaves the picker and comes back; the others and the browser stay; a profile
@@ -550,5 +765,199 @@ mod tests {
             "keyTaken:Firefox",
             "a browser with no profiles is named alone"
         );
+    }
+
+    fn keyed_browser(id: &str, hidden: bool, keys: &[(&str, char)]) -> Browser {
+        Browser {
+            hidden,
+            keys: keys.iter().map(|(p, k)| ((*p).to_owned(), *k)).collect(),
+            ..browser(id, &[("Default", "Work")])
+        }
+    }
+
+    #[test]
+    fn show_all_brings_back_hidden_browsers_and_hidden_profiles() {
+        let mut chrome = browser("chrome", &[("Default", "Work"), ("Profile 1", "Home")]);
+        chrome.hidden = true;
+        chrome.hidden_profiles.insert("Profile 1".to_owned());
+        let mut mine = browser("custom-1", &[("Default", "Work")]);
+        mine.custom = true;
+        mine.hidden = true;
+        mine.hidden_profiles.insert("Default".to_owned());
+
+        let shown = all_shown(vec![chrome, mine]);
+
+        assert!(shown.iter().all(|b| !b.hidden));
+        assert!(shown.iter().all(|b| b.hidden_profiles.is_empty()));
+    }
+
+    #[test]
+    fn show_all_makes_a_returning_browser_let_go_of_keys_another_took() {
+        let all = vec![
+            keyed_browser("firefox", false, &[("Default", 'Q')]),
+            keyed_browser("chrome", true, &[("Default", 'Q'), ("Profile 1", 'W')]),
+        ];
+
+        let shown = all_shown(all);
+
+        assert_eq!(shown[0].keys.get("Default"), Some(&'Q'));
+        assert!(!shown[1].keys.contains_key("Default"));
+        assert_eq!(shown[1].keys.get("Profile 1"), Some(&'W'));
+    }
+
+    #[test]
+    fn show_all_lets_the_first_of_two_hidden_browsers_keep_a_shared_key() {
+        let all = vec![
+            keyed_browser("chrome", true, &[("Default", 'Q')]),
+            keyed_browser("brave", true, &[("Default", 'Q')]),
+        ];
+
+        let shown = all_shown(all);
+
+        assert_eq!(shown[0].keys.get("Default"), Some(&'Q'));
+        assert!(shown[1].keys.is_empty());
+    }
+
+    #[test]
+    fn a_chosen_color_is_stored_in_lowercase() {
+        let all = vec![browser("chrome", &[("Default", "Work")])];
+
+        let colored =
+            profile_colored_in(all, "chrome", "Default", Some("#AABBCC")).expect("a color");
+
+        assert_eq!(
+            colored[0].profile_colors.get("Default").map(String::as_str),
+            Some("#aabbcc")
+        );
+        let view = seen(&colored[0], Default::default());
+        assert_eq!(view.profiles[0].color, "#aabbcc");
+        assert_eq!(view.profiles[0].color_from, ColorFrom::Person);
+    }
+
+    #[test]
+    fn clearing_a_color_falls_back_to_the_browser_one_or_to_tabear() {
+        for clear in [None, Some("  ")] {
+            let mut own = browser("chrome", &[("Default", "Work"), ("Profile 1", "Home")]);
+            own.profiles[0].color = Some("#112233".to_owned());
+            let colored = profile_colored_in(vec![own], "chrome", "Default", Some("#aabbcc"))
+                .and_then(|all| profile_colored_in(all, "chrome", "Profile 1", Some("#ddeeff")))
+                .expect("colors");
+
+            let cleared = profile_colored_in(colored, "chrome", "Default", clear)
+                .and_then(|all| profile_colored_in(all, "chrome", "Profile 1", clear))
+                .expect("cleared");
+
+            assert!(cleared[0].profile_colors.is_empty());
+            let view = seen(&cleared[0], Default::default());
+            assert_eq!(view.profiles[0].color_from, ColorFrom::Browser);
+            assert_eq!(view.profiles[0].color, "#112233");
+            assert_eq!(view.profiles[1].color_from, ColorFrom::Tabear);
+        }
+    }
+
+    #[test]
+    fn a_color_that_is_not_a_hex_is_refused_and_unknown_targets_are_gone() {
+        let all = vec![browser("chrome", &[("Default", "Work")])];
+
+        let bad = profile_colored_in(all.clone(), "chrome", "Default", Some("red"))
+            .expect_err("not a color");
+        assert!(bad.starts_with("colorUnusable:"), "{bad}");
+        let short = profile_colored_in(all.clone(), "chrome", "Default", Some("#abc"))
+            .expect_err("too short");
+        assert!(short.starts_with("colorUnusable:"), "{short}");
+        assert_eq!(
+            profile_colored_in(all.clone(), "brave", "Default", Some("#aabbcc")).unwrap_err(),
+            "browserGone"
+        );
+        assert_eq!(
+            profile_colored_in(all, "chrome", "Profile 9", Some("#aabbcc")).unwrap_err(),
+            "browserGone"
+        );
+    }
+
+    #[test]
+    fn making_a_profile_the_default_puts_it_first_and_brings_it_back_if_hidden() {
+        let mut chrome = browser(
+            "chrome",
+            &[
+                ("Default", "Work"),
+                ("Profile 1", "Home"),
+                ("Profile 2", "Kids"),
+            ],
+        );
+        chrome.hidden_profiles.insert("Profile 2".to_owned());
+
+        let made = profile_made_default_in(vec![chrome], "chrome", "Profile 2").expect("default");
+
+        assert_eq!(
+            made[0].profile_order.first().map(String::as_str),
+            Some("Profile 2")
+        );
+        assert_eq!(profile_ids(&made[0])[0], "Profile 2");
+        assert!(made[0].hidden_profiles.is_empty());
+        let view = seen(&made[0], Default::default());
+        let defaults: Vec<&str> = view
+            .profiles
+            .iter()
+            .filter(|p| p.is_default)
+            .map(|p| p.id.as_str())
+            .collect();
+        assert_eq!(defaults, ["Profile 2"]);
+    }
+
+    #[test]
+    fn making_an_unknown_profile_the_default_is_gone() {
+        let all = vec![browser("chrome", &[("Default", "Work")])];
+
+        assert_eq!(
+            profile_made_default_in(all.clone(), "brave", "Default").unwrap_err(),
+            "browserGone"
+        );
+        assert_eq!(
+            profile_made_default_in(all, "chrome", "Profile 9").unwrap_err(),
+            "browserGone"
+        );
+    }
+
+    #[test]
+    fn a_profile_view_carries_the_picture_initial_hidden_and_key() {
+        let mut chrome = browser("chrome", &[("Default", "work"), ("Profile 1", "Home")]);
+        chrome.profiles[0].picture = Some("C:/pics/a.png".to_owned());
+        chrome.hidden_profiles.insert("Profile 1".to_owned());
+        let keys = BTreeMap::from([("Default".to_owned(), 'Q')]);
+
+        let view = seen_with(&chrome, keys, |path| Some(format!("data:{path}")));
+
+        assert_eq!(
+            view.profiles[0].picture.as_deref(),
+            Some("data:C:/pics/a.png")
+        );
+        assert_eq!(view.profiles[1].picture, None);
+        assert_eq!(view.profiles[0].initial, "W");
+        assert!(!view.profiles[0].hidden);
+        assert!(view.profiles[1].hidden);
+        assert_eq!(view.profiles[0].key, Some('Q'));
+        assert_eq!(view.profiles[1].key, None);
+    }
+
+    #[test]
+    fn a_picture_is_read_only_from_a_local_png() {
+        let dir = tempfile::tempdir().expect("a temp dir");
+        let png = dir.path().join("a.png");
+        let txt = dir.path().join("a.txt");
+        std::fs::write(&png, [1u8, 2, 3]).expect("write png");
+        std::fs::write(&txt, [1u8, 2, 3]).expect("write txt");
+
+        let data = picture_data(&png.to_string_lossy()).expect("a data url");
+        assert!(data.starts_with("data:image/png;base64,"));
+        assert_eq!(picture_data(&txt.to_string_lossy()), None);
+        assert_eq!(
+            picture_data(&dir.path().join("missing.png").to_string_lossy()),
+            None
+        );
+        assert_eq!(picture_data("https://example.com/a.png"), None);
+        let big = dir.path().join("big.png");
+        std::fs::write(&big, vec![0u8; 1024 * 1024 + 1]).expect("write big png");
+        assert_eq!(picture_data(&big.to_string_lossy()), None);
     }
 }

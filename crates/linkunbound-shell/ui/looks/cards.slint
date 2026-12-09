@@ -1,0 +1,451 @@
+import { Destination } from "../contract.slint";
+import { Palette, Measures } from "../tokens.slint";
+import { KeyCap, Badge, Dashes } from "../parts.slint";
+
+// How tall the bear's cards stand. Every card measures the same: once one browser offers its
+// other profiles under it, all of them grow by the row of chips, as the design has it.
+export global CardsRoom {
+    out property <length> gap: 6px;
+    out property <length> chip: 26px;
+    out property <length> chips: self.chip + 8px;
+    public pure function card(tall: bool) -> length {
+        Measures.card + (tall ? self.chips : 0px)
+    }
+    public pure function pitch(tall: bool) -> length {
+        self.card(tall) + self.gap
+    }
+}
+
+// The profile's mark: the account's picture when there is one, else its initial on its colour.
+component Avatar inherits Rectangle {
+    in property <string> initial;
+    in property <color> tone;
+    in property <image> picture;
+    in property <length> side: 18px;
+    in property <length> ring: 0px;
+    width: self.side + 2 * self.ring;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: self.ring > 0 ? (Palette.light ? #FFFFFF : #1E2027) : transparent;
+    Rectangle {
+        x: root.ring;
+        y: root.ring;
+        width: root.side;
+        height: root.side;
+        border-radius: root.side / 2;
+        background: root.tone;
+        clip: true;
+        if root.picture.width > 0: Image {
+            source: root.picture;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+            image-rendering: smooth;
+        }
+        if root.picture.width == 0: Text {
+            text: root.initial;
+            font-size: root.side * 0.56;
+            font-weight: 700;
+            color: #FFFFFF;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            width: 100%;
+            height: 100%;
+        }
+    }
+}
+
+// One of the other profiles of a browser, under its card: the mark and the key, and the name too
+// when it is the only one.
+component Chip inherits Rectangle {
+    in property <Destination> dest;
+    in property <bool> named;
+    in property <bool> lit;
+    in property <bool> greyed;
+    out property <bool> hovering: touch.has-hover;
+    callback pressed();
+    height: CardsRoom.chip;
+    border-radius: max(0px, Measures.r-card - 3px);
+    background: (self.lit || touch.has-hover) && !self.greyed ? Palette.brand-soft : Palette.fill;
+    accessible-role: button;
+    accessible-label: root.dest.short + " · " + root.dest.profile;
+    accessible-action-default => { root.pressed(); }
+    touch := TouchArea {
+        enabled: !root.greyed;
+        clicked => { root.pressed(); }
+    }
+    HorizontalLayout {
+        padding-left: root.named ? 5px : 4px;
+        padding-right: 4px;
+        spacing: root.named ? 6px : 4px;
+        alignment: root.named ? stretch : start;
+        Avatar {
+            y: (parent.height - self.height) / 2;
+            initial: root.dest.initial;
+            tone: root.dest.color;
+            picture: root.dest.picture;
+        }
+        if root.named: Text {
+            horizontal-stretch: 1;
+            text: root.dest.profile;
+            font-size: Measures.text-label;
+            color: Palette.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        KeyCap {
+            y: (parent.height - self.height) / 2;
+            key: root.dest.key;
+            lit: root.lit && !root.greyed;
+        }
+    }
+}
+
+// The bear's cards: three columns of the same size, each with the browser's icon, its name and
+// the profile under it, and the key at the end. Grouped, a card stands for a whole browser and
+// offers its other profiles as chips; past what fits, a «+N» opens the list of all of them.
+export component CardsLook inherits Rectangle {
+    in property <[Destination]> rows;
+    in property <bool> private-on;
+    in property <int> chosen-at;
+    in property <length> room;
+    // With one or two browsers the row is filled with a way to add another.
+    in property <int> empty;
+    in property <string> add;
+    in property <string> add-more;
+    // One card per browser, the rest of its profiles as chips; else one card per row.
+    in property <bool> grouped;
+    // Whether any card carries chips, which makes all of them taller (see CardsRoom).
+    in property <bool> tall;
+    callback open(int);
+    callback hovered(int);
+    callback adding();
+
+    property <length> pitch-x: (self.width - 2 * 10px + CardsRoom.gap) / 3;
+    property <length> card-width: self.pitch-x - CardsRoom.gap;
+    property <length> card-height: CardsRoom.card(root.tall);
+    // What the words of a card have: its width less the padding, the icon, the key and the gaps.
+    property <length> words-room: self.card-width - 2 * 10px - 32px - 20px - 2 * 10px;
+    // The row whose «+N» list is open, or -1.
+    property <int> listing: -1;
+    property <length> list-x;
+    property <length> list-y;
+    // How far over the head the list may rise: the head stands above the cards, in the window.
+    property <length> over-head: 60px;
+
+    function reveal(top: length, tall: length) {
+        // Past the bottom first, then past the top, so a card taller than the room shows its top.
+        cards.content-y = min(max(cards.content-y, root.room - (top + tall + 10px)), -(top - 8px));
+    }
+
+    changed rows => {
+        cards.content-y = 0;
+        root.listing = -1;
+    }
+    changed chosen-at => {
+        if root.chosen-at < 0 {
+            cards.content-y = 0;
+        }
+    }
+
+    cards := Flickable {
+        height: root.room;
+        // The list hangs from where its card was: it goes away once the cards move.
+        changed content-y => { root.listing = -1; }
+        content-height: grid.preferred-height;
+        grid := FlexboxLayout {
+            padding-left: 10px;
+            padding-right: 10px - CardsRoom.gap;
+            padding-top: 8px;
+            padding-bottom: 8px - CardsRoom.gap;
+            spacing: 0px;
+            width: root.width;
+            for item[i] in root.rows: cell := Rectangle {
+                // Grouped, a row past the first of its browser is drawn as a chip of that card.
+                property <bool> shown: !root.grouped || item.first;
+                property <int> chips: root.grouped && item.first ? item.siblings : 0;
+                property <bool> greyed: root.private-on && !item.can-private;
+                // Lit while it or one of its chips is aimed at.
+                property <bool> holds: root.chosen-at >= i && root.chosen-at <= i + self.chips;
+                property <bool> lit: (face-touch.has-hover || self.holds) && !self.greyed;
+                // While the pointer is on a chip, the card names that chip's profile.
+                property <string> peek: "";
+                // The keys and arrows may aim at a profile kept behind «+N»: the card names it.
+                property <bool> aims-sibling: root.chosen-at > i && root.chosen-at <= i + self.chips;
+                // As many chips as fit; when not all do, the last place says how many more.
+                property <int> fit: Math.min(3, Math.max(1, Math.floor((root.card-width - 16px + 3px) / (18px + 20px + 12px + 3px))));
+                property <int> drawn: self.chips <= self.fit ? self.chips : self.fit - 1;
+                property <int> more: self.chips - self.drawn;
+                visible: self.shown;
+                width: self.shown ? root.pitch-x : 0px;
+                // A card with chips never stands shorter than them, even if `tall` was not said.
+                property <length> stands: CardsRoom.card(root.tall || self.chips > 0);
+                height: self.shown ? self.stands + CardsRoom.gap : 0px;
+                changed holds => {
+                    if self.holds && self.shown {
+                        root.reveal(self.y, self.stands);
+                    }
+                }
+
+                card := Rectangle {
+                    width: root.card-width;
+                    height: cell.stands;
+                    border-radius: Measures.r-card;
+                    background: parent.lit ? Palette.brand-soft : Palette.chip;
+                    border-width: parent.lit ? 1.5px : (Palette.contrast ? 1px : 0px);
+                    border-color: parent.lit ? Palette.brand : Palette.row-edge;
+                    opacity: parent.greyed ? 0.42 : 1.0;
+
+                    // Measured apart, at the size the title would like, to know whether it fits.
+                    name-said := Text {
+                        visible: false;
+                        text: item.title;
+                        font-size: Measures.text-body;
+                        font-weight: Measures.weight-strong;
+                    }
+                    face := Rectangle {
+                        y: 0;
+                        height: Measures.card;
+                        accessible-role: button;
+                        accessible-label: item.profile != "" ? item.short + " · " + item.profile : item.short;
+                        accessible-action-default => { root.open(i); }
+                        face-touch := TouchArea {
+                            enabled: !cell.greyed;
+                            clicked => { root.open(i); }
+                            // Leaving for one of its chips, the chip says where the pointer is.
+                            changed has-hover => {
+                                if self.has-hover {
+                                    root.hovered(i);
+                                } else if cell.peek == "" {
+                                    root.hovered(-1);
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 10px;
+                            Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                width: 32px;
+                                height: 32px;
+                                Badge {
+                                    icon: item.icon;
+                                    secret: root.private-on && item.can-private;
+                                }
+                                if item.profile != "": Avatar {
+                                    x: parent.width - self.width + 5px;
+                                    y: parent.height - self.height + 4px;
+                                    side: 16px;
+                                    ring: 2px;
+                                    initial: item.initial;
+                                    tone: item.color;
+                                    picture: item.picture;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 1px;
+                                horizontal-stretch: 1;
+                                // Two equal short names carry what tells them apart in brackets
+                                // at the end, which is where a narrow card would cut: the title
+                                // first steps down a size and only then is cut.
+                                Text {
+                                    text: item.title;
+                                    font-size: name-said.preferred-width > root.words-room ? Measures.text-label : Measures.text-body;
+                                    font-weight: Measures.weight-strong;
+                                    color: Palette.ink;
+                                    overflow: elide;
+                                }
+                                if cell.peek != "" || cell.aims-sibling || item.under != "": Text {
+                                    text: cell.peek != "" ? cell.peek : cell.aims-sibling ? root.rows[root.chosen-at].profile : item.under;
+                                    font-size: Measures.text-small;
+                                    color: Palette.dim;
+                                    overflow: elide;
+                                }
+                            }
+                            KeyCap {
+                                y: (parent.height - self.height) / 2;
+                                key: item.key;
+                                lit: cell.lit;
+                            }
+                        }
+                    }
+
+                    if cell.chips > 0: HorizontalLayout {
+                        y: Measures.card - 2px;
+                        height: CardsRoom.chip;
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 3px;
+                        alignment: start;
+                        for k in cell.drawn: Chip {
+                            property <int> at: i + 1 + k;
+                            dest: root.rows[self.at];
+                            named: cell.chips == 1;
+                            width: self.named ? root.card-width - 16px : self.preferred-width;
+                            greyed: cell.greyed;
+                            lit: root.chosen-at == self.at;
+                            pressed => { root.open(self.at); }
+                            changed hovering => {
+                                cell.peek = self.hovering ? self.dest.profile : "";
+                                root.hovered(self.hovering ? self.at : (face-touch.has-hover ? i : -1));
+                            }
+                        }
+                        if cell.more > 0: Rectangle {
+                            property <bool> open: root.listing == i;
+                            height: CardsRoom.chip;
+                            width: max(30px, plus.preferred-width + 16px);
+                            border-radius: max(0px, Measures.r-card - 3px);
+                            background: more-touch.has-hover || self.open ? Palette.brand-soft : Palette.fill;
+                            accessible-role: button;
+                            accessible-label: item.short + " +" + cell.more;
+                            accessible-action-default => { root.listing = self.open ? -1 : i; }
+                            plus := Text {
+                                text: "+" + cell.more;
+                                font-size: Measures.text-note;
+                                font-weight: Measures.weight-strong;
+                                color: Palette.dim;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                width: 100%;
+                                height: 100%;
+                            }
+                            more-touch := TouchArea {
+                                enabled: !cell.greyed;
+                                clicked => {
+                                    root.list-x = card.absolute-position.x - root.absolute-position.x;
+                                    root.list-y = card.absolute-position.y - root.absolute-position.y + cell.stands + 4px;
+                                    root.listing = parent.open ? -1 : i;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            for slot in root.empty: Rectangle {
+                width: root.pitch-x;
+                height: root.card-height + CardsRoom.gap;
+                Rectangle {
+                    width: root.card-width;
+                    height: root.card-height;
+                    border-radius: Measures.r-card;
+                    background: add-touch.has-hover ? Palette.brand-soft : transparent;
+                    accessible-role: button;
+                    accessible-label: root.add + " " + root.add-more;
+                    accessible-action-default => { root.adding(); }
+                    Dashes {
+                        ink: add-touch.has-hover ? Palette.brand : Palette.faint;
+                    }
+                    add-touch := TouchArea {
+                        clicked => { root.adding(); }
+                    }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 8px;
+                        spacing: 10px;
+                        Text {
+                            text: "+";
+                            font-size: Measures.text-mark;
+                            color: add-touch.has-hover ? Palette.brand : Palette.faint;
+                            vertical-alignment: center;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 1px;
+                            Text {
+                                text: root.add;
+                                font-size: Measures.text-label;
+                                font-weight: Measures.weight-strong;
+                                color: add-touch.has-hover ? Palette.brand : Palette.dim;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: root.add-more;
+                                font-size: Measures.text-note;
+                                color: Palette.faint;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // A press anywhere else closes the list.
+    if root.listing >= 0: TouchArea {
+        clicked => { root.listing = -1; }
+    }
+
+    // The «+N» list: every other profile of the browser, with its key, under its card.
+    if root.listing >= 0 && root.listing < root.rows.length: popup := Rectangle {
+        property <int> head: root.listing;
+        property <int> count: root.rows[self.head].siblings;
+        x: clamp(root.list-x, 8px, max(8px, root.width - self.width - 8px));
+        // Below its card when it fits; else raised, over the head if it must, and past that it
+        // scrolls, so no profile falls outside the window.
+        height: min(list.preferred-height, root.height + root.over-head);
+        y: max(-root.over-head, min(root.list-y, root.height - self.height - 4px));
+        width: min(214px * Measures.grow, root.width - 16px);
+        border-radius: Measures.r-card;
+        background: Palette.ground;
+        border-width: 1px;
+        border-color: Palette.edge;
+        drop-shadow-blur: 12px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: #00000040;
+        Flickable {
+            content-height: list.preferred-height;
+            list := VerticalLayout {
+                padding: 4px;
+                spacing: 0px;
+                for k in popup.count: pick := Rectangle {
+                    property <int> at: root.listing + 1 + k;
+                    property <Destination> dest: root.rows[self.at];
+                    property <bool> greyed: root.private-on && !self.dest.can-private;
+                    property <bool> lit: (pick-touch.has-hover || root.chosen-at == self.at) && !self.greyed;
+                    height: 32px;
+                    border-radius: Measures.r-ctl;
+                    background: self.lit ? Palette.fill-hover : transparent;
+                    opacity: self.greyed ? 0.42 : 1.0;
+                    accessible-role: button;
+                    accessible-label: self.dest.short + " · " + self.dest.profile;
+                    accessible-action-default => { root.open(self.at); }
+                    pick-touch := TouchArea {
+                        enabled: !parent.greyed;
+                        clicked => {
+                            root.listing = -1;
+                            root.open(parent.at);
+                        }
+                        changed has-hover => { root.hovered(self.has-hover ? parent.at : -1); }
+                    }
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 6px;
+                        spacing: 8px;
+                        Avatar {
+                            y: (parent.height - self.height) / 2;
+                            initial: pick.dest.initial;
+                            tone: pick.dest.color;
+                            picture: pick.dest.picture;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: pick.dest.profile;
+                            font-size: Measures.text-label;
+                            color: Palette.ink;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        KeyCap {
+                            y: (parent.height - self.height) / 2;
+                            key: pick.dest.key;
+                            lit: pick.lit;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

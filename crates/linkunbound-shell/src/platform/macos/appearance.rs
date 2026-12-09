@@ -1,4 +1,4 @@
-use crate::platform::{Appearance, Current};
+use crate::platform::{Appearance, Current, Shape};
 
 impl Appearance for Current {
     fn light_windows(&self) -> bool {
@@ -11,7 +11,7 @@ impl Appearance for Current {
 
     fn tint(&self) -> f32 {
         if linkunbound_mac::liquid_glass() {
-            0.55
+            0.6
         } else {
             0.5
         }
@@ -20,12 +20,16 @@ impl Appearance for Current {
     fn accent(&self) -> Option<[f32; 3]> {
         None
     }
+
+    fn shape(&self) -> Shape {
+        Shape::MACOS
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::platform::fake::{MacLike, Profile};
-    use crate::platform::{Appearance, Current};
+    use crate::platform::{Appearance, Current, Shape};
 
     /// macOS blends every window; only asking for less transparency takes the see-through away.
     #[test]
@@ -35,9 +39,16 @@ mod tests {
             Current.see_through(),
             !linkunbound_mac::reduces_transparency()
         );
-        assert!([0.5, 0.55].contains(&Current.tint()));
-        assert!([0.5, 0.55].contains(&MacLike::TINT));
+        assert!([0.5, 0.6].contains(&Current.tint()));
+        assert!([0.5, 0.6].contains(&MacLike::TINT));
         let _ = Current.light_windows();
+    }
+
+    #[test]
+    fn macos_wears_its_own_rounder_corners_like_its_double() {
+        assert_eq!(Current.shape(), Shape::MACOS);
+        assert_eq!(Current.shape(), MacLike::SHAPE);
+        assert!(!Current.asks_for_contrast());
     }
 
     #[test]

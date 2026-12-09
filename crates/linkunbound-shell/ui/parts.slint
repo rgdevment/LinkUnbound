@@ -1,130 +1,9 @@
-export struct Destination {
-    key: string,
-    name: string,
-    short: string,
-    profile: string,
-    icon: image,
-    can-private: bool,
-}
+import { Reach } from "contract.slint";
+import { Palette, Measures } from "tokens.slint";
 
-export struct Reach {
-    label: string,
-    full: string,
-    keeps: bool,
-    dead: bool,
-    index: int,
-}
-
-export global Palette {
-    in property <bool> light: false;
-    // Over Acrylic the system paints the material, the corners and the edge of the picker.
-    in property <bool> clear: false;
-    // Laid over the material: the blur is the system's, the tone and the lit edge stay the picker's.
-    // Each material takes a different share of it: Acrylic is milky, Liquid Glass far clearer.
-    in property <float> tint: 0.77;
-    // DWM rounds Acrylic at its own 8px; on macOS the glass view is cut to the sheet's corner.
-    in property <length> glass-corner: 8px;
-    // Windows blends no window: the opaque sheet fills it.
-    in property <bool> solid: false;
-    // Darker greys and visible edges, read the same over any desktop because the sheet is opaque.
-    in property <bool> contrast: false;
-    out property <brush> veil: light
-        ? @linear-gradient(180deg, #FFFFFF.with-alpha(tint) 0%, #F3F5F9.with-alpha(tint + 0.03) 100%)
-        : @linear-gradient(180deg, #282B36.with-alpha(tint) 0%, #1A1C23.with-alpha(tint + 0.03) 100%);
-    out property <color> rim: light ? #FFFFFFE6 : #FFFFFF2E;
-    // Without a material: the same tone drawn by the picker, a touch see-through unless the system
-    // asked for no transparency, with the accent's glint coming in at the top corner.
-    in property <bool> see-through: true;
-    out property <brush> pane: light
-        ? (see-through ? @linear-gradient(180deg, #FFFFFFF8 0%, #F3F5F9FA 100%) : @linear-gradient(180deg, #FFFFFF 0%, #F3F5F9 100%))
-        : (see-through ? @linear-gradient(180deg, #282B36F8 0%, #1A1C23FA 100%) : @linear-gradient(180deg, #282B36 0%, #1A1C23 100%));
-    out property <brush> glint: light
-        ? @linear-gradient(135deg, #3E6BE017 0%, #3E6BE000 45%)
-        : @linear-gradient(135deg, #7FA2FF24 0%, #7FA2FF00 45%);
-
-    out property <brush> ground: light ? #FFFFFF : #191A1F;
-    // Header and footer sit a shade apart from the list, which is what tells the zones apart.
-    out property <brush> band: light ? #F8F9FB : #1C1D23;
-    out property <brush> ink: light ? #16181D : #F0F1F4;
-    out property <brush> dim: contrast ? (light ? #3D4250 : #C9CED9) : (light ? #555B6A : #AAB1C0);
-    out property <brush> dimmer: contrast ? (light ? #3D4250 : #C9CED9) : (light ? #5F6575 : #9CA3B3);
-    out property <brush> line: light ? #00000014 : #ffffff14;
-    out property <brush> hover: light ? #0000000b : #ffffff12;
-    out property <brush> chip: contrast ? (light ? #00000014 : #ffffff1c) : (light ? #0000000e : #ffffff10);
-    out property <brush> key-bg: contrast ? (light ? #0000001a : #ffffff21) : (light ? #00000010 : #ffffff14);
-    out property <brush> key-ink: contrast ? (light ? #2F3440 : #DDE1EA) : (light ? #5F6575 : #B3BAC9);
-    out property <brush> accent: light ? #2F62D8 : #6E9BFF;
-    // Literals here were picked for a dark ground and sat at 2.2:1 on a light
-    // one, which is where the launch failures are printed.
-    out property <brush> wrong: light ? #B3261E : #FF8A85;
-    out property <brush> caution: light ? #8A5200 : #E9A05C;
-    out property <brush> accent-soft: light ? #2F62D821 : #6E9BFF2b;
-    out property <brush> neutral: light ? #00000017 : #ffffff1c;
-    out property <brush> neutral-ink: light ? #3A3F4B : #D6DAE3;
-    out property <brush> edge: light ? #0000001f : #ffffff1a;
-    // The modern surface: one sheet, separated by fill rather than by lines.
-    out property <brush> surface: light ? #FFFFFF : #1E2027;
-    out property <brush> sheet-band: light ? #F8F9FB : #212329;
-    out property <brush> fill: light ? #0000000c : #ffffff0e;
-    out property <brush> fill-hover: light ? #00000014 : #ffffff1a;
-    out property <brush> faint: contrast ? (light ? #4A5060 : #B3BAC9) : (light ? #6B7280 : #8791A4);
-    // The sheet's own edge, which contrast turns into a border that reads.
-    out property <brush> glow: contrast ? (light ? #0000003d : #ffffff47) : (light ? #0000000f : #ffffff12);
-    // Each row and card outlined, only under contrast.
-    out property <brush> row-edge: contrast ? (light ? #00000024 : #ffffff26) : transparent;
-    out property <brush> shade: light ? #14192d : #000000;
-    out property <brush> accent-ink: light ? #FFFFFF : #12141B;
-    // Contrast keeps the picker's own blue, which is tuned for it.
-    in property <bool> has-accent: false;
-    in property <color> accent-on-light: #3E6BE0;
-    in property <color> accent-on-dark: #7FA2FF;
-    in property <color> ink-on-accent-light: #FFFFFF;
-    in property <color> ink-on-accent-dark: #FFFFFF;
-    property <bool> follows-accent: has-accent && !contrast;
-    // The picker's blue, or the system's accent, marks what is chosen; violet is the private window.
-    out property <brush> brand: follows-accent
-        ? (light ? accent-on-light : accent-on-dark)
-        : (light ? #3E6BE0 : #7FA2FF);
-    out property <brush> brand-soft: follows-accent
-        ? (light ? accent-on-light.with-alpha(31 / 255) : accent-on-dark.with-alpha(36 / 255))
-        : (light ? #3E6BE01f : #7FA2FF24);
-    out property <brush> brand-ink: follows-accent ? (light ? ink-on-accent-light : ink-on-accent-dark) : #FFFFFF;
-    out property <brush> secret: light ? #7A4FE0 : #B79BFF;
-    out property <brush> secret-soft: light ? #7A4FE024 : #B79BFF29;
-    out property <brush> hair: contrast ? (light ? #00000030 : #ffffff33) : (light ? #00000012 : #ffffff17);
-    out property <brush> track: contrast ? (light ? #00000014 : #00000055) : (light ? #0000000d : #00000033);
-    out property <brush> thumb: light ? #FFFFFF : #ffffff1c;
-}
-
-// The text size multiplies the letters; the density sets how tall a row and a card stand.
-export global Measures {
-    in property <float> zoom: 1;
-    in property <length> row: 45px;
-    in property <length> icon: 24px;
-    in property <length> card: 52px;
-    // Header and footer grow a little less than the letters, just enough not to cut them.
-    out property <float> grow: max(1, zoom * 0.96);
-    out property <length> tools-width: 3 * 28px + 9px + 3 * 2px;
-    // Contrast weighs the letters one step more.
-    out property <int> weight-plain: Palette.contrast ? 500 : 400;
-    out property <int> weight-strong: Palette.contrast ? 700 : 600;
-    // Already bold, the heaviest stays: Segoe has no face between Bold and Black.
-    out property <int> weight-heavy: 700;
-    out property <length> text-tiny: 11px * zoom;
-    out property <length> text-note: 11.5px * zoom;
-    out property <length> text-small: 12px * zoom;
-    out property <length> text-label: 12.5px * zoom;
-    out property <length> text-body: 13px * zoom;
-    out property <length> text-name: 15px * zoom;
-    out property <length> text-title: 17px * zoom;
-    out property <length> text-mark: 22px * zoom;
-}
-
-export enum Look { list, tiles, compact, bear }
-
-export // Two sheets, one over the other: rectangles, which the software renderer draws with edges,
+// Two sheets, one over the other: rectangles, which the software renderer draws with edges,
 // where a stroked path came out soft. Lit once the address was really copied.
-component CopyMark inherits Rectangle {
+export component CopyMark inherits Rectangle {
     in property <bool> done;
     in property <string> label;
     callback pressed();
@@ -134,7 +13,7 @@ component CopyMark inherits Rectangle {
     accessible-action-default => { root.pressed(); }
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: Measures.r-ctl;
     background: touch.has-hover ? Palette.hover : transparent;
     property <brush> line: root.done ? Palette.accent : (touch.has-hover ? Palette.dim : Palette.faint);
 
@@ -162,9 +41,9 @@ component CopyMark inherits Rectangle {
     }
 }
 
-export // The update, when one is owed: what it is, what pressing does, and how far along it is. The
-// same strip sits atop both looks of the picker.
-component UpdateStrip inherits Rectangle {
+// The update, when one is owed: what it is, what pressing does, and how far along it is. The
+// same strip sits atop every look of the picker.
+export component UpdateStrip inherits Rectangle {
     in property <string> line;
     in property <string> detail;
     in property <string> button;
@@ -264,7 +143,7 @@ component UpdateStrip inherits Rectangle {
             y: (parent.height - self.height) / 2;
             width: 22px;
             height: 22px;
-            border-radius: 6px;
+            border-radius: Measures.r-ctl;
             background: later-touch.has-hover ? Palette.fill-hover : transparent;
             Path {
                 x: 7px;
@@ -310,7 +189,7 @@ export component KeyCap inherits Rectangle {
     in property <bool> lit;
     width: max(20px, words.preferred-width + 10px);
     height: 20px;
-    border-radius: 5px;
+    border-radius: Measures.r-key;
     visible: root.key != "";
     background: root.lit ? Palette.brand : Palette.key-bg;
     Rectangle {
@@ -368,7 +247,7 @@ export component MaskButton inherits Rectangle {
     accessible-action-default => { root.pressed(); }
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: Measures.r-ctl;
     background: root.on ? Palette.secret-soft : (touch.has-hover ? Palette.hover : transparent);
     Path {
         x: 6px;
@@ -405,7 +284,7 @@ export component CloseMark inherits Rectangle {
     accessible-action-default => { root.pressed(); }
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: Measures.r-ctl;
     background: touch.has-hover ? Palette.hover : transparent;
     Path {
         x: 9px;
@@ -420,289 +299,6 @@ export component CloseMark inherits Rectangle {
     }
     touch := TouchArea {
         clicked => { root.pressed(); }
-    }
-}
-
-export component Tools inherits HorizontalLayout {
-    width: Measures.tools-width;
-    in property <bool> private-on;
-    in property <string> private-label;
-    in property <bool> copied;
-    in property <string> copy-label;
-    in property <string> close-label;
-    callback toggle-private();
-    callback copy();
-    callback close();
-    spacing: 2px;
-    MaskButton {
-        on: root.private-on;
-        label: root.private-label;
-        pressed => { root.toggle-private(); }
-    }
-    CopyMark {
-        label: root.copy-label;
-        done: root.copied;
-        pressed => { root.copy(); }
-    }
-    Rectangle {
-        width: 9px;
-        Rectangle {
-            x: 4px;
-            y: (parent.height - self.height) / 2;
-            width: 1px;
-            height: 16px;
-            background: Palette.hair;
-        }
-    }
-    CloseMark {
-        label: root.close-label;
-        pressed => { root.close(); }
-    }
-}
-
-// The address and, under it, where it came from, what is wrong, or that it opens privately.
-export component AddressHead inherits Rectangle {
-    in property <string> host;
-    in property <string> trail;
-    in property <string> line;
-    in property <brush> line-color;
-    in property <bool> private-on;
-    in property <string> private-label;
-    in property <bool> copied;
-    in property <string> copy-label;
-    in property <string> close-label;
-    callback toggle-private();
-    callback copy();
-    callback close();
-    callback grabbed();
-    height: 60px * Measures.grow;
-
-    Grip {
-        grabbed => { root.grabbed(); }
-    }
-
-    HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 10px;
-        spacing: 8px;
-        VerticalLayout {
-            alignment: center;
-            spacing: 3px;
-            horizontal-stretch: 1;
-            HorizontalLayout {
-                alignment: start;
-                Text {
-                    text: root.host;
-                    font-size: Measures.text-name;
-                    font-weight: Measures.weight-strong;
-                    color: Palette.ink;
-                }
-                Text {
-                    text: root.trail;
-                    font-size: Measures.text-name;
-                    color: Palette.dimmer;
-                    overflow: elide;
-                }
-            }
-            if root.line != "": Text {
-                text: root.line;
-                font-size: Measures.text-small;
-                color: root.line-color;
-                font-weight: root.private-on ? Measures.weight-strong : Measures.weight-plain;
-                overflow: elide;
-            }
-        }
-        Tools {
-            y: (parent.height - 28px) / 2;
-            height: 28px;
-            private-on: root.private-on;
-            private-label: root.private-label;
-            copied: root.copied;
-            copy-label: root.copy-label;
-            close-label: root.close-label;
-            toggle-private => { root.toggle-private(); }
-            copy => { root.copy(); }
-            close => { root.close(); }
-        }
-    }
-}
-
-// The bear's header: it asks, and the address answers under the question.
-export component AskHead inherits Rectangle {
-    in property <string> ask;
-    in property <string> host;
-    in property <string> trail;
-    in property <string> line;
-    in property <brush> line-color;
-    in property <bool> private-on;
-    in property <string> private-label;
-    in property <bool> copied;
-    in property <string> copy-label;
-    in property <string> close-label;
-    callback toggle-private();
-    callback copy();
-    callback close();
-    callback grabbed();
-    height: 80px * Measures.grow;
-    in property <length> ask-margin: 72px;
-
-    Grip {
-        grabbed => { root.grabbed(); }
-    }
-
-    VerticalLayout {
-        padding-top: 18px;
-        padding-left: 72px;
-        padding-right: 72px;
-        spacing: 3px;
-        alignment: start;
-        HorizontalLayout {
-            padding-left: root.ask-margin - 72px;
-            padding-right: root.ask-margin - 72px;
-            padding-bottom: 2px;
-            Text {
-                text: root.ask;
-                font-size: Measures.text-title;
-                font-weight: Measures.weight-heavy;
-                color: root.private-on ? Palette.secret : Palette.ink;
-                horizontal-alignment: center;
-                overflow: elide;
-            }
-        }
-        HorizontalLayout {
-            alignment: center;
-            Text {
-                text: root.host;
-                font-size: Measures.text-body;
-                font-weight: Measures.weight-strong;
-                color: Palette.ink;
-            }
-            Text {
-                text: root.trail;
-                font-size: Measures.text-body;
-                color: Palette.dimmer;
-                max-width: root.width - 200px;
-                overflow: elide;
-            }
-        }
-        if root.line != "": Text {
-            text: root.line;
-            font-size: Measures.text-small;
-            color: root.line-color;
-            horizontal-alignment: center;
-            overflow: elide;
-        }
-    }
-    Tools {
-        x: root.width - 8px - self.width;
-        y: 14px;
-        height: 28px;
-        private-on: root.private-on;
-        private-label: root.private-label;
-        copied: root.copied;
-        copy-label: root.copy-label;
-        close-label: root.close-label;
-        toggle-private => { root.toggle-private(); }
-        copy => { root.copy(); }
-        close => { root.close(); }
-    }
-}
-
-// «Recordar»: the reaches in a segmented track, the rest behind «Más».
-export component RememberFoot inherits Rectangle {
-    in property <string> label;
-    in property <[Reach]> reaches;
-    in property <bool> has-more;
-    in property <string> more-said;
-    in property <bool> more-holds;
-    in property <bool> more-open;
-    in property <int> reach-index;
-    callback picked(int);
-    callback more();
-    height: 74px * Measures.grow;
-
-    VerticalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        padding-top: 10px;
-        padding-bottom: 12px;
-        spacing: 7px;
-        Text {
-            text: root.label;
-            font-size: Measures.text-tiny;
-            font-weight: Measures.weight-strong;
-            color: Palette.faint;
-            x: 4px;
-        }
-        Rectangle {
-            height: 32px * Measures.grow;
-            border-radius: 7px;
-            background: Palette.track;
-            HorizontalLayout {
-                padding: 3px;
-                spacing: 2px;
-                for item in root.reaches: Rectangle {
-                    property <bool> on: item.index == root.reach-index;
-                    horizontal-stretch: 1;
-                    border-radius: 5px;
-                    opacity: item.dead ? 0.4 : 1.0;
-                    background: self.on ? Palette.thumb : transparent;
-                    border-width: self.on && Palette.contrast ? 1px : 0px;
-                    border-color: Palette.glow;
-                    drop-shadow-blur: self.on ? 2px : 0px;
-                    drop-shadow-color: #0000002e;
-                    drop-shadow-offset-y: 1px;
-                    Text {
-                        text: item.label;
-                        font-size: Measures.text-label;
-                        font-weight: parent.on ? Measures.weight-strong : Measures.weight-plain;
-                        color: parent.on ? (item.keeps ? Palette.brand : Palette.ink) : (seg.has-hover ? Palette.ink : Palette.dim);
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        width: parent.width - 8px;
-                    }
-                    seg := TouchArea {
-                        enabled: !item.dead;
-                        clicked => { root.picked(item.index); }
-                    }
-                }
-                if root.has-more: Rectangle {
-                    horizontal-stretch: 1;
-                    border-radius: 5px;
-                    background: root.more-holds ? Palette.thumb : transparent;
-                    HorizontalLayout {
-                        alignment: center;
-                        spacing: 5px;
-                        Text {
-                            text: root.more-said;
-                            font-size: Measures.text-label;
-                            font-weight: root.more-holds ? Measures.weight-strong : Measures.weight-plain;
-                            color: root.more-holds ? Palette.brand : (opener.has-hover ? Palette.ink : Palette.dim);
-                            vertical-alignment: center;
-                            overflow: elide;
-                            max-width: 120px;
-                        }
-                        Rectangle {
-                            width: 8px;
-                            Path {
-                                y: (parent.height - 5px) / 2;
-                                width: 8px;
-                                height: 5px;
-                                viewbox-width: 8;
-                                viewbox-height: 5;
-                                stroke: root.more-holds ? Palette.brand : Palette.faint;
-                                stroke-width: 1.5px;
-                                commands: root.more-open ? "M 1 4 L 4 1 L 7 4" : "M 1 1 L 4 4 L 7 1";
-                            }
-                        }
-                    }
-                    opener := TouchArea {
-                        clicked => { root.more(); }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -745,5 +341,40 @@ export component ReachMenu inherits Rectangle {
                 clicked => { root.picked(item.index); }
             }
         }
+    }
+}
+
+// A border drawn in dashes: the renderer strokes no dashed line, so each dash is a sliver.
+export component Dashes inherits Rectangle {
+    in property <brush> ink;
+    property <int> across: Math.floor(self.width / 9px);
+    property <int> down: Math.floor(self.height / 9px);
+    for at in root.across: Rectangle {
+        x: at * 9px + 2px;
+        y: 0;
+        width: 5px;
+        height: 1px;
+        background: root.ink;
+    }
+    for at in root.across: Rectangle {
+        x: at * 9px + 2px;
+        y: root.height - 1px;
+        width: 5px;
+        height: 1px;
+        background: root.ink;
+    }
+    for at in root.down: Rectangle {
+        x: 0;
+        y: at * 9px + 2px;
+        width: 1px;
+        height: 5px;
+        background: root.ink;
+    }
+    for at in root.down: Rectangle {
+        x: root.width - 1px;
+        y: at * 9px + 2px;
+        width: 1px;
+        height: 5px;
+        background: root.ink;
     }
 }

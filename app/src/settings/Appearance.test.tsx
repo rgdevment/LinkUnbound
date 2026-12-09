@@ -140,7 +140,7 @@ describe("appearance settings", () => {
 
   it("offers the four looks and sends the one chosen", async () => {
     await mount();
-    for (const name of ["tabear", "Clásico", "Mosaico", "Compacto"]) {
+    for (const name of ["Tabear", "Clásico", "Mosaico", "Compacto"]) {
       expect(group("Estilo").getByRole("radio", { name })).toBeInTheDocument();
     }
     await userEvent.click(group("Estilo").getByRole("radio", { name: "Mosaico" }));
@@ -174,7 +174,7 @@ describe("appearance settings", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Vista previa" }));
     expect(previews()).toBe(1);
-    await userEvent.click(group("Estilo").getByRole("radio", { name: "tabear" }));
+    await userEvent.click(group("Estilo").getByRole("radio", { name: "Tabear" }));
     await waitFor(() => expect(previews()).toBe(2));
     await userEvent.click(group("Tamaño del texto").getByRole("radio", { name: "Grande" }));
     await waitFor(() => expect(previews()).toBe(3));
@@ -269,12 +269,27 @@ describe("appearance settings", () => {
       ["sheet", "compact", "Cada tarjeta mide 44 px"],
       ["sheet", "normal", "Cada tarjeta mide 52 px"],
       ["sheet", "comfortable", "Cada tarjeta mide 60 px"],
+      ["keys", "compact", "Cada fila mide 36 px"],
+      ["keys", "normal", "Cada fila mide 45 px"],
+      ["orbit", "comfortable", "Cada fila mide 54 px"],
+      ["text", "normal", "Cada fila mide 45 px"],
     ] as const)("says the size of %s at %s", async (picker_style, density, note) => {
       answers({ ...LOOK, picker_style, density });
       await mount();
       expect(screen.getByText(note)).toBeInTheDocument();
       expect(group("Densidad").getByRole("radio", { name: "Normal" })).toBeEnabled();
     });
+
+    it.each(["keys", "orbit", "text"] as const)(
+      "keeps the density enabled for %s",
+      async (picker_style) => {
+        answers({ ...LOOK, picker_style });
+        await mount();
+        for (const name of ["Compacta", "Normal", "Amplia"]) {
+          expect(group("Densidad").getByRole("radio", { name })).toBeEnabled();
+        }
+      },
+    );
 
     it("is switched off for the compact look, which has no use for it", async () => {
       answers({ ...LOOK, picker_style: "compact" });
@@ -322,7 +337,7 @@ describe("appearance settings", () => {
       );
       expect(screen.getByRole("switch", { name: "Contraste alto" })).not.toBeChecked();
       expect(group("Tamaño del texto").getByRole("radio", { name: "Normal" })).toBeChecked();
-      expect(group("Estilo").getByRole("radio", { name: "tabear" })).toBeChecked();
+      expect(group("Estilo").getByRole("radio", { name: "Tabear" })).toBeChecked();
       expect(group("Densidad").getByRole("radio", { name: "Normal" })).toBeChecked();
       expect(group("Dónde aparece").getByRole("radio", { name: "Junto al puntero" })).toBeChecked();
     });
@@ -356,16 +371,95 @@ describe("appearance settings", () => {
     });
   });
 
+  describe("the style cards", () => {
+    const STYLE_CARDS = [
+      ["bear", "Tabear", "Tarjetas y oso"],
+      ["classic", "Clásico", "Lista"],
+      ["sheet", "Mosaico", "Cuadrícula"],
+      ["compact", "Compacto", "Solo iconos"],
+      ["keys", "Teclas", "Para el teclado"],
+      ["orbit", "Órbita", "Para el ratón"],
+      ["text", "Texto", "Sin iconos"],
+    ] as const;
+    const ORBIT_NOTE = /Órbita muestra hasta 9 destinos/;
+
+    it("offers exactly seven radios in order", async () => {
+      await mount();
+      const names = group("Estilo")
+        .getAllByRole("radio")
+        .map((r) => r.getAttribute("aria-label"));
+      expect(names).toEqual(STYLE_CARDS.map(([, name]) => name));
+    });
+
+    it.each(STYLE_CARDS)("describes %s by its note", async (_id, name, note) => {
+      await mount();
+      expect(group("Estilo").getByRole("radio", { name })).toHaveAccessibleDescription(note);
+    });
+
+    it.each(STYLE_CARDS)("sends %s when its card is chosen", async (id, name) => {
+      answers({ ...LOOK, picker_style: id === "bear" ? "classic" : "bear" });
+      await mount();
+      await userEvent.click(group("Estilo").getByRole("radio", { name }));
+      expect(invoke).toHaveBeenCalledWith("appearance_set", {
+        appearance: { ...LOOK, picker_style: id },
+      });
+      await waitFor(() => expect(group("Estilo").getByRole("radio", { name })).toBeChecked());
+    });
+
+    it("puts the previous style back when the change is refused", async () => {
+      answers(LOOK, REFUSAL);
+      await mount();
+      await userEvent.click(group("Estilo").getByRole("radio", { name: "Texto" }));
+      await screen.findByText(/could not be written/);
+      expect(group("Estilo").getByRole("radio", { name: "Tabear" })).toBeChecked();
+      expect(group("Estilo").getByRole("radio", { name: "Texto" })).not.toBeChecked();
+    });
+
+    it.each(STYLE_CARDS)("shows a hidden thumbnail for %s", async (id) => {
+      const { container } = await mount();
+      const thumb = container.querySelector(`[data-thumb="${id}"]`);
+      expect(thumb).toBeInTheDocument();
+      expect(thumb).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("mentions the Orbit limit only when Orbit is chosen", async () => {
+      await mount();
+      expect(screen.queryByText(ORBIT_NOTE)).toBeNull();
+      await userEvent.click(group("Estilo").getByRole("radio", { name: "Órbita" }));
+      expect(await screen.findByText(ORBIT_NOTE)).toBeInTheDocument();
+      await userEvent.click(group("Estilo").getByRole("radio", { name: "Texto" }));
+      await waitFor(() => expect(screen.queryByText(ORBIT_NOTE)).toBeNull());
+    });
+  });
+
   describe("the miniature", () => {
     it.each([
       ["classic", "list"],
       ["bear", "cards"],
-      ["sheet", "cards"],
+      ["sheet", "tiles"],
       ["compact", "icons"],
+      ["keys", "keys"],
+      ["orbit", "orbit"],
+      ["text", "text"],
     ] as const)("draws %s as %s", async (picker_style, shape) => {
       answers({ ...LOOK, picker_style });
       const { container } = await mount();
       expect(miniature(container)).toHaveAttribute("data-shape", shape);
+    });
+
+    it("puts the key after the name in a Classic row", async () => {
+      answers({ ...LOOK, picker_style: "classic" });
+      const { container } = await mount();
+      const row = miniature(container).querySelector(".look-row") as HTMLElement;
+      expect(row.lastElementChild?.tagName).toBe("KBD");
+    });
+
+    it("lights the first row in Keys", async () => {
+      answers({ ...LOOK, picker_style: "keys" });
+      const { container } = await mount();
+      const rows = miniature(container).querySelectorAll(".look-row");
+      expect(rows[0]).toHaveClass("lit");
+      expect(miniature(container).querySelectorAll(".look-row.lit")).toHaveLength(1);
     });
 
     it("turns strong with high contrast, and only then", async () => {
@@ -395,7 +489,7 @@ describe("appearance settings", () => {
       expect(style.getPropertyValue("--icon")).toBe("20px");
     });
 
-    it.each(["classic", "bear", "compact"] as const)(
+    it.each(["classic", "bear", "sheet", "compact", "keys", "orbit", "text"] as const)(
       "names the sample host and browser in the %s shape",
       async (picker_style) => {
         answers({ ...LOOK, picker_style });

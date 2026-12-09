@@ -15,6 +15,7 @@ pub mod keyboard;
 pub mod link_source;
 pub mod placing;
 pub mod portal;
+mod profiles;
 mod registration;
 pub mod resident;
 pub mod session;

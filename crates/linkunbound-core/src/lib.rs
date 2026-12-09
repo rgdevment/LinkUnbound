@@ -5,12 +5,14 @@ pub mod capture;
 mod config;
 mod detect;
 pub mod fonts;
+mod gecko;
 pub mod home;
 mod hostile;
 mod i18n;
 mod icons;
 pub mod journal;
 mod launch;
+pub mod manager;
 mod news;
 mod prefs;
 mod private;
@@ -60,7 +62,12 @@ pub use config::{
     BrowserConfig, ConfigError, SCHEMA_VERSION, read_browsers, read_rules, write_browsers,
     write_rules,
 };
-pub use detect::{chromium_home_on_mac, chromium_home_on_windows, id_for, profiles_in};
+pub use detect::{
+    ChromiumProfiles, chromium_exception_on_windows, chromium_home_for_bundle_id,
+    chromium_home_on_linux, chromium_home_on_mac, chromium_home_on_windows, chromium_profiles_at,
+    id_for, profiles_in,
+};
+pub use gecko::{GeckoProfile, GeckoProfiles, gecko_profiles};
 pub use hostile::{as_file_name, disarm, is_remote};
 pub use i18n::{Language, Strings};
 pub use icons::{cached_icon, prune as prune_icons};
