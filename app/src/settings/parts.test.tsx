@@ -1,18 +1,18 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { Choice, Line, Section, Switch } from "./parts";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { Button, Choice, Line, Section, Switch, Tag } from "./parts";
 
 describe("settings text", () => {
   it("draws a section title in the muted colour at the smallest size", () => {
     render(<Section title="Startup">body</Section>);
     const title = screen.getByRole("heading", { name: "Startup" });
-    expect(title).toHaveClass("text-muted", "text-xs");
+    expect(title).toHaveClass("text-mut", "text-sm", "font-semibold");
   });
 
   it("draws a line note in the muted colour one step above the smallest size", () => {
     render(<Line title="Theme" note="Follows the system" />);
     const note = screen.getByText("Follows the system");
-    expect(note).toHaveClass("text-muted", "text-sm");
+    expect(note).toHaveClass("text-mut", "text-sm");
     expect(note).not.toHaveClass("text-xs");
     expect(screen.getByText("Theme")).toHaveClass("text-md");
   });
@@ -26,23 +26,138 @@ describe("settings text", () => {
     const { rerender } = render(<Choice options={options} value="a" label="Pick" onPick={pick} />);
     const chosen = screen.getByText("Tamaño del texto");
     const other = screen.getByText("Contraste alto");
-    expect(chosen).toHaveClass("hover:bg-accent/[0.2]");
-    expect(other).toHaveClass("hover:bg-black/[0.09]", "hover:text-ink");
+    expect(chosen.className).not.toContain("hover:");
+    expect(other).toHaveClass("hover:text-ink", "cursor-pointer");
     rerender(<Choice options={options} value="a" label="Pick" disabled onPick={pick} />);
     for (const chip of [chosen, other]) {
       expect(chip.className).not.toContain("hover:");
+      expect(chip.className).not.toContain("cursor-pointer");
     }
   });
 
   it("gives a switch enabled-only hover classes", () => {
     render(<Switch on={false} label="Startup" onChange={() => {}} />);
     const toggle = screen.getByRole("switch", { name: "Startup" });
-    expect(toggle).toHaveClass("enabled:hover:ring-4", "enabled:hover:bg-ink-2/40");
+    expect(toggle).toHaveClass("enabled:hover:ring-4", "enabled:hover:ring-brand/20");
+  });
+
+  it("flips aria-checked through onChange and rests on brand when on", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<Switch on={false} label="Startup" onChange={onChange} />);
+    const toggle = screen.getByRole("switch", { name: "Startup" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(toggle).toHaveClass("bg-edge");
+    fireEvent.click(toggle);
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    rerender(<Switch on label="Startup" onChange={onChange} />);
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(toggle).toHaveClass("bg-brand");
+    fireEvent.click(toggle);
+    expect(onChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("draws the thumb muted when off and white when on", () => {
+    const { rerender } = render(<Switch on={false} label="Startup" onChange={() => {}} />);
+    const thumb = screen.getByRole("switch", { name: "Startup" }).querySelector("span");
+    expect(thumb).toHaveClass("bg-mut");
+    expect(thumb).not.toHaveClass("bg-white");
+    rerender(<Switch on label="Startup" onChange={() => {}} />);
+    expect(thumb).toHaveClass("bg-white");
+    expect(thumb).not.toHaveClass("bg-mut");
+  });
+
+  it("does not call onChange on a disabled switch", () => {
+    const onChange = vi.fn();
+    render(<Switch on={false} disabled label="Startup" onChange={onChange} />);
+    fireEvent.click(screen.getByRole("switch", { name: "Startup" }));
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("positions the choice fieldset so its hidden radios stay inside the scroller", () => {
     const options = [{ id: "a", label: "lookSize" as const }];
     render(<Choice options={options} value="a" label="Pick" onPick={() => {}} />);
     expect(screen.getByRole("group", { name: "Pick" })).toHaveClass("relative");
+  });
+
+  it("keeps hover on enabled, not-chosen options only", () => {
+    const options = [
+      { id: "a", label: "lookSize" as const },
+      { id: "b", label: "lookContrast" as const },
+    ];
+    const onPick = vi.fn();
+    render(<Choice options={options} value="a" label="Pick" onPick={onPick} />);
+    const chosen = screen.getByText("Tamaño del texto");
+    const other = screen.getByText("Contraste alto");
+    expect(chosen).toHaveClass("bg-thumb", "font-semibold");
+    expect(chosen.className).not.toContain("hover:");
+    expect(other).toHaveClass("text-mut", "hover:text-ink");
+    expect(chosen).toHaveClass("contrast:ring-1", "contrast:ring-edge");
+    expect(other).not.toHaveClass("contrast:ring-1");
+    expect(other).not.toHaveClass("contrast:ring-edge");
+    fireEvent.click(other);
+    expect(onPick).toHaveBeenCalledWith("b");
+  });
+});
+
+describe("Button", () => {
+  it("is a type=button by default and plain", () => {
+    render(<Button>Save</Button>);
+    const button = screen.getByRole("button", { name: "Save" });
+    expect(button).toHaveAttribute("type", "button");
+    expect(button).toHaveClass("bg-card", "text-ink", "rounded-btn");
+  });
+
+  it("lets the caller ask for another type", () => {
+    render(<Button type="submit">Send</Button>);
+    expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute("type", "submit");
+  });
+
+  it("draws the primary kind on the brand fill", () => {
+    render(<Button kind="primary">Go</Button>);
+    expect(screen.getByRole("button", { name: "Go" })).toHaveClass("bg-brand", "text-brand-ink");
+  });
+
+  it("draws the ghost kind as brand text on nothing", () => {
+    render(<Button kind="ghost">Skip</Button>);
+    const button = screen.getByRole("button", { name: "Skip" });
+    expect(button).toHaveClass("bg-transparent", "text-brand");
+    expect(button).not.toHaveClass("bg-brand");
+  });
+
+  it("takes the small size and extra classes", () => {
+    render(
+      <Button small className="extra">
+        Tiny
+      </Button>,
+    );
+    expect(screen.getByRole("button", { name: "Tiny" })).toHaveClass("text-sm", "extra");
+  });
+
+  it("forwards onClick and disabled", () => {
+    const onClick = vi.fn();
+    const { rerender } = render(<Button onClick={onClick}>Run</Button>);
+    fireEvent.click(screen.getByRole("button", { name: "Run" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    rerender(
+      <Button disabled onClick={onClick}>
+        Run
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Run" });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Tag", () => {
+  it.each([
+    [undefined, ["bg-fill-h", "text-ink2"]],
+    ["plain", ["bg-fill-h", "text-ink2"]],
+    ["good", ["bg-good-soft", "text-good"]],
+    ["caution", ["bg-caution-soft", "text-caution"]],
+  ] as const)("draws the %s tone", (tone, classes) => {
+    render(<Tag tone={tone}>Label</Tag>);
+    expect(screen.getByText("Label")).toHaveClass(...classes, "rounded-full");
   });
 });
