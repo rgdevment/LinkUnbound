@@ -572,6 +572,23 @@ describe("settings", () => {
     expect(screen.getByText(/todavía no envía/)).toBeInTheDocument();
   });
 
+  it("leaves the optional associations out of both numbers", async () => {
+    answers({
+      ...BASE,
+      is_default: false,
+      associations: [
+        { scheme: "http", held: true, owner: null, optional: false },
+        { scheme: "https", held: false, owner: null, optional: false },
+        { scheme: ".pdf", held: true, owner: null, optional: true },
+        { scheme: ".svg", held: true, owner: null, optional: true },
+        { scheme: ".xml", held: false, owner: null, optional: true },
+        { scheme: ".webp", held: false, owner: null, optional: true },
+      ],
+    });
+    await opened();
+    expect(await screen.findByText("1 de 2 asociaciones")).toBeInTheDocument();
+  });
+
   it("says nothing about the links while the backend has not answered", async () => {
     answers(BASE, { system_state: () => new Promise(() => {}) });
     await opened();

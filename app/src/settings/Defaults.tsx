@@ -176,8 +176,10 @@ export default function Defaults({
   run: (command: string, args?: Record<string, unknown>) => void;
 }) {
   const t = useWords();
-  const held = state?.associations.filter((a) => a.held).length ?? 0;
-  const total = state?.associations.length ?? 0;
+  // Optional types never decide whether the links arrive here, as in `receivesEverything`.
+  const counted = state?.associations.filter((a) => !a.optional) ?? [];
+  const held = counted.filter((a) => a.held).length;
+  const total = counted.length;
   const ok = state?.is_default ?? false;
   const ailment = state ? AILMENT[state.health] : undefined;
   // Read once and remembered, the way 1.x did: somebody who read why Edge gets the links is not
