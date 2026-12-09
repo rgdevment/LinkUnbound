@@ -104,6 +104,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node --test scripts/touched.test.mjs
 
+      - name: The updater feed reads as its tests say
+        if: ${{ !cancelled() }}
+        run: node --test scripts/feed.test.mjs
+
       # The hook leaves out what main already holds; that narrowing must not let the branch's own commits through.
       - name: The subjects a push answers for read as their tests say
         if: ${{ !cancelled() }}
