@@ -825,12 +825,18 @@ mod tests {
                 (
                     "Default",
                     "Personal",
-                    &["--profile-directory=Default".to_owned()][..]
+                    &[
+                        "--profile-directory=Default".to_owned(),
+                        "--ignore-profile-directory-if-not-exists".to_owned()
+                    ][..]
                 ),
                 (
                     "Profile 1",
                     "Work",
-                    &["--profile-directory=Profile 1".to_owned()][..]
+                    &[
+                        "--profile-directory=Profile 1".to_owned(),
+                        "--ignore-profile-directory-if-not-exists".to_owned()
+                    ][..]
                 ),
             ]
         );
