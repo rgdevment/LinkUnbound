@@ -472,6 +472,7 @@
   "profilesReread": "Read again",
   "profilesNew": "New profile",
   "profilesManage": "Manage in {{browser}}",
+  "profilesManagerOpenedBrowser": "{{browser}} opened: manage its profiles from there.",
   "profilesNameInPicker": "Name in the picker",
   "profilesPrivateYes": "supports a private window",
   "profilesDetected": "detected",
