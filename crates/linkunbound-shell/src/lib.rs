@@ -298,7 +298,7 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
     );
     window.set_remember_label(words.picker_remember.into());
     window.set_private_label(words.picker_private.into());
-    window.set_private_line(words.picker_private_line.into());
+    window.set_private_line(words.picker_private_short.into());
     window.set_remember_short(words.picker_remember_short.into());
     window.set_ask(words.picker_ask.into());
     window.set_ask_private(words.picker_ask_private.into());
