@@ -7,7 +7,8 @@ use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2_app_kit::NSWorkspace;
 use objc2_foundation::{
-    NSBundle, NSCocoaErrorDomain, NSError, NSString, NSURL, NSUserCancelledError, NSUserDefaults,
+    NSBundle, NSCocoaErrorDomain, NSError, NSFileManager, NSString, NSURL, NSUserCancelledError,
+    NSUserDefaults,
 };
 use objc2_uniform_type_identifiers::UTType;
 
@@ -17,6 +18,43 @@ pub const SCHEMES: [&str; 2] = ["http", "https"];
 /// chosen, but never taken: a designer's drawings opening in a browser picker is a surprise 1.x
 /// never sprang.
 pub const DOCUMENTS: [&str; 2] = ["public.html", "public.xhtml"];
+
+/// Every type the bundle declares, by the name the screen gives it: a scheme by itself, a
+/// document by its extension, so `.html` counts for receiving everything on every system alike.
+/// Only `public.html` and `public.xhtml` are taken by «make default»; the rest are declared so
+/// they can be chosen by hand, and are reported so the screen can say who holds them.
+const REPORTED: [(&str, Kind); 7] = [
+    ("http", Kind::Scheme("http")),
+    ("https", Kind::Scheme("https")),
+    (".html", Kind::Document("public.html")),
+    (".xhtml", Kind::Document("public.xhtml")),
+    (".svg", Kind::Document("public.svg-image")),
+    (".pdf", Kind::Document("com.adobe.pdf")),
+    (".webp", Kind::Document("org.webmproject.webp")),
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Scheme(&'static str),
+    Document(&'static str),
+}
+
+/// The application that opens a type today, as the screen names it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Holder {
+    pub bundle_id: String,
+    /// What Finder calls it, never the bundle id: `Firefox`, not `org.mozilla.firefox`.
+    pub name: String,
+    /// The `.app` bundle, which is what its picture is drawn from.
+    pub path: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reported {
+    pub name: String,
+    pub held: bool,
+    pub owner: Option<Holder>,
+}
 
 const SAFARI: &str = "com.apple.Safari";
 
@@ -49,18 +87,53 @@ pub fn is_bundled() -> bool {
     own_bundle_id().is_some()
 }
 
-fn handler_for(scheme: &str) -> Option<String> {
+fn scheme_app(scheme: &str) -> Option<Retained<NSURL>> {
     let probe = NSURL::URLWithString(&NSString::from_str(&format!("{scheme}://example.com")))?;
-    let app = NSWorkspace::sharedWorkspace().URLForApplicationToOpenURL(&probe)?;
-    NSBundle::bundleWithURL(&app)?
-        .bundleIdentifier()
-        .map(|id| id.to_string())
+    NSWorkspace::sharedWorkspace().URLForApplicationToOpenURL(&probe)
+}
+
+fn handler_for(scheme: &str) -> Option<String> {
+    let app = scheme_app(scheme)?;
+    bundle_id_of(&app)
 }
 
 fn holds(scheme: &str) -> bool {
-    match (handler_for(scheme), own_bundle_id()) {
-        (Some(held), Some(mine)) => held.eq_ignore_ascii_case(&mine),
-        _ => false,
+    held_by(handler_for(scheme).as_deref(), own_bundle_id().as_deref())
+}
+
+fn held_by(holder: Option<&str>, mine: Option<&str>) -> bool {
+    matches!((holder, mine), (Some(held), Some(mine)) if held.eq_ignore_ascii_case(mine))
+}
+
+/// Finder hides the extension of an application, but not when the person asked to see every
+/// extension, and a name ending in `.app` reads as a file rather than a program.
+fn app_name(display: &str) -> Option<String> {
+    let name = display.trim();
+    let name = match name.len().checked_sub(4) {
+        Some(cut) if name.is_char_boundary(cut) && name[cut..].eq_ignore_ascii_case(".app") => {
+            name[..cut].trim_end()
+        }
+        _ => name,
+    };
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
+fn holder(app: &NSURL) -> Option<Holder> {
+    let bundle_id = bundle_id_of(app)?;
+    let path = app.path()?.to_string();
+    let display = NSFileManager::defaultManager().displayNameAtPath(&NSString::from_str(&path));
+    let name = app_name(&display.to_string()).unwrap_or_else(|| bundle_id.clone());
+    Some(Holder {
+        bundle_id,
+        name,
+        path,
+    })
+}
+
+fn app_for(kind: Kind) -> Option<Retained<NSURL>> {
+    match kind {
+        Kind::Scheme(scheme) => scheme_app(scheme),
+        Kind::Document(identifier) => document_app(identifier),
     }
 }
 
@@ -69,12 +142,25 @@ pub fn is_default_browser() -> bool {
     objc2::rc::autoreleasepool(|_| holds("https"))
 }
 
+/// Every declared type with whoever opens it today. A type nobody opens, or one the system
+/// does not know, is reported as not held and with no owner rather than left out.
 #[must_use]
-pub fn association_report() -> Vec<(String, bool)> {
+pub fn association_report() -> Vec<Reported> {
     objc2::rc::autoreleasepool(|_| {
-        SCHEMES
+        let mine = own_bundle_id();
+        REPORTED
             .iter()
-            .map(|scheme| ((*scheme).to_owned(), holds(scheme)))
+            .map(|&(name, kind)| {
+                let owner = app_for(kind).as_deref().and_then(holder);
+                Reported {
+                    name: name.to_owned(),
+                    held: held_by(
+                        owner.as_ref().map(|o| o.bundle_id.as_str()),
+                        mine.as_deref(),
+                    ),
+                    owner,
+                }
+            })
             .collect()
     })
 }
@@ -163,9 +249,13 @@ fn point(app: &NSURL, scheme: &str) -> Result<(), String> {
     waited(&rx)
 }
 
-fn document_handler(identifier: &str) -> Option<String> {
+fn document_app(identifier: &str) -> Option<Retained<NSURL>> {
     let kind = UTType::typeWithIdentifier(&NSString::from_str(identifier))?;
-    let app = NSWorkspace::sharedWorkspace().URLForApplicationToOpenContentType(&kind)?;
+    NSWorkspace::sharedWorkspace().URLForApplicationToOpenContentType(&kind)
+}
+
+fn document_handler(identifier: &str) -> Option<String> {
+    let app = document_app(identifier)?;
     bundle_id_of(&app)
 }
 
@@ -193,10 +283,7 @@ fn bundle_id_of(app: &NSURL) -> Option<String> {
 }
 
 fn points_at(app: &NSURL, scheme: &str) -> bool {
-    match (handler_for(scheme), bundle_id_of(app)) {
-        (Some(held), Some(wanted)) => held.eq_ignore_ascii_case(&wanted),
-        _ => false,
-    }
+    held_by(handler_for(scheme).as_deref(), bundle_id_of(app).as_deref())
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -290,14 +377,17 @@ mod tests {
             .removePersistentDomainForName(&NSString::from_str(SUITE));
     }
 
-    /// Both are what a browser is asked to carry, and holding one without the other is the
-    /// state the screen has to be able to describe.
+    /// Holding one scheme without the other, or the links without the pages, is a state the
+    /// screen has to be able to describe, so every declared type is reported, in order.
     #[test]
-    fn the_report_names_every_scheme_a_browser_is_asked_to_carry() {
-        let report = association_report();
-        assert_eq!(report.len(), SCHEMES.len());
-        for (scheme, _) in &report {
-            assert!(SCHEMES.contains(&scheme.as_str()), "{scheme}");
+    fn the_report_names_every_type_the_bundle_declares() {
+        let names: Vec<String> = association_report().into_iter().map(|r| r.name).collect();
+        assert_eq!(
+            names,
+            ["http", "https", ".html", ".xhtml", ".svg", ".pdf", ".webp"]
+        );
+        for scheme in SCHEMES {
+            assert!(names.iter().any(|n| n == scheme), "{scheme}");
         }
     }
 
@@ -307,7 +397,73 @@ mod tests {
     fn a_binary_that_is_not_a_bundle_claims_nothing() {
         assert!(!is_bundled(), "a test binary is not an app bundle");
         assert!(!is_default_browser());
-        assert!(association_report().iter().all(|(_, held)| !held));
+        assert!(association_report().iter().all(|r| !r.held));
+    }
+
+    /// Any Mac opens the web and its pages with something, and the screen shows that something
+    /// by the name Finder gives it, with the bundle its picture is drawn from.
+    #[test]
+    fn whoever_opens_the_web_is_named_like_finder_names_it() {
+        let report = association_report();
+        for name in ["http", "https", ".html"] {
+            let owner = report
+                .iter()
+                .find(|r| r.name == name)
+                .and_then(|r| r.owner.clone())
+                .unwrap_or_else(|| panic!("nobody opens {name}"));
+            assert!(owner.bundle_id.contains('.'), "{owner:?}");
+            assert_ne!(owner.name, owner.bundle_id, "{owner:?}");
+            assert!(
+                !owner.name.to_ascii_lowercase().ends_with(".app"),
+                "{owner:?}"
+            );
+            assert!(owner.path.ends_with(".app"), "{owner:?}");
+        }
+    }
+
+    #[test]
+    fn safari_is_called_safari() {
+        use objc2_app_kit::NSWorkspace;
+        let safari = NSWorkspace::sharedWorkspace()
+            .URLForApplicationWithBundleIdentifier(&NSString::from_str("com.apple.Safari"))
+            .expect("Safari is always there");
+        let holder = super::holder(&safari).expect("a bundle with an identifier");
+        assert_eq!(holder.bundle_id, "com.apple.Safari");
+        assert_eq!(holder.name, "Safari");
+        assert!(holder.path.ends_with("Safari.app"), "{holder:?}");
+    }
+
+    #[test]
+    fn an_application_is_named_without_the_extension_finder_may_show() {
+        assert_eq!(super::app_name("Firefox").as_deref(), Some("Firefox"));
+        assert_eq!(super::app_name("Firefox.app").as_deref(), Some("Firefox"));
+        assert_eq!(
+            super::app_name("Google Chrome.APP").as_deref(),
+            Some("Google Chrome")
+        );
+        assert_eq!(super::app_name(" Arc "), Some("Arc".to_owned()));
+        assert_eq!(super::app_name(".app"), None);
+        assert_eq!(super::app_name(""), None);
+        assert_eq!(
+            super::app_name("Navegador ñandú").as_deref(),
+            Some("Navegador ñandú")
+        );
+        assert_eq!(super::app_name("Ñapp").as_deref(), Some("Ñapp"));
+        // The byte four from the end falls inside a character: it must not panic.
+        assert_eq!(super::app_name("ññx").as_deref(), Some("ññx"));
+        assert_eq!(super::app_name("ñ.app").as_deref(), Some("ñ"));
+    }
+
+    #[test]
+    fn a_type_is_ours_only_when_our_own_identifier_opens_it() {
+        let mine = Some("dev.rgdevment.linkunbound");
+        assert!(super::held_by(Some("DEV.rgdevment.LinkUnbound"), mine));
+        assert!(!super::held_by(Some("com.apple.Safari"), mine));
+        assert!(!super::held_by(None, mine));
+        assert!(
+            !super::held_by(Some("dev.rgdevment.linkunbound"), None),
+            "a copy outside a bundle holds nothing, whoever the system names"
+        );
     }
 
     /// Whatever is registered on this machine, the lookup has to answer with something a
@@ -502,7 +658,33 @@ mod tests {
                 "{scheme}"
             );
         }
+        for (name, kind) in super::REPORTED {
+            let identifier = match kind {
+                super::Kind::Scheme(scheme) => {
+                    assert_eq!(name, scheme);
+                    scheme
+                }
+                super::Kind::Document(identifier) => identifier,
+            };
+            assert!(
+                plist.contains(&format!("<string>{identifier}</string>")),
+                "{name} is reported but {identifier} is not declared"
+            );
+            if let super::Kind::Document(identifier) = kind {
+                let extension = UTType::typeWithIdentifier(&NSString::from_str(identifier))
+                    .and_then(|kind| kind.preferredFilenameExtension())
+                    .map(|e| e.to_string())
+                    .expect("a known type");
+                assert_eq!(name, format!(".{extension}"), "{identifier}");
+            }
+        }
         for document in super::DOCUMENTS {
+            assert!(
+                super::REPORTED
+                    .iter()
+                    .any(|&(_, kind)| kind == super::Kind::Document(document)),
+                "{document} is taken but not reported"
+            );
             assert!(
                 plist.contains(&format!("<string>{document}</string>")),
                 "{document}"

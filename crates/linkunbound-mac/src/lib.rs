@@ -35,6 +35,7 @@ pub use native::{
     watch_activations, windows_are_light, work_area_at,
 };
 pub use registration::{
-    association_report, is_bundled, is_default_browser, own_bundle_id, register, unregister,
+    Holder, Reported, association_report, is_bundled, is_default_browser, own_bundle_id, register,
+    unregister,
 };
 pub use startup::{Startup, set as set_startup, state as startup_state};
