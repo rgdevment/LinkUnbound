@@ -145,6 +145,15 @@ fn sized(look: crate::Look, zoom: f32) -> crate::Picker {
     window
 }
 
+/// The body of the Tiles sheet written out: four tiles to a line, one to three lines, each line
+/// a tile and a gap tall, the tile taller by its badges when tall, and ten for the margins.
+pub(crate) fn tiles_body(zoom: f32, card: f32, count: usize, tall: bool) -> f32 {
+    let face = 16.0 * card / 52.0 + 40.0 + 8.0 + (13.0 + 12.0) * zoom * 1.4 + 9.0;
+    let pitch = face + if tall { 33.0 } else { 0.0 } + 6.0;
+    let lines = count.div_ceil(4).clamp(1, 3) as f32;
+    lines * pitch + 10.0
+}
+
 fn near(got: f32, want: f32, what: &str) {
     assert!((got - want).abs() < 0.05, "{what}: {got} is not {want}");
 }
@@ -180,8 +189,13 @@ fn the_sheet_is_as_tall_as_its_header_body_and_footer_at_every_zoom() {
         let tiles = sized(crate::Look::Tiles, zoom);
         near(
             tiles.get_wanted_height(),
-            bear.get_wanted_height(),
-            &format!("Tiles equals Bear at zoom {zoom}"),
+            104.0 * grow + 1.0 + tiles_body(zoom, card, 5, false) + 1.0 + 74.0 * grow,
+            &format!("Tiles at zoom {zoom}, five tiles in two lines of four"),
+        );
+        near(
+            tiles.get_wanted_width(),
+            bear.get_wanted_width(),
+            &format!("Tiles keep the width of Bear at zoom {zoom}"),
         );
     }
 }

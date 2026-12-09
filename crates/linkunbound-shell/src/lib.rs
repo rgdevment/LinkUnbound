@@ -440,11 +440,11 @@ mod tests {
         }
     }
 
-    /// Tiles are the bear's cards without the bear: the same sheet for any number of browsers.
-    /// The halo is room for the shadow and is counted, since the window is what gets placed
-    /// beside the pointer.
+    /// Tiles are as wide as the bear's cards but ask for their own height, four to a line and
+    /// three lines at most. The halo is room for the shadow and is counted, since the window is
+    /// what gets placed beside the pointer.
     #[test]
-    fn tiles_draw_the_bear_sheet_and_count_their_halo() {
+    fn tiles_share_the_bear_width_and_count_their_halo() {
         headless();
         let window = crate::Picker::new().expect("a window");
         let words = *SPOKEN;
@@ -463,12 +463,34 @@ mod tests {
                 rows,
             );
             window.set_look(crate::Look::Bear);
+            dress(
+                &window,
+                &words,
+                "https://docs.google.com/a",
+                Some("ms-teams"),
+                rows,
+            );
             let bear = (window.get_wanted_width(), window.get_wanted_height());
-            window.set_look(crate::Look::Tiles);
-            let tiles = (window.get_wanted_width(), window.get_wanted_height());
-            assert_eq!(tiles, bear, "{} browsers", rows.len());
-            assert!(tiles.0 >= 500.0, "{}", tiles.0);
             assert_eq!(window.get_drawn_icon_side(), 32.0);
+            window.set_look(crate::Look::Tiles);
+            dress(
+                &window,
+                &words,
+                "https://docs.google.com/a",
+                Some("ms-teams"),
+                rows,
+            );
+            let tiles = (window.get_wanted_width(), window.get_wanted_height());
+            assert_eq!(tiles.0, bear.0, "{} browsers", rows.len());
+            assert!(tiles.0 >= 500.0, "{}", tiles.0);
+            let tall = window.get_tall();
+            let wanted = 104.0
+                + 1.0
+                + crate::baselines::tiles_body(1.0, 52.0, window.get_places() as usize, tall)
+                + 1.0
+                + 74.0;
+            assert!((tiles.1 - wanted).abs() < 0.05, "{} vs {wanted}", tiles.1);
+            assert_eq!(window.get_drawn_icon_side(), 40.0);
         }
 
         let plain = window.get_wanted_width();

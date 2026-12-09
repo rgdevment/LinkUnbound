@@ -412,4 +412,142 @@ mod tests {
         assert_eq!(window.invoke_step_row(1, false), 1);
         assert_eq!(window.invoke_step_row(-1, true), 4);
     }
+
+    /// The window dressed with the rows in a look, the profiles gathered or apart, and no halo.
+    fn sheet(look: Look, group: bool, rows: &[Listed]) -> Picker {
+        static ONCE: std::sync::Once = std::sync::Once::new();
+        ONCE.call_once(headless);
+        let window = Picker::new().expect("a window");
+        window.set_look(look);
+        window.set_group_profiles(group);
+        window.set_halo(0.0);
+        dress(&window, &english(), "https://example.com", None, rows);
+        window
+    }
+
+    fn near(got: f32, want: f32, what: &str) {
+        assert!((got - want).abs() < 0.05, "{what}: {got} is not {want}");
+    }
+
+    #[test]
+    fn tabear_cards_with_profiles_beside_them_are_all_taller() {
+        let together = sheet(Look::Bear, true, &catalogue());
+        assert!(together.get_tall());
+        near(
+            together.get_wanted_height(),
+            104.0 + 1.0 + (52.0 + 34.0 + 6.0 + 10.0) + 1.0 + 74.0,
+            "three cards in one line, each with room for the chips",
+        );
+
+        let apart = sheet(Look::Bear, false, &catalogue());
+        assert!(!apart.get_tall());
+        near(
+            apart.get_wanted_height(),
+            104.0 + 1.0 + (2.0 * (52.0 + 6.0) + 10.0) + 1.0 + 74.0,
+            "six cards in two lines of three",
+        );
+    }
+
+    #[test]
+    fn classic_draws_a_browser_with_profiles_on_one_line_when_grouped() {
+        let rows = destinations(&[
+            browser("chrome", &["a", "b", "c"]),
+            browser("firefox", &[]),
+            browser("edge", &[]),
+        ]);
+        let together = sheet(Look::List, true, &rows);
+        assert_eq!(together.get_places(), 3);
+        near(
+            together.get_wanted_height(),
+            56.0 + 1.0 + (3.0 * 45.0 + 11.0) + 1.0 + 74.0,
+            "three lines grouped",
+        );
+
+        let apart = sheet(Look::List, false, &rows);
+        assert_eq!(apart.get_places(), 5);
+        near(
+            apart.get_wanted_height(),
+            56.0 + 1.0 + (5.0 * 45.0 + 11.0) + 1.0 + 74.0,
+            "five rows apart",
+        );
+    }
+
+    #[test]
+    fn compact_grows_twelve_pixels_for_every_browser_beyond_the_first() {
+        let profiles: Vec<String> = (0..10).map(|at| format!("p{at}")).collect();
+        let names: Vec<&str> = profiles.iter().map(String::as_str).collect();
+        let one = destinations(&[browser("chrome", &names)]);
+        let three = destinations(&[
+            browser("chrome", &names[..4]),
+            browser("firefox", &names[..3]),
+            browser("edge", &names[..3]),
+        ]);
+        assert_eq!((one.len(), three.len()), (10, 10));
+
+        let alone = sheet(Look::Compact, true, &one);
+        let apart = sheet(Look::Compact, true, &three);
+        assert_eq!((alone.get_browsers(), apart.get_browsers()), (1, 3));
+        near(
+            alone.get_wanted_width(),
+            10.0 * 54.0 - 4.0 + 20.0,
+            "one browser",
+        );
+        near(
+            apart.get_wanted_width() - alone.get_wanted_width(),
+            2.0 * 12.0,
+            "two more browsers",
+        );
+    }
+
+    #[test]
+    fn the_keys_sheet_is_as_tall_as_the_list_for_the_same_rows() {
+        let rows = catalogue();
+        let keys = sheet(Look::Keys, false, &rows);
+        let list = sheet(Look::List, false, &rows);
+        near(
+            keys.get_wanted_height(),
+            list.get_wanted_height(),
+            "Keys against the list",
+        );
+        near(
+            keys.get_wanted_height(),
+            56.0 + 1.0 + (6.0 * 45.0 + 11.0) + 1.0 + 74.0,
+            "six rows",
+        );
+        assert_eq!(keys.get_chosen_at(), 0);
+        assert_eq!(list.get_chosen_at(), -1);
+    }
+
+    #[test]
+    fn tiles_with_their_profiles_gathered_ask_a_badges_room_more() {
+        let rows = destinations(&[browser("chrome", &["a", "b"]), browser("edge", &[])]);
+        let together = sheet(Look::Tiles, true, &rows);
+        let apart = sheet(Look::Tiles, false, &rows);
+        assert!(together.get_tall());
+        assert!(!apart.get_tall());
+        near(
+            together.get_wanted_height() - apart.get_wanted_height(),
+            33.0,
+            "the badges room",
+        );
+        near(
+            apart.get_wanted_height(),
+            104.0 + 1.0 + crate::baselines::tiles_body(1.0, 52.0, 3, false) + 1.0 + 74.0,
+            "one line of tiles",
+        );
+    }
+
+    #[test]
+    fn tiles_gathered_with_no_profiles_ask_the_same_height_as_apart() {
+        let rows = destinations(&[browser("chrome", &[]), browser("edge", &[])]);
+        let together = sheet(Look::Tiles, true, &rows);
+        let apart = sheet(Look::Tiles, false, &rows);
+        assert!(together.get_grouped());
+        assert!(!together.get_tall());
+        near(
+            together.get_wanted_height(),
+            apart.get_wanted_height(),
+            "no badges room without profiles",
+        );
+    }
 }
