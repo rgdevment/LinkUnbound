@@ -7,11 +7,12 @@ import { CardsLook, CardsRoom } from "looks/cards.slint";
 import { TilesLook, TilesRoom } from "looks/tiles.slint";
 import { CompactLook, CompactRoom } from "looks/compact.slint";
 import { KeysLook, KeysFoot } from "looks/keys.slint";
-import { OrbitLook } from "looks/orbit.slint";
+import { OrbitDisk, OrbitSpot } from "looks/orbit.slint";
 import { TextLook } from "looks/text.slint";
 
 export { Palette, Measures } from "tokens.slint";
 export { Look } from "contract.slint";
+export { OrbitSpot } from "looks/orbit.slint";
 export { BearHead, BearPaws } from "bear.slint";
 
 export component Picker inherits Window {
@@ -36,6 +37,11 @@ export component Picker inherits Window {
     in property <bool> tall: false;
     in property <int> places: 0;
     in property <int> browsers: 0;
+    // Orbit's marks and, per row, the destination whose «+N» hides it; empty in other looks.
+    in property <[OrbitSpot]> orbit-spots;
+    in property <[int]> orbit-behind;
+    // Escape closes an open «+N» list before the picker.
+    in-out property <int> orbit-listing: -1;
     // The shortcuts Keys lists at its foot.
     in property <string> hint-move;
     in property <string> hint-open;
@@ -127,7 +133,11 @@ export component Picker inherits Window {
     // as it stand in rows.
     property <bool> cards: root.look == Look.bear || root.look == Look.tiles;
     property <int> columns: root.look == Look.tiles ? 4 : 3;
-    property <bool> classic: root.look == Look.list || root.look == Look.keys || root.look == Look.orbit || root.look == Look.text;
+    property <bool> classic: root.look == Look.list || root.look == Look.keys || root.look == Look.text;
+    property <bool> orbit: root.look == Look.orbit;
+    // On a screen too short for the disk at this text size, the whole disk shrinks to fit.
+    property <float> orbit-fit: min(1, max(0.5, (root.room-height - root.strip-room) / (472px * Measures.grow)));
+    property <length> orbit-unit: 1px * Measures.grow * root.orbit-fit;
     property <float> aim:
         root.aimed-card < 0 ? 0
         : root.cards ? (Math.mod(root.aimed-card, root.columns) - (root.columns - 1) / 2) * 1.4 / (root.columns - 1)
@@ -204,7 +214,8 @@ export component Picker inherits Window {
 
     property <length> foot-room: HeadRoom.foot;
     property <length> sheet-width:
-        root.classic ? min(root.list-width, root.room-width)
+        root.orbit ? 420 * root.orbit-unit
+        : root.classic ? min(root.list-width, root.room-width)
         : root.cards ? min(max(500px * Measures.grow, root.list-width, root.ask-need), root.room-width)
         : root.compact-width;
     property <length> head-room: root.cards ? HeadRoom.ask : HeadRoom.address;
@@ -212,7 +223,9 @@ export component Picker inherits Window {
         root.look == Look.tiles ? root.tiles-room
         : root.cards ? root.cards-room
         : root.list-room;
-    property <length> sheet-height: root.strip-room + (root.look == Look.compact
+    property <length> sheet-height: root.strip-room + (root.orbit
+        ? 472 * root.orbit-unit
+        : root.look == Look.compact
         ? root.compact-height
         : root.head-room + 1px + root.body-room + 1px + root.foot-room);
 
@@ -220,7 +233,10 @@ export component Picker inherits Window {
     out property <length> wanted-height: root.sheet-height + 2 * root.halo;
     // The side the icons are drawn at, for the resident to extract them at in screen pixels.
     out property <float> drawn-icon-side:
-        root.classic ? Measures.icon / 1px : root.look == Look.tiles ? 40 : 32;
+        root.orbit ? 38 * Measures.grow * root.orbit-fit
+        : root.classic ? Measures.icon / 1px : root.look == Look.tiles ? 40 : 32;
+    // How far down the middle of Orbit's disk sits, for the resident to put it on the pointer.
+    out property <length> orbit-middle: root.strip-room + 210 * root.orbit-unit;
 
     function toggle-private() {
         root.pinned-private = !root.pinned-private;
@@ -240,6 +256,10 @@ export component Picker inherits Window {
             if (event.text == Key.Escape) {
                 if (root.more-open) {
                     root.more-open = false;
+                    return accept;
+                }
+                if (root.orbit && root.orbit-listing >= 0) {
+                    root.orbit-listing = -1;
                     return accept;
                 }
                 root.dismissed();
@@ -317,7 +337,73 @@ export component Picker inherits Window {
             }
         }
 
-        sheet := Rectangle {
+        // Unblended, the corners around the disk would come out black.
+        if root.orbit && Palette.solid: Rectangle {
+            x: root.halo;
+            y: root.halo;
+            width: root.sheet-width;
+            height: root.sheet-height;
+            border-radius: Palette.glass-corner;
+            background: Palette.pane;
+        }
+
+        if root.orbit && root.update-shown: Rectangle {
+            x: root.halo;
+            y: root.halo;
+            width: root.sheet-width;
+            height: root.strip-room - 6px;
+            border-radius: Measures.r-win;
+            background: Palette.pane;
+            border-width: 1px;
+            border-color: Palette.glow;
+            UpdateStrip {
+                x: 6px;
+                y: (parent.height - self.height) / 2;
+                width: parent.width - 12px;
+                line: root.update-line;
+                detail: root.update-detail;
+                button: root.update-button;
+                later: root.update-later;
+                link: root.update-link;
+                far: root.update-far;
+                busy: root.update-busy;
+                asked => { root.update-asked(); }
+                dismissed => { root.update-dismissed(); }
+                link-pressed => { root.update-link-pressed(); }
+            }
+        }
+
+        if root.orbit: OrbitDisk {
+            fit: root.orbit-fit;
+            x: root.halo;
+            y: root.halo + root.strip-room;
+            rows: root.rows;
+            spots: root.orbit-spots;
+            behind: root.orbit-behind;
+            listing <=> root.orbit-listing;
+            private-on: root.private-on;
+            chosen-at: root.chosen-at;
+            hovered-at: root.hovered-at;
+            host: root.host;
+            line: root.line;
+            line-color: root.line-color;
+            private-label: root.private-label;
+            copied: root.copied;
+            copy-label: root.copy-label;
+            close-label: root.close-label;
+            remember-label: root.remember-short;
+            reach-said: root.reach-said;
+            reach-keeps: root.all-reaches[root.reach-index].keeps;
+            open(i) => { root.open(i, root.private-on); }
+            hovered(i) => { root.hovered-at = i; }
+            toggle-private => { root.toggle-private(); }
+            copy => { root.copy(); }
+            close => { root.dismissed(); }
+            grabbed => { root.grabbed(); }
+            turn-reach => { root.reach-index = root.step-reach(1); }
+        }
+
+        if !root.orbit: sheet := Rectangle {
             x: root.halo;
             y: root.halo;
             width: root.sheet-width;
@@ -465,15 +551,6 @@ export component Picker inherits Window {
                     open(i) => { root.open(i, root.private-on); }
                     hovered(i) => { root.hovered-at = i; }
                 }
-                if root.look == Look.orbit: OrbitLook {
-                    height: root.list-room;
-                    room: root.list-room;
-                    rows: root.rows;
-                    private-on: root.private-on;
-                    chosen-at: root.chosen-at;
-                    open(i) => { root.open(i, root.private-on); }
-                    hovered(i) => { root.hovered-at = i; }
-                }
                 if root.look == Look.text: TextLook {
                     height: root.list-room;
                     room: root.list-room;
@@ -513,7 +590,7 @@ export component Picker inherits Window {
             }
         }
 
-        if root.more-open && root.look != Look.compact: ReachMenu {
+        if root.more-open && root.look != Look.compact && !root.orbit: ReachMenu {
             x: root.halo + root.sheet-width - 12px - self.width;
             y: root.halo + root.sheet-height - 12px - HeadRoom.track - 6px - self.height;
             reaches: root.reaches-more;

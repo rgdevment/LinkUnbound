@@ -116,7 +116,7 @@ pub fn with_apps(
     browsers: &[Browser],
     file_apps: &BTreeMap<String, Vec<String>>,
     url: &str,
-    icon_side: u32,
+    icon_side: Option<u32>,
     icons: &Path,
 ) -> Vec<Listed> {
     let Some(chosen) = local_file_type(url).and_then(|kind| {
@@ -128,7 +128,7 @@ pub fn with_apps(
     for app in chosen {
         let id = format!("{APP}{}", app.key);
         listed.push(Listed {
-            icon: Current.app_icon(&app.icon, &id, icons, icon_side),
+            icon: icon_side.and_then(|side| Current.app_icon(&app.icon, &id, icons, side)),
             browser_id: id,
             profile_id: None,
             name: app.name,
@@ -144,7 +144,7 @@ pub fn with_apps(
 
 /// The browsers a picker lists, and for a document on this machine the apps after them.
 #[must_use]
-pub fn listed(browsers: &[Browser], url: &str, icon_side: u32, data: &Path) -> Vec<Listed> {
+pub fn listed(browsers: &[Browser], url: &str, icon_side: Option<u32>, data: &Path) -> Vec<Listed> {
     let file_apps = local_file_type(url)
         .and_then(|_| Store::at(data).browsers().ok())
         .map(|config| config.file_apps)
@@ -432,7 +432,7 @@ mod tests {
             &[],
             &chosen("pdf", NO_SUCH_APP),
             "https://a.test/x.pdf",
-            32,
+            Some(32),
             std::path::Path::new("icons"),
         );
         assert_eq!(ids(&listed), ["vivaldi"]);
@@ -445,7 +445,7 @@ mod tests {
             &[],
             &std::collections::BTreeMap::new(),
             A_DOCUMENT,
-            32,
+            Some(32),
             std::path::Path::new("icons"),
         );
         let empty = super::with_apps(
@@ -453,7 +453,7 @@ mod tests {
             &[],
             &[("pdf".to_owned(), Vec::new())].into(),
             A_DOCUMENT,
-            32,
+            Some(32),
             std::path::Path::new("icons"),
         );
         assert_eq!(ids(&nothing), ["vivaldi"]);
@@ -467,7 +467,7 @@ mod tests {
             &[],
             &chosen("pdf", NO_SUCH_APP),
             A_DOCUMENT,
-            32,
+            Some(32),
             std::path::Path::new("icons"),
         );
         assert_eq!(ids(&listed), ["vivaldi"]);

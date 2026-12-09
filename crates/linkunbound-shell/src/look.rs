@@ -2,7 +2,9 @@
 
 use linkunbound_core::{PickerPosition, PickerStyle, Preferences};
 use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Keyboard, Placing, Shape};
-use linkunbound_shell::{HALO, Look, Measures, Notice, Palette, Picker, font, measure, place};
+use linkunbound_shell::{
+    HALO, Listed, Look, Measures, Notice, Palette, Picker, drawn_look, font, measure, place,
+};
 use slint::ComponentHandle;
 use slint::winit_030::WinitWindowAccessor;
 use std::cell::Cell;
@@ -22,6 +24,7 @@ pub fn obey(picker: &Picker, notice: &Notice, prefs: &Preferences) {
 thread_local! {
     /// The contrast the person chose, once the preferences were read.
     static CHOSEN_CONTRAST: Cell<Option<bool>> = const { Cell::new(None) };
+    static CHOSEN_STYLE: Cell<Option<PickerStyle>> = const { Cell::new(None) };
 }
 
 /// The person asks for contrast in settings, and some systems ask every window for it.
@@ -30,8 +33,29 @@ fn contrast_for(chosen: bool, system: &impl Appearance) -> bool {
 }
 
 pub fn style(picker: &Picker, chosen: PickerStyle) {
+    CHOSEN_STYLE.set(Some(chosen));
     picker.set_look(look_of(chosen));
     settle(picker);
+}
+
+/// Each link starts from the style the person chose, whatever the last one was drawn as.
+pub fn settle_chosen(picker: &Picker) {
+    if let Some(chosen) = CHOSEN_STYLE.get() {
+        picker.set_look(look_of(chosen));
+    }
+    settle(picker);
+}
+
+/// Returns whether the look changed for these rows, which then need icons at its side.
+pub fn fit_the_rows(picker: &Picker, rows: &[Listed]) -> bool {
+    let drawn = picker.get_look();
+    let wanted = drawn_look(drawn, rows, picker.get_group_profiles());
+    if wanted == drawn {
+        return false;
+    }
+    picker.set_look(wanted);
+    settle(picker);
+    true
 }
 
 const fn look_of(chosen: PickerStyle) -> Look {
@@ -46,8 +70,8 @@ const fn look_of(chosen: PickerStyle) -> Look {
     }
 }
 
-/// The looks `shell.slint` draws as a list: a narrow sheet with the list's corner and no shadow.
-const fn drawn_as_a_list(look: Look) -> bool {
+/// The narrow list sheets, and Orbit's disk, which a square shadow would not fit.
+const fn casts_no_shadow(look: Look) -> bool {
     matches!(look, Look::List | Look::Keys | Look::Orbit | Look::Text)
 }
 
@@ -72,7 +96,8 @@ fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool)
     let look = picker.get_look();
     let palette = picker.global::<Palette>();
     let contrast = palette.get_contrast();
-    let clear = !solid && !contrast && system.native_glass();
+    // The material is cut to a rounded square, never to a disk with its capsule.
+    let clear = !solid && !contrast && system.native_glass() && look != Look::Orbit;
     wear_shape(&picker.global::<Measures>(), system.shape());
     palette.set_solid(solid);
     palette.set_clear(clear);
@@ -86,7 +111,7 @@ fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool)
         DWM_CORNER
     });
     palette.set_see_through(!solid && !contrast && system.see_through());
-    picker.set_halo(if drawn_as_a_list(look) || clear || solid {
+    picker.set_halo(if casts_no_shadow(look) || clear || solid {
         0.0
     } else {
         HALO
@@ -126,7 +151,7 @@ pub fn wear_backdrop(picker: &Picker, system: &impl Dressing, handle: isize) -> 
         return false;
     }
     palette.set_clear(false);
-    if drawn_as_a_list(picker.get_look()) {
+    if casts_no_shadow(picker.get_look()) {
         return false;
     }
     picker.set_halo(HALO);
@@ -230,7 +255,18 @@ fn place_for(
         size(picker.get_wanted_width()),
         size(picker.get_wanted_height()),
     );
-    let (at_x, at_y) = if picker.get_centered() {
+    let (at_x, at_y) = if picker.get_look() == Look::Orbit {
+        let middle = (
+            size(picker.get_wanted_width() / 2.0 - picker.get_halo()),
+            size(picker.get_orbit_middle()),
+        );
+        place::around(
+            (cx, cy),
+            middle,
+            (window.0 - 2 * halo, window.1 - 2 * halo),
+            screen,
+        )
+    } else if picker.get_centered() {
         place::centered((window.0 - 2 * halo, window.1 - 2 * halo), screen)
     } else {
         place::beside((cx, cy), window, screen)
@@ -379,7 +415,7 @@ mod tests {
     use linkunbound_shell::platform::Shape;
     use linkunbound_shell::platform::fake::{MacLike, OtherLike, System, WindowsLike, Worn};
     use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Placing};
-    use linkunbound_shell::{HALO, Look, Measures, Palette, Picker};
+    use linkunbound_shell::{HALO, Listed, Look, Measures, Palette, Picker};
     use slint::ComponentHandle;
 
     fn picker() -> Picker {
@@ -1372,5 +1408,87 @@ mod tests {
             ui.picker.get_room_width() != UNTOUCHED,
             <Current as Placing>::PLACES_AGAIN_AT_A_NEW_SCALE
         );
+    }
+
+    fn crowd(destinations: usize) -> Vec<Listed> {
+        vec![
+            Listed {
+                first_of_group: true,
+                ..Listed::default()
+            };
+            destinations
+        ]
+    }
+
+    #[test]
+    fn orbit_past_nine_destinations_is_drawn_as_tabear_and_comes_back_for_the_next_link() {
+        use super::{CHOSEN_STYLE, fit_the_rows, settle_chosen};
+        let picker = picker();
+        style(&picker, PickerStyle::Orbit);
+        assert_eq!(picker.get_look(), Look::Orbit);
+
+        assert!(fit_the_rows(&picker, &crowd(10)));
+        assert_eq!(picker.get_look(), Look::Bear);
+        assert_eq!(CHOSEN_STYLE.get(), Some(PickerStyle::Orbit));
+
+        settle_chosen(&picker);
+        assert_eq!(picker.get_look(), Look::Orbit);
+        assert!(!fit_the_rows(&picker, &crowd(9)));
+        assert_eq!(picker.get_look(), Look::Orbit);
+    }
+
+    #[test]
+    fn orbit_never_wears_glass_and_casts_no_shadow() {
+        let picker = picker();
+        let mac = System::<MacLike>::new().with_glass(true, false);
+        style(&picker, PickerStyle::Orbit);
+        dress_for(&picker, &mac, false);
+        assert!(!picker.global::<Palette>().get_clear());
+        assert_eq!(picker.get_halo(), 0.0);
+    }
+
+    #[test]
+    fn escape_closes_an_open_list_of_orbit_before_it_dismisses_the_picker() {
+        use slint::platform::{Key, WindowEvent};
+        let picker = picker();
+        style(&picker, PickerStyle::Orbit);
+        let dismissed = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = std::rc::Rc::clone(&dismissed);
+        picker.on_dismissed(move || seen.set(seen.get() + 1));
+        picker.show().expect("shown");
+        picker
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(true));
+        picker.set_orbit_listing(2);
+
+        picker.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Escape.into(),
+        });
+        assert_eq!(picker.get_orbit_listing(), -1);
+        assert_eq!(dismissed.get(), 0);
+
+        picker.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Escape.into(),
+        });
+        assert_eq!(dismissed.get(), 1);
+    }
+
+    #[test]
+    fn orbit_shrinks_to_a_screen_too_short_for_its_disk() {
+        let picker = picker();
+        style(&picker, PickerStyle::Orbit);
+        assert_eq!(picker.get_wanted_height(), 472.0);
+        picker.set_room_height(354.0);
+        assert_eq!(picker.get_wanted_height(), 354.0);
+        assert_eq!(picker.get_wanted_width(), 315.0);
+        assert_eq!(picker.get_orbit_middle(), 157.5);
+        assert_eq!(picker.get_drawn_icon_side(), 28.5);
+    }
+
+    #[test]
+    fn orbit_draws_its_icons_at_thirty_eight_pixels() {
+        let picker = picker();
+        style(&picker, PickerStyle::Orbit);
+        assert_eq!(picker.get_drawn_icon_side(), 38.0);
     }
 }
