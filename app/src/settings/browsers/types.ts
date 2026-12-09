@@ -16,11 +16,12 @@ export type ProfileView = {
 
 export type BrowserView = {
   id: string;
+  /// The full name, the one Settings shows.
   name: string;
+  /// The name the picker shows: short for a detected browser, as written for one the person named.
+  short: string;
   exe: string;
-  /// A count today; the list of profiles once the backend sends it. Until then the screen counts
-  /// `profile_names`, which holds the same profiles either way.
-  profiles: number | ProfileView[];
+  profiles: ProfileView[];
   private: boolean;
   custom: boolean;
   hidden: boolean;

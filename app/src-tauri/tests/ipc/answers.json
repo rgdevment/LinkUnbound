@@ -122,6 +122,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -179,6 +180,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -236,6 +238,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -293,6 +296,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -351,6 +355,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -408,6 +413,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -465,6 +471,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -544,6 +551,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -601,6 +609,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -658,6 +667,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -715,6 +725,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -772,6 +783,7 @@
           "picture": null
         }
       ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -841,6 +853,7 @@
             "picture": null
           }
         ],
+        "short": "Browser",
         "shown_keys": {
           "Default": "p"
         }
