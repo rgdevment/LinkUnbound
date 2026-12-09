@@ -1,0 +1,164 @@
+import { Destination } from "../contract.slint";
+import { Palette, Measures } from "../tokens.slint";
+import { KeyCap, Badge, Grip } from "../parts.slint";
+import { Tools } from "../head.slint";
+
+// Only icons: the address in a small line, the keys under the icons, the name of the one aimed
+// at under them, and what to remember in a pill that Tab turns.
+export component CompactLook inherits Rectangle {
+    in property <[Destination]> rows;
+    in property <bool> private-on;
+    in property <int> chosen-at;
+    in property <int> hovered-at;
+    in property <string> host;
+    in property <string> trail;
+    in property <string> motto;
+    in property <string> private-line;
+    in property <string> private-label;
+    in property <bool> copied;
+    in property <string> copy-label;
+    in property <string> close-label;
+    in property <string> remember-label;
+    in property <string> reach-said;
+    in property <bool> reach-keeps;
+    callback open(int);
+    callback hovered(int);
+    callback toggle-private();
+    callback copy();
+    callback close();
+    callback turn-reach();
+    callback grabbed();
+    property <int> aimed: root.hovered-at >= 0 ? root.hovered-at : root.chosen-at;
+
+    Grip {
+        height: 40px;
+        y: 0;
+        grabbed => { root.grabbed(); }
+    }
+
+    VerticalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: 12px;
+        padding-bottom: 10px;
+        spacing: 6px;
+        HorizontalLayout {
+            height: 28px;
+            spacing: 6px;
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                padding-left: 4px;
+                Text {
+                    text: root.host;
+                    font-size: Measures.text-label;
+                    font-weight: Measures.weight-strong;
+                    color: Palette.ink;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.trail;
+                    font-size: Measures.text-label;
+                    color: Palette.dimmer;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            Tools {
+                private-on: root.private-on;
+                private-label: root.private-label;
+                copied: root.copied;
+                copy-label: root.copy-label;
+                close-label: root.close-label;
+                toggle-private => { root.toggle-private(); }
+                copy => { root.copy(); }
+                close => { root.close(); }
+            }
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 4px;
+            height: 72px;
+            for item[i] in root.rows: Rectangle {
+                property <bool> greyed: root.private-on && !item.can-private;
+                property <bool> lit: touch.has-hover || i == root.chosen-at;
+                width: 50px;
+                border-radius: Measures.r-card;
+                background: i == root.chosen-at ? Palette.brand-soft : (touch.has-hover ? Palette.hover : transparent);
+                border-width: i == root.chosen-at ? 1.5px : 0px;
+                border-color: Palette.brand;
+                opacity: self.greyed ? 0.4 : 1.0;
+                accessible-role: button;
+                accessible-label: item.profile != "" ? item.name + " · " + item.profile : item.name;
+                accessible-action-default => { root.open(i); }
+                touch := TouchArea {
+                    enabled: !parent.greyed;
+                    clicked => { root.open(i); }
+                    changed has-hover => { root.hovered(self.has-hover ? i : -1); }
+                }
+                Badge {
+                    x: (parent.width - self.width) / 2;
+                    y: 10px;
+                    width: 32px;
+                    height: 32px;
+                    icon: item.icon;
+                    secret: root.private-on && item.can-private;
+                }
+                KeyCap {
+                    x: (parent.width - self.width) / 2;
+                    y: 46px;
+                    key: item.key;
+                    lit: i == root.chosen-at;
+                }
+            }
+        }
+        Text {
+            height: 20px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+            font-size: Measures.text-body;
+            text: root.private-on ? root.private-line
+                : root.aimed >= 0 && root.aimed < root.rows.length
+                    ? (root.rows[root.aimed].profile != "" ? root.rows[root.aimed].name + " · " + root.rows[root.aimed].profile : root.rows[root.aimed].name)
+                    : root.motto;
+            color: root.private-on ? Palette.secret : (root.aimed >= 0 ? Palette.ink : Palette.dim);
+            font-italic: !root.private-on && root.aimed < 0;
+        }
+        HorizontalLayout {
+            alignment: center;
+            height: 26px;
+            Rectangle {
+                width: pill.preferred-width + 24px;
+                border-radius: 13px;
+                background: turn.has-hover ? Palette.hover : Palette.track;
+                pill := HorizontalLayout {
+                    x: 12px;
+                    spacing: 5px;
+                    Text {
+                        text: root.remember-label + ":";
+                        font-size: Measures.text-label;
+                        color: Palette.dim;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.reach-said;
+                        font-size: Measures.text-label;
+                        font-weight: Measures.weight-strong;
+                        color: root.reach-keeps ? Palette.brand : Palette.ink;
+                        vertical-alignment: center;
+                        max-width: 180px;
+                        overflow: elide;
+                    }
+                    KeyCap {
+                        y: 3px;
+                        key: "Tab";
+                    }
+                }
+                turn := TouchArea {
+                    clicked => { root.turn-reach(); }
+                }
+            }
+        }
+    }
+}

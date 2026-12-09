@@ -35,7 +35,10 @@ fn main() -> Result<(), slint::PlatformError> {
         _ => Density::Normal,
     };
     let side = match look {
-        Look::List => linkunbound_shell::measure::stands(density).1 as u32,
+        // Keys, Orbit and Text are drawn as Classic's rows until each has its own look.
+        Look::List | Look::Keys | Look::Orbit | Look::Text => {
+            linkunbound_shell::measure::stands(density).1 as u32
+        }
         Look::Tiles | Look::Compact | Look::Bear => 32,
     } * scale;
     let icons = linkunbound_core::data_dir().join("icons");
