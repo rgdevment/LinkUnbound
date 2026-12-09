@@ -65,10 +65,12 @@ export component OrbitDisk inherits Rectangle {
 
     in property <float> fit: 1;
     property <length> unit: 1px * Measures.grow * root.fit;
+    // The capsule holds words and buttons drawn at the text size, so only the disk shrinks.
+    property <length> plain: 1px * Measures.grow;
     property <length> disk: 420 * root.unit;
     property <int> aimed: root.hovered-at >= 0 ? root.hovered-at : root.chosen-at;
     width: root.disk;
-    height: 472 * root.unit;
+    height: root.disk + 52 * root.plain;
     changed rows => {
         root.listing = -1;
     }
@@ -302,9 +304,9 @@ export component OrbitDisk inherits Rectangle {
 
     Rectangle {
         x: (parent.width - self.width) / 2;
-        y: root.disk + 12 * root.unit;
+        y: root.disk + 12 * root.plain;
         width: bar.preferred-width;
-        height: 40 * root.unit;
+        height: 40 * root.plain;
         border-radius: self.height / 2;
         background: Palette.clear ? Palette.veil : Palette.pane;
         border-width: 1px;

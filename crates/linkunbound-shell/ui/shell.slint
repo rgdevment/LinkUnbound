@@ -136,7 +136,7 @@ export component Picker inherits Window {
     property <bool> classic: root.look == Look.list || root.look == Look.keys || root.look == Look.text;
     property <bool> orbit: root.look == Look.orbit;
     // On a screen too short for the disk at this text size, the whole disk shrinks to fit.
-    property <float> orbit-fit: min(1, max(0.5, (root.room-height - root.strip-room) / (472px * Measures.grow)));
+    property <float> orbit-fit: clamp(min((root.room-height - root.strip-room - 52px * Measures.grow) / (420px * Measures.grow), root.room-width / (420px * Measures.grow)), 0.75, 1);
     property <length> orbit-unit: 1px * Measures.grow * root.orbit-fit;
     property <float> aim:
         root.aimed-card < 0 ? 0
@@ -224,7 +224,7 @@ export component Picker inherits Window {
         : root.cards ? root.cards-room
         : root.list-room;
     property <length> sheet-height: root.strip-room + (root.orbit
-        ? 472 * root.orbit-unit
+        ? 420 * root.orbit-unit + 52px * Measures.grow
         : root.look == Look.compact
         ? root.compact-height
         : root.head-room + 1px + root.body-room + 1px + root.foot-room);
