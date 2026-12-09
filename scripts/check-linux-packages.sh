@@ -35,7 +35,8 @@ case "$package" in
     format=rpm
     needs=$(rpm -qp --requires "$package" 2> /dev/null | sed 's/ *$//')
     files=$(rpm -qp --list "$package" 2> /dev/null)
-    rpm2cpio "$package" | (cd "$unpacked" && cpio -idm --quiet) || amiss "the .rpm could not be unpacked to read what its binaries link"
+    # rpm 4.18 exits 1 after writing the whole payload when the package carries no LONGARCHIVESIZE, as the bundler's never does.
+    { rpm2cpio "$package" 2> /dev/null || true; } | (cd "$unpacked" && cpio -idm --quiet) || amiss "the .rpm could not be unpacked to read what its binaries link"
     ;;
   *)
     echo "neither a .deb nor a .rpm: $package" >&2
