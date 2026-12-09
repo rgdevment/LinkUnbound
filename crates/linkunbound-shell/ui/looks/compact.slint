@@ -1,12 +1,95 @@
 import { Destination } from "../contract.slint";
 import { Palette, Measures } from "../tokens.slint";
-import { KeyCap, Badge, Grip } from "../parts.slint";
+import { KeyCap, Grip } from "../parts.slint";
 import { Tools } from "../head.slint";
 
-// Only icons: the address in a small line, the keys under the icons, the name of the one aimed
-// at under them, and what to remember in a pill that Tab turns.
+// The room each icon takes and the gap with its hair between two browsers. The sheet must be
+// wide enough for them: cells × (cell + 4px) − 4px, plus, when grouped, gap for each browser
+// after the first.
+export global CompactRoom {
+    out property <length> cell: 50px;
+    out property <length> gap: 12px;
+}
+
+// The browser's icon with the profile's badge at its foot: the account's picture when there is
+// one, or else the initial over the profile's colour. A violet dot at the head while it is about
+// to open privately.
+component ProfileIcon inherits Rectangle {
+    in property <image> icon;
+    in property <bool> mine;
+    in property <string> initial;
+    in property <color> tone;
+    in property <image> picture;
+    in property <bool> secret;
+    width: 32px;
+    height: 32px;
+    Image {
+        source: root.icon;
+        width: 100%;
+        height: 100%;
+        image-fit: contain;
+        image-rendering: smooth;
+    }
+    if root.mine: Rectangle {
+        x: parent.width - 16px + 5px - 2px;
+        y: parent.height - 16px + 4px - 2px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: Palette.surface;
+        Rectangle {
+            x: 2px;
+            y: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            clip: true;
+            background: root.tone;
+            if root.picture.width == 0: Text {
+                text: root.initial;
+                font-size: 9px * Measures.zoom;
+                font-weight: Measures.weight-heavy;
+                color: #FFFFFF;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                width: 100%;
+                height: 100%;
+            }
+            if root.picture.width > 0: Image {
+                source: root.picture;
+                width: 100%;
+                height: 100%;
+                image-fit: cover;
+                image-rendering: smooth;
+            }
+        }
+    }
+    if root.secret: Rectangle {
+        x: -3px - 2px;
+        y: -3px - 2px;
+        width: 15px;
+        height: 15px;
+        border-radius: 7.5px;
+        background: Palette.surface;
+        Rectangle {
+            x: 2px;
+            y: 2px;
+            width: 11px;
+            height: 11px;
+            border-radius: 5.5px;
+            background: Palette.secret;
+        }
+    }
+}
+
+// Only icons, one per profile: the address in a small line, the keys under the icons with a hair
+// between browsers, the name of the one aimed at under them, and what to remember in a pill that
+// Tab turns.
 export component CompactLook inherits Rectangle {
     in property <[Destination]> rows;
+    // Rows always come flat, one per profile; grouped, each browser's icons stand together with
+    // a hair between browsers, and apart they make one even row.
+    in property <bool> grouped: false;
     in property <bool> private-on;
     in property <int> chosen-at;
     in property <int> hovered-at;
@@ -29,6 +112,14 @@ export component CompactLook inherits Rectangle {
     callback turn-reach();
     callback grabbed();
     property <int> aimed: root.hovered-at >= 0 ? root.hovered-at : root.chosen-at;
+
+    // The short name of the browser and its profile, as the picker names a destination.
+    pure function named(item: Destination) -> string {
+        if (item.profile == "") {
+            return item.short != "" ? item.short : item.name;
+        }
+        return (item.short != "" ? item.short : item.name) + " · " + item.profile;
+    }
 
     Grip {
         height: 40px;
@@ -79,36 +170,52 @@ export component CompactLook inherits Rectangle {
             alignment: center;
             spacing: 4px;
             height: 72px;
-            for item[i] in root.rows: Rectangle {
+            // One icon per profile. Grouped, a browser's first one leaves a gap with a hair in it.
+            for item[i] in root.rows: cell := Rectangle {
                 property <bool> greyed: root.private-on && !item.can-private;
-                property <bool> lit: touch.has-hover || i == root.chosen-at;
-                width: 50px;
-                border-radius: Measures.r-card;
-                background: i == root.chosen-at ? Palette.brand-soft : (touch.has-hover ? Palette.hover : transparent);
-                border-width: i == root.chosen-at ? 1.5px : 0px;
-                border-color: Palette.brand;
-                opacity: self.greyed ? 0.4 : 1.0;
-                accessible-role: button;
-                accessible-label: item.profile != "" ? item.name + " · " + item.profile : item.name;
-                accessible-action-default => { root.open(i); }
-                touch := TouchArea {
-                    enabled: !parent.greyed;
-                    clicked => { root.open(i); }
-                    changed has-hover => { root.hovered(self.has-hover ? i : -1); }
+                property <length> gap: root.grouped && item.first && i > 0 ? CompactRoom.gap : 0px;
+                width: self.gap + CompactRoom.cell;
+                if cell.gap > 0: Rectangle {
+                    // Midway between the two icons, counting the row's own 4px spacing.
+                    x: cell.gap / 2 - 2px;
+                    y: 12px;
+                    width: 1px;
+                    height: parent.height - 24px;
+                    background: Palette.hair;
                 }
-                Badge {
-                    x: (parent.width - self.width) / 2;
-                    y: 10px;
-                    width: 32px;
-                    height: 32px;
-                    icon: item.icon;
-                    secret: root.private-on && item.can-private;
-                }
-                KeyCap {
-                    x: (parent.width - self.width) / 2;
-                    y: 46px;
-                    key: item.key;
-                    lit: i == root.chosen-at;
+                Rectangle {
+                    x: cell.gap;
+                    width: CompactRoom.cell;
+                    border-radius: Measures.r-card;
+                    background: i == root.chosen-at ? Palette.brand-soft : (touch.has-hover ? Palette.hover : transparent);
+                    border-width: i == root.chosen-at ? 1.5px : 0px;
+                    border-color: Palette.brand;
+                    opacity: cell.greyed ? 0.4 : 1.0;
+                    accessible-role: button;
+                    accessible-label: root.named(item);
+                    accessible-action-default => { root.open(i); }
+                    touch := TouchArea {
+                        enabled: !cell.greyed;
+                        clicked => { root.open(i); }
+                        changed has-hover => { root.hovered(self.has-hover ? i : -1); }
+                    }
+                    // The badge hangs below the icon; the key keeps 2px clear of it.
+                    ProfileIcon {
+                        x: (parent.width - self.width) / 2;
+                        y: 8px;
+                        icon: item.icon;
+                        mine: item.profile != "";
+                        initial: item.initial;
+                        tone: item.color;
+                        picture: item.picture;
+                        secret: root.private-on && item.can-private;
+                    }
+                    KeyCap {
+                        x: (parent.width - self.width) / 2;
+                        y: 48px;
+                        key: item.key;
+                        lit: i == root.chosen-at;
+                    }
                 }
             }
         }
@@ -120,7 +227,7 @@ export component CompactLook inherits Rectangle {
             font-size: Measures.text-body;
             text: root.private-on ? root.private-line
                 : root.aimed >= 0 && root.aimed < root.rows.length
-                    ? (root.rows[root.aimed].profile != "" ? root.rows[root.aimed].name + " · " + root.rows[root.aimed].profile : root.rows[root.aimed].name)
+                    ? root.named(root.rows[root.aimed])
                     : root.motto;
             color: root.private-on ? Palette.secret : (root.aimed >= 0 ? Palette.ink : Palette.dim);
             font-italic: !root.private-on && root.aimed < 0;
