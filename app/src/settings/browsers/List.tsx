@@ -3,7 +3,6 @@ import { type DragEvent, useCallback, useEffect, useRef, useState } from "react"
 import { useSpoken, useWords, type Words } from "../../i18n";
 import { saidPlainly } from "../../refusal";
 import Apps from "../Apps";
-import Confirm from "../Confirm";
 import { Button, Card, Choice, Line, Section, Switch, Tag } from "../parts";
 import { setGrouped, showAll } from "../profiles";
 import Detail from "./Detail";
@@ -73,7 +72,6 @@ export default function Browsers() {
   const [notice, setNotice] = useState<Notice | null>(null);
   /// The browser whose form is open, or "new" for one being added.
   const [editing, setEditing] = useState<string | null>(null);
-  const [asking, setAsking] = useState<BrowserView | null>(null);
   /// The browser whose own screen is open in place of the list.
   const [open, setOpen] = useState<string | null>(null);
   const [looking, setLooking] = useState(false);
@@ -155,13 +153,10 @@ export default function Browsers() {
       <Detail
         browser={opened}
         run={run}
-        // Spread, so this compiles before and after the detail screen takes these two.
-        {...{
-          others: list.filter((o) => o.id !== opened.id),
-          onBack: () => {
-            closed.current = opened.id;
-            setOpen(null);
-          },
+        others={list.filter((o) => o.id !== opened.id)}
+        onBack={() => {
+          closed.current = opened.id;
+          setOpen(null);
         }}
       />
     );
@@ -281,19 +276,6 @@ export default function Browsers() {
         </p>
       )}
 
-      {asking && (
-        <Confirm
-          title={t("browserDeleteTitle", { browser: asking.name })}
-          body={t("browserDeleteBody")}
-          go={t("deleteGo")}
-          onConfirm={() => {
-            run("browsers_remove", { id: asking.id });
-            setAsking(null);
-          }}
-          onCancel={() => setAsking(null)}
-        />
-      )}
-
       <Section title={t("browsersLayoutTitle")}>
         <Card>
           <Line
@@ -327,19 +309,6 @@ export default function Browsers() {
         </div>
         <Card>
           {list.map((b, at) => {
-            if (editing === b.id)
-              return (
-                <Form
-                  key={b.id}
-                  initial={b}
-                  rows={rowsOf(b)}
-                  shown={b.shown_keys}
-                  others={list.filter((o) => o.id !== b.id)}
-                  detected={!b.custom}
-                  onCancel={() => setEditing(null)}
-                  onSave={(edit) => run("browsers_update", { id: b.id, edit })}
-                />
-              );
             const keys = keysOf(b);
             return (
               <div key={b.id} {...carry(b)}>
@@ -368,35 +337,6 @@ export default function Browsers() {
                     {keys.length > 1 ? `${keys[0]}–${keys[keys.length - 1]}` : keys[0]}
                   </kbd>
                 )}
-                {/* Here until the browser's own screen offers them. */}
-                <span className="flex shrink-0 gap-px opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-                  <button
-                    type="button"
-                    aria-label={t("browserEdit", { browser: b.name })}
-                    onClick={() => setEditing(b.id)}
-                    className={GHOST}
-                  >
-                    ✎
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={t("browserDuplicate", { browser: b.name })}
-                    onClick={() => run("browsers_duplicate", { id: b.id })}
-                    className={GHOST}
-                  >
-                    ⧉
-                  </button>
-                  {b.custom && (
-                    <button
-                      type="button"
-                      aria-label={t("browserRemove", { browser: b.name })}
-                      onClick={() => setAsking(b)}
-                      className="grid h-6 w-6 shrink-0 place-items-center rounded text-mut hover:bg-danger/10 hover:text-danger"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </span>
                 <span className="flex shrink-0 gap-px">
                   <button
                     type="button"

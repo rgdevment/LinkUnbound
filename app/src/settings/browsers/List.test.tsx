@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { answers, CHROME, EDGE, invoke, MINE, MINE2, ODD } from "../../tests/browsers";
@@ -253,49 +253,14 @@ describe("browsers", () => {
     expect(screen.getByRole("button", { name: "Bajar Microsoft Edge" })).toBeEnabled();
   });
 
-  it("asks before removing a browser, and says what is lost", async () => {
-    render(<Browsers />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Eliminar Chrome sin extensiones" }),
-    );
-    expect(invoke).not.toHaveBeenCalledWith("browsers_remove", expect.anything());
-    expect(await screen.findByText(/sin destino/)).toBeInTheDocument();
-
-    const ask = screen.getByRole("alertdialog", { name: "Eliminar Chrome sin extensiones" });
-    await userEvent.click(within(ask).getByRole("button", { name: "Eliminar" }));
-    expect(invoke).toHaveBeenCalledWith("browsers_remove", { id: MINE.id });
-  });
-
-  it("offers a delete button for each added browser and for no detected one", async () => {
+  /// Editing, duplicating and removing live on the browser's own screen.
+  it("has no edit, duplicate or delete button on a row", async () => {
     answers([CHROME, EDGE, ODD, MINE, MINE2]);
     render(<Browsers />);
     await screen.findByText("Google Chrome");
-    expect(screen.getAllByRole("button", { name: /^Eliminar / })).toHaveLength(2);
-    expect(screen.getByRole("button", { name: "Eliminar Firefox limpio" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Eliminar Navegador raro" })).toBeNull();
-  });
-
-  /// Duplicating a detected browser is how one binary becomes two entries with
-  /// different arguments, so it cannot be limited to the custom ones.
-  it("can duplicate a detected browser, not only a custom one", async () => {
-    render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Duplicar Google Chrome" }));
-    expect(invoke).toHaveBeenCalledWith("browsers_duplicate", { id: "google-chrome" });
-  });
-
-  it("saves an edit against the browser being edited", async () => {
-    render(<Browsers />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Editar Chrome sin extensiones" }),
-    );
-    const name = screen.getByLabelText("Nombre");
-    expect(name).toHaveValue("Chrome sin extensiones");
-    await userEvent.type(name, " 2");
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(invoke).toHaveBeenCalledWith("browsers_update", {
-      id: MINE.id,
-      edit: expect.objectContaining({ name: "Chrome sin extensiones 2" }),
-    });
+    expect(screen.queryByRole("button", { name: /^Editar / })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Duplicar / })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Eliminar / })).toBeNull();
   });
 
   it("describes each row by its profiles shown and its private window", async () => {
