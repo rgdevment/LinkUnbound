@@ -32,7 +32,8 @@ component Head inherits Rectangle {
         stroke: #2D55C8;
         stroke-width: 7px * root.k;
     }
-    Shape {
+    // The mask takes the place of the brows, as in the design.
+    if !root.masked: Shape {
         commands: "M108 154 Q140 138 176 152 M292 154 Q260 138 224 152";
         stroke: #3E6BE0;
         stroke-width: 11px * root.k;
@@ -45,8 +46,9 @@ component Head inherits Rectangle {
         commands: "M132 178 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0 Z M248 178 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0 Z";
         fill: #FFFFFF;
     }
+    // The eyes follow what the pointer is on, as far as the design moves them: 7 of its units.
     Shape {
-        x: root.look * 6px * root.k;
+        x: root.look * 7px * root.k;
         commands: "M138.5 180 a5.5 5.5 0 1 0 11 0 a5.5 5.5 0 1 0 -11 0 Z M254.5 180 a5.5 5.5 0 1 0 11 0 a5.5 5.5 0 1 0 -11 0 Z";
         fill: #0C2A7A;
     }
