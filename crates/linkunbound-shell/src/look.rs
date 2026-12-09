@@ -2,9 +2,7 @@
 
 use linkunbound_core::{PickerPosition, PickerStyle, Preferences};
 use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Keyboard, Placing, Shape};
-use linkunbound_shell::{
-    CLASSIC_CORNER, HALO, Look, Measures, Notice, Palette, Picker, font, measure, place,
-};
+use linkunbound_shell::{HALO, Look, Measures, Notice, Palette, Picker, font, measure, place};
 use slint::ComponentHandle;
 use slint::winit_030::WinitWindowAccessor;
 use std::cell::Cell;
@@ -17,6 +15,7 @@ pub fn obey(picker: &Picker, notice: &Notice, prefs: &Preferences) {
     let contrast = contrast_for(prefs.high_contrast, &Current);
     measure::wear(picker, prefs.text_size, prefs.density, contrast);
     style(picker, prefs.picker_style);
+    picker.set_group_profiles(prefs.group_profiles);
     picker.set_centered(prefs.picker_position == PickerPosition::Center);
 }
 
@@ -105,13 +104,9 @@ fn wear_shape(measures: &Measures, shape: Shape) {
 }
 
 /// The corner the sheet is drawn with, which the material is cut to where the picker rounds
-/// its own: the list's, or the system's for the sheet.
+/// its own: the system's, in every look.
 pub fn corner_of(picker: &Picker) -> f64 {
-    if drawn_as_a_list(picker.get_look()) {
-        CLASSIC_CORNER
-    } else {
-        f64::from(picker.global::<Measures>().get_r_win())
-    }
+    f64::from(picker.global::<Measures>().get_r_win())
 }
 
 /// Refused, the material would leave the clear sheet showing the desktop through it, so the
@@ -384,7 +379,7 @@ mod tests {
     use linkunbound_shell::platform::Shape;
     use linkunbound_shell::platform::fake::{MacLike, OtherLike, System, WindowsLike, Worn};
     use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Placing};
-    use linkunbound_shell::{CLASSIC_CORNER, HALO, Look, Measures, Palette, Picker};
+    use linkunbound_shell::{HALO, Look, Measures, Palette, Picker};
     use slint::ComponentHandle;
 
     fn picker() -> Picker {
@@ -602,7 +597,7 @@ mod tests {
 
         dress_for(&picker, &Current, false);
         assert_eq!(picker.get_halo(), 0.0);
-        assert!((corner_of(&picker) - CLASSIC_CORNER).abs() < f64::EPSILON);
+        assert!((corner_of(&picker) - f64::from(Current.shape().win)).abs() < f64::EPSILON);
     }
 
     /// The bear rises over the sheet, so a picker near the top of the screen is put that much
@@ -959,7 +954,7 @@ mod tests {
             .with_glass(true, false);
         for (chosen, corner) in [
             (PickerStyle::Sheet, f64::from(Shape::MACOS.win)),
-            (PickerStyle::Classic, CLASSIC_CORNER),
+            (PickerStyle::Classic, f64::from(Shape::MACOS.win)),
         ] {
             style(&picker, chosen);
             for solid in [false, true] {
@@ -1003,14 +998,14 @@ mod tests {
     }
 
     #[test]
-    fn the_list_looks_draw_no_shadow_and_keep_the_lists_corner() {
+    fn the_list_looks_draw_no_shadow_and_take_the_systems_corner() {
         let picker = picker();
         let mac = System::<MacLike>::new().with_glass(true, false);
         for chosen in LIST_DRAWN {
             style(&picker, chosen);
             dress_for(&picker, &Current, false);
             assert_eq!(picker.get_halo(), 0.0, "{chosen:?}");
-            assert!((corner_of(&picker) - CLASSIC_CORNER).abs() < f64::EPSILON);
+            assert!((corner_of(&picker) - f64::from(Current.shape().win)).abs() < f64::EPSILON);
 
             dress_for(&picker, &mac, false);
             picker.global::<Palette>().set_clear(true);
@@ -1058,7 +1053,7 @@ mod tests {
     }
 
     #[test]
-    fn the_system_that_rounds_its_own_corner_is_cut_to_the_sheet_or_the_list() {
+    fn the_system_that_rounds_its_own_corner_is_cut_to_the_sheet_in_every_look() {
         let picker = picker();
         let palette = picker.global::<Palette>();
         let mac = System::<MacLike>::new().with_glass(true, false);
@@ -1070,7 +1065,7 @@ mod tests {
             dress_for(&picker, &mac, false);
             assert_eq!(
                 f64::from(palette.get_glass_corner()),
-                CLASSIC_CORNER,
+                f64::from(Shape::MACOS.win),
                 "{chosen:?}"
             );
             assert_shape(measures_of(&picker), Shape::MACOS);

@@ -4,6 +4,7 @@ slint::include_modules!();
 
 pub mod apps_seen;
 pub mod font;
+mod groups;
 pub mod handed;
 pub mod hotkey;
 pub mod leave;
@@ -24,6 +25,7 @@ pub mod window_events;
 
 use std::rc::Rc;
 
+pub use groups::{Spot, browsers, grouped, next_row, places, spots, steer};
 pub use reach::{IN_THE_ROW, Reaches, Said, in_the_row, next_live, reaches};
 pub use row::{Listed, destinations, short_name};
 
@@ -222,10 +224,14 @@ fn color_of(hex: &str) -> slint::Color {
 /// The rows alone, leaving what the person already chose in the picker as it is.
 pub fn show_rows(window: &Picker, rows: &[Listed]) {
     let keys = keys_for(rows);
+    let look = window.get_look();
+    let together = grouped(rows, look, window.get_group_profiles());
+    let spots = spots(rows, together);
     let listed: Vec<Destination> = rows
         .iter()
         .zip(keys)
-        .map(|(row, key)| Destination {
+        .zip(&spots)
+        .map(|((row, key), spot)| Destination {
             key: key.map(String::from).unwrap_or_default().into(),
             name: row.name.clone().into(),
             short: row.shown_name().into(),
@@ -240,8 +246,14 @@ pub fn show_rows(window: &Picker, rows: &[Listed]) {
             only_browser: row.only_browser,
             icon: image_for(row.icon.as_deref()),
             can_private: row.can_private,
+            card: i32::try_from(spot.card).unwrap_or(i32::MAX),
+            slot: i32::try_from(spot.slot).unwrap_or(i32::MAX),
         })
         .collect();
+    window.set_grouped(together);
+    window.set_tall(spots.iter().any(|spot| spot.slot > 0));
+    window.set_places(i32::try_from(places(&spots)).unwrap_or(i32::MAX));
+    window.set_browsers(i32::try_from(browsers(rows)).unwrap_or(i32::MAX));
     window.set_rows(Rc::new(slint::VecModel::from(listed)).into());
 }
 
@@ -270,10 +282,17 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
     window.set_motto(words.picker_motto.into());
     window.set_add(words.picker_add.into());
     window.set_add_more(words.picker_add_more.into());
-    window.set_chosen_at(-1);
+    // Keys is typed at: its first row waits chosen, for Enter alone to open it.
+    let typed_at = window.get_look() == Look::Keys && !rows.is_empty();
+    window.set_chosen_at(if typed_at { 0 } else { -1 });
     window.set_preview(false);
     window.set_copy_label(words.picker_copy.into());
     window.set_close_label(words.picker_close.into());
+    window.set_hint_move(words.picker_hint_move.into());
+    window.set_hint_open(words.picker_hint_open.into());
+    window.set_hint_remember(words.picker_hint_remember.into());
+    window.set_hint_private(words.picker_hint_private.into());
+    window.set_hint_close(words.picker_hint_close.into());
     window.set_update_later(words.update_later.into());
     window.set_private_on(false);
     // Pinned for a link, not for the day: left set, every later picker opened privately.
@@ -421,11 +440,11 @@ mod tests {
         }
     }
 
-    /// Tiles are the bear's cards without the bear: the same sheet for any number of browsers.
-    /// The halo is room for the shadow and is counted, since the window is what gets placed
-    /// beside the pointer.
+    /// Tiles are as wide as the bear's cards but ask for their own height, four to a line and
+    /// three lines at most. The halo is room for the shadow and is counted, since the window is
+    /// what gets placed beside the pointer.
     #[test]
-    fn tiles_draw_the_bear_sheet_and_count_their_halo() {
+    fn tiles_share_the_bear_width_and_count_their_halo() {
         headless();
         let window = crate::Picker::new().expect("a window");
         let words = *SPOKEN;
@@ -444,12 +463,34 @@ mod tests {
                 rows,
             );
             window.set_look(crate::Look::Bear);
+            dress(
+                &window,
+                &words,
+                "https://docs.google.com/a",
+                Some("ms-teams"),
+                rows,
+            );
             let bear = (window.get_wanted_width(), window.get_wanted_height());
-            window.set_look(crate::Look::Tiles);
-            let tiles = (window.get_wanted_width(), window.get_wanted_height());
-            assert_eq!(tiles, bear, "{} browsers", rows.len());
-            assert!(tiles.0 >= 500.0, "{}", tiles.0);
             assert_eq!(window.get_drawn_icon_side(), 32.0);
+            window.set_look(crate::Look::Tiles);
+            dress(
+                &window,
+                &words,
+                "https://docs.google.com/a",
+                Some("ms-teams"),
+                rows,
+            );
+            let tiles = (window.get_wanted_width(), window.get_wanted_height());
+            assert_eq!(tiles.0, bear.0, "{} browsers", rows.len());
+            assert!(tiles.0 >= 500.0, "{}", tiles.0);
+            let tall = window.get_tall();
+            let wanted = 104.0
+                + 1.0
+                + crate::baselines::tiles_body(1.0, 52.0, window.get_places() as usize, tall)
+                + 1.0
+                + 74.0;
+            assert!((tiles.1 - wanted).abs() < 0.05, "{} vs {wanted}", tiles.1);
+            assert_eq!(window.get_drawn_icon_side(), 40.0);
         }
 
         let plain = window.get_wanted_width();

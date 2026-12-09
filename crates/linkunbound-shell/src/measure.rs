@@ -66,6 +66,17 @@ mod tests {
         picker
     }
 
+    /// The height of the Tiles sheet written out, the rows being a browser each, so never tall.
+    fn tiles_sheet(size: TextSize, density: Density, count: usize) -> f32 {
+        let grow = (size.zoom() * 0.96).max(1.0);
+        let body = crate::baselines::tiles_body(size.zoom(), stands(density).2, count, false);
+        104.0 * grow + 1.0 + body + 1.0 + 74.0 * grow
+    }
+
+    fn near(got: f32, want: f32, what: &str) {
+        assert!((got - want).abs() < 0.05, "{what}: {got} is not {want}");
+    }
+
     fn worn(look: Look, count: usize, size: TextSize, density: Density) -> Picker {
         let picker = opened(look, count);
         wear(&picker, size, density, false);
@@ -113,12 +124,19 @@ mod tests {
     #[test]
     fn untouched_preferences_draw_the_cards_under_the_question_and_capsule() {
         for (rows, lines) in [(1, 1.0), (3, 1.0), (6, 2.0), (12, 4.0), (15, 4.0)] {
-            for look in [Look::Tiles, Look::Bear] {
-                let picker = opened(look, rows);
-                let today = 104.0 + 1.0 + (lines * 58.0 + 10.0) + 1.0 + 74.0;
-                assert_eq!(picker.get_wanted_height(), today, "{rows} rows");
-                assert_eq!(picker.get_drawn_icon_side(), 32.0);
-            }
+            let picker = opened(Look::Bear, rows);
+            let today = 104.0 + 1.0 + (lines * 58.0 + 10.0) + 1.0 + 74.0;
+            assert_eq!(picker.get_wanted_height(), today, "{rows} rows");
+            assert_eq!(picker.get_drawn_icon_side(), 32.0);
+        }
+        for rows in [1, 3, 4, 5, 9, 12, 15] {
+            let picker = opened(Look::Tiles, rows);
+            near(
+                picker.get_wanted_height(),
+                tiles_sheet(TextSize::Normal, Density::Normal, rows),
+                &format!("{rows} rows of tiles"),
+            );
+            assert_eq!(picker.get_drawn_icon_side(), 40.0);
         }
     }
 
@@ -152,32 +170,56 @@ mod tests {
         ] {
             let list = worn(Look::List, 3, TextSize::Normal, density);
             assert_eq!(list.get_drawn_icon_side(), side);
-            let cards = worn(Look::Tiles, 3, TextSize::Normal, density);
+            let cards = worn(Look::Bear, 3, TextSize::Normal, density);
             assert_eq!(cards.get_drawn_icon_side(), 32.0, "cards keep their icon");
+            let tiles = worn(Look::Tiles, 3, TextSize::Normal, density);
+            assert_eq!(tiles.get_drawn_icon_side(), 40.0, "tiles keep theirs");
         }
     }
 
     #[test]
     fn the_cards_follow_the_density_and_stop_at_four_lines() {
         let height =
-            |density, rows| worn(Look::Tiles, rows, TextSize::Normal, density).get_wanted_height();
+            |look, density, rows| worn(look, rows, TextSize::Normal, density).get_wanted_height();
 
         assert_eq!(
-            height(Density::Comfortable, 3) - height(Density::Normal, 3),
+            height(Look::Bear, Density::Comfortable, 3) - height(Look::Bear, Density::Normal, 3),
             8.0
         );
         assert_eq!(
-            height(Density::Normal, 3) - height(Density::Compact, 3),
+            height(Look::Bear, Density::Normal, 3) - height(Look::Bear, Density::Compact, 3),
             8.0
         );
         assert_eq!(
-            height(Density::Comfortable, 12) - height(Density::Normal, 12),
+            height(Look::Bear, Density::Comfortable, 12) - height(Look::Bear, Density::Normal, 12),
             4.0 * 8.0
         );
         assert_eq!(
-            height(Density::Comfortable, 15),
-            height(Density::Comfortable, 12)
+            height(Look::Bear, Density::Comfortable, 15),
+            height(Look::Bear, Density::Comfortable, 12)
         );
+    }
+
+    #[test]
+    fn the_tiles_follow_the_density_and_stop_at_three_lines() {
+        let height =
+            |density, rows| worn(Look::Tiles, rows, TextSize::Normal, density).get_wanted_height();
+        for density in [Density::Compact, Density::Normal, Density::Comfortable] {
+            for rows in [3, 5, 9, 12, 13, 20] {
+                near(
+                    height(density, rows),
+                    tiles_sheet(TextSize::Normal, density, rows),
+                    &format!("{density:?}, {rows} rows"),
+                );
+            }
+            assert_eq!(
+                height(density, 13),
+                height(density, 12),
+                "the fourth line scrolls"
+            );
+        }
+        assert!(height(Density::Comfortable, 3) > height(Density::Normal, 3));
+        assert!(height(Density::Normal, 3) > height(Density::Compact, 3));
     }
 
     #[test]
@@ -194,6 +236,13 @@ mod tests {
     fn larger_letters_make_the_head_and_foot_taller_and_never_narrower() {
         for look in [Look::List, Look::Tiles] {
             let at = |size| worn(look, 3, size, Density::Normal);
+            let body = |size: TextSize| {
+                if look == Look::Tiles {
+                    crate::baselines::tiles_body(size.zoom(), 52.0, 3, false)
+                } else {
+                    3.0 * 45.0 + 11.0
+                }
+            };
             let (small, normal, large) = (
                 at(TextSize::Small),
                 at(TextSize::Normal),
@@ -202,10 +251,10 @@ mod tests {
 
             assert!(large.get_wanted_height() > normal.get_wanted_height());
             assert!(large.get_wanted_width() >= normal.get_wanted_width());
-            assert_eq!(
-                small.get_wanted_height(),
-                normal.get_wanted_height(),
-                "smaller letters keep the head and the foot they had"
+            near(
+                small.get_wanted_height() - body(TextSize::Small),
+                normal.get_wanted_height() - body(TextSize::Normal),
+                "smaller letters keep the head and the foot they had",
             );
             assert!(small.get_wanted_width() >= 380.0);
         }
@@ -234,7 +283,7 @@ mod tests {
 
     #[test]
     fn a_short_screen_shrinks_the_cards_but_never_below_one_line() {
-        let picker = worn(Look::Tiles, 12, TextSize::Normal, Density::Normal);
+        let picker = worn(Look::Bear, 12, TextSize::Normal, Density::Normal);
         let roomy = picker.get_wanted_height();
 
         picker.set_room_height(350.0);
@@ -246,6 +295,32 @@ mod tests {
         assert_eq!(
             picker.get_wanted_height(),
             104.0 + 1.0 + (52.0 + 16.0) + 1.0 + 74.0
+        );
+
+        picker.set_room_height(100_000.0);
+        assert_eq!(picker.get_wanted_height(), roomy);
+    }
+
+    #[test]
+    fn a_short_screen_shrinks_the_tiles_but_never_below_one_line() {
+        let picker = worn(Look::Tiles, 12, TextSize::Normal, Density::Normal);
+        let roomy = picker.get_wanted_height();
+        near(
+            roomy,
+            tiles_sheet(TextSize::Normal, Density::Normal, 12),
+            "roomy",
+        );
+
+        picker.set_room_height(350.0);
+        let squeezed = picker.get_wanted_height();
+        assert!(squeezed <= 350.0, "{squeezed}");
+        assert!(squeezed < roomy);
+
+        picker.set_room_height(1.0);
+        near(
+            picker.get_wanted_height(),
+            tiles_sheet(TextSize::Normal, Density::Normal, 1),
+            "one line always stays",
         );
     }
 
