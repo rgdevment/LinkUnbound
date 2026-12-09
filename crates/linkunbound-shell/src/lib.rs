@@ -9,6 +9,7 @@ pub mod hotkey;
 pub mod leave;
 pub mod measure;
 pub mod opener;
+pub mod orbit;
 pub mod place;
 pub mod platform;
 mod reach;

@@ -1,6 +1,7 @@
 import { Destination } from "../contract.slint";
 import { Palette, Measures } from "../tokens.slint";
-import { KeyCap, Badge } from "../parts.slint";
+import { KeyCap, Badge, Grip } from "../parts.slint";
+import { Tools } from "../head.slint";
 
 // Orbit: drawn as Classic's rows until it has a look of its own.
 export component OrbitLook inherits Rectangle {
@@ -87,6 +88,339 @@ export component OrbitLook inherits Rectangle {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+export struct OrbitSpot {
+    row: int,
+    lead: int,
+    x: float,
+    y: float,
+    more: int,
+}
+
+component Avatar inherits Rectangle {
+    in property <string> initial;
+    in property <color> tone;
+    in property <image> picture;
+    border-radius: self.width / 2;
+    background: root.tone;
+    clip: true;
+    if root.picture.width == 0: Text {
+        text: root.initial;
+        font-size: root.height * 0.45;
+        font-weight: Measures.weight-strong;
+        color: #FFFFFF;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        width: 100%;
+        height: 100%;
+    }
+    if root.picture.width > 0: Image {
+        source: root.picture;
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+    }
+}
+
+export component OrbitDisk inherits Rectangle {
+    in property <[Destination]> rows;
+    in property <[OrbitSpot]> spots;
+    in property <bool> private-on;
+    in property <int> chosen-at;
+    in property <int> hovered-at;
+    in property <string> host;
+    in property <string> line;
+    in property <brush> line-color;
+    in property <string> private-label;
+    in property <bool> copied;
+    in property <string> copy-label;
+    in property <string> close-label;
+    in property <string> remember-label;
+    in property <string> reach-said;
+    in property <bool> reach-keeps;
+    callback open(int);
+    callback hovered(int);
+    callback toggle-private();
+    callback copy();
+    callback close();
+    callback turn-reach();
+    callback grabbed();
+
+    property <length> unit: 1px * Measures.grow;
+    property <length> disk: 420 * root.unit;
+    property <int> aimed: root.hovered-at >= 0 ? root.hovered-at : root.chosen-at;
+    property <int> listing: -1;
+    width: root.disk;
+    height: 472 * root.unit;
+    changed rows => {
+        root.listing = -1;
+    }
+
+    face := Rectangle {
+        width: root.disk;
+        height: root.disk;
+        border-radius: self.width / 2;
+        background: Palette.clear ? Palette.veil : Palette.pane;
+        border-width: 1px;
+        border-color: root.private-on ? Palette.secret : Palette.glow;
+        clip: true;
+
+        if !Palette.clear: Rectangle {
+            border-radius: parent.border-radius;
+            background: Palette.glint;
+        }
+        Grip {
+            grabbed => { root.grabbed(); }
+        }
+        Rectangle {
+            x: 54 * root.unit;
+            y: 54 * root.unit;
+            width: parent.width - 108 * root.unit;
+            height: self.width;
+            border-radius: self.width / 2;
+            border-width: 1px;
+            border-color: Palette.hair;
+        }
+
+        VerticalLayout {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 136 * root.unit;
+            spacing: 2px;
+            Text {
+                text: root.host;
+                font-size: Measures.text-body;
+                font-weight: Measures.weight-strong;
+                color: Palette.ink;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                property <bool> naming: root.aimed >= 0 && root.aimed < root.rows.length && !root.private-on;
+                min-height: 32 * root.unit;
+                text: self.naming
+                    ? (root.rows[root.aimed].under != "" ? root.rows[root.aimed].title + " · " + root.rows[root.aimed].under : root.rows[root.aimed].title)
+                    : root.line;
+                font-size: Measures.text-small;
+                font-weight: self.naming ? Measures.weight-strong : Measures.weight-plain;
+                color: self.naming ? Palette.ink : root.line-color;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+        }
+
+        for spot in root.spots: mark := Rectangle {
+            property <Destination> item: root.rows[spot.lead];
+            property <Destination> own: root.rows[spot.row];
+            property <bool> head: spot.more == 0 && spot.row == spot.lead;
+            property <bool> greyed: root.private-on && !self.item.can-private;
+            property <bool> lit: spot.more == 0
+                ? spot.row == root.chosen-at
+                : root.chosen-at > spot.lead + self.item.siblings - spot.more && root.chosen-at <= spot.lead + self.item.siblings;
+            property <length> side: (self.head ? 68 : spot.more > 0 ? 30 : 36) * root.unit;
+            x: spot.x * root.unit - self.width / 2;
+            y: spot.y * root.unit - self.height / 2;
+            width: self.side * (touch.has-hover && !self.greyed ? (self.head ? 1.08 : 1.15) : 1);
+            height: self.width;
+            border-radius: self.width / 2;
+            background: self.head || spot.more > 0
+                ? (self.lit || (touch.has-hover && !self.greyed) ? Palette.brand-soft : Palette.fill)
+                : transparent;
+            border-width: self.lit ? 2px : (Palette.contrast && self.head ? 1px : 0px);
+            border-color: self.lit ? Palette.brand : Palette.row-edge;
+            opacity: self.greyed ? 0.42 : 1.0;
+            accessible-role: button;
+            accessible-label: spot.more > 0 ? self.item.short + " +" + spot.more : (self.own.profile != "" ? self.own.name + " · " + self.own.profile : self.own.name);
+            accessible-action-default => {
+                if (self.greyed) {
+                    return;
+                }
+                if (spot.more > 0) {
+                    root.listing = root.listing == spot.lead ? -1 : spot.lead;
+                } else {
+                    root.open(spot.row);
+                }
+            }
+            animate width { duration: 150ms; }
+
+            if mark.head: Badge {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 38 * root.unit;
+                height: self.width;
+                icon: mark.own.icon;
+                secret: root.private-on && mark.own.can-private;
+            }
+            if mark.head && mark.own.profile != "": Avatar {
+                x: parent.width / 2 - 24 * root.unit;
+                y: parent.height / 2 + 6 * root.unit;
+                width: 18 * root.unit;
+                height: self.width;
+                border-width: 2px;
+                border-color: Palette.light ? #FFFFFF : #1E2027;
+                initial: mark.own.initial;
+                tone: mark.own.color;
+                picture: mark.own.picture;
+            }
+            if !mark.head && spot.more == 0: Avatar {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: parent.width * 0.78;
+                height: self.width;
+                initial: mark.own.initial;
+                tone: mark.own.color;
+                picture: mark.own.picture;
+            }
+            if spot.more > 0: Text {
+                text: "+" + spot.more;
+                font-size: Measures.text-note;
+                font-weight: Measures.weight-strong;
+                color: Palette.dim;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                width: 100%;
+                height: 100%;
+            }
+            touch := TouchArea {
+                enabled: !mark.greyed;
+                clicked => {
+                    if (spot.more > 0) {
+                        root.listing = root.listing == spot.lead ? -1 : spot.lead;
+                    } else {
+                        root.open(spot.row);
+                    }
+                }
+                changed has-hover => { root.hovered(self.has-hover && spot.more == 0 ? spot.row : -1); }
+            }
+        }
+
+        if root.listing >= 0: TouchArea {
+            clicked => { root.listing = -1; }
+        }
+        if root.listing >= 0 && root.listing < root.rows.length: menu := Rectangle {
+            property <int> lead: root.listing;
+            property <int> count: root.rows[self.lead].siblings;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 220 * root.unit;
+            height: min(menu.count * 32 * root.unit + 8px, 6 * 32 * root.unit + 8px);
+            border-radius: Measures.r-card;
+            clip: true;
+            background: Palette.surface;
+            border-width: 1px;
+            border-color: Palette.edge;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #00000040;
+            Flickable {
+                content-height: column.preferred-height;
+                column := VerticalLayout {
+                    padding: 4px;
+                    for item[i] in root.rows: slot := Rectangle {
+                        property <bool> listed: i > menu.lead && i <= menu.lead + menu.count;
+                        height: self.listed ? 32 * root.unit : 0px;
+                        if slot.listed: Rectangle {
+                            property <bool> greyed: root.private-on && !item.can-private;
+                            border-radius: Measures.r-ctl;
+                            background: pick.has-hover && !self.greyed ? Palette.hover : transparent;
+                            opacity: self.greyed ? 0.42 : 1.0;
+                            accessible-role: button;
+                            accessible-label: item.name + " · " + item.profile;
+                            accessible-action-default => {
+                                if (!self.greyed) {
+                                    root.open(i);
+                                }
+                            }
+                            pick := TouchArea {
+                                enabled: !parent.greyed;
+                                clicked => { root.open(i); }
+                                changed has-hover => { root.hovered(self.has-hover ? i : -1); }
+                            }
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                padding-right: 8px;
+                                spacing: 8px;
+                                Avatar {
+                                    y: (parent.height - self.height) / 2;
+                                    width: 20 * root.unit;
+                                    height: self.width;
+                                    initial: item.initial;
+                                    tone: item.color;
+                                    picture: item.picture;
+                                }
+                                Text {
+                                    text: item.profile;
+                                    font-size: Measures.text-body;
+                                    color: Palette.ink;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
+                                }
+                                KeyCap {
+                                    y: (parent.height - self.height) / 2;
+                                    key: item.key;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: root.disk + 12 * root.unit;
+        width: bar.preferred-width;
+        height: 40 * root.unit;
+        border-radius: self.height / 2;
+        background: Palette.clear ? Palette.veil : Palette.pane;
+        border-width: 1px;
+        border-color: root.private-on ? Palette.secret : Palette.glow;
+        bar := HorizontalLayout {
+            padding: 5px;
+            padding-left: 6px;
+            spacing: 6px;
+            Rectangle {
+                width: pill.preferred-width + 24px;
+                border-radius: self.height / 2;
+                background: turn.has-hover ? Palette.hover : Palette.track;
+                pill := HorizontalLayout {
+                    x: 12px;
+                    spacing: 5px;
+                    Text {
+                        text: root.remember-label + ":";
+                        font-size: Measures.text-label;
+                        color: Palette.dim;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.reach-said;
+                        font-size: Measures.text-label;
+                        font-weight: Measures.weight-strong;
+                        color: root.reach-keeps ? Palette.brand : Palette.ink;
+                        vertical-alignment: center;
+                        max-width: 180px;
+                        overflow: elide;
+                    }
+                }
+                turn := TouchArea {
+                    clicked => { root.turn-reach(); }
+                }
+            }
+            Tools {
+                private-on: root.private-on;
+                private-label: root.private-label;
+                copied: root.copied;
+                copy-label: root.copy-label;
+                close-label: root.close-label;
+                toggle-private => { root.toggle-private(); }
+                copy => { root.copy(); }
+                close => { root.close(); }
             }
         }
     }
