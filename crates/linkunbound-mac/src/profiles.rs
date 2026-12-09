@@ -472,7 +472,7 @@ mod tests {
             &app("Firefox Nightly.app"),
         );
         assert_eq!(install_of(&root, &app("Firefox.app")), None);
-        assert_eq!(install_of(&root, &app("")), None);
+        assert_eq!(install_of(&root, Path::new("")), None);
         let _ = std::fs::remove_dir_all(&home);
     }
 
