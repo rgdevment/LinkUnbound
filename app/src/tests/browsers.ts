@@ -1,5 +1,6 @@
 /// The browsers the tests of this page share, and the stand-in for the backend that answers them.
 import { vi } from "vitest";
+import type { ProfileView } from "../settings/browsers/types";
 
 export const invoke = vi.fn();
 
@@ -9,11 +10,30 @@ export const core = {
     command === "apps_list" ? Promise.resolve([]) : invoke(command, ...a),
 };
 
+function profile(id: string, name: string, extra: Partial<ProfileView> = {}): ProfileView {
+  return {
+    id,
+    name,
+    color: "#3b74f2",
+    color_from: "browser",
+    initial: name[0],
+    picture: null,
+    is_default: false,
+    hidden: false,
+    key: null,
+    ...extra,
+  };
+}
+
 export const CHROME = {
   id: "google-chrome",
   name: "Google Chrome",
+  short: "Chrome",
   exe: "C:/Program Files/Google/Chrome/chrome.exe",
-  profiles: 2,
+  profiles: [
+    profile("Default", "Personal", { is_default: true, key: "1" }),
+    profile("Profile 1", "Trabajo", { hidden: true, key: "W" }),
+  ],
   private: true,
   custom: false,
   hidden: false,
@@ -34,7 +54,8 @@ export const EDGE = {
   ...CHROME,
   id: "microsoft-edge",
   name: "Microsoft Edge",
-  profiles: 1,
+  short: "Edge",
+  profiles: [profile("Default", "Personal", { is_default: true })],
   hidden: true,
   profile_names: [["Default", "Personal"]] as [string, string][],
   keys: {},
@@ -45,7 +66,8 @@ export const ODD = {
   ...CHROME,
   id: "odd-browser",
   name: "Navegador raro",
-  profiles: 0,
+  short: "Navegador raro",
+  profiles: [] as ProfileView[],
   private: false,
   private_flag: null,
   hidden: false,
@@ -57,8 +79,9 @@ export const ODD = {
 export const MINE = {
   id: "custom-1",
   name: "Chrome sin extensiones",
+  short: "Chrome sin extensiones",
   exe: "C:/Program Files/Google/Chrome/chrome.exe",
-  profiles: 0,
+  profiles: [] as ProfileView[],
   private: false,
   custom: true,
   hidden: false,
@@ -76,6 +99,7 @@ export const MINE2 = {
   ...MINE,
   id: "custom-2",
   name: "Firefox limpio",
+  short: "Firefox limpio",
   exe: "C:/Program Files/Mozilla Firefox/firefox.exe",
   args: "-no-remote",
   shown_keys: { "": "4" } as Record<string, string>,

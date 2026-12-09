@@ -1,22 +1,46 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { answers, CHROME, EDGE, invoke, MINE, ODD } from "../../tests/browsers";
-import Browsers from "./List";
+import { describe, expect, it, vi } from "vitest";
+import { CHROME, EDGE, MINE, ODD } from "../../tests/browsers";
+import Form from "./Form";
+import { BLANK, type BrowserView, type Edit, rowsOf } from "./types";
 
-vi.mock("@tauri-apps/api/core", async () => (await import("../../tests/browsers")).core);
+const ALL = [CHROME, EDGE, ODD, MINE] as BrowserView[];
+
+function editOf(b: BrowserView): Edit {
+  return {
+    name: b.name,
+    exe: b.exe,
+    args: b.args,
+    private_flag: b.private_flag,
+    icon_path: b.icon_path,
+    keys: b.keys,
+  };
+}
+
+/// Opens the form on a browser the way the screen does, or blank to add one.
+function open(browser?: BrowserView, all: BrowserView[] = ALL) {
+  const onSave = vi.fn();
+  const onCancel = vi.fn();
+  render(
+    <Form
+      initial={browser ? editOf(browser) : BLANK}
+      rows={rowsOf(browser)}
+      shown={browser?.shown_keys}
+      others={all.filter((b) => b.id !== browser?.id)}
+      detected={browser ? !browser.custom : false}
+      onSave={onSave}
+      onCancel={onCancel}
+    />,
+  );
+  return { onSave, onCancel };
+}
 
 describe("browser form", () => {
-  beforeEach(() => {
-    invoke.mockReset();
-    answers([CHROME, EDGE, ODD, MINE]);
-  });
-
   /// Only the path is off limits: a rescan would undo anything typed over it.
   it("edits a detected browser, with its path locked and its private flag out of reach", async () => {
-    render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Editar Google Chrome" }));
-    expect(await screen.findByLabelText("Ruta del ejecutable")).toHaveAttribute("readonly");
+    const { onSave } = open({ ...CHROME, private_flag: "--incognito" });
+    expect(screen.getByLabelText("Ruta del ejecutable")).toHaveAttribute("readonly");
     expect(screen.queryByLabelText("Argumento de ventana privada")).toBeNull();
 
     const name = screen.getByLabelText("Nombre");
@@ -24,18 +48,12 @@ describe("browser form", () => {
     await userEvent.type(name, "Chrome del trabajo");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
-    expect(invoke).toHaveBeenCalledWith(
-      "browsers_update",
-      expect.objectContaining({ id: "google-chrome" }),
-    );
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: "Chrome del trabajo" }));
   });
 
-  it("offers the path of an added browser for editing", async () => {
-    render(<Browsers />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Editar Chrome sin extensiones" }),
-    );
-    const path = await screen.findByLabelText("Ruta del ejecutable");
+  it("offers the path of an added browser for editing", () => {
+    open(MINE);
+    const path = screen.getByLabelText("Ruta del ejecutable");
     expect(path).not.toHaveAttribute("readonly");
     expect(path).toHaveValue(MINE.exe);
   });
@@ -44,8 +62,7 @@ describe("browser form", () => {
   /// in it — the most ordinary argument Chrome and Firefox take — so what an argument is gets
   /// decided in one place, and that place has tests of its own.
   it("sends a new browser with the arguments exactly as they were typed", async () => {
-    render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Agregar un navegador" }));
+    const { onSave } = open();
     await userEvent.type(screen.getByLabelText("Nombre"), "Chrome limpio");
     await userEvent.type(screen.getByLabelText("Ruta del ejecutable"), "C:/x/chrome.exe");
     await userEvent.type(
@@ -53,61 +70,44 @@ describe("browser form", () => {
       '--profile-directory="Profile 1"',
     );
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(invoke).toHaveBeenCalledWith("browsers_add", {
-      edit: {
-        name: "Chrome limpio",
-        exe: "C:/x/chrome.exe",
-        args: '--profile-directory="Profile 1"',
-        private_flag: null,
-        icon_path: null,
-        keys: { "": "" },
-      },
+    expect(onSave).toHaveBeenCalledWith({
+      name: "Chrome limpio",
+      exe: "C:/x/chrome.exe",
+      args: '--profile-directory="Profile 1"',
+      private_flag: null,
+      icon_path: null,
+      keys: { "": "" },
     });
   });
 
   /// Without this argument the browser can never open a private window, which
   /// is why the form asks for it instead of guessing.
   it("carries the private argument so a custom browser can open incognito", async () => {
-    render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Agregar un navegador" }));
+    const { onSave } = open();
     await userEvent.type(screen.getByLabelText("Nombre"), "Brave");
     await userEvent.type(screen.getByLabelText("Ruta del ejecutable"), "C:/b.exe");
     await userEvent.type(screen.getByLabelText("Argumento de ventana privada"), "--incognito");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(invoke).toHaveBeenCalledWith("browsers_add", {
-      edit: expect.objectContaining({ private_flag: "--incognito" }),
-    });
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ private_flag: "--incognito" }));
   });
 
-  it("opens an editable form filled with what the browser already had", async () => {
-    render(<Browsers />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Editar Chrome sin extensiones" }),
-    );
+  it("opens an editable form filled with what the browser already had", () => {
+    open(MINE);
     expect(screen.getByLabelText("Nombre")).toHaveValue("Chrome sin extensiones");
     expect(screen.getByLabelText("Argumentos adicionales")).toHaveValue("--disable-extensions");
   });
 
-  it("saves an edit against the browser being edited", async () => {
-    render(<Browsers />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Editar Chrome sin extensiones" }),
-    );
+  it("saves an edit with what was changed", async () => {
+    const { onSave } = open(MINE);
     await userEvent.clear(screen.getByLabelText("Nombre"));
     await userEvent.type(screen.getByLabelText("Nombre"), "Otro nombre");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(invoke).toHaveBeenCalledWith("browsers_update", {
-      id: "custom-1",
-      edit: expect.objectContaining({ name: "Otro nombre" }),
-    });
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: "Otro nombre" }));
   });
 
   /// A key another row holds is named before saving, and the form will not save it.
   it("warns when the key is already another browser's", async () => {
-    render(<Browsers />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Editar Chrome sin extensiones" }),
-    );
+    const { onSave } = open(MINE);
     await userEvent.type(screen.getByLabelText("Tecla en el selector"), "w");
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Esa tecla ya la usa Google Chrome · Trabajo",
@@ -117,16 +117,12 @@ describe("browser form", () => {
     await userEvent.type(screen.getByLabelText("Tecla en el selector"), "p");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(invoke).toHaveBeenCalledWith("browsers_update", {
-      id: "custom-1",
-      edit: expect.objectContaining({ keys: { "": "P" } }),
-    });
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ keys: { "": "P" } }));
   });
 
   /// Each profile is a row of its own in the picker, so each gets its own key.
   it("offers a key for every profile and keeps the one already given", async () => {
-    render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Editar Google Chrome" }));
+    open(CHROME);
     expect(screen.getByLabelText("Tecla de Trabajo")).toHaveValue("W");
     expect(screen.getByLabelText("Tecla de Personal")).toHaveValue("");
     expect(screen.getByLabelText("Tecla de Personal")).toHaveAttribute("placeholder", "1");
@@ -140,8 +136,7 @@ describe("browser form", () => {
 
   /// The advanced options carry examples, since few people know these switches exist.
   it("shows how to make a profile or a separate browser", async () => {
-    render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Agregar un navegador" }));
+    open();
     await userEvent.click(
       screen.getByRole("button", { name: "¿Cómo creo un perfil o un navegador personalizado?" }),
     );
@@ -152,11 +147,7 @@ describe("browser form", () => {
   /// The box holds one key, so the new one is whatever was typed, wherever the caret was; and a
   /// hidden browser is not in the picker, so its key is free.
   it("takes the key just typed and ignores the ones hidden browsers kept", async () => {
-    answers([CHROME, { ...EDGE, keys: { Default: "E" } }, ODD, MINE]);
-    render(<Browsers />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Editar Chrome sin extensiones" }),
-    );
+    open(MINE, [CHROME, { ...EDGE, keys: { Default: "E" } }, ODD, MINE] as BrowserView[]);
     const box = screen.getByLabelText("Tecla en el selector");
     await userEvent.type(box, "e");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -165,19 +156,5 @@ describe("browser form", () => {
     await userEvent.type(box, " ");
     expect(box).toHaveValue("");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
-  it("keeps the form open and says why when the path is wrong", async () => {
-    answers([CHROME], { browsers_add: () => Promise.reject("browserNoProgram") });
-    render(<Browsers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Agregar un navegador" }));
-    await userEvent.type(screen.getByLabelText("Nombre"), "Roto");
-    await userEvent.type(screen.getByLabelText("Ruta del ejecutable"), "C:/nope.exe");
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-    expect(
-      await screen.findByText("No hay ningún programa en esa ruta"),
-      "the key has to arrive as a sentence, not as the key",
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText("Nombre")).toBeInTheDocument();
   });
 });

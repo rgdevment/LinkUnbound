@@ -130,6 +130,7 @@ fn browser() -> BrowserView {
     BrowserView {
         id: "browser-1".to_owned(),
         name: "Browser".to_owned(),
+        short: "Browser".to_owned(),
         exe: "browser.exe".to_owned(),
         profiles: vec![
             ProfileView {

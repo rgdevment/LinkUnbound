@@ -31,6 +31,8 @@ pub struct ProfileView {
 pub struct BrowserView {
     pub id: String,
     pub name: String,
+    /// What the picker calls it: short for a detected one, as written for one the person named.
+    pub short: String,
     pub exe: String,
     pub profiles: Vec<ProfileView>,
     /// Named, not just counted: a rule can point at one profile of a browser,
@@ -79,6 +81,7 @@ pub fn seen_with(
         icon: crate::icon_data(browser.icon_source(), &browser.id),
         id: browser.id.clone(),
         name: browser.name.clone(),
+        short: short_of(browser),
         exe: browser.exe.clone(),
         custom: browser.custom,
         hidden: browser.hidden,
@@ -88,6 +91,14 @@ pub fn seen_with(
         keys: browser.keys.clone(),
         shown_keys,
         hidden_profiles: browser.hidden_profiles.iter().cloned().collect(),
+    }
+}
+
+fn short_of(browser: &Browser) -> String {
+    if browser.renamed || browser.custom {
+        browser.name.trim().to_owned()
+    } else {
+        linkunbound_shell::short_name(&browser.name)
     }
 }
 
@@ -150,9 +161,20 @@ fn picture_data(path: &str) -> Option<String> {
 
 pub fn views(all: &[Browser]) -> Vec<BrowserView> {
     let shown = linkunbound_core::picker_keys(all);
+    // The picker's own names, so two alike carry the same channel or folder they carry there.
+    let named: BTreeMap<String, String> = linkunbound_shell::destinations(all)
+        .into_iter()
+        .map(|row| (row.browser_id.clone(), row.shown_name()))
+        .collect();
     all.iter()
         .zip(shown)
-        .map(|(b, keys)| seen(b, keys))
+        .map(|(b, keys)| {
+            let mut view = seen(b, keys);
+            if let Some(short) = named.get(&b.id) {
+                view.short.clone_from(short);
+            }
+            view
+        })
         .collect()
 }
 
@@ -461,6 +483,54 @@ mod tests {
                 .collect(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_detected_browser_gets_the_short_name_and_keeps_the_full_one() {
+        let view = seen(&browser("chrome", &[("Default", "Work")]), BTreeMap::new());
+        assert_eq!(view.short, "Chrome");
+        assert_eq!(view.name, "Google Chrome");
+    }
+
+    #[test]
+    fn a_renamed_browser_keeps_its_name_as_the_short_one() {
+        let mut renamed = browser("chrome", &[("Default", "Work")]);
+        renamed.name = "  Work Chrome ".to_owned();
+        renamed.renamed = true;
+        assert_eq!(seen(&renamed, BTreeMap::new()).short, "Work Chrome");
+    }
+
+    #[test]
+    fn a_custom_browser_keeps_its_name_as_the_short_one() {
+        let mut own = browser("mine", &[("Default", "Main")]);
+        own.name = "Google Chrome".to_owned();
+        own.custom = true;
+        assert_eq!(seen(&own, BTreeMap::new()).short, "Google Chrome");
+    }
+
+    #[test]
+    fn views_give_two_alike_browsers_the_names_the_picker_gives_them() {
+        let mut second = browser("chrome-two", &[("Default", "Home")]);
+        second.exe = "other/chrome.exe".to_owned();
+        let all = vec![browser("chrome", &[("Default", "Work")]), second];
+        let expected: Vec<(String, String)> = linkunbound_shell::destinations(&all)
+            .into_iter()
+            .map(|row| (row.browser_id.clone(), row.shown_name()))
+            .collect();
+        assert_eq!(expected.len(), 2);
+        let got: Vec<(String, String)> = super::views(&all)
+            .into_iter()
+            .map(|v| (v.id, v.short))
+            .collect();
+        assert_eq!(got, expected);
+    }
+
+    #[test]
+    fn a_hidden_browser_still_has_a_short_name() {
+        let mut gone = browser("chrome", &[("Default", "Work")]);
+        gone.hidden = true;
+        let views = super::views(&[gone]);
+        assert_eq!(views[0].short, "Chrome");
     }
 
     /// One profile leaves the picker and comes back; the others and the browser stay; a profile
