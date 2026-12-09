@@ -4,8 +4,7 @@ import { KeyCap, Grip } from "../parts.slint";
 import { Tools } from "../head.slint";
 
 // The room each icon takes and the gap with its hair between two browsers. The sheet must be
-// wide enough for them: cells × (cell + 4px) − 4px, plus, when grouped, gap for each browser
-// after the first.
+// wide enough for them: cells × (cell + 4px) − 4px, plus gap for each browser after the first.
 export global CompactRoom {
     out property <length> cell: 50px;
     out property <length> gap: 12px;
@@ -87,8 +86,8 @@ component ProfileIcon inherits Rectangle {
 // Tab turns.
 export component CompactLook inherits Rectangle {
     in property <[Destination]> rows;
-    // Rows always come flat, one per profile; grouped, each browser's icons stand together with
-    // a hair between browsers, and apart they make one even row.
+    // Compact never groups: rows come flat, one per profile, and each browser's icons stand
+    // together with a hair between browsers either way. Kept for the looks' common contract.
     in property <bool> grouped: false;
     in property <bool> private-on;
     in property <int> chosen-at;
@@ -170,10 +169,10 @@ export component CompactLook inherits Rectangle {
             alignment: center;
             spacing: 4px;
             height: 72px;
-            // One icon per profile. Grouped, a browser's first one leaves a gap with a hair in it.
+            // One icon per profile; a browser's first one leaves a gap with a hair in it.
             for item[i] in root.rows: cell := Rectangle {
                 property <bool> greyed: root.private-on && !item.can-private;
-                property <length> gap: root.grouped && item.first && i > 0 ? CompactRoom.gap : 0px;
+                property <length> gap: item.first && i > 0 ? CompactRoom.gap : 0px;
                 width: self.gap + CompactRoom.cell;
                 if cell.gap > 0: Rectangle {
                     // Midway between the two icons, counting the row's own 4px spacing.
