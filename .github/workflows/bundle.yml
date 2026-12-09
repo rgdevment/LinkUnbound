@@ -35,11 +35,6 @@ on:
       - "THIRD-PARTY-*.md"
   pull_request:
   workflow_dispatch:
-    inputs:
-      linux:
-        description: Build the .deb and .rpm packages too; they are off until Linux is stable
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -307,8 +302,7 @@ jobs:
   linux:
     name: the packages build (${{ matrix.format }}, ${{ matrix.arch }})
     needs: [changes, frontend]
-    # Off until Linux is stable: only a run started by hand, with the input ticked, builds the packages.
-    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.linux }}
+    if: ${{ !cancelled() && needs.changes.outputs.packaging == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -322,22 +316,17 @@ jobs:
     container: ${{ matrix.container }}
     timeout-minutes: 60
     steps:
-      - name: What WebKitGTK and GTK build against, on Ubuntu
-        if: matrix.format == 'deb'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libgtk-3-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
-
-      - name: What WebKitGTK and GTK build against, on Fedora
-        if: matrix.format == 'rpm'
-        run: |
-          dnf install -y -q git gcc gcc-c++ make perl pkgconf-pkg-config binutils cpio jq rustup gtk3-devel fontconfig-devel freetype-devel libxkbcommon-devel wayland-devel libxcb-devel webkit2gtk4.1-devel libsoup3-devel javascriptcoregtk4.1-devel
-          rustup-init -y --profile minimal --default-toolchain none
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Git, for the checkout, in the Fedora container
+        if: matrix.container != ''
+        run: dnf install -y -q git
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/bundler/linux
+        with:
+          format: ${{ matrix.format }}
 
       - uses: ./.github/actions/toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -431,10 +420,6 @@ jobs:
             label=${pair%=*}
             result=${pair##*=}
             if [ "$result" = success ] || { [ "$result" = skipped ] && [ "$NEEDED" != true ]; }; then
-              continue
-            fi
-            # The packages are built by hand only, so a skip is what they are meant to do.
-            if [ "$label" = "the packages build" ] && [ "$result" = skipped ]; then
               continue
             fi
             echo "::error::$label ended as $result, and the branch touched what it builds ($NEEDED)"

@@ -1,0 +1,36 @@
+name: What the bundler needs on Linux
+description: >-
+  The GTK and WebKitGTK headers Bundle and Release both build the packages against: Ubuntu for
+  the .deb, a Fedora container for the .rpm, which needs git before the checkout that brings this.
+
+inputs:
+  format:
+    description: deb or rpm.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: What WebKitGTK and GTK build against, on Ubuntu
+      if: inputs.format == 'deb'
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq libgtk-3-dev libfontconfig1-dev libfreetype6-dev libxkbcommon-dev libwayland-dev libxcb1-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
+
+    - name: What WebKitGTK and GTK build against, on Fedora
+      if: inputs.format == 'rpm'
+      shell: bash
+      run: | # zizmor: ignore[github-env] a fixed path rustup-init just made, in a container this job alone runs
+        dnf install -y -q gcc gcc-c++ make perl pkgconf-pkg-config binutils cpio jq rustup gtk3-devel fontconfig-devel freetype-devel libxkbcommon-devel wayland-devel libxcb-devel webkit2gtk4.1-devel libsoup3-devel javascriptcoregtk4.1-devel
+        rustup-init -y --profile minimal --default-toolchain none
+        echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+    - name: Neither a .deb nor a .rpm
+      if: inputs.format != 'deb' && inputs.format != 'rpm'
+      shell: bash
+      env:
+        FORMAT: ${{ inputs.format }}
+      run: |
+        echo "::error::«$FORMAT» is not a package format this action knows"
+        exit 1

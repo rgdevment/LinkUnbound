@@ -89,7 +89,7 @@ jobs:
           echo "the commit this tag names passed CI on main (run $run)"
 
           # gh refuses --slurp beside --jq, so the filter runs on each page and the last line wins.
-          for job in "test / windows-latest" "test / macos-latest" "frontend"; do
+          for job in "test / windows-latest" "test / macos-latest" "test / ubuntu-24.04" "frontend"; do
             if ! ended=$(gh api --paginate "repos/$GH_REPO/actions/runs/$run/jobs?per_page=100" \
               --jq ".jobs[] | select(.name == \"$job\") | .conclusion // \"\"" 2>"$RUNNER_TEMP/gh.err"); then
               echo "::error::the jobs of run $run could not be read: $(cat "$RUNNER_TEMP/gh.err")"
@@ -1090,16 +1090,145 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  bundle-linux:
+    name: linkunbound-linux-packages (${{ matrix.format }}, ${{ matrix.arch }})
+    needs: [version, frontend]
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each package links the libraries of the oldest system it is for, as Bundle builds them.
+        include:
+          - { format: deb, arch: x86_64, runner: ubuntu-24.04, container: "", target: x86_64-unknown-linux-gnu }
+          - { format: deb, arch: aarch64, runner: ubuntu-24.04-arm, container: "", target: aarch64-unknown-linux-gnu }
+          - { format: rpm, arch: x86_64, runner: ubuntu-24.04, container: "fedora:45", target: x86_64-unknown-linux-gnu }
+          - { format: rpm, arch: aarch64, runner: ubuntu-24.04-arm, container: "fedora:45", target: aarch64-unknown-linux-gnu }
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 60
+    env:
+      FORMAT: ${{ matrix.format }}
+      ARCH: ${{ matrix.arch }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Git, for the checkout, in the Fedora container
+        if: matrix.container != ''
+        run: dnf install -y -q git
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/bundler/linux
+        with:
+          format: ${{ matrix.format }}
+
+      - uses: ./.github/actions/prepare
+        with:
+          version: ${{ needs.version.outputs.version }}
+          targets: ${{ matrix.target }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: app/dist
+
+      - name: The window is the one the frontend job built
+        env:
+          WANT: ${{ needs.frontend.outputs.sha }}
+        run: |
+          got=$(bash scripts/digest.sh app/dist)
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::app/dist is $got, and the frontend job built $WANT"
+            exit 1
+          fi
+
+      - uses: ./.github/actions/sidecar
+        with:
+          profile: release
+
+      - id: bundler
+        uses: ./.github/actions/bundler
+
+      - name: Build
+        working-directory: app
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+          PREBUILT: ${{ steps.bundler.outputs.prebuilt }}
+        run: node "$TAURI" build --no-bundle --config "$PREBUILT"
+
+      # The bundler writes the semver as it is, and dpkg and rpm both read 2.19.0-beta.1 as newer than 2.19.0.
+      - name: Bundle, with a candidate's version written the way dpkg and rpm order it
+        working-directory: app
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+        run: |
+          core=${VERSION%%-*}
+          pre=""
+          [ "$core" = "$VERSION" ] || pre=${VERSION#*-}
+          pre=${pre//-/.}
+
+          stamp=()
+          if [ -n "$pre" ] && [ "$FORMAT" = rpm ]; then
+            jq -n --arg v "$core" --arg r "0.$pre" '{version: $v, bundle: {linux: {rpm: {release: $r}}}}' \
+              > "$RUNNER_TEMP/candidate.json"
+            stamp=(--config "$RUNNER_TEMP/candidate.json")
+          fi
+          node "$TAURI" bundle --bundles "$FORMAT" --no-sign ${stamp[@]+"${stamp[@]}"}
+
+          package=$(ls ../target/release/bundle/"$FORMAT"/*."$FORMAT" 2>/dev/null | head -1) || true
+          if [ -z "$package" ]; then
+            echo "::error::the bundler left no .$FORMAT"
+            exit 1
+          fi
+          if [ -n "$pre" ] && [ "$FORMAT" = deb ]; then
+            tree=$(mktemp -d)
+            dpkg-deb --raw-extract "$package" "$tree/package"
+            sed -i "s/^Version: .*/Version: $core~$pre/" "$tree/package/DEBIAN/control"
+            dpkg-deb --root-owner-group -Zgzip --build "$tree/package" "$package.new"
+            mv "$package.new" "$package"
+            rm -rf "$tree"
+          fi
+          echo "PACKAGE=target/release/bundle/$FORMAT/$(basename "$package")" >> "$GITHUB_ENV"
+
+      - name: It carries both binaries, asks for every library they link, and names the release
+        run: bash scripts/check-linux-packages.sh "$PACKAGE" app/src-tauri/tauri.conf.json "$VERSION"
+
+      - name: Name it after the release
+        run: |
+          mkdir -p dist
+          cp "$PACKAGE" "dist/tabear-$VERSION-linux-$ARCH.$FORMAT"
+          ls -l dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-linux-${{ matrix.format }}-${{ matrix.arch }}
+          path: dist/*
+          retention-days: 7
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: updater-linux-${{ matrix.format }}-${{ matrix.arch }}
+          path: dist/*
+          retention-days: 7
+          if-no-files-found: error
+
   # The only job that holds the updater key: it builds nothing and runs nobody else's scripts.
   sign-updater:
     name: Signed for the updater
-    needs: [version, tested, bundle-windows, bundle-macos]
+    needs: [version, tested, bundle-windows, bundle-macos, bundle-linux]
     if: >-
       !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
       && needs.version.result == 'success'
       && needs.tested.result == 'success'
       && needs.bundle-windows.result == 'success'
       && (needs.bundle-macos.result == 'success' || needs.version.outputs.macos != 'true')
+      && needs.bundle-linux.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: updater
@@ -1146,6 +1275,9 @@ jobs:
           if [ "${{ needs.version.outputs.macos }}" = "true" ]; then
             ships="$ships dist/tabear-$v-macos-aarch64.app.tar.gz dist/tabear-$v-macos-x86_64.app.tar.gz"
           fi
+          for arch in x86_64 aarch64; do
+            ships="$ships dist/tabear-$v-linux-$arch.deb dist/tabear-$v-linux-$arch.rpm"
+          done
           mkdir -p signatures
           for f in $ships; do
             if [ ! -s "$f" ]; then
@@ -1165,9 +1297,81 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # A dispatch never sees the updater key, so it signs with one made here and takes the update as verify would.
+  rehearse-update:
+    name: Signed with a throwaway key and taken as an installed copy would
+    needs: [version, bundle-windows, bundle-macos, bundle-linux]
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch'
+      && needs.version.result == 'success'
+      && needs.bundle-windows.result == 'success'
+      && (needs.bundle-macos.result == 'success' || needs.version.outputs.macos != 'true')
+      && needs.bundle-linux.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: updater-*
+          path: dist
+          merge-multiple: true
+
+      - id: signer
+        uses: ./.github/actions/bundler
+
+      - name: What reads the signatures and the packages
+        run: |
+          for attempt in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq minisign rpm rpm2cpio cpio && break
+            echo "the tools would not install (${attempt}/3)"
+            sleep $((attempt * 5))
+          done
+          command -v minisign rpm rpm2cpio cpio
+
+      - name: Sign what would ship, with a key nobody keeps
+        env:
+          TAURI: ${{ steps.signer.outputs.tauri }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$(openssl rand -hex 16)
+          node "$TAURI" signer generate --ci --password "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" \
+            --write-keys "$RUNNER_TEMP/throwaway.key"
+          TAURI_SIGNING_PRIVATE_KEY=$(cat "$RUNNER_TEMP/throwaway.key")
+          base64 -d < "$RUNNER_TEMP/throwaway.key.pub" > "$RUNNER_TEMP/throwaway.pub"
+          for f in dist/*; do
+            node "$TAURI" signer sign --app-version "$VERSION" "$f"
+            test -s "$f.sig" || { echo "::error::no signature for $f"; exit 1; }
+          done
+          ls -l dist
+
+      - name: The channel this release would write offers every system a package it can take
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          MACOS: ${{ needs.version.outputs.macos }}
+        run: |
+          base="https://github.com/${{ github.repository }}/releases/download/v$VERSION"
+          macos=false
+          if [ "$MACOS" = true ] && [ -s "dist/tabear-$VERSION-macos-aarch64.app.tar.gz.sig" ]; then
+            macos=true
+          fi
+          bash scripts/feed.sh "$VERSION" "$base" "https://github.com/${{ github.repository }}/releases/tag/v$VERSION" \
+            dist "$macos" > "$RUNNER_TEMP/channel.json"
+          jq . "$RUNNER_TEMP/channel.json"
+          bash scripts/check-update.sh "$RUNNER_TEMP/channel.json" "$VERSION" "$RUNNER_TEMP/throwaway.pub" "$base" dist
+
   publish:
     name: GitHub Release
-    needs: [tested, version, channels, bundle-windows, bundle-macos, bundle-msix, sign-updater]
+    needs: [tested, version, channels, bundle-windows, bundle-macos, bundle-linux, bundle-msix, sign-updater]
     if: >-
       !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
       && needs.tested.result == 'success'
@@ -1175,6 +1379,7 @@ jobs:
       && needs.channels.result == 'success'
       && needs.bundle-windows.result == 'success'
       && (needs.bundle-macos.result == 'success' || needs.version.outputs.macos != 'true')
+      && needs.bundle-linux.result == 'success'
       && (needs.bundle-msix.result == 'success' || needs.bundle-msix.result == 'skipped')
       && needs.sign-updater.result == 'success'
     runs-on: ubuntu-24.04
@@ -1218,6 +1423,9 @@ jobs:
               fi
             done
           fi
+          for arch in x86_64 aarch64; do
+            want="$want dist/tabear-$v-linux-$arch.deb dist/tabear-$v-linux-$arch.rpm"
+          done
           for one in $want; do
             if [ ! -s "$one" ]; then
               echo "::error::$one is missing or empty"
@@ -1230,35 +1438,24 @@ jobs:
           done
           exit $status
 
-      - name: The signature answers to the key this build ships
+      - name: The channel, checked before anything goes up
         run: |
           for attempt in 1 2 3; do
-            sudo apt-get update -qq && sudo apt-get install -y -qq minisign && break
-            echo "minisign would not install (${attempt}/3)"
+            sudo apt-get update -qq && sudo apt-get install -y -qq minisign rpm rpm2cpio cpio && break
+            echo "the tools would not install (${attempt}/3)"
             sleep $((attempt * 5))
           done
-          command -v minisign
+          command -v minisign rpm rpm2cpio cpio
           v="${{ needs.version.outputs.version }}"
+          base="https://github.com/${{ github.repository }}/releases/download/${GITHUB_REF_NAME}"
 
-          jq -r '.plugins.updater.pubkey' app/src-tauri/tauri.conf.json | base64 -d > feed.pub
-          for one in "dist/tabear-installer-$v-windows-x86_64.exe" \
-                     "dist/tabear-$v-macos-aarch64.app.tar.gz" \
-                     "dist/tabear-$v-macos-x86_64.app.tar.gz"; do
-            [ -s "$one" ] || continue
-            base64 -d < "$one.sig" > one.minisig
-            if ! signed=$(bash scripts/signed-version.sh "$one" one.minisig feed.pub); then
-              echo "::error::$one was signed with a key that is not the one in \
-          tauri.conf.json. Every copy built from this tree carries that public key, so nothing \
-          could ever verify this update. Nothing was published."
-              exit 1
-            fi
-            if [ "$signed" != "${v%%+*}" ]; then
-              echo "::error::$one is signed for «${signed:-no version}», not $v. Nothing was published."
-              exit 1
-            fi
-          done
-          rm -f feed.pub one.minisig
-          echo "the signatures answer to the shipped key and name $v"
+          bash scripts/feed.sh "$v" "$base" \
+            "https://github.com/${{ github.repository }}/releases/tag/${GITHUB_REF_NAME}" \
+            dist "${{ needs.version.outputs.macos }}" > "$RUNNER_TEMP/channel.json"
+          cat "$RUNNER_TEMP/channel.json"
+
+          jq -r '.plugins.updater.pubkey' app/src-tauri/tauri.conf.json | base64 -d > "$RUNNER_TEMP/feed.pub"
+          bash scripts/check-update.sh "$RUNNER_TEMP/channel.json" "$v" "$RUNNER_TEMP/feed.pub" "$base" dist
 
       - name: Checksums
         run: cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
@@ -1371,33 +1568,8 @@ jobs:
       - name: The feed
         run: |
           v="${{ needs.version.outputs.version }}"
-          base="https://github.com/${{ github.repository }}/releases/download/${GITHUB_REF_NAME}"
-          win="tabear-installer-$v-windows-x86_64.exe"
-          arm="tabear-$v-macos-aarch64.app.tar.gz"
-          intel="tabear-$v-macos-x86_64.app.tar.gz"
-
-          if [ -s "dist/$win.sig" ]; then
-            ws=$(cat "dist/$win.sig")
-            as=$(cat "dist/$arm.sig" 2>/dev/null || true)
-            is=$(cat "dist/$intel.sig" 2>/dev/null || true)
-            if [ "${{ needs.version.outputs.macos }}" = "true" ] \
-               && { [ -z "$as" ] || [ -z "$is" ]; }; then
-              echo "::error::no updater signature for a Mac, so no Mac would be offered $v"
-              exit 1
-            fi
-            jq -n --arg v "$v" \
-                  --arg n "https://github.com/${{ github.repository }}/releases/tag/${GITHUB_REF_NAME}" \
-                  --arg wu "$base/$win" --arg ws "$ws" \
-                  --arg au "$base/$arm" --arg as "$as" \
-                  --arg iu "$base/$intel" --arg is "$is" \
-              '{version: $v, notes: $n, platforms:
-                 ({"windows-x86_64": {url: $wu, signature: $ws}}
-                  + (if $as == "" then {} else {"darwin-aarch64": {url: $au, signature: $as}} end)
-                  + (if $is == "" then {} else {"darwin-x86_64": {url: $iu, signature: $is}} end))}' \
-              > "$RUNNER_TEMP/channel.json"
-            cat "$RUNNER_TEMP/channel.json"
-          else
-            echo "::error::no updater signature for $v; the release would offer an update nobody can take"
+          if [ "$(jq -r .version "$RUNNER_TEMP/channel.json" 2>/dev/null)" != "$v" ]; then
+            echo "::error::the channel checked before publishing is gone; the release would offer an update nobody can take"
             exit 1
           fi
 
@@ -1484,11 +1656,11 @@ jobs:
       - name: Take the update the way an installed copy would
         run: |
           for attempt in 1 2 3; do
-            sudo apt-get update -qq && sudo apt-get install -y -qq minisign && break
-            echo "minisign would not install (${attempt}/3)"
+            sudo apt-get update -qq && sudo apt-get install -y -qq minisign rpm rpm2cpio cpio && break
+            echo "the tools would not install (${attempt}/3)"
             sleep $((attempt * 5))
           done
-          command -v minisign
+          command -v minisign rpm rpm2cpio cpio
           v="${{ needs.version.outputs.version }}"
           file=latest.json
           if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then file=candidate.json; fi
@@ -1540,27 +1712,8 @@ jobs:
           fi
 
           jq -r '.plugins.updater.pubkey' app/src-tauri/tauri.conf.json | base64 -d > feed.pub
-
-          for os in $(jq -r '.platforms | keys[]' channel.json); do
-            url=$(jq -r --arg os "$os" '.platforms[$os].url' channel.json)
-            jq -r --arg os "$os" '.platforms[$os].signature' channel.json | base64 -d > one.sig
-
-            case "$url" in
-              "https://github.com/${{ github.repository }}/releases/download/v$v/"*) ;;
-              *) echo "::error::$os points at $url, which is not the v$v release"; exit 1 ;;
-            esac
-
-            curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o one.bin "$url"
-            if ! signed=$(bash scripts/signed-version.sh one.bin one.sig feed.pub); then
-              echo "::error::$os does not verify against the key this build ships"
-              exit 1
-            fi
-            if [ "$signed" != "${v%%+*}" ]; then
-              echo "::error::$os verifies but is signed for «${signed:-no version}», not $v"
-              exit 1
-            fi
-            echo "$os verifies, signed for $v"
-          done
+          bash scripts/check-update.sh channel.json "$v" feed.pub \
+            "https://github.com/${{ github.repository }}/releases/download/v$v/"
 
   msstore:
     name: Microsoft Store

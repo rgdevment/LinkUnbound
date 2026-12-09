@@ -2,12 +2,13 @@
 # A package that leaves out a library installs, and then the app does not start: libxdo was missed that way once.
 set -uo pipefail
 
-if [ $# -ne 2 ] || [ ! -f "$1" ] || [ ! -f "$2" ]; then
-  echo "usage: check-linux-packages.sh <the .deb or .rpm> <the tauri.conf.json it was built from>" >&2
+if [ $# -lt 2 ] || [ $# -gt 3 ] || [ ! -f "$1" ] || [ ! -f "$2" ]; then
+  echo "usage: check-linux-packages.sh <the .deb or .rpm> <the tauri.conf.json it was built from> [the semver it ships]" >&2
   exit 2
 fi
 package=$1
 conf=$2
+semver=${3:-}
 
 status=0
 amiss() {
@@ -34,7 +35,8 @@ case "$package" in
     format=rpm
     needs=$(rpm -qp --requires "$package" 2> /dev/null | sed 's/ *$//')
     files=$(rpm -qp --list "$package" 2> /dev/null)
-    rpm2cpio "$package" | (cd "$unpacked" && cpio -idm --quiet) || amiss "the .rpm could not be unpacked to read what its binaries link"
+    # rpm 4.18 exits 1 after writing the whole payload when the package carries no LONGARCHIVESIZE, as the bundler's never does.
+    { rpm2cpio "$package" 2> /dev/null || true; } | (cd "$unpacked" && cpio -idm --quiet) || amiss "the .rpm could not be unpacked to read what its binaries link"
     ;;
   *)
     echo "neither a .deb nor a .rpm: $package" >&2
@@ -95,6 +97,37 @@ else
   removal=$(rpm -qp --scripts "$package" 2> /dev/null | sed -n '/^preuninstall scriptlet/,/^[a-z]* *scriptlet/p')
 fi
 grep -qF '/usr/bin/linkunbound-shell' <<< "$removal" || amiss "the .$format does not stop tabear when it is removed"
+
+# The updater reads this mark to pick the package it fetches.
+if [ -f "$unpacked/usr/bin/linkunbound-settings" ]; then
+  want_mark="__TAURI_BUNDLE_TYPE_VAR_$(tr '[:lower:]' '[:upper:]' <<< "$format")"
+  marks=$(grep -aoE '__TAURI_BUNDLE_TYPE_VAR_[A-Z]{3}' "$unpacked/usr/bin/linkunbound-settings" | sort -u | paste -sd, -)
+  [ "$marks" = "$want_mark" ] || amiss "linkunbound-settings is marked «${marks:-nothing}», not $want_mark, so the updater would not know it came in a .$format"
+fi
+
+# dpkg and rpm read 2.19.0-beta.1 as newer than 2.19.0, so a candidate ships as 2.19.0~beta.1 and 2.19.0-0.beta.1.
+if [ -n "$semver" ]; then
+  core=${semver%%-*}
+  pre=""
+  [ "$core" = "$semver" ] || pre=${semver#*-}
+  if [ "$format" = deb ]; then
+    want=$core
+    [ -z "$pre" ] || want="$core~${pre//-/.}"
+    got=$(dpkg-deb --field "$package" Version)
+    stable=$core
+    older() { dpkg --compare-versions "$1" lt "$2"; }
+  else
+    want=$core-1
+    [ -z "$pre" ] || want="$core-0.${pre//-/.}"
+    got=$(rpm -qp --queryformat '%{VERSION}-%{RELEASE}' "$package" 2> /dev/null)
+    stable=$core-1
+    older() { [ "$(rpm --eval "%{lua: print(rpm.vercmp('$1', '$2'))}")" = -1 ]; }
+  fi
+  [ "$got" = "$want" ] || amiss "the .$format says it is «$got», and $semver ships as $want"
+  if [ -n "$pre" ] && ! older "$got" "$stable"; then
+    amiss "the .$format's $got does not come before $stable, so the stable release would not replace it"
+  fi
+fi
 
 [ "$status" -eq 0 ] && echo "$(basename "$package") asks for: $(paste -sd, <<< "$needs")"
 exit $status
