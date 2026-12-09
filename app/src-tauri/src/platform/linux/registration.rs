@@ -102,4 +102,16 @@ mod tests {
             Some("notOnThisPlatform")
         );
     }
+
+    #[test]
+    fn the_types_it_reports_count_for_receiving_everything_by_the_names_it_gives_them() {
+        let counted: Vec<String> = Current
+            .state()
+            .associations
+            .into_iter()
+            .filter(|a| !a.optional)
+            .map(|a| a.scheme)
+            .collect();
+        assert_eq!(counted, ["http", "https"]);
+    }
 }
