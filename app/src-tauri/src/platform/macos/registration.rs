@@ -1,8 +1,10 @@
 use crate::platform::Registration;
-use crate::system::{Association, Health, SystemState};
+use std::collections::HashMap;
+
+use crate::system::{Association, Health, Owner, SystemState};
 use linkunbound_mac::{
-    association_report, is_bundled, is_default_browser, own_bundle_id, register, startup_state,
-    unregister,
+    Holder, Reported, association_report, is_bundled, is_default_browser, own_bundle_id, register,
+    startup_state, unregister,
 };
 use linkunbound_platform::System;
 
@@ -25,6 +27,29 @@ fn health(bundled: bool, default: bool, mounted: bool) -> Health {
     } else {
         Health::NotRegistered
     }
+}
+
+/// The owner by name and picture. One application usually opens most of the types, so its
+/// picture is read once per report rather than once per type.
+fn associations(
+    report: Vec<Reported>,
+    mut picture: impl FnMut(&Holder) -> Option<String>,
+) -> Vec<Association> {
+    let mut pictures: HashMap<String, Option<String>> = HashMap::new();
+    report
+        .into_iter()
+        .map(|reported| {
+            let mut association = Association::new(reported.name, reported.held);
+            association.owner = reported.owner.map(|holder| Owner {
+                icon: pictures
+                    .entry(holder.bundle_id.to_ascii_lowercase())
+                    .or_insert_with(|| picture(&holder))
+                    .clone(),
+                name: holder.name,
+            });
+            association
+        })
+        .collect()
 }
 
 impl Registration for System {
@@ -51,10 +76,9 @@ impl Registration for System {
             edge_installed: false,
             registered: bundled,
             is_default: default,
-            associations: association_report()
-                .into_iter()
-                .map(|(scheme, held)| Association::new(scheme, held))
-                .collect(),
+            associations: associations(association_report(), |holder| {
+                crate::app_icon_data(&holder.path, &holder.bundle_id)
+            }),
             starts_with_system: startup.as_ref().is_some_and(|s| s.enabled),
             startup_is_ours: startup.is_none_or(|s| s.ours_to_change),
         }
@@ -85,7 +109,7 @@ impl Registration for System {
 
 #[cfg(test)]
 mod tests {
-    use super::health;
+    use super::{associations, health};
     use crate::platform::{Autostart, Current, Registration};
     use crate::system::Health;
 
@@ -136,7 +160,7 @@ mod tests {
         assert!(!state.registered);
         assert!(state.registered_path.is_none());
         assert!(!state.is_default);
-        assert_eq!(state.associations.len(), 2);
+        assert_eq!(state.associations.len(), 7);
         assert!(state.associations.iter().all(|a| !a.held));
         assert!(!state.starts_with_system);
         assert!(state.startup_is_ours);
@@ -159,6 +183,114 @@ mod tests {
             .filter(|a| !a.optional)
             .map(|a| a.scheme)
             .collect();
-        assert_eq!(counted, ["http", "https"]);
+        assert_eq!(counted, ["http", "https", ".html", ".xhtml"]);
+    }
+
+    /// Every type tabear declares is shown, but only the web and its pages decide whether
+    /// it receives everything: the drawings, the PDFs and the pictures are the person's choice.
+    #[test]
+    fn the_declared_extras_are_reported_as_optional() {
+        let optional: Vec<String> = Current
+            .state()
+            .associations
+            .into_iter()
+            .filter(|a| a.optional)
+            .map(|a| a.scheme)
+            .collect();
+        assert_eq!(optional, [".svg", ".pdf", ".webp"]);
+    }
+
+    fn holder(bundle_id: &str, name: &str) -> linkunbound_mac::Holder {
+        linkunbound_mac::Holder {
+            bundle_id: bundle_id.to_owned(),
+            name: name.to_owned(),
+            path: format!("/Applications/{name}.app"),
+        }
+    }
+
+    fn reported(
+        name: &str,
+        held: bool,
+        owner: Option<linkunbound_mac::Holder>,
+    ) -> linkunbound_mac::Reported {
+        linkunbound_mac::Reported {
+            name: name.to_owned(),
+            held,
+            owner,
+        }
+    }
+
+    /// The screen names the application, never its bundle id, and a type nobody opens keeps
+    /// no owner rather than an empty one.
+    #[test]
+    fn each_owner_is_named_and_pictured_once_per_application() {
+        let mut drawn = Vec::new();
+        let report = vec![
+            reported(
+                "http",
+                false,
+                Some(holder("org.mozilla.firefox", "Firefox")),
+            ),
+            reported(
+                "https",
+                false,
+                Some(holder("ORG.mozilla.Firefox", "Firefox")),
+            ),
+            reported(
+                ".html",
+                true,
+                Some(holder("dev.rgdevment.linkunbound", "tabear")),
+            ),
+            reported(".webp", false, None),
+        ];
+        let found = associations(report, |h| {
+            drawn.push(h.bundle_id.clone());
+            Some(format!("picture of {}", h.name))
+        });
+        assert_eq!(drawn, ["org.mozilla.firefox", "dev.rgdevment.linkunbound"]);
+        let owners: Vec<_> = found
+            .iter()
+            .map(|a| {
+                a.owner
+                    .as_ref()
+                    .map(|o| (o.name.as_str(), o.icon.as_deref()))
+            })
+            .collect();
+        assert_eq!(
+            owners,
+            [
+                Some(("Firefox", Some("picture of Firefox"))),
+                Some(("Firefox", Some("picture of Firefox"))),
+                Some(("tabear", Some("picture of tabear"))),
+                None,
+            ]
+        );
+        assert_eq!(
+            found
+                .iter()
+                .map(|a| (a.scheme.as_str(), a.held, a.optional))
+                .collect::<Vec<_>>(),
+            [
+                ("http", false, false),
+                ("https", false, false),
+                (".html", true, false),
+                (".webp", false, true),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_owner_without_a_picture_is_still_named() {
+        let found = associations(
+            vec![reported(
+                "https",
+                false,
+                Some(holder("com.example.browser", "Example")),
+            )],
+            |_| None,
+        );
+        let owner = found[0].owner.as_ref().expect("an owner");
+        assert_eq!(owner.name, "Example");
+        assert!(owner.icon.is_none());
     }
 }
