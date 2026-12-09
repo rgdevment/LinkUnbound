@@ -12,6 +12,7 @@ pub mod opener;
 pub mod place;
 pub mod platform;
 mod reach;
+mod row;
 pub mod settings_start;
 pub mod shortcut;
 pub mod single;
@@ -23,9 +24,10 @@ pub mod window_events;
 use std::rc::Rc;
 
 pub use reach::{IN_THE_ROW, Reaches, Said, in_the_row, next_live, reaches};
+pub use row::{Listed, destinations, short_name};
 
 use linkunbound_core::update::{Looked, Progress, ShopSaid, how_it_installs};
-use linkunbound_core::{Browser, Strings, host_of, local_file_parts, looks_unresolved, site_of};
+use linkunbound_core::{Strings, host_of, local_file_parts, looks_unresolved, site_of};
 
 /// Both windows read the same palette, so the choice is applied once per window
 /// rather than threaded through every component that draws.
@@ -47,50 +49,6 @@ pub const HALO: f32 = <platform::Current as platform::Placing>::HALO;
 
 /// Logical side the list draws the icon at; the resident asks for it in screen pixels.
 pub const ICON_SIDE: u32 = 24;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Listed {
-    pub browser_id: String,
-    pub profile_id: Option<String>,
-    pub name: String,
-    pub profile: String,
-    pub icon: Option<String>,
-    pub can_private: bool,
-    /// The key the person gave this row, if any.
-    pub key: Option<char>,
-}
-
-#[must_use]
-pub fn destinations(browsers: &[Browser]) -> Vec<Listed> {
-    browsers
-        .iter()
-        .filter(|b| !b.hidden)
-        .flat_map(|browser| {
-            let base = Listed {
-                browser_id: browser.id.clone(),
-                profile_id: None,
-                name: browser.name.clone(),
-                profile: String::new(),
-                icon: None,
-                can_private: browser.supports_private(),
-                key: browser.key_for(None),
-            };
-            browser
-                .shown_rows()
-                .into_iter()
-                .map(|profile| match profile {
-                    None => base.clone(),
-                    Some(profile) => Listed {
-                        profile_id: Some(profile.id.clone()),
-                        profile: profile.name.clone(),
-                        key: browser.key_for(Some(&profile.id)),
-                        ..base.clone()
-                    },
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect()
-}
 
 /// The strip atop the picker, worded. `None` is no strip: the copy is current, the offer was
 /// put away for this session, or nothing is under way.
@@ -247,21 +205,17 @@ pub fn row_typed(
     i32::try_from(at).ok()
 }
 
-/// What a browser is called among friends: the maker's name in front and «Browser» at the end
-/// say nothing a small card has room for.
-#[must_use]
-pub fn short_name(name: &str) -> &str {
-    let name = name.trim();
-    let name = ["Google ", "Mozilla ", "Microsoft "]
-        .iter()
-        .find_map(|maker| name.strip_prefix(maker))
-        .unwrap_or(name);
-    name.strip_suffix(" Browser").unwrap_or(name)
-}
-
 fn image_for(path: Option<&str>) -> slint::Image {
     path.and_then(|p| slint::Image::load_from_path(std::path::Path::new(p)).ok())
         .unwrap_or_default()
+}
+
+fn color_of(hex: &str) -> slint::Color {
+    let digits = hex.trim().trim_start_matches('#');
+    match u32::from_str_radix(digits, 16) {
+        Ok(rgb) if digits.len() == 6 => slint::Color::from_argb_encoded(0xff00_0000 | rgb),
+        _ => slint::Color::default(),
+    }
 }
 
 /// The rows alone, leaving what the person already chose in the picker as it is.
@@ -273,8 +227,16 @@ pub fn show_rows(window: &Picker, rows: &[Listed]) {
         .map(|(row, key)| Destination {
             key: key.map(String::from).unwrap_or_default().into(),
             name: row.name.clone().into(),
-            short: short_name(&row.name).into(),
+            short: row.shown_name().into(),
             profile: row.profile.clone().into(),
+            title: row.title().into(),
+            under: row.under().into(),
+            initial: row.initial.clone().into(),
+            color: color_of(&row.color),
+            picture: image_for(row.picture.as_deref()),
+            first: row.first_of_group,
+            siblings: i32::try_from(row.siblings).unwrap_or(i32::MAX),
+            only_browser: row.only_browser,
             icon: image_for(row.icon.as_deref()),
             can_private: row.can_private,
         })
@@ -385,33 +347,11 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
 mod baselines;
 
 #[cfg(test)]
-mod short {
-    use super::short_name;
-
-    #[test]
-    fn a_browser_goes_by_its_own_name() {
-        for (full, short) in [
-            ("Google Chrome", "Chrome"),
-            ("Mozilla Firefox", "Firefox"),
-            ("Microsoft Edge", "Edge"),
-            ("Brave Browser", "Brave"),
-            ("Vivaldi", "Vivaldi"),
-            ("Google Chrome Beta", "Chrome Beta"),
-            ("Opera GX", "Opera GX"),
-        ] {
-            assert_eq!(short_name(full), short, "{full}");
-        }
-    }
-}
-
-#[cfg(test)]
 mod tests {
     use super::ShopSaid;
     use super::dress;
-    use super::{
-        Listed, Palette, Reaches, destinations, image_for, in_the_row, paint, reaches, split,
-    };
-    use linkunbound_core::{Browser, Language, Profile, Scope, Strings, looks_unresolved};
+    use super::{Listed, Palette, Reaches, image_for, in_the_row, paint, reaches, split};
+    use linkunbound_core::{Language, Scope, Strings, looks_unresolved};
     use slint::ComponentHandle;
     use std::sync::LazyLock;
 
@@ -420,57 +360,6 @@ mod tests {
 
     fn english() -> Strings {
         Language::of_code("en").expect("en is embedded").strings()
-    }
-
-    fn browser(id: &str, profiles: &[&str], private: bool) -> Browser {
-        Browser {
-            id: id.to_owned(),
-            name: id.to_owned(),
-            exe: format!("{id}.exe"),
-            profiles: profiles
-                .iter()
-                .map(|p| Profile {
-                    id: (*p).to_owned(),
-                    name: (*p).to_owned(),
-                    ..Default::default()
-                })
-                .collect(),
-            private_flag: private.then(|| "--incognito".to_owned()),
-            ..Default::default()
-        }
-    }
-
-    #[test]
-    fn a_browser_with_profiles_becomes_one_row_each() {
-        let rows = destinations(&[browser("chrome", &["Default", "Work"], true)]);
-        assert_eq!(rows.len(), 2);
-        assert_eq!(rows[1].profile, "Work");
-        assert_eq!(rows[1].profile_id.as_deref(), Some("Work"));
-    }
-
-    #[test]
-    fn a_browser_without_profiles_is_a_single_row() {
-        let rows = destinations(&[browser("firefox", &[], true)]);
-        assert_eq!(rows.len(), 1);
-        assert!(rows[0].profile_id.is_none());
-    }
-
-    #[test]
-    fn a_hidden_browser_never_reaches_the_picker() {
-        let hidden = Browser {
-            hidden: true,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
-            ..browser("edge", &[], true)
-        };
-        assert!(destinations(&[hidden]).is_empty());
-    }
-
-    #[test]
-    fn a_browser_that_cannot_open_privately_says_so_up_front() {
-        let rows = destinations(&[browser("odd", &[], false)]);
-        assert!(!rows[0].can_private);
     }
 
     const PLAIN: &str = "https://github.com/a";
@@ -485,6 +374,7 @@ mod tests {
                 icon: None,
                 can_private: true,
                 key: None,
+                ..Default::default()
             },
             Listed {
                 browser_id: "chrome".to_owned(),
@@ -494,6 +384,7 @@ mod tests {
                 icon: None,
                 can_private: false,
                 key: None,
+                ..Default::default()
             },
         ]
     }
@@ -613,6 +504,7 @@ mod tests {
             icon: None,
             can_private: true,
             key,
+            ..Default::default()
         }
     }
 
@@ -1444,13 +1336,6 @@ mod tests {
     fn an_index_out_of_range_falls_back_to_writing_nothing() {
         assert!(Reaches::at(99).scope("https://x.test/", "x.test").is_none());
         assert!(Reaches::at(-1).scope("https://x.test/", "x.test").is_none());
-    }
-
-    #[test]
-    fn a_destination_carries_the_profile_the_launcher_will_need() {
-        let rows: Vec<Listed> = destinations(&[browser("chrome", &["Work"], true)]);
-        assert_eq!(rows[0].browser_id, "chrome");
-        assert_eq!(rows[0].profile_id.as_deref(), Some("Work"));
     }
 
     /// Both windows are told once, and each has its own copy of the palette: telling only the

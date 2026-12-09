@@ -135,6 +135,8 @@ pub fn with_apps(
             profile: String::new(),
             can_private: false,
             key: None,
+            first_of_group: true,
+            ..Default::default()
         });
     }
     listed
@@ -408,6 +410,7 @@ mod tests {
             can_private: false,
             icon: None,
             key: None,
+            ..Default::default()
         }
     }
 

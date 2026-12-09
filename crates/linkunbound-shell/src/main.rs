@@ -1048,12 +1048,8 @@ mod tests {
     fn row_for(browser_id: &str) -> Listed {
         Listed {
             browser_id: browser_id.to_owned(),
-            profile_id: None,
             name: browser_id.to_owned(),
-            profile: String::new(),
-            icon: None,
-            can_private: false,
-            key: None,
+            ..Default::default()
         }
     }
     fn browser_named(id: &str) -> linkunbound_core::Browser {

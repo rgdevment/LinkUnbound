@@ -64,6 +64,7 @@ fn main() -> Result<(), slint::PlatformError> {
             icon: icon("google-chrome"),
             can_private: true,
             key: None,
+            ..Default::default()
         },
         Listed {
             browser_id: "firefox".to_owned(),
@@ -73,6 +74,7 @@ fn main() -> Result<(), slint::PlatformError> {
             icon: icon("firefox-308046b0af4a39cb"),
             can_private: true,
             key: None,
+            ..Default::default()
         },
         Listed {
             browser_id: "vivaldi".to_owned(),
@@ -82,6 +84,7 @@ fn main() -> Result<(), slint::PlatformError> {
             icon: icon("vivaldi-xzttkvpr7ou6s6fgtka6s5fohm"),
             can_private: false,
             key: None,
+            ..Default::default()
         },
     ];
 
