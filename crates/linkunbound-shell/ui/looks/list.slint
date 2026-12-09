@@ -2,88 +2,273 @@ import { Destination } from "../contract.slint";
 import { Palette, Measures } from "../tokens.slint";
 import { KeyCap, Badge } from "../parts.slint";
 
-// The rows: key, icon, name, profile; nine on screen and the rest scroll under them.
+// A profile's mark: its picture when there is one, else its initial on its color, ringed in the
+// sheet's color so it reads over the browser's icon.
+component Avatar inherits Rectangle {
+    in property <string> initial;
+    in property <color> tint;
+    in property <image> picture;
+    in property <length> side;
+    width: self.side + 4px;
+    height: self.side + 4px;
+    border-radius: self.width / 2;
+    background: Palette.light ? #FFFFFF : #1E2027;
+    Rectangle {
+        x: 2px;
+        y: 2px;
+        width: root.side;
+        height: root.side;
+        border-radius: root.side / 2;
+        background: root.tint;
+        clip: true;
+        if root.picture.width > 0: Image {
+            source: root.picture;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+            image-rendering: smooth;
+        }
+        if root.picture.width <= 0: Text {
+            text: root.initial;
+            font-size: root.side * 0.56;
+            font-weight: Measures.weight-heavy;
+            color: #FFFFFF;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            width: 100%;
+            height: 100%;
+        }
+    }
+}
+
+// The rows: icon with the profile's mark, the name over the profile, and the key at the end; nine
+// on screen and the rest scroll under them. Two lines, so a long profile is cut before the name.
+// Rows stay flat and `chosen-at` is the flat index; grouped, a browser's other profiles ride on its
+// row as marks with their keys, up to three, or two and «+N», which unfolds them into rows.
 export component ListLook inherits Rectangle {
     in property <[Destination]> rows;
     in property <bool> private-on;
     in property <int> chosen-at;
     in property <length> room;
+    in property <bool> grouped;
     callback open(int);
     callback hovered(int);
 
-    // The arrows choose rows the window may not show: the chosen one is brought into sight, and a
-    // new link starts from the top.
+    // The first row of the group unfolded into rows, or -1.
+    property <int> unfolded: -1;
+    property <length> mark-side: round(Measures.icon * 0.58 / 1px) * 1px;
+    property <length> chip-side: round(Measures.icon * 0.75 / 1px) * 1px;
+
+    // The arrows choose rows the window may not show: the row holding the chosen one is brought
+    // into sight, and a new link starts from the top, folded.
     changed rows => {
         list.content-y = 0;
+        root.unfolded = -1;
+    }
+    changed grouped => {
+        root.unfolded = -1;
     }
     changed chosen-at => {
-        list.content-y = root.chosen-at < 0 ? 0 : clamp(list.content-y, -(root.chosen-at * Measures.row), root.room - (root.chosen-at * Measures.row + Measures.row + 11px));
+        if (root.chosen-at < 0) {
+            list.content-y = 0;
+        }
     }
+    function bring(top: length) {
+        list.content-y = clamp(list.content-y, -top, root.room - (top + Measures.row + 11px));
+    }
+
     list := Flickable {
         height: root.room;
-        content-height: root.rows.length * Measures.row + 12px;
-        VerticalLayout {
+        content-height: column.preferred-height;
+        column := VerticalLayout {
             padding: 6px;
-            spacing: 1px;
-            for item[i] in root.rows: Rectangle {
+            spacing: 0px;
+            for item[i] in root.rows: row := Rectangle {
+                // Grouped, the first row of a browser carries the rows right after it, its other
+                // profiles, as marks; those ride on it and are not drawn here.
+                property <int> riders: root.grouped && item.first ? item.siblings : 0;
+                // Riding, and not unfolded: drawn on its browser's line as a mark, not here.
+                property <bool> riding: root.grouped && !item.first && !(root.unfolded >= 0 && root.unfolded < i && i <= root.unfolded + root.rows[root.unfolded].siblings);
+                property <bool> carries: self.riders > 0 && root.unfolded != i;
+                property <bool> holds-chosen: i == root.chosen-at || (self.carries && root.chosen-at > i && root.chosen-at <= i + self.riders);
+                property <int> marks: !self.carries ? 0 : (self.riders <= 3 ? self.riders : 2);
+                property <int> more: self.carries ? self.riders - self.marks : 0;
                 property <bool> greyed: root.private-on && !item.can-private;
                 property <bool> lit: touch.has-hover || i == root.chosen-at;
                 property <bool> marked: self.lit && !self.greyed && Palette.contrast;
-                height: Measures.row - 1px;
-                border-radius: 6px;
-                background: self.marked ? Palette.brand-soft : (self.lit && !self.greyed ? Palette.hover : transparent);
-                border-width: self.marked ? 1.5px : (Palette.contrast ? 1px : 0px);
-                border-color: self.marked ? Palette.brand : Palette.row-edge;
-                opacity: self.greyed ? 0.45 : 1.0;
-                accessible-role: button;
-                accessible-label: item.profile != "" ? item.name + " · " + item.profile : item.name;
-                accessible-action-default => { root.open(i); }
-                touch := TouchArea {
-                    enabled: !parent.greyed;
-                    clicked => { root.open(i); }
-                    changed has-hover => { root.hovered(self.has-hover ? i : -1); }
+                // The chip under the pointer, if any: leaving the row for a chip is not leaving it.
+                property <int> chip-hover: -1;
+                // Chosen among the profiles behind «+N»: they unfold, so the chosen one is seen.
+                property <bool> hides-chosen: self.carries && root.chosen-at > i + self.marks && root.chosen-at <= i + self.riders;
+                changed hides-chosen => {
+                    if (self.hides-chosen) {
+                        root.unfolded = i;
+                    }
                 }
-                HorizontalLayout {
-                    padding-left: 10px;
-                    padding-right: 10px;
-                    spacing: 11px;
-                    Rectangle {
-                        width: 22px;
-                        KeyCap {
-                            y: (parent.height - self.height) / 2;
-                            key: item.key;
+                changed riding => {
+                    if (!self.riding && i == root.chosen-at) {
+                        root.bring(self.y - 6px);
+                    }
+                }
+                changed holds-chosen => {
+                    if (self.holds-chosen && !self.riding) {
+                        root.bring(self.y - 6px);
+                    }
+                }
+                height: self.riding ? 0px : Measures.row;
+                visible: !self.riding;
+                Rectangle {
+                    y: 0px;
+                    height: Measures.row - 1px;
+                    border-radius: Measures.r-card;
+                    background: row.marked ? Palette.brand-soft : (row.lit && !row.greyed ? Palette.hover : transparent);
+                    border-width: row.marked ? 1.5px : (Palette.contrast ? 1px : 0px);
+                    border-color: row.marked ? Palette.brand : Palette.row-edge;
+                    opacity: row.greyed ? 0.45 : 1.0;
+                    accessible-role: button;
+                    accessible-label: item.under != "" ? item.title + " · " + item.under : item.title;
+                    accessible-action-default => { root.open(i); }
+                    touch := TouchArea {
+                        enabled: !row.greyed && !row.riding;
+                        clicked => { root.open(i); }
+                        changed has-hover => { root.hovered(self.has-hover ? i : row.chip-hover); }
+                    }
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 8px;
+                        spacing: 11px;
+                        Rectangle {
+                            width: Measures.icon;
+                            Badge {
+                                y: (parent.height - self.height) / 2;
+                                width: Measures.icon;
+                                height: Measures.icon;
+                                icon: item.icon;
+                                secret: false;
+                            }
+                            if item.profile != "": Avatar {
+                                x: parent.width - self.width + 4px;
+                                y: (parent.height + Measures.icon) / 2 - self.height + 4px;
+                                side: root.mark-side;
+                                initial: item.initial;
+                                tint: item.color;
+                                picture: item.picture;
+                            }
+                            // About to open privately: a violet dot at the icon's top corner.
+                            if root.private-on && item.can-private: Rectangle {
+                                x: -3px;
+                                y: (parent.height - Measures.icon) / 2 - 3px;
+                                width: 11px;
+                                height: 11px;
+                                border-radius: 5.5px;
+                                background: Palette.secret;
+                                border-width: 2px;
+                                border-color: Palette.light ? #FFFFFF : #1E2027;
+                            }
                         }
-                    }
-                    Badge {
-                        y: (parent.height - self.height) / 2;
-                        width: Measures.icon;
-                        height: Measures.icon;
-                        icon: item.icon;
-                        secret: root.private-on && item.can-private;
-                    }
-                    Text {
-                        text: item.name;
-                        font-size: Measures.text-name;
-                        color: Palette.ink;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        horizontal-stretch: 1;
-                    }
-                    if item.profile != "": Rectangle {
-                        horizontal-stretch: 0;
-                        y: (parent.height - self.height) / 2;
-                        height: 20px;
-                        width: profile.preferred-width + 16px;
-                        border-radius: 10px;
-                        background: Palette.chip;
-                        profile := Text {
-                            text: item.profile;
-                            font-size: Measures.text-small;
-                            color: Palette.dim;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                            width: 100%;
-                            height: 100%;
+                        // Two lines fit the shortest row at the largest text: each keeps its share.
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 0px;
+                            Text {
+                                text: item.title;
+                                font-size: Measures.text-body;
+                                font-weight: Measures.weight-strong;
+                                color: Palette.ink;
+                                overflow: elide;
+                                vertical-alignment: center;
+                                height: item.under != "" ? min(self.preferred-height, (Measures.row - 1px) * 0.52) : self.preferred-height;
+                            }
+                            if item.under != "": Text {
+                                text: item.under;
+                                font-size: Measures.text-small;
+                                color: Palette.dim;
+                                overflow: elide;
+                                vertical-alignment: center;
+                                height: min(self.preferred-height, (Measures.row - 1px) * 0.46);
+                            }
+                        }
+                        // The other profiles of the browser, each with its own key.
+                        if row.carries: HorizontalLayout {
+                            horizontal-stretch: 0;
+                            spacing: 3px;
+                            alignment: end;
+                            for j in row.marks: mark := Rectangle {
+                                property <int> at: i + 1 + j;
+                                property <Destination> other: root.rows[self.at];
+                                property <bool> off: root.private-on && !self.other.can-private;
+                                property <bool> lit: chip.has-hover || self.at == root.chosen-at;
+                                y: (parent.height - self.height) / 2;
+                                height: root.chip-side + 8px;
+                                width: chip-row.preferred-width;
+                                border-radius: Measures.r-card - 3px;
+                                background: self.lit && !self.off ? Palette.brand-soft : Palette.chip;
+                                border-width: self.lit && !self.off && Palette.contrast ? 1.5px : 0px;
+                                border-color: Palette.brand;
+                                accessible-role: button;
+                                accessible-label: self.other.under != "" ? self.other.title + " · " + self.other.under : self.other.title;
+                                accessible-action-default => { root.open(self.at); }
+                                chip := TouchArea {
+                                    enabled: !mark.off;
+                                    clicked => { root.open(mark.at); }
+                                    changed has-hover => {
+                                        row.chip-hover = self.has-hover ? mark.at : -1;
+                                        root.hovered(self.has-hover ? mark.at : (touch.has-hover ? i : -1));
+                                    }
+                                }
+                                chip-row := HorizontalLayout {
+                                    padding-left: 3px;
+                                    padding-right: 4px;
+                                    spacing: 4px;
+                                    alignment: center;
+                                    Avatar {
+                                        y: (parent.height - self.height) / 2;
+                                        side: root.chip-side - 4px;
+                                        initial: mark.other.initial;
+                                        tint: mark.other.color;
+                                        picture: mark.other.picture;
+                                    }
+                                    KeyCap {
+                                        y: (parent.height - self.height) / 2;
+                                        key: mark.other.key;
+                                        lit: mark.at == root.chosen-at && !mark.off;
+                                    }
+                                }
+                            }
+                            if row.more > 0: Rectangle {
+                                property <bool> lit: unfold.has-hover;
+                                y: (parent.height - self.height) / 2;
+                                height: root.chip-side + 8px;
+                                width: count.preferred-width + 14px;
+                                border-radius: Measures.r-card - 3px;
+                                background: self.lit ? Palette.brand-soft : Palette.chip;
+                                accessible-role: button;
+                                accessible-label: "+" + row.more;
+                                accessible-action-default => { root.unfolded = i; }
+                                unfold := TouchArea {
+                                    clicked => { root.unfolded = i; }
+                                }
+                                count := Text {
+                                    text: "+" + row.more;
+                                    font-size: Measures.text-note;
+                                    font-weight: Measures.weight-strong;
+                                    color: Palette.dim;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    width: 100%;
+                                    height: 100%;
+                                }
+                            }
+                        }
+                        Rectangle {
+                            width: max(20px, key.preferred-width);
+                            key := KeyCap {
+                                y: (parent.height - self.height) / 2;
+                                x: parent.width - self.width;
+                                key: item.key;
+                                lit: i == root.chosen-at && !row.greyed;
+                            }
                         }
                     }
                 }
