@@ -5,6 +5,7 @@ pub mod capture;
 mod config;
 mod detect;
 pub mod fonts;
+mod gecko;
 pub mod home;
 mod hostile;
 mod i18n;
@@ -61,6 +62,7 @@ pub use config::{
     write_rules,
 };
 pub use detect::{chromium_home_on_mac, chromium_home_on_windows, id_for, profiles_in};
+pub use gecko::{GeckoProfile, GeckoProfiles, gecko_profiles};
 pub use hostile::{as_file_name, disarm, is_remote};
 pub use i18n::{Language, Strings};
 pub use icons::{cached_icon, prune as prune_icons};
