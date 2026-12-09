@@ -90,6 +90,11 @@ pub struct Browser {
     pub profile_order: Vec<String>,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub profile_colors: std::collections::BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detected_name: Option<String>,
+    /// Names older detections gave this id, for files saved before `detected_name` existed.
+    #[serde(skip)]
+    pub former_names: Vec<String>,
     #[serde(skip)]
     pub renamed: bool,
     #[serde(skip)]
@@ -166,12 +171,14 @@ pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
                 ..kept.clone()
             });
         } else if let Some(found) = detected.iter().find(|d| d.id == kept.id) {
+            let (name, detected_name) = chosen_name(kept, found);
             // What the user edited wins; what detection owns is the path, the
             // profiles and whether the browser can open privately at all.
             out.push(Browser {
                 hidden: kept.hidden,
-                name: kept.name.clone(),
-                renamed: kept.name != found.name,
+                renamed: name != found.name,
+                name,
+                detected_name,
                 extra_args: kept.extra_args.clone(),
                 private_flag: kept.private_flag.clone(),
                 icon_path: kept.icon_path.clone(),
@@ -196,10 +203,28 @@ pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
             mine.icon_path = mine.icon_path.take().or(found.icon_path);
             mine.private_flag = mine.private_flag.take().or(found.private_flag);
         } else if !out.iter().any(|b| b.id == found.id) {
-            out.push(found);
+            out.push(Browser {
+                detected_name: Some(found.name.clone()),
+                ..found
+            });
         }
     }
     out
+}
+
+/// A guess on a file without `detected_name` is never saved as one, so it stays a guess.
+fn chosen_name(kept: &Browser, found: &Browser) -> (String, Option<String>) {
+    let typed = match &kept.detected_name {
+        Some(base) => kept.name != *base,
+        None => kept.name != found.name && !found.former_names.contains(&kept.name),
+    };
+    if !typed {
+        (found.name.clone(), Some(found.name.clone()))
+    } else if kept.detected_name.is_some() {
+        (kept.name.clone(), Some(found.name.clone()))
+    } else {
+        (kept.name.clone(), None)
+    }
 }
 
 /// A browser the user added by hand before detection could see it, as a Store one, is the same
@@ -236,6 +261,8 @@ impl Browser {
             profile_colors: Default::default(),
             profiles: Vec::new(),
             profile_sources: Vec::new(),
+            detected_name: None,
+            former_names: Vec::new(),
             renamed: true,
             ..self.clone()
         }
@@ -1187,5 +1214,151 @@ mod merging {
 
         let back: Browser = serde_json::from_value(value).unwrap();
         assert_eq!(back, chrome);
+    }
+
+    fn named(id: &str, name: &str) -> Browser {
+        Browser {
+            name: name.to_owned(),
+            ..browser(id, "C:/chrome.exe")
+        }
+    }
+
+    fn saved_with_base(name: &str, base: &str) -> Browser {
+        Browser {
+            detected_name: Some(base.to_owned()),
+            ..named("chrome", name)
+        }
+    }
+
+    #[test]
+    fn a_new_detected_name_replaces_the_one_nobody_changed() {
+        let saved = [saved_with_base("Chrome", "Chrome")];
+        let out = merge(vec![named("chrome", "Google Chrome")], &saved);
+
+        assert_eq!(out[0].name, "Google Chrome");
+        assert!(!out[0].renamed);
+        assert_eq!(out[0].detected_name.as_deref(), Some("Google Chrome"));
+    }
+
+    #[test]
+    fn a_new_detected_name_does_not_replace_the_one_the_person_typed() {
+        let saved = [saved_with_base("Chrome del trabajo", "Chrome")];
+        let out = merge(vec![named("chrome", "Google Chrome")], &saved);
+
+        assert_eq!(out[0].name, "Chrome del trabajo");
+        assert!(out[0].renamed);
+        assert_eq!(out[0].detected_name.as_deref(), Some("Google Chrome"));
+    }
+
+    #[test]
+    fn typing_the_detected_name_back_clears_the_rename() {
+        let saved = [saved_with_base("Google Chrome", "Chrome")];
+        let out = merge(vec![named("chrome", "Google Chrome")], &saved);
+
+        assert_eq!(out[0].name, "Google Chrome");
+        assert!(!out[0].renamed);
+    }
+
+    #[test]
+    fn an_old_file_with_the_detected_name_seeds_the_base() {
+        let out = merge(
+            vec![named("chrome", "Chrome")],
+            &[named("chrome", "Chrome")],
+        );
+
+        assert_eq!(out[0].name, "Chrome");
+        assert!(!out[0].renamed);
+        assert_eq!(out[0].detected_name.as_deref(), Some("Chrome"));
+    }
+
+    #[test]
+    fn an_old_file_with_another_name_keeps_it_without_guessing_a_base() {
+        let out = merge(
+            vec![named("chrome", "Google Chrome")],
+            &[named("chrome", "Chrome del trabajo")],
+        );
+
+        assert_eq!(out[0].name, "Chrome del trabajo");
+        assert!(out[0].renamed);
+        assert_eq!(out[0].detected_name, None);
+    }
+
+    #[test]
+    fn an_old_file_with_a_former_detected_name_adopts_the_new_one() {
+        let found = Browser {
+            former_names: vec!["Chrome".to_owned()],
+            ..named("chrome", "Google Chrome")
+        };
+        let out = merge(vec![found], &[named("chrome", "Chrome")]);
+
+        assert_eq!(out[0].name, "Google Chrome");
+        assert!(!out[0].renamed);
+        assert_eq!(out[0].detected_name.as_deref(), Some("Google Chrome"));
+    }
+
+    #[test]
+    fn a_json_file_without_the_base_gets_it_after_a_merge() {
+        let old = serde_json::json!({ "id": "chrome", "name": "Chrome", "exe": "chrome.exe" });
+        let saved: Browser = serde_json::from_value(old).unwrap();
+        assert_eq!(saved.detected_name, None);
+
+        let out = merge(vec![named("chrome", "Chrome")], &[saved]);
+        let written = serde_json::to_value(&out[0]).unwrap();
+
+        assert_eq!(written["detected_name"], "Chrome");
+    }
+
+    #[test]
+    fn a_file_an_old_version_rewrote_without_the_base_keeps_a_real_rename() {
+        let rewritten = serde_json::json!({
+            "id": "chrome", "name": "Chrome del trabajo", "exe": "chrome.exe"
+        });
+        let saved: Browser = serde_json::from_value(rewritten).unwrap();
+
+        let out = merge(vec![named("chrome", "Google Chrome")], &[saved]);
+
+        assert_eq!(out[0].name, "Chrome del trabajo");
+        assert!(out[0].renamed);
+        assert!(
+            serde_json::to_value(&out[0])
+                .unwrap()
+                .get("detected_name")
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn former_names_are_never_read_from_nor_written_to_the_file() {
+        let raw = serde_json::json!({
+            "id": "chrome", "name": "Chrome", "exe": "chrome.exe",
+            "former_names": ["Old"]
+        });
+        let read: Browser = serde_json::from_value(raw).unwrap();
+        assert!(read.former_names.is_empty());
+
+        let loaded = Browser {
+            former_names: vec!["Old".to_owned()],
+            ..read
+        };
+        let written = serde_json::to_value(&loaded).unwrap();
+        assert!(written.get("former_names").is_none());
+    }
+
+    #[test]
+    fn a_browser_detected_for_the_first_time_records_its_name() {
+        let out = merge(vec![named("chrome", "Chrome")], &[]);
+
+        assert_eq!(out[0].detected_name.as_deref(), Some("Chrome"));
+        assert!(!out[0].renamed);
+    }
+
+    #[test]
+    fn a_duplicate_has_no_detected_name_and_counts_as_renamed() {
+        let original = saved_with_base("Chrome", "Chrome");
+        let copy = original.duplicated("chrome-2".to_owned(), "Chrome 2");
+
+        assert_eq!(copy.detected_name, None);
+        assert!(copy.former_names.is_empty());
+        assert!(copy.renamed);
     }
 }
