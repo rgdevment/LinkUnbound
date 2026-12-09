@@ -1,5 +1,40 @@
 [
   {
+    "version": "2.19.0",
+    "headline": {
+      "es": "Tabear llega a Linux",
+      "en": "Tabear comes to Linux"
+    },
+    "es": [
+      {
+        "title": "Ahora también en Linux",
+        "said": "tabear funciona en GNOME y KDE Plasma, en Wayland y en X11, con las mismas reglas, el mismo selector y los mismos ajustes que en Windows y macOS. Se instala con un paquete .deb o .rpm desde GitHub Releases, para x86_64 y aarch64, y se prueba en Ubuntu 24.04 y 26.04, Debian 13 y Fedora."
+      },
+      {
+        "title": "Hecho para Wayland",
+        "said": "el atajo para abrir los ajustes y el inicio con la sesión pasan por los portales de tu escritorio, que te piden confirmarlos solo cuando activas la opción. tabear nunca se salta Wayland: ahí el selector se abre en el centro de la pantalla."
+      },
+      {
+        "title": "Se actualiza solo",
+        "said": "cuando sale una versión nueva, tabear descarga el paquete que corresponde y el sistema te pide tu contraseña para instalarlo."
+      }
+    ],
+    "en": [
+      {
+        "title": "Now on Linux too",
+        "said": "tabear runs on GNOME and KDE Plasma, on Wayland and X11, with the same rules, picker and settings as on Windows and macOS. It installs from a .deb or .rpm package on GitHub Releases, for x86_64 and aarch64, and is tested on Ubuntu 24.04 and 26.04, Debian 13 and Fedora."
+      },
+      {
+        "title": "Made for Wayland",
+        "said": "The shortcut that opens the settings and starting with your session go through your desktop's portals, which ask you to confirm them only when you turn the option on. tabear never goes around Wayland, so there the picker opens in the middle of the screen."
+      },
+      {
+        "title": "Updates itself",
+        "said": "When a new version comes out, tabear downloads the right package and the system asks for your password to install it."
+      }
+    ]
+  },
+  {
     "version": "2.18.0",
     "headline": {
       "es": "Una sola carpeta en Windows y tabear listo desde que inicias sesión",
