@@ -61,6 +61,31 @@ pub struct ChromiumProfiles {
 
 const LOCAL_STATE_LIMIT: u64 = 32 * 1024 * 1024;
 const ACCOUNT_PICTURE: &str = "Google Profile Picture.png";
+const IGNORE_MISSING_DIR: &str = "--ignore-profile-directory-if-not-exists";
+
+/// Chrome, Edge, Brave and Vivaldi honour `--ignore-profile-directory-if-not-exists`, so a
+/// profile deleted after we listed it opens the browser as it is instead of recreating the
+/// folder. Opera and Opera GX ignore it. Their user data lives under a folder that carries
+/// "opera" in its name on every system (`Opera Software\Opera Stable`, `.config/opera`,
+/// `com.operasoftware.Opera`), which is how the family is told from the data directory alone.
+/// Only its last two folders count, so a user or a parent folder called "opera" is not Opera.
+fn honours_ignore_missing_dir(user_data: &Path) -> bool {
+    !user_data.components().rev().take(2).any(|part| {
+        part.as_os_str()
+            .to_string_lossy()
+            .to_ascii_lowercase()
+            .contains("opera")
+    })
+}
+
+fn launch_args(user_data: &Path, dir: &str) -> Vec<String> {
+    let mut args = vec![format!("--profile-directory={dir}")];
+    if honours_ignore_missing_dir(user_data) {
+        args.push(IGNORE_MISSING_DIR.to_owned());
+    }
+    args
+}
+
 const NOT_A_PERSON: [&str; 2] = ["Guest Profile", "System Profile"];
 
 /// The order is a seed to keep once: `last_used` changes with every switch, so it never marks a default.
@@ -98,7 +123,7 @@ pub fn chromium_profiles_at(user_data: &Path) -> ChromiumProfiles {
                 .filter(|n| !n.is_empty())
                 .unwrap_or(dir)
                 .to_owned(),
-            args: vec![format!("--profile-directory={dir}")],
+            args: launch_args(user_data, dir),
             color: info.get("profile_color_seed").and_then(argb_to_hex),
             picture: account_picture(&user_data.join(dir), info),
             is_default: false,
@@ -485,7 +510,10 @@ mod tests {
         assert_eq!(found.profiles[1].color.as_deref(), Some("#a8c7fa"));
         assert_eq!(
             found.profiles[0].args,
-            vec!["--profile-directory=Profile 1".to_owned()]
+            vec![
+                "--profile-directory=Profile 1".to_owned(),
+                "--ignore-profile-directory-if-not-exists".to_owned()
+            ]
         );
         assert_eq!(found.sources, vec![dir.path().join("Local State")]);
     }
@@ -584,6 +612,59 @@ mod tests {
         assert!(pic(0).unwrap().ends_with("me.png"));
         assert_eq!(pic(1), None);
         assert!(pic(2).unwrap().ends_with("Google Profile Picture.png"));
+    }
+
+    #[test]
+    fn the_missing_directory_flag_goes_only_to_the_families_that_honour_it() {
+        let flag = "--ignore-profile-directory-if-not-exists".to_owned();
+        let args = |path: &str| super::launch_args(Path::new(path), "Profile 1");
+        for honoured in [
+            r"C:\Users\a\AppData\Local\Google\Chrome\User Data",
+            r"C:\Users\a\AppData\Local\Microsoft\Edge\User Data",
+            r"C:\Users\a\AppData\Local\BraveSoftware\Brave-Browser\User Data",
+            r"C:\Users\a\AppData\Local\Vivaldi\User Data",
+            "/home/a/.config/google-chrome",
+            "/home/a/.config/vivaldi",
+            "/Users/a/Library/Application Support/BraveSoftware/Brave-Browser",
+        ] {
+            assert_eq!(
+                args(honoured),
+                vec!["--profile-directory=Profile 1".to_owned(), flag.clone()],
+                "{honoured}"
+            );
+        }
+        assert_eq!(
+            args("/home/opera/.config/google-chrome").len(),
+            2,
+            "a user called opera is not Opera"
+        );
+        for opera in [
+            "/home/a/.config/opera",
+            "/home/a/.config/opera-beta",
+            "/Users/a/Library/Application Support/com.operasoftware.Opera",
+            "/Users/a/Library/Application Support/com.operasoftware.OperaGX",
+            "C:/Users/a/AppData/Roaming/Opera Software/Opera Stable",
+            "C:/Users/a/AppData/Roaming/Opera Software/Opera GX Stable",
+        ] {
+            assert_eq!(
+                args(opera),
+                vec!["--profile-directory=Profile 1".to_owned()],
+                "{opera}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_profile_read_from_disk_carries_the_flag_by_family() {
+        for (home, expected) in [("Chrome", 2), ("Opera Software", 1)] {
+            let dir =
+                user_data_with(&json!({"profile": {"info_cache": {"Default": {"name": "A"}}}}));
+            let root = dir.path().join(home);
+            std::fs::create_dir_all(&root).unwrap();
+            std::fs::copy(dir.path().join("Local State"), root.join("Local State")).unwrap();
+            let found = chromium_profiles_at(&root);
+            assert_eq!(found.profiles[0].args.len(), expected, "{home}");
+        }
     }
 
     #[test]
