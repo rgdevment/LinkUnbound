@@ -75,7 +75,7 @@ brew install --cask tabear
 
 **macOS pre-releases** go out as the `tabear-beta` cask ([installation guide](https://www.tabear.app/docs/installation/)).
 
-**Linux — `.deb` or `.rpm`:** download the package for your machine from [GitHub Releases](https://github.com/rgdevment/LinkUnbound/releases/latest) (`x86_64` for Intel and AMD, `aarch64` for ARM) and install it with your package manager; tabear updates itself afterwards, and the system asks for your password each time:
+**Linux (beta) — `.deb` or `.rpm`:** download the package for your machine from [GitHub Releases](https://github.com/rgdevment/LinkUnbound/releases/latest) (`x86_64` for Intel and AMD, `aarch64` for ARM) and install it with your package manager; tabear updates itself afterwards, and the system asks for your password each time:
 
 ```bash
 # Ubuntu, Debian
@@ -85,6 +85,8 @@ sudo dnf install ./tabear-2.19.0-linux-x86_64.rpm
 ```
 
 On Linux tabear needs GNOME or KDE Plasma, on Wayland or X11, with WebKitGTK 4.1 at 2.44 or newer: Ubuntu 24.04 or newer, Debian 13 or Fedora. On Wayland, the global shortcut goes through the desktop's GlobalShortcuts portal (GNOME 48 or newer, Plasma 6); on GNOME 46 you set it as a custom shortcut instead. The tray icon is a StatusNotifierItem: Plasma shows it, and GNOME needs the AppIndicator extension, which Ubuntu turns on. If the settings window comes up black with NVIDIA's driver, start tabear with `LINKUNBOUND_SAFE_GRAPHICS=1` ([troubleshooting](https://www.tabear.app/docs/troubleshooting/)).
+
+Linux support is new and has only been tested in virtual machines (Ubuntu 24.04 and 26.04, Debian 13 and Fedora with KDE, on GNOME and KDE with Wayland and X11), so real hardware and other desktops may still hold surprises. Tell us how it goes: [report a bug](https://github.com/rgdevment/LinkUnbound/issues/new?template=bug_report.yml) or [ask a question](https://github.com/rgdevment/LinkUnbound/issues/new?template=question.yml).
 
 **Direct download:** standalone Windows `.exe` (self-signed), macOS `.dmg` (`aarch64` for Apple Silicon, `x86_64` for Intel) and Linux `.deb` and `.rpm` (`x86_64` and `aarch64`) on [GitHub Releases](https://github.com/rgdevment/LinkUnbound/releases/latest).
 

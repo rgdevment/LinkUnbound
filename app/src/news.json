@@ -2,13 +2,13 @@
   {
     "version": "2.19.0",
     "headline": {
-      "es": "Tabear llega a Linux",
-      "en": "Tabear comes to Linux"
+      "es": "Tabear llega a Linux, en beta",
+      "en": "Tabear comes to Linux, in beta"
     },
     "es": [
       {
-        "title": "Ahora también en Linux",
-        "said": "tabear funciona en GNOME y KDE Plasma, en Wayland y en X11, con las mismas reglas, el mismo selector y los mismos ajustes que en Windows y macOS. Se instala con un paquete .deb o .rpm desde GitHub Releases, para x86_64 y aarch64, y se prueba en Ubuntu 24.04 y 26.04, Debian 13 y Fedora."
+        "title": "Ahora también en Linux (beta)",
+        "said": "tabear funciona en GNOME y KDE Plasma, en Wayland y en X11, con las mismas reglas, el mismo selector y los mismos ajustes que en Windows y macOS. Se instala con un paquete .deb o .rpm desde GitHub Releases, para x86_64 y aarch64, y por ahora solo se ha probado en máquinas virtuales con Ubuntu 24.04 y 26.04, Debian 13 y Fedora. Si en tu equipo algo no anda bien, cuéntanoslo en un issue en GitHub."
       },
       {
         "title": "Hecho para Wayland",
@@ -21,8 +21,8 @@
     ],
     "en": [
       {
-        "title": "Now on Linux too",
-        "said": "tabear runs on GNOME and KDE Plasma, on Wayland and X11, with the same rules, picker and settings as on Windows and macOS. It installs from a .deb or .rpm package on GitHub Releases, for x86_64 and aarch64, and is tested on Ubuntu 24.04 and 26.04, Debian 13 and Fedora."
+        "title": "Now on Linux too (beta)",
+        "said": "tabear runs on GNOME and KDE Plasma, on Wayland and X11, with the same rules, picker and settings as on Windows and macOS. It installs from a .deb or .rpm package on GitHub Releases, for x86_64 and aarch64, and so far it has only been tested in virtual machines with Ubuntu 24.04 and 26.04, Debian 13 and Fedora. If something is off on your machine, tell us in an issue on GitHub."
       },
       {
         "title": "Made for Wayland",

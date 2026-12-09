@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- **Windows 10 or 11**, **macOS 13 (Ventura)** or newer, or **Linux** with GNOME or KDE Plasma (see [Linux](#linux)).
+- **Windows 10 or 11**, **macOS 13 (Ventura)** or newer, or **Linux** with GNOME or KDE Plasma (see [Linux](#linux-beta)).
 - At least two browsers installed. With only one there is nothing to choose.
 
 ## Windows
@@ -65,7 +65,7 @@ Apple menu › **About This Mac** says which chip yours has.
 
 Open the image and **drag tabear to Applications**. Then open it from Applications, not from the disk image: a copy running from the image can't be set as the default browser, because the path it would register disappears once the image is ejected. Settings warns you if you try.
 
-## Linux
+## Linux (beta)
 
 ### `.deb` or `.rpm` package
 
@@ -97,7 +97,7 @@ The package manager pulls in what tabear needs, and tabear shows up in your app 
 - **The tray icon** is a StatusNotifierItem. Plasma shows it; GNOME needs the AppIndicator extension, which Ubuntu brings turned on. Without it tabear still works, and you open it from the app list.
 - **NVIDIA's driver:** if the settings window comes up black, start tabear with `LINKUNBOUND_SAFE_GRAPHICS=1` (see [[Troubleshooting|Troubleshooting#linux]]).
 
-tabear is tested on Ubuntu 24.04 and 26.04, Debian 13 and Fedora with KDE Plasma.
+Linux support is new and has only been tested in virtual machines: Ubuntu 24.04 and 26.04, Debian 13 and Fedora with KDE Plasma, on GNOME and KDE with Wayland and X11. Real hardware and other desktops may still hold surprises, so tell us how it goes: [report a bug](https://github.com/rgdevment/LinkUnbound/issues/new?template=bug_report.yml) or [ask a question](https://github.com/rgdevment/LinkUnbound/issues/new?template=question.yml).
 
 ## After installing
 

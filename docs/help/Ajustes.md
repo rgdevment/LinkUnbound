@@ -25,7 +25,7 @@ Si algo anda mal con el registro, la página empieza con **tabear no está recib
 | *El registro apunta a la ventana de ajustes, que no sabe abrir un enlace* | **Reparar** |
 | *Falta el programa que abre los enlaces* | La instalación quedó incompleta: **Descargar de nuevo** y reinstalar |
 | *Estás ejecutando tabear desde la imagen de disco o desde una copia en cuarentena* (Mac) | Arrástralo a Aplicaciones y ábrelo desde ahí |
-| *Estás ejecutando una copia que no se instaló desde un paquete* (Linux) | Instala el paquete `.deb` o `.rpm`: el sistema solo envía los enlaces a la copia instalada. Consulta [Instalación](Instalación#linux) |
+| *Estás ejecutando una copia que no se instaló desde un paquete* (Linux) | Instala el paquete `.deb` o `.rpm`: el sistema solo envía los enlaces a la copia instalada. Consulta [Instalación](Instalación#linux-beta) |
 | *Estás ejecutando una copia recién compilada* (desarrolladores) | **Registrar esta copia igualmente**, sabiendo que los enlaces dejan de abrirse si mueves o limpias la carpeta |
 
 En Mac, si LinkUnbound 1.x sigue instalado, esta página también ofrece **Quitar la versión anterior**. Consulta [[Si vienes de la 1.x|Si-vienes-de-la-1.x]].

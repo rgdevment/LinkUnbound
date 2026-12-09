@@ -25,7 +25,7 @@ If something is wrong with the registration, the page opens with **tabear is not
 | *The registration points at the settings window, which cannot open a link* | **Repair** |
 | *The program that opens links is missing* | The install is incomplete: **Download again** and reinstall |
 | *You are running tabear from the disk image or from a quarantined copy* (Mac) | Drag it to Applications and open it from there |
-| *You are running a copy that was not installed from a package* (Linux) | Install the `.deb` or `.rpm` package: the system only sends links to the installed copy. See [Installation](Installation#linux) |
+| *You are running a copy that was not installed from a package* (Linux) | Install the `.deb` or `.rpm` package: the system only sends links to the installed copy. See [Installation](Installation#linux-beta) |
 | *You are running a freshly built copy* (developers) | **Register this copy anyway**, knowing that links stop opening if the folder is moved or cleaned |
 
 On a Mac, if LinkUnbound 1.x is still installed, this page offers **Remove the older version** too. See [[Coming from 1.x|Coming-From-1.x]].
