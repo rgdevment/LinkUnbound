@@ -302,13 +302,24 @@ impl Browser {
 
     /// No registry speaks for a browser added by hand, so its own data folder is read on every load.
     pub fn read_hand_added_profiles(&mut self) {
-        let found = crate::detect::hand_added_chromium_profiles(&self.exe, &self.extra_args)
-            .unwrap_or_default();
-        self.profiles = found.profiles;
-        self.profile_sources = found.sources;
+        match crate::detect::hand_added_chromium_profiles(&self.exe, &self.extra_args) {
+            Some(found) => {
+                self.profiles = found.profiles;
+                self.profile_sources = found.sources;
+            }
+            None => self.forget_profiles_read_beside_the_program(),
+        }
         self.settle_profile_order();
         self.hand_the_browser_key_to_its_default_profile();
         self.forget_gone_keys();
+    }
+
+    /// Profiles saved by hand stay; the ones a folder beside the program gave go with it.
+    fn forget_profiles_read_beside_the_program(&mut self) {
+        let inferred = |arg: &String| arg.starts_with("--user-data-dir=");
+        self.profiles
+            .retain(|p| !p.args.first().is_some_and(inferred));
+        self.profile_sources.clear();
     }
 
     /// Detection seeds the order once; later scans only add their new profiles at the end.

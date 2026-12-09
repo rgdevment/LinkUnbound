@@ -64,3 +64,28 @@ fn a_custom_browser_whose_data_folder_disappears_loses_its_profiles_and_what_hun
     assert!(merged[0].keys.is_empty());
     assert!(merged[0].profile_order.is_empty());
 }
+
+#[test]
+fn profiles_saved_by_hand_stay_when_no_data_folder_is_found() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut saved = saved_custom(tmp.path());
+    saved.profiles = vec![crate::Profile {
+        id: "work".to_owned(),
+        name: "Work".to_owned(),
+        args: vec!["--profile-directory=Work".to_owned()],
+        ..Default::default()
+    }];
+
+    let merged = merge(Vec::new(), &[saved]);
+
+    assert_eq!(
+        merged[0].profile("work").unwrap().args,
+        ["--profile-directory=Work"]
+    );
+    assert_eq!(
+        merged[0]
+            .launch(Some("work"), false, "https://example.com/")
+            .unwrap(),
+        ["--profile-directory=Work", "https://example.com/"]
+    );
+}

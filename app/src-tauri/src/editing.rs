@@ -382,6 +382,7 @@ pub fn edited(
         return Err("browserGone".to_owned());
     };
     found.keys = keys;
+    let launched_as = (found.exe.clone(), found.extra_args.clone());
     if found.custom {
         if !exists(&edit.exe) {
             return Err("browserNoProgram".to_owned());
@@ -398,6 +399,9 @@ pub fn edited(
     }
     found.icon_path = edit.icon_path.filter(|p| !p.is_empty());
     if found.custom {
+        if launched_as != (found.exe.clone(), found.extra_args.clone()) {
+            found.profiles.clear();
+        }
         found.read_hand_added_profiles();
     }
     Ok(all)
