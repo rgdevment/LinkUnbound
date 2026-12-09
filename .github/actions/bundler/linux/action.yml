@@ -21,7 +21,7 @@ runs:
     - name: What WebKitGTK and GTK build against, on Fedora
       if: inputs.format == 'rpm'
       shell: bash
-      run: |
+      run: | # zizmor: ignore[github-env] a fixed path rustup-init just made, in a container this job alone runs
         dnf install -y -q gcc gcc-c++ make perl pkgconf-pkg-config binutils cpio jq rustup gtk3-devel fontconfig-devel freetype-devel libxkbcommon-devel wayland-devel libxcb-devel webkit2gtk4.1-devel libsoup3-devel javascriptcoregtk4.1-devel
         rustup-init -y --profile minimal --default-toolchain none
         echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
