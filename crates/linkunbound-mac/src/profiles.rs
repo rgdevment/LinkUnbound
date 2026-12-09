@@ -358,12 +358,11 @@ mod tests {
             .collect();
         named.sort_unstable();
         assert_eq!(named, [("Default", "Personal"), ("Profile 1", "Work")]);
-        assert!(
-            found
-                .profiles
-                .iter()
-                .all(|p| p.args == [format!("--profile-directory={}", p.id)])
-        );
+        assert!(found.profiles.iter().all(|p| p.args
+            == [
+                format!("--profile-directory={}", p.id),
+                "--ignore-profile-directory-if-not-exists".to_owned(),
+            ]));
         assert_eq!(found.sources, [chrome.join("Local State")]);
         assert_eq!(found.order().len(), 2);
         let _ = std::fs::remove_dir_all(&home);

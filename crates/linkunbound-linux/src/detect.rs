@@ -944,7 +944,10 @@ MimeType=x-scheme-handler/https;
         assert_eq!(profiles[0].id, "Default");
         assert_eq!(
             profiles[1].args,
-            strings(&["--profile-directory=Profile 1"])
+            strings(&[
+                "--profile-directory=Profile 1",
+                "--ignore-profile-directory-if-not-exists"
+            ])
         );
     }
 
