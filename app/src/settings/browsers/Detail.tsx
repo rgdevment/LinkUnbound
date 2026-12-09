@@ -55,7 +55,7 @@ export default function Detail({
 }>) {
   const t = useWords();
   const language = useSpoken();
-  const [manager, setManager] = useState<string | null>(null);
+  const [manager, setManager] = useState<{ said: string; failed: boolean } | null>(null);
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
   const saving = useRef(false);
@@ -101,8 +101,14 @@ export default function Detail({
   const manage = () => {
     setManager(null);
     openProfileManager(browser.id)
-      .then((opened) => setManager(opened ? null : t("notOnThisPlatform")))
-      .catch((e: unknown) => setManager(saidPlainly(language, e)));
+      .then((opened) =>
+        setManager(
+          opened
+            ? null
+            : { said: t("profilesManagerOpenedBrowser", { browser: browser.name }), failed: false },
+        ),
+      )
+      .catch((e: unknown) => setManager({ said: saidPlainly(language, e), failed: true }));
   };
   const meta = (p: ProfileView) => {
     if (p.picture) return t("profilesMetaPhoto", { folder: p.id });
@@ -305,8 +311,11 @@ export default function Detail({
               <p className="m-0 min-w-0 flex-1 text-sm text-mut">
                 {source === "gecko" ? t("profilesHowGecko") : t("profilesHowChromium")}
                 {manager && (
-                  <span role="status" className="mt-1 block text-caution">
-                    {manager}
+                  <span
+                    role="status"
+                    className={`mt-1 block ${manager.failed ? "text-caution" : "text-ink-2"}`}
+                  >
+                    {manager.said}
                   </span>
                 )}
               </p>

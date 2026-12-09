@@ -211,9 +211,12 @@ describe("browser detail", () => {
       open(TWO);
       await manage();
       expect(invoke).toHaveBeenCalledWith("browsers_open_profile_manager", { id: "google-chrome" });
-      expect(await screen.findByRole("status")).toHaveTextContent(
-        "Todavía no está disponible en este sistema",
+      const status = await screen.findByRole("status");
+      expect(status).toHaveTextContent(
+        "Se abrió Google Chrome: administra sus perfiles desde ahí.",
       );
+      expect(status).toHaveClass("text-ink-2");
+      expect(status).not.toHaveClass("text-caution");
     });
 
     it("says nothing when it opens", async () => {
@@ -228,7 +231,9 @@ describe("browser detail", () => {
       invoke.mockRejectedValue("boom");
       open(TWO);
       await manage();
-      expect(await screen.findByRole("status")).toHaveTextContent("boom");
+      const status = await screen.findByRole("status");
+      expect(status).toHaveTextContent("boom");
+      expect(status).toHaveClass("text-caution");
     });
   });
 
