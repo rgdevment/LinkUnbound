@@ -1,7 +1,7 @@
 <div align="center">
 
 <p>
-  <img src="app/src-tauri/icons/icon.png" alt="tabear, free open source browser picker for Windows and macOS" width="96" height="96"/>
+  <img src="app/src-tauri/icons/icon.png" alt="tabear, free open source browser picker for Windows, macOS and Linux" width="96" height="96"/>
 </p>
 
 <p>
@@ -11,7 +11,7 @@
   </picture>
 </p>
 
-# Tabear — Free Open Source Browser Picker for Windows and macOS
+# Tabear — Free Open Source Browser Picker for Windows, macOS and Linux
 
 **Choose which browser opens every link. Rules per site, per app and per browser profile, and a small picker beside your cursor for everything else.**
 
@@ -23,6 +23,7 @@
   <a href="https://github.com/rgdevment/LinkUnbound/releases"><img src="https://img.shields.io/github/v/release/rgdevment/LinkUnbound?include_prereleases&style=flat-square&label=Latest&color=0078D4" alt="Latest Release"/></a>
   <img src="https://img.shields.io/badge/Platform-Windows-0078D4?style=flat-square" alt="Platform: Windows"/>
   <img src="https://img.shields.io/badge/Platform-macOS-000000?style=flat-square&logo=apple" alt="Platform: macOS"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Platform: Linux"/>
   <a href="#license"><img src="https://img.shields.io/github/license/rgdevment/LinkUnbound?style=flat-square&color=lightgrey" alt="License GPL-3.0"/></a>
   <a href="https://github.com/sponsors/rgdevment"><img src="https://img.shields.io/badge/GitHub-Sponsor-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"/></a>
   <a href="https://buymeacoffee.com/rgdevment"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-☕-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee"/></a>
@@ -38,21 +39,23 @@
   <a href="#quick-install--setup"><img src="https://img.shields.io/badge/Windows-winget-0078D4?style=for-the-badge&logo=windows" alt="Install tabear with winget on Windows"/></a>
   &nbsp;
   <a href="#quick-install--setup"><img src="https://img.shields.io/badge/macOS-Homebrew-FBB040?style=for-the-badge&logo=homebrew&logoColor=black" alt="Install tabear via Homebrew on macOS"/></a>
+  &nbsp;
+  <a href="#quick-install--setup"><img src="https://img.shields.io/badge/Linux-.deb_·_.rpm-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Install tabear on Linux with a .deb or .rpm package"/></a>
 </p>
 
 <p align="center">
-  <sub>Direct installers on <a href="https://github.com/rgdevment/LinkUnbound/releases/latest">GitHub Releases</a> (Windows <code>.exe</code> · macOS <code>.dmg</code>) · Site &amp; docs at <a href="https://www.tabear.app/"><b>www.tabear.app</b></a></sub>
+  <sub>Direct installers on <a href="https://github.com/rgdevment/LinkUnbound/releases/latest">GitHub Releases</a> (Windows <code>.exe</code> · macOS <code>.dmg</code> · Linux <code>.deb</code> and <code>.rpm</code>) · Site &amp; docs at <a href="https://www.tabear.app/"><b>www.tabear.app</b></a></sub>
 </p>
 
 </div>
 
 ---
 
-**tabear** (formerly LinkUnbound) is a free, open source browser picker built for people who live in more than one browser or profile. Unlike macOS-only tools such as Velja, Choosy or Browserosaurus, it works the same way on **both Windows and macOS**: rules send links to a browser or profile by the app they came from (Teams, Slack, Outlook) or by site, Microsoft SafeLinks are unwrapped first, and an instant picker appears beside your cursor for everything else.
+**tabear** (formerly LinkUnbound) is a free, open source browser picker built for people who live in more than one browser or profile. Unlike macOS-only tools such as Velja, Choosy or Browserosaurus, it works the same way on **Windows, macOS and Linux**: rules send links to a browser or profile by the app they came from (Teams, Slack, Outlook) or by site, Microsoft SafeLinks are unwrapped first, and an instant picker appears beside your cursor for everything else.
 
 ## Quick Install & Setup
 
-**Requirements:** Windows 10/11 or macOS 13 (Ventura)+, and at least two browsers installed.
+**Requirements:** Windows 10/11, macOS 13 (Ventura)+, or a Linux desktop as described below, and at least two browsers installed.
 
 **Windows — Microsoft Store** *(recommended)*: [Get it from Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC) — one click, automatic updates, no SmartScreen warnings.
 
@@ -72,17 +75,28 @@ brew install --cask tabear
 
 **macOS pre-releases** go out as the `tabear-beta` cask ([installation guide](https://www.tabear.app/docs/installation/)).
 
-**Direct download:** standalone Windows `.exe` (self-signed) and macOS `.dmg` (`aarch64` for Apple Silicon, `x86_64` for Intel) on [GitHub Releases](https://github.com/rgdevment/LinkUnbound/releases/latest).
+**Linux — `.deb` or `.rpm`:** download the package for your machine from [GitHub Releases](https://github.com/rgdevment/LinkUnbound/releases/latest) (`x86_64` for Intel and AMD, `aarch64` for ARM) and install it with your package manager; tabear updates itself afterwards, and the system asks for your password each time:
 
-**Setup:** Open **Settings → Links** and make tabear your default browser — Windows opens Default Apps straight to it, and macOS asks you to confirm **Use "tabear"**. Upgrading from 1.x? Remove it first: the Windows installer offers to, and a Store copy of 1.x is removed by hand ([migration notes](https://www.tabear.app/docs/coming-from-1x/)).
+```bash
+# Ubuntu, Debian
+sudo apt install ./tabear-2.19.0-linux-x86_64.deb
+# Fedora
+sudo dnf install ./tabear-2.19.0-linux-x86_64.rpm
+```
+
+On Linux tabear needs GNOME or KDE Plasma, on Wayland or X11, with WebKitGTK 4.1 at 2.44 or newer: Ubuntu 24.04 or newer, Debian 13 or Fedora. On Wayland, the global shortcut goes through the desktop's GlobalShortcuts portal (GNOME 48 or newer, Plasma 6); on GNOME 46 you set it as a custom shortcut instead. The tray icon is a StatusNotifierItem: Plasma shows it, and GNOME needs the AppIndicator extension, which Ubuntu turns on. If the settings window comes up black with NVIDIA's driver, start tabear with `LINKUNBOUND_SAFE_GRAPHICS=1` ([troubleshooting](https://www.tabear.app/docs/troubleshooting/)).
+
+**Direct download:** standalone Windows `.exe` (self-signed), macOS `.dmg` (`aarch64` for Apple Silicon, `x86_64` for Intel) and Linux `.deb` and `.rpm` (`x86_64` and `aarch64`) on [GitHub Releases](https://github.com/rgdevment/LinkUnbound/releases/latest).
+
+**Setup:** Open **Settings → Links** and make tabear your default browser — Windows opens Default Apps straight to it, macOS asks you to confirm **Use "tabear"**, and on Linux tabear takes the role for your account and opens the system's Default Applications so you can check it. Upgrading from 1.x? Remove it first: the Windows installer offers to, and a Store copy of 1.x is removed by hand ([migration notes](https://www.tabear.app/docs/coming-from-1x/)).
 
 ## What makes tabear different
 
-- **Windows and macOS, one app** — the same rules, picker and settings on both systems, with signed auto-updates (or through the Store, if that is where you got it).
+- **Windows, macOS and Linux, one app** — the same rules, picker and settings on all three, and it updates itself (or through the Store, if that is where you got it).
 - **Rules by source app, site or file type** — send everything from Teams or Slack to your work profile, or every `.pdf` to Firefox; when a rule runs, a quiet corner notice gives you 6 seconds to **Undo**.
 - **Microsoft SafeLinks unwrapped** — stripped before any rule is evaluated, so routing matches the real destination and the picker shows where you are actually headed.
 - **Chromium profiles auto-detected** — Chrome, Edge, Brave, Vivaldi and friends appear with each profile as its own choice, every browser opens a private window with `Shift`, and you can add any custom browser by hand.
-- **Keyboard-first picker** — opens beside your cursor as a list or a tile mosaic (`1`–`9` to pick, `Shift` for private, `Ctrl+C` to copy, `Esc` to dismiss).
+- **Keyboard-first picker** — opens beside your cursor (in the middle of the screen on Wayland) as a list or a tile mosaic (`1`–`9` to pick, `Shift` for private, `Ctrl+C` to copy, `Esc` to dismiss).
 - **Accepts links from other apps** — send any `http`/`https` link through `linkunbound://open?url=…` even when tabear is not the system default ([integration guide](https://www.tabear.app/docs/links-from-other-apps/)).
 
 ![Browser rules in tabear: Teams, Slack, Atlassian and Figma routed to Vivaldi Work, GitHub and Google Sheets to Chrome Personal, Proton Mail and YouTube to Firefox](resources/assets/store/screenshots/en/03-rules.png)
@@ -91,7 +105,7 @@ brew install --cask tabear
 
 Two small Rust binaries ship in one package: a lightweight resident drawn with [Slint](https://slint.dev) (tray/menu bar, picker, notice) and an on-demand settings window built with [Tauri](https://tauri.app).
 
-Links are routed in memory and no history is kept; an address reaches the disk only inside a rule you asked it to remember, and errors go to a local, redacted log you share only if you choose to. Your rules, browser list and preferences live as plain JSON on your own disk (`%USERPROFILE%\.tabear\` on Windows, `~/Library/Application Support/LinkUnbound/` on macOS). The network is used only to check for updates and to download one when you press **Update**; no user data is sent, and you can turn the background check off in Settings.
+Links are routed in memory and no history is kept; an address reaches the disk only inside a rule you asked it to remember, and errors go to a local, redacted log you share only if you choose to. Your rules, browser list and preferences live as plain JSON on your own disk (`%USERPROFILE%\.tabear\` on Windows, `~/Library/Application Support/LinkUnbound/` on macOS, `~/.local/share/LinkUnbound/` on Linux). The network is used only to check for updates and to download one when you press **Update**; no user data is sent, and you can turn the background check off in Settings.
 
 Read the full details in [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md#architecture](CONTRIBUTING.md#architecture).
 
