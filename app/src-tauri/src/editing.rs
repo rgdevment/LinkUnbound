@@ -355,7 +355,7 @@ pub fn added(
     let id = free_id(&all);
     let keys = keyed(&all, &id, &edit.keys)?;
     let private_flag = private_flag(edit.private_flag, &edit.exe);
-    all.push(Browser {
+    let mut mine = Browser {
         id,
         name: edit.name,
         exe: edit.exe,
@@ -365,7 +365,9 @@ pub fn added(
         custom: true,
         keys,
         ..Default::default()
-    });
+    };
+    mine.read_hand_added_profiles();
+    all.push(mine);
     Ok(all)
 }
 
@@ -395,6 +397,9 @@ pub fn edited(
         found.private_flag = private_flag(edit.private_flag, &found.exe);
     }
     found.icon_path = edit.icon_path.filter(|p| !p.is_empty());
+    if found.custom {
+        found.read_hand_added_profiles();
+    }
     Ok(all)
 }
 
@@ -462,8 +467,9 @@ fn holder_of(all: &[Browser], id: &str, key: char) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        ColorFrom, Edit, added, all_shown, hidden_in, keyed, picture_data, profile_colored_in,
-        profile_hidden_in, profile_made_default_in, profiles_ordered_in, seen, seen_with,
+        ColorFrom, Edit, added, all_shown, edited, hidden_in, keyed, picture_data,
+        profile_colored_in, profile_hidden_in, profile_made_default_in, profiles_ordered_in, seen,
+        seen_with,
     };
     use linkunbound_core::{Browser, Profile};
     use std::collections::BTreeMap;
@@ -959,5 +965,57 @@ mod tests {
         let big = dir.path().join("big.png");
         std::fs::write(&big, vec![0u8; 1024 * 1024 + 1]).expect("write big png");
         assert_eq!(picture_data(&big.to_string_lossy()), None);
+    }
+    fn user_data_beside(exe_dir: &std::path::Path) {
+        let data = exe_dir.join("User Data");
+        std::fs::create_dir_all(&data).unwrap();
+        let state = serde_json::json!({"profile": {"info_cache": {
+            "Default": {"name": "Main"},
+            "Profile 1": {"name": "Work"}
+        }}});
+        std::fs::write(data.join("Local State"), state.to_string()).unwrap();
+    }
+
+    fn hand_added(exe: &str, args: &str) -> Edit {
+        Edit {
+            name: "Mine".to_owned(),
+            exe: exe.to_owned(),
+            args: args.to_owned(),
+            private_flag: None,
+            icon_path: None,
+            keys: BTreeMap::new(),
+        }
+    }
+
+    #[test]
+    fn an_added_browser_with_a_data_folder_beside_it_comes_with_its_profiles() {
+        let tmp = tempfile::tempdir().unwrap();
+        user_data_beside(tmp.path());
+        let exe = tmp.path().join("chrome.exe").to_str().unwrap().to_owned();
+
+        let all = added(Vec::new(), hand_added(&exe, ""), |_| true).expect("added");
+
+        let ids: Vec<&str> = all[0].profiles.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids, ["Default", "Profile 1"]);
+        assert!(all[0].profiles[0].args[0].starts_with("--user-data-dir="));
+    }
+
+    #[test]
+    fn an_edited_browser_reads_its_profiles_again_from_a_typed_user_data_dir() {
+        let tmp = tempfile::tempdir().unwrap();
+        let elsewhere = tmp.path().join("elsewhere");
+        user_data_beside(&elsewhere.join("inner"));
+        let data = elsewhere.join("inner").join("User Data");
+        let exe = tmp.path().join("chrome.exe").to_str().unwrap().to_owned();
+        let all = added(Vec::new(), hand_added(&exe, ""), |_| true).expect("added");
+        assert!(all[0].profiles.is_empty());
+        let id = all[0].id.clone();
+
+        let line = format!("--user-data-dir=\"{}\"", data.to_str().unwrap());
+        let all = edited(all, &id, hand_added(&exe, &line), |_| true).expect("edited");
+
+        let ids: Vec<&str> = all[0].profiles.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids, ["Default", "Profile 1"]);
+        assert_eq!(all[0].profiles[0].args[0], "--profile-directory=Default");
     }
 }

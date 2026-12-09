@@ -65,7 +65,7 @@ pub use config::{
 pub use detect::{
     ChromiumProfiles, chromium_exception_on_windows, chromium_home_for_bundle_id,
     chromium_home_on_linux, chromium_home_on_mac, chromium_home_on_windows, chromium_profiles_at,
-    id_for, profiles_in,
+    hand_added_chromium_profiles, id_for, profiles_in,
 };
 pub use gecko::{GeckoProfile, GeckoProfiles, gecko_profiles};
 pub use hostile::{as_file_name, disarm, is_remote};
