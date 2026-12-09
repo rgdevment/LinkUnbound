@@ -1,6 +1,24 @@
 use crate::platform::Registration;
-use crate::system::{Association, Health, SystemState};
+use crate::system::{Association, Health, Owner, SystemState};
 use linkunbound_platform::System;
+
+/// The extension each document type stands for, so it counts for receiving everything as it does
+/// on the other systems; a scheme keeps its own name.
+fn told_as(reported: &str) -> String {
+    match reported {
+        "text/html" => ".html",
+        "application/xhtml+xml" => ".xhtml",
+        scheme => scheme,
+    }
+    .to_owned()
+}
+
+fn association(reported: String, held: bool, owner: Option<String>) -> Association {
+    Association {
+        owner: owner.map(|name| Owner { name, icon: None }),
+        ..Association::new(told_as(&reported), held)
+    }
+}
 
 fn health(bundled: bool, default: bool) -> Health {
     match (bundled, default) {
@@ -30,7 +48,7 @@ impl Registration for System {
             is_default: default,
             associations: linkunbound_linux::association_report()
                 .into_iter()
-                .map(|(scheme, held)| Association::new(scheme, held))
+                .map(|(reported, held, owner)| association(reported, held, owner))
                 .collect(),
             starts_with_system: linkunbound_linux::startup::is_on(),
             startup_is_ours: true,
@@ -91,7 +109,7 @@ mod tests {
                 .iter()
                 .map(|a| a.scheme.as_str())
                 .collect::<Vec<_>>(),
-            ["http", "https"]
+            ["http", "https", ".html", ".xhtml"]
         );
         assert_eq!(
             Current.set_registered(true).map(|_| ()),
@@ -112,6 +130,6 @@ mod tests {
             .filter(|a| !a.optional)
             .map(|a| a.scheme)
             .collect();
-        assert_eq!(counted, ["http", "https"]);
+        assert_eq!(counted, ["http", "https", ".html", ".xhtml"]);
     }
 }

@@ -36,10 +36,24 @@ export function receivesEverything(associations: Association[]): boolean {
   return counted.length > 0 && counted.every((a) => a.held);
 }
 
-/// Windows only lets the person pick it in Settings; macOS asks in its own prompt.
+/// Windows only lets the person pick it in Settings; macOS asks in its own prompt; Linux writes
+/// it itself, every time, since an installed package is already registered and only the choice
+/// is missing. Should the desktop not take what was written, its panel opens where there is one;
+/// the reason is told either way.
 export async function chooseUs(state: SystemState | null): Promise<SystemState> {
-  if (platform().choosing === "by-its-own-prompt") {
+  const { choosing } = platform();
+  if (choosing === "by-its-own-prompt") {
     return invoke<SystemState>("system_set_registered", { enabled: true });
+  }
+  if (choosing === "by-the-app") {
+    try {
+      return await invoke<SystemState>("system_set_registered", { enabled: true });
+    } catch (refused) {
+      if (refused === "defaultNoAnswer") {
+        await invoke("system_open_default_apps").catch(() => undefined);
+      }
+      throw refused;
+    }
   }
   const known = state ?? (await invoke<SystemState>("system_state"));
   const listed = known.registered

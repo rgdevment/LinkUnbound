@@ -39,7 +39,7 @@ describe("every system file", () => {
     expect(value.name).toBe(file);
     expect(["windows", "macos", "linux"]).toContain(value.name);
     expect(["macos", "linux", null]).toContain(value.localeVariant);
-    expect(["in-system-settings", "by-its-own-prompt"]).toContain(value.choosing);
+    expect(["in-system-settings", "by-its-own-prompt", "by-the-app"]).toContain(value.choosing);
     expect(typeof value.buildTreeRegisters).toBe("boolean");
     expect(typeof value.findsLeftovers).toBe("boolean");
     expect(typeof value.blursBehind).toBe("boolean");
@@ -55,10 +55,11 @@ describe("every system file", () => {
   });
 });
 
-it("linux is windows apart from its name, its words, the blur, the corners and the font", () => {
+it("linux is windows apart from its name, its words, how it is chosen, the blur, the corners and the font", () => {
   expect(linux).toEqual({
     ...windows,
     name: "linux",
+    choosing: "by-the-app",
     localeVariant: "linux",
     blursBehind: false,
     corners: { win: 15, card: 12, ctl: 9, key: 6, button: 9 },
