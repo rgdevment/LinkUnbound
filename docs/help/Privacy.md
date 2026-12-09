@@ -30,10 +30,11 @@ This page is the short version. The full policy is [PRIVACY.md](https://github.c
 | :-- | :-- |
 | Windows | `%LOCALAPPDATA%\LinkUnbound\` |
 | macOS | `~/Library/Application Support/LinkUnbound/` |
+| Linux | `~/.local/share/LinkUnbound/` (or under `$XDG_DATA_HOME` if you set it) |
 
 Paste the path into the File Explorer address bar, or in Finder use **Go › Go to Folder…** (`⇧⌘G`). Every file is plain JSON or text: you can open and read them.
 
-On a Mac, setting tabear as the default also records which browser held that role before (only its identifier), so *Stop being the default browser* can give the links back to it.
+On a Mac, setting tabear as the default also records which browser held that role before (only its identifier), so *Stop being the default browser* can give the links back to it. On Linux that browser stays listed behind tabear in your system's `~/.config/mimeapps.list`, for the same reason.
 
 ## The network
 
@@ -62,10 +63,11 @@ An app that sends a link through `linkunbound://` gets nothing back: not which b
 
 ## Removing everything
 
-1. **Settings › Maintenance › Remove tabear from Windows** (on a Mac, *Stop being the default browser*), so links go back to another browser.
-2. Uninstall: Windows Settings › Apps (`winget uninstall rgdevment.LinkUnbound`), or drag `tabear.app` to the Trash (`brew uninstall --cask tabear`).
+1. **Settings › Maintenance › Remove tabear from Windows** (on a Mac and on Linux, *Stop being the default browser*), so links go back to another browser.
+2. Uninstall: Windows Settings › Apps (`winget uninstall rgdevment.LinkUnbound`), drag `tabear.app` to the Trash (`brew uninstall --cask tabear`), or on Linux `sudo apt remove tabear` or `sudo dnf remove tabear`.
 3. Delete the data folder above. On Windows, also `%APPDATA%\LinkUnbound\` if a very old version left it.
 4. On a Mac, optionally: `~/Library/Preferences/dev.rgdevment.linkunbound.plist`, and the login item under System Settings › General › Login Items.
+5. On Linux, optionally: `~/.config/autostart/dev.rgdevment.linkunbound.desktop`, if you had turned on *Launch at system startup*.
 
 After that, nothing of tabear is left on your system.
 

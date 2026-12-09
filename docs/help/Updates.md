@@ -9,6 +9,7 @@ How tabear updates depends on where you installed it from.
 | **winget** | Itself, with one press, like a downloaded copy. `winget upgrade --all` skips it; `winget upgrade rgdevment.LinkUnbound` works |
 | **Homebrew** | Itself, with one press, like a downloaded copy. `brew upgrade` works as well (and migrates the old `linkunbound` cask to `tabear` automatically) |
 | **Disk image** (`.dmg`) | Itself, with one press, once it's in Applications |
+| **Linux package** (`.deb`, `.rpm`) | Itself, with one press. The system asks for your password to install the new package |
 
 ## How it finds out
 
@@ -32,6 +33,8 @@ Pressing **Update** downloads the installer, checks it, and runs it. tabear rest
 Before running a single byte of the installer, tabear verifies its **signature** against a key built into the copy you're running, and checks that it comes from the release of the version you were offered. A tampered or misplaced file is refused (*The download address is not where our releases live*).
 
 On a Mac, the installer downloaded is the one for your chip (Apple Silicon or Intel).
+
+On Linux, tabear downloads the package of the same kind you installed (`.deb` or `.rpm`) for your machine, and the system asks for your password before installing it, as with any package. If you say no, nothing changes, and you can press **Update** again later.
 
 ## Release candidates
 

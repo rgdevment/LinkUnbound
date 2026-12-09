@@ -37,28 +37,28 @@ Yes. It unwraps them before checking rules, so rules see the real destination, a
 Usually because of a setting in those apps; sometimes because of a channel to Edge that Windows 11 doesn't let anyone intercept. See [[Troubleshooting|Troubleshooting#teams-or-outlook-open-edge]].
 
 **Can it open local files?**
-Web documents, yes, if you choose tabear for them: `.html`, `.pdf` and others on Windows; `.html` and `.xhtml` on a Mac.
+Web documents, yes, if you choose tabear for them: `.html`, `.pdf` and others on Windows; `.html` and `.xhtml` on a Mac and on Linux.
 
 **Is there a keyboard shortcut?**
-In the picker: `1`–`9` to choose, `Shift` for private, `Ctrl+P` to pin private, arrows or `Tab` for the reach, `Ctrl+C` to copy, `Esc` to close (`⌘` instead of `Ctrl` on a Mac). Everywhere: `Alt+Shift+L` opens Settings. See [[The picker|The-Picker]].
+In the picker: `1`–`9` to choose, `Shift` for private, `Ctrl+P` to pin private, arrows or `Tab` for the reach, `Ctrl+C` to copy, `Esc` to close (`⌘` instead of `Ctrl` on a Mac). Everywhere: `Alt+Shift+L` opens Settings (on Linux with Wayland, your desktop asks you to confirm it first). See [[The picker|The-Picker]].
 
 **Can I sync rules between computers?**
-Not built in, on purpose: there's no cloud. The rules are a plain file (`rules.json`); you can copy it to another computer with tabear closed. On another system, app rules may not match, since apps are named differently on Windows and macOS.
+Not built in, on purpose: there's no cloud. The rules are a plain file (`rules.json`); you can copy it to another computer with tabear closed. On another system, app rules may not match, since apps are named differently on Windows, macOS and Linux.
 
 **Does it work on Linux?**
-No, only Windows 10/11 and macOS 13 or newer. For Linux, [Junction](https://github.com/sonnyp/Junction) does something similar.
+Yes, with GNOME or KDE Plasma, on Wayland or X11, from a `.deb` or `.rpm` package. It's tested on Ubuntu 24.04 and 26.04, Debian 13 and Fedora with KDE Plasma. On Wayland the picker opens in the middle of the screen, because Wayland doesn't tell apps where the pointer is. See [[Installation|Installation#linux]].
 
 **Which languages does it speak?**
 English and Spanish, chosen automatically from your system or under **Settings › Application**. Want to add yours? See [[How to help|How-to-Help]].
 
 **Where is my data stored?**
-`%LOCALAPPDATA%\LinkUnbound\` on Windows, `~/Library/Application Support/LinkUnbound/` on a Mac. See [[Privacy]].
+`%LOCALAPPDATA%\LinkUnbound\` on Windows, `~/Library/Application Support/LinkUnbound/` on a Mac, `~/.local/share/LinkUnbound/` on Linux. See [[Privacy]].
 
 **Why does the GitHub installer show a warning on Windows?**
 It's signed with a self-signed certificate, because trusted ones cost hundreds of dollars a year. Install from the Microsoft Store to avoid it. See [[Installation]].
 
 **How is it different from other browser pickers?**
-One app for Windows *and* macOS, rules by the app a link came from (not only the address), profiles detected on their own, and signed automatic updates, all without writing a config file. The [README](https://github.com/rgdevment/LinkUnbound#alternatives) lists the alternatives honestly, in case another one suits you better.
+One app for Windows, macOS *and* Linux, rules by the app a link came from (not only the address), profiles detected on their own, and signed automatic updates, all without writing a config file. The [README](https://github.com/rgdevment/LinkUnbound#alternatives) lists the alternatives honestly, in case another one suits you better.
 
 **Who makes it?**
 One independent developer, [@rgdevment](https://github.com/rgdevment), who also makes [Tisty](https://www.tisty.app/) and [CoPanda](https://www.copanda.app/). No company, no investors.

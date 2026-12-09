@@ -4,7 +4,7 @@
 
 tabear todavía no es el navegador predeterminado, o algo le quitó ese rol.
 
-1. Abre **Ajustes › Enlaces**. Si dice *Windows (macOS) todavía no envía los enlaces aquí*, sigue [[Primeros pasos|Primeros-pasos]].
+1. Abre **Ajustes › Enlaces**. Si dice *Windows (macOS) todavía no envía los enlaces aquí* (en Linux, *El sistema todavía no envía los enlaces aquí*), sigue [[Primeros pasos|Primeros-pasos]].
 2. Si dice **tabear no está recibiendo los enlaces**, el motivo y el botón que lo arregla están ahí mismo (normalmente **Reparar**). Consulta [[Ajustes|Ajustes#cuando-los-enlaces-no-llegan]].
 3. Algunos navegadores piden volver a ser predeterminados después de una actualización. Si dijiste que sí, vuelve a elegir tabear.
 
@@ -21,7 +21,7 @@ Lo que queda después es un canal que usan algunas aplicaciones de Microsoft (y 
 
 ## El selector no aparece, no pasa nada
 
-- **tabear no está funcionando.** Busca su ícono en la bandeja (detrás de la flecha `^` en Windows) o en la barra de menús. Si no está, abre tabear desde el menú Inicio o desde Aplicaciones.
+- **tabear no está funcionando.** Busca su ícono en la bandeja (detrás de la flecha `^` en Windows) o en la barra de menús. Si no está, abre tabear desde el menú Inicio, desde Aplicaciones o desde tu lista de apps en Linux.
 - **Hay una regla para ese enlace.** Se abrió directamente en un navegador que quizás quedó detrás de otras ventanas. Con el aviso activado verás *Una regla decidió por …*; revisa **Ajustes › Reglas**.
 - **En Mac, se está ejecutando desde la imagen de disco.** Muévelo a Aplicaciones y ábrelo desde ahí.
 
@@ -75,6 +75,52 @@ Si `rules.json` está dañado, cierra tabear, abre el archivo en un editor de te
 
 El instalador de GitHub está firmado con un certificado autofirmado. Elige **Conservar** en el navegador y **Más información › Ejecutar de todas formas** en SmartScreen. Solo pasa una vez. Para evitarlo, instala desde [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC). Consulta [[Instalación]].
 
+## Linux
+
+### El atajo ya no abre tabear
+
+En Wayland el atajo lo guarda el portal de tu escritorio, no tabear. Cuando el portal se reinicia (después de una actualización del sistema, por ejemplo), el atajo que guardaba se va con él. tabear lo vuelve a pedir apenas el portal regresa; si no lo logra, **Ajustes › Aplicación** dice *El atajo se desconectó y ya no abre tabear*: presiona **Reconectar**, y puede que tu escritorio te pida confirmarlo otra vez.
+
+Si el portal mismo quedó trabado, suele bastar con reiniciarlo y luego presionar **Reconectar**:
+
+```bash
+systemctl --user restart xdg-desktop-portal
+```
+
+### No hay atajo en Ubuntu 24.04
+
+GNOME 46 no ofrece atajos globales a las apps, y tabear no se salta Wayland para tomar uno. **Ajustes › Aplicación** te lo dice y ofrece **Copiar el comando**: crea un atajo en **Configuración › Teclado › Atajos personalizados** con el comando `linkunbound-shell`. Si lo ejecutas con tabear ya funcionando, se abre la ventana de ajustes.
+
+### El atajo muestra una notificación en vez de los ajustes
+
+Si la ventana de ajustes ya está abierta detrás de otras ventanas, Wayland no deja que una app se ponga al frente por su cuenta. En GNOME 46 y 48 y en KDE Plasma, tabear muestra entonces una notificación, *Los ajustes de tabear ya están abiertos*: haz clic en ella para traerlos al frente.
+
+### La ventana de ajustes sale negra o en blanco
+
+Pasa con el driver propio de NVIDIA y WebKitGTK. tabear ya evita al culpable habitual cuando ve ese driver, y si la ventana igual falla tres veces en dos minutos, pasa sola a un modo seguro y lo mantiene hasta la próxima versión. Si aun así sale negra, fuerza el modo seguro: cierra la ventana de ajustes, elige **Salir** en el menú de la bandeja y asegúrate de que ninguna de las dos partes quede funcionando (`pkill -f linkunbound-settings; pkill -f linkunbound-shell`). Luego abre tabear desde una terminal con:
+
+```bash
+LINKUNBOUND_SAFE_GRAPHICS=1 linkunbound-shell &
+```
+
+Si eso lo arregla, déjalo para todas las sesiones agregando la línea `LINKUNBOUND_SAFE_GRAPHICS=1` a `~/.config/environment.d/tabear.conf` y volviendo a iniciar sesión. `LINKUNBOUND_SAFE_GRAPHICS=0` apaga todos los ajustes gráficos.
+
+### No veo el ícono en la bandeja (Linux)
+
+El ícono es un StatusNotifierItem. KDE Plasma lo muestra, y en GNOME necesita la extensión AppIndicator: Ubuntu la trae activada; en Debian o Fedora con GNOME instala `gnome-shell-extension-appindicator` y actívala en Extensiones. Sin ella tabear sigue recibiendo enlaces, y al abrirlo desde la lista de apps aparece la ventana de ajustes.
+
+### X11 y Wayland se comportan distinto
+
+tabear funciona en los dos, pero Wayland le deja saber a una app menos del resto de la pantalla, y tabear no le da la vuelta:
+
+| | Wayland | X11 |
+| :-- | :-- | :-- |
+| Dónde se abre el selector | En el centro de la pantalla | Junto al cursor |
+| El atajo global | Por el portal del escritorio, que te pide confirmarlo | De inmediato, sin preguntar |
+| Traer los ajustes al frente | A veces con una notificación (mira arriba) | De inmediato |
+
+Para saber cuál usas, ejecuta `echo $XDG_SESSION_TYPE`. Donde tu distribución todavía ofrece una sesión X11 (Ubuntu 24.04, por ejemplo), la eliges en la pantalla de inicio de sesión, desde el botón del engranaje; GNOME 49 y más nuevo solo usan Wayland.
+
 ## Armar un informe
 
 1. Abre **Ajustes › Acerca de › Si algo va mal**.
@@ -84,8 +130,8 @@ El instalador de GitHub está firmado con un certificado autofirmado. Elige **Co
 
 En el reporte, cuéntanos:
 
-- tu sistema y su versión;
-- la versión de tabear (en **Ajustes › Acerca de**) y de dónde la instalaste (Store, winget, GitHub, Homebrew);
+- tu sistema y su versión (en Linux, también el escritorio y si es Wayland o X11);
+- la versión de tabear (en **Ajustes › Acerca de**) y de dónde la instalaste (Store, winget, GitHub, Homebrew, `.deb` o `.rpm`);
 - qué hiciste, qué esperabas y qué pasó en cambio;
 - la aplicación de donde vino el enlace y el navegador que esperabas.
 

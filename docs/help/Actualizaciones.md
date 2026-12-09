@@ -9,6 +9,7 @@ Cómo se actualiza tabear depende de dónde lo instalaste.
 | **winget** | Solo, con un clic, como una copia descargada. `winget upgrade --all` lo omite; `winget upgrade rgdevment.LinkUnbound` funciona |
 | **Homebrew** | Solo, con un clic, como una copia descargada. `brew upgrade` también funciona (y migra el cask anterior `linkunbound` a `tabear` automáticamente) |
 | **Imagen de disco** (`.dmg`) | Solo, con un clic, una vez que está en Aplicaciones |
+| **Paquete de Linux** (`.deb`, `.rpm`) | Solo, con un clic. El sistema te pide tu contraseña para instalar el paquete nuevo |
 
 ## Cómo se entera
 
@@ -32,6 +33,8 @@ Al presionar **Actualizar** se descarga el instalador, se verifica y se ejecuta.
 Antes de ejecutar un solo byte del instalador, tabear verifica su **firma** con una clave incluida en la copia que estás usando, y comprueba que viene de la versión que se te ofreció. Un archivo alterado o fuera de lugar se rechaza (*La dirección de descarga no es la de nuestras versiones*).
 
 En Mac, el instalador que se descarga es el de tu chip (Apple Silicon o Intel).
+
+En Linux, tabear descarga el paquete del mismo tipo que instalaste (`.deb` o `.rpm`) para tu máquina, y el sistema te pide tu contraseña antes de instalarlo, como con cualquier paquete. Si dices que no, nada cambia, y puedes presionar **Actualizar** de nuevo más tarde.
 
 ## Versiones candidatas
 

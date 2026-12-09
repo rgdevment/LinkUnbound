@@ -37,28 +37,28 @@ Sí. Los desenvuelve antes de revisar las reglas, así que las reglas ven el des
 Normalmente por un ajuste de esas aplicaciones; a veces por un canal hacia Edge que Windows 11 no deja interceptar a nadie. Consulta [[Solución de problemas|Solución-de-problemas#teams-u-outlook-abren-edge]].
 
 **¿Puede abrir archivos locales?**
-Documentos web, sí, si eliges tabear para ellos: `.html`, `.pdf` y otros en Windows; `.html` y `.xhtml` en Mac.
+Documentos web, sí, si eliges tabear para ellos: `.html`, `.pdf` y otros en Windows; `.html` y `.xhtml` en Mac y en Linux.
 
 **¿Tiene atajos de teclado?**
-En el selector: `1`–`9` para elegir, `Shift` para privado, `Ctrl+P` para fijar el modo privado, flechas o `Tab` para el alcance, `Ctrl+C` para copiar, `Esc` para cerrar (`⌘` en vez de `Ctrl` en Mac). En cualquier lugar: `Alt+Shift+L` abre los ajustes. Consulta [[El selector|El-selector]].
+En el selector: `1`–`9` para elegir, `Shift` para privado, `Ctrl+P` para fijar el modo privado, flechas o `Tab` para el alcance, `Ctrl+C` para copiar, `Esc` para cerrar (`⌘` en vez de `Ctrl` en Mac). En cualquier lugar: `Alt+Shift+L` abre los ajustes (en Linux con Wayland, tu escritorio te pide confirmarlo primero). Consulta [[El selector|El-selector]].
 
 **¿Puedo sincronizar las reglas entre equipos?**
-No viene incluido, a propósito: no hay nube. Las reglas son un archivo de texto (`rules.json`); puedes copiarlo a otro equipo con tabear cerrado. En otro sistema, las reglas de aplicación pueden no coincidir, porque las aplicaciones se nombran distinto en Windows y en macOS.
+No viene incluido, a propósito: no hay nube. Las reglas son un archivo de texto (`rules.json`); puedes copiarlo a otro equipo con tabear cerrado. En otro sistema, las reglas de aplicación pueden no coincidir, porque las aplicaciones se nombran distinto en Windows, macOS y Linux.
 
 **¿Funciona en Linux?**
-No, solo en Windows 10/11 y macOS 13 o posterior. Para Linux, [Junction](https://github.com/sonnyp/Junction) hace algo parecido.
+Sí, con GNOME o KDE Plasma, en Wayland o X11, desde un paquete `.deb` o `.rpm`. Se prueba en Ubuntu 24.04 y 26.04, Debian 13 y Fedora con KDE Plasma. En Wayland el selector se abre en el centro de la pantalla, porque Wayland no les dice a las apps dónde está el puntero. Consulta [[Instalación|Instalación#linux]].
 
 **¿En qué idiomas está?**
 Inglés y español, elegido automáticamente según tu sistema o en **Ajustes › Aplicación**. ¿Quieres agregar el tuyo? Consulta [[Cómo ayudar|Cómo-ayudar]].
 
 **¿Dónde se guardan mis datos?**
-En `%LOCALAPPDATA%\LinkUnbound\` en Windows y en `~/Library/Application Support/LinkUnbound/` en Mac. Consulta [[Privacidad]].
+En `%LOCALAPPDATA%\LinkUnbound\` en Windows, en `~/Library/Application Support/LinkUnbound/` en Mac y en `~/.local/share/LinkUnbound/` en Linux. Consulta [[Privacidad]].
 
 **¿Por qué el instalador de GitHub muestra una advertencia en Windows?**
 Está firmado con un certificado autofirmado, porque los de confianza cuestan cientos de dólares al año. Instálalo desde Microsoft Store para evitarla. Consulta [[Instalación]].
 
 **¿En qué se diferencia de otros selectores de navegador?**
-Una sola aplicación para Windows *y* macOS, reglas según la aplicación de donde vino el enlace (no solo la dirección), perfiles detectados por sí solos y actualizaciones automáticas firmadas, todo sin escribir un archivo de configuración. El [README](https://github.com/rgdevment/LinkUnbound#alternatives) enumera las alternativas con honestidad, por si otra te queda mejor.
+Una sola aplicación para Windows, macOS *y* Linux, reglas según la aplicación de donde vino el enlace (no solo la dirección), perfiles detectados por sí solos y actualizaciones automáticas firmadas, todo sin escribir un archivo de configuración. El [README](https://github.com/rgdevment/LinkUnbound#alternatives) enumera las alternativas con honestidad, por si otra te queda mejor.
 
 **¿Quién lo hace?**
 Un desarrollador independiente, [@rgdevment](https://github.com/rgdevment), que también hace [Tisty](https://www.tisty.app/) y [CoPanda](https://www.copanda.app/). Sin empresa, sin inversionistas.

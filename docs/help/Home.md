@@ -12,22 +12,22 @@
 
 You click a link in Teams, Slack, an email or a PDF, and it opens in whatever browser the system decided, in whatever profile was open last. Work ends up in your personal browser, personal things end up in the work one, and changing the default browser every week is not a plan.
 
-tabear makes itself the default browser and then asks **you**. If you already have a rule for that link, the right browser opens at once. If not, a small picker appears next to your cursor and you choose with a click or a key, in a normal or a private window, in the profile you want.
+tabear makes itself the default browser and then asks **you**. If you already have a rule for that link, the right browser opens at once. If not, a small picker appears next to your cursor (in the middle of the screen on Wayland) and you choose with a click or a key, in a normal or a private window, in the profile you want.
 
-It runs on **Windows** and **macOS**, it's free and open source, and the links you open never leave your computer.
+It runs on **Windows**, **macOS** and **Linux**, it's free and open source, and the links you open never leave your computer.
 
 ![The picker next to a link, listing Chrome, Firefox and Vivaldi with their profiles](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker.gif)
 
 ## In 30 seconds
 
-1. [[Install it|Installation]] from the Microsoft Store, with winget or with Homebrew.
+1. [[Install it|Installation]] from the Microsoft Store, with winget, with Homebrew or from a `.deb` or `.rpm` package.
 2. Make it the default browser: the settings window walks you through it ([[First steps|First-Steps]]).
 3. Click any link. The picker appears; press `1`–`9` or click a browser.
 4. Want it to stop asking for that site? Pick a reach (*The whole site*, *From Slack*…) before you choose the browser. That's a rule.
 
 ## Getting started
 
-- [[Installation]]: Microsoft Store, winget, Homebrew or a direct download.
+- [[Installation]]: Microsoft Store, winget, Homebrew, a direct download or a Linux package.
 - [[First steps|First-Steps]]: making it the default browser, and where the app lives.
 - [[How it works|How-It-Works]]: what happens between your click and the browser opening.
 
