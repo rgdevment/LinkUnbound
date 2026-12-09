@@ -12,6 +12,7 @@ mod i18n;
 mod icons;
 pub mod journal;
 mod launch;
+pub mod manager;
 mod news;
 mod prefs;
 mod private;

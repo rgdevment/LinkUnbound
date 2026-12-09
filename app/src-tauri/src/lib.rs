@@ -23,6 +23,7 @@ use editing::{
     BrowserView, Edit, added, all_shown, edited, free_id, hidden_in, profile_colored_in,
     profile_hidden_in, profile_made_default_in, profiles_ordered_in, readable, views, without,
 };
+use linkunbound_core::manager::{Opens, open_profile_manager};
 use linkunbound_core::{Browser, Language, Preferences, Store, Strings, merge};
 use platform::{AppLifecycle, Current, Shop, Updates};
 use serde::Serialize;
@@ -135,17 +136,28 @@ fn browsers_show_all() -> Result<Vec<BrowserView>, String> {
     keep(all_shown(catalogue()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn browsers_open_profile_manager(id: String) -> Result<bool, String> {
-    profile_manager_of(&catalogue(), &id)
+    profile_manager_of(&catalogue(), &id, open_profile_manager)
 }
 
-/// `false` is no refusal: some browsers, Edge among them, have no manager to open from outside.
-fn profile_manager_of(all: &[Browser], id: &str) -> Result<bool, String> {
-    if !all.iter().any(|b| b.id == id) {
-        return Err("browserGone".to_owned());
-    }
-    Ok(false)
+/// `false` is no refusal: Edge, Opera or a Chromium with one profile have no manager to open from
+/// outside, so the browser itself opened and the profile is made there.
+fn profile_manager_of(
+    all: &[Browser],
+    id: &str,
+    open: impl FnOnce(&Browser) -> std::io::Result<Opens>,
+) -> Result<bool, String> {
+    let browser = all
+        .iter()
+        .find(|b| b.id == id)
+        .ok_or_else(|| "browserGone".to_owned())?;
+    open(browser)
+        .map(|opens| opens == Opens::Manager)
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::NotFound => "browserGone".to_owned(),
+            _ => e.to_string(),
+        })
 }
 
 #[tauri::command]
@@ -957,9 +969,9 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{
-        Edit, Errand, Store, added, asked_by_the_installer, duplicated_in, edited, errand_in,
-        far_along, free_id, hidden_in, keep_in, ordered, profile_manager_of, quits, readable,
-        spoken, without,
+        Edit, Errand, Opens, Store, added, asked_by_the_installer, duplicated_in, edited,
+        errand_in, far_along, free_id, hidden_in, keep_in, ordered, profile_manager_of, quits,
+        readable, spoken, without,
     };
     use crate::editing::seen;
     use linkunbound_core::{Language, Locale, Preferences, Profile};
@@ -1406,13 +1418,45 @@ mod tests {
     }
 
     #[test]
-    fn no_profile_manager_opens_yet_and_an_unknown_browser_is_gone() {
+    fn the_manager_answers_what_opened_and_an_unknown_browser_is_gone() {
         let all = vec![detected("chrome")];
 
         assert_eq!(
-            profile_manager_of(&all, "brave").unwrap_err(),
+            profile_manager_of(&all, "brave", |_| Ok(Opens::Manager)).unwrap_err(),
             "browserGone"
         );
-        assert_eq!(profile_manager_of(&all, "chrome"), Ok(false));
+        assert_eq!(
+            profile_manager_of(&all, "chrome", |_| Ok(Opens::Manager)),
+            Ok(true)
+        );
+        assert_eq!(
+            profile_manager_of(&all, "chrome", |_| Ok(Opens::Browser)),
+            Ok(false)
+        );
+    }
+
+    #[test]
+    fn a_failed_open_comes_back_as_the_error_text_for_the_asked_browser() {
+        let all = vec![detected("chrome"), detected("brave")];
+        let mut asked = Vec::new();
+
+        let result = profile_manager_of(&all, "brave", |b| {
+            asked.push(b.id.clone());
+            Err(std::io::Error::other("no way in"))
+        });
+
+        assert_eq!(result, Err("no way in".to_owned()));
+        assert_eq!(asked, ["brave"]);
+    }
+
+    #[test]
+    fn a_browser_that_is_no_longer_there_when_opened_is_gone() {
+        let all = vec![detected("chrome")];
+
+        let result = profile_manager_of(&all, "chrome", |_| {
+            Err(std::io::Error::new(std::io::ErrorKind::NotFound, "x"))
+        });
+
+        assert_eq!(result, Err("browserGone".to_owned()));
     }
 }
