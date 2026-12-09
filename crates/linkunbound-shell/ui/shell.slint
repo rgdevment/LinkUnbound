@@ -1,7 +1,7 @@
 import { Destination, Reach, Look } from "contract.slint";
 import { Palette, Measures } from "tokens.slint";
 import { UpdateStrip, Hair, ReachMenu } from "parts.slint";
-import { AddressHead, AskHead, RememberFoot } from "head.slint";
+import { AddressHead, AskHead, RememberFoot, HeadRoom } from "head.slint";
 import { ListLook } from "looks/list.slint";
 import { CardsLook } from "looks/cards.slint";
 import { TilesLook } from "looks/tiles.slint";
@@ -179,12 +179,12 @@ export component Picker inherits Window {
     property <length> compact-width: max(root.compact-address-room + Measures.tools-width + 2 * 10px + 6px, root.icons-shown * 54px - 4px + 20px);
     property <length> compact-height: 12px + 28px + 6px + 72px + 6px + 20px + 6px + 26px + 10px;
 
-    property <length> foot-room: 74px * Measures.grow;
+    property <length> foot-room: HeadRoom.foot;
     property <length> sheet-width:
         root.classic ? min(root.list-width, root.room-width)
         : root.cards ? min(max(500px * Measures.grow, root.list-width, root.ask-need), root.room-width)
         : root.compact-width;
-    property <length> head-room: (root.cards ? 80px : 60px) * Measures.grow;
+    property <length> head-room: root.cards ? HeadRoom.ask : HeadRoom.address;
     property <length> body-room:
         root.cards ? root.cards-room
         : root.list-room;
@@ -367,8 +367,9 @@ export component Picker inherits Window {
                     ask: root.private-on ? root.ask-private : root.ask;
                     host: root.host;
                     trail: root.trail;
-                    line: root.problem != "" ? root.problem : root.source-line;
-                    line-color: root.problem != "" ? root.line-color : Palette.dim;
+                    line: root.line;
+                    line-color: root.line-color;
+                    loud: root.private-on || root.problem != "";
                     private-on: root.private-on;
                     private-label: root.private-label;
                     copied: root.copied;
@@ -384,6 +385,7 @@ export component Picker inherits Window {
                     trail: root.trail;
                     line: root.line;
                     line-color: root.line-color;
+                    loud: root.private-on || root.problem != "";
                     private-on: root.private-on;
                     private-label: root.private-label;
                     copied: root.copied;
@@ -477,7 +479,7 @@ export component Picker inherits Window {
 
         if root.more-open && root.look != Look.compact: ReachMenu {
             x: root.halo + root.sheet-width - 12px - self.width;
-            y: root.halo + root.sheet-height - 12px - 32px * Measures.grow - 6px - self.height;
+            y: root.halo + root.sheet-height - 12px - HeadRoom.track - 6px - self.height;
             reaches: root.reaches-more;
             reach-index: root.reach-index;
             picked(i) => {

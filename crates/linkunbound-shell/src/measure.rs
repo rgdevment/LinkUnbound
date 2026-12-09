@@ -97,11 +97,11 @@ mod tests {
     }
 
     #[test]
-    fn untouched_preferences_draw_the_list_as_it_always_was() {
+    fn untouched_preferences_draw_the_list_with_the_capsule_header() {
         for rows in [1, 2, 5, 9, 12] {
             let picker = opened(Look::List, rows);
             let shown = rows.min(9) as f32;
-            let today = 60.0 + 1.0 + (shown * 45.0 + 11.0) + 1.0 + 74.0;
+            let today = 56.0 + 1.0 + (shown * 45.0 + 11.0) + 1.0 + 74.0;
             assert_eq!(picker.get_wanted_height(), today, "{rows} rows");
             assert_eq!(picker.get_drawn_icon_side(), 24.0);
         }
@@ -110,11 +110,11 @@ mod tests {
     }
 
     #[test]
-    fn untouched_preferences_draw_the_cards_as_they_always_were() {
+    fn untouched_preferences_draw_the_cards_under_the_question_and_capsule() {
         for (rows, lines) in [(1, 1.0), (3, 1.0), (6, 2.0), (12, 4.0), (15, 4.0)] {
             for look in [Look::Tiles, Look::Bear] {
                 let picker = opened(look, rows);
-                let today = 80.0 + 1.0 + (lines * 58.0 + 10.0) + 1.0 + 74.0;
+                let today = 104.0 + 1.0 + (lines * 58.0 + 10.0) + 1.0 + 74.0;
                 assert_eq!(picker.get_wanted_height(), today, "{rows} rows");
                 assert_eq!(picker.get_drawn_icon_side(), 32.0);
             }
@@ -223,7 +223,7 @@ mod tests {
         picker.set_room_height(1.0);
         assert_eq!(
             picker.get_wanted_height(),
-            60.0 + 1.0 + (54.0 + 11.0) + 1.0 + 74.0,
+            56.0 + 1.0 + (54.0 + 11.0) + 1.0 + 74.0,
             "one row always stays"
         );
 
@@ -244,7 +244,7 @@ mod tests {
         picker.set_room_height(1.0);
         assert_eq!(
             picker.get_wanted_height(),
-            80.0 + 1.0 + (52.0 + 16.0) + 1.0 + 74.0
+            104.0 + 1.0 + (52.0 + 16.0) + 1.0 + 74.0
         );
     }
 
