@@ -152,7 +152,7 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
   const t = useWords();
   const language = useSpoken();
   const { ready, nothingNewer, step, look, settled } = useUpdate();
-  const [page, setPage] = useState<Page>(() => asked() ?? "app");
+  const [page, setPage] = useState<Page>(() => asked() ?? "browsers");
   // Opened on its own, it starts on Defaults while the links are missing; a page already chosen wins.
   const placed = useRef(asked() !== null);
   const pick = useCallback((next: Page) => {

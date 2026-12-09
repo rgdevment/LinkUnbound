@@ -59,7 +59,7 @@ function answers(
 ) {
   invoke.mockImplementation((cmd: string) => {
     if (cmd in overrides) return overrides[cmd]();
-    if (cmd === "rules_list") return Promise.resolve([]);
+    if (cmd === "rules_list" || cmd === "browsers_list") return Promise.resolve([]);
     if (cmd === "prefs_get" || cmd === "prefs_set") return Promise.resolve(PREFS);
     if (cmd === "appearance_get") return Promise.resolve(LOOK);
     if (cmd === "fonts_list") return Promise.resolve({ system: "Segoe UI", families: [] });
@@ -75,7 +75,7 @@ async function go(section: string) {
   await userEvent.click(await screen.findByRole("button", { name: section }));
 }
 
-/// Settings opens on the application page; most of these are about the defaults one.
+/// Settings opens on the browsers page; most of these are about the defaults one.
 async function opened() {
   render(<Settings />);
   await userEvent.click(
@@ -260,12 +260,42 @@ describe("settings", () => {
     expect(screen.getByText("Tabear todavía no recibe tus enlaces")).toBeInTheDocument();
   });
 
-  it("opens on the application once the links arrive here", async () => {
+  it("opens on the browsers once the links arrive here", async () => {
     answers(BASE);
     render(<Settings />);
-    expect(await screen.findByRole("heading", { name: "Aplicación" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Navegadores" })).toBeInTheDocument();
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_state"));
-    expect(screen.getByRole("heading", { name: "Aplicación" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Navegadores" })).toBeInTheDocument();
+  });
+
+  it("registers first when the choose card opens Windows and it is not listed", async () => {
+    answers({ ...BASE, is_default: false, health: "stale", registered: false });
+    await opened();
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir Configuración" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_open_default_apps"));
+    expect(invoke).toHaveBeenCalledWith("system_set_registered", { enabled: true });
+    const calls = invoke.mock.calls.map((c) => c[0]);
+    expect(calls.indexOf("system_set_registered")).toBeLessThan(
+      calls.indexOf("system_open_default_apps"),
+    );
+  });
+
+  it("opens Windows straight from the choose card when it is already listed", async () => {
+    answers({ ...BASE, is_default: false, health: "stale", registered: true });
+    await opened();
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir Configuración" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_open_default_apps"));
+    expect(invoke).not.toHaveBeenCalledWith("system_set_registered", { enabled: true });
+  });
+
+  it("says plainly why the choose card could not open Windows", async () => {
+    answers(
+      { ...BASE, is_default: false, health: "stale", registered: true },
+      { system_open_default_apps: () => Promise.reject("boom") },
+    );
+    await opened();
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir Configuración" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("boom");
   });
 
   it("keeps the page the person picked before the system answered", async () => {

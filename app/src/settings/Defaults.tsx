@@ -201,6 +201,11 @@ export default function Defaults({
       : null;
   // With nothing broken, all that is missing is the person's choice: asked for up front.
   const pending = state !== null && !ok && !ailment;
+  const chosen = useChooseUs(onState);
+  const pickHere = () =>
+    platform().choosing === "by-its-own-prompt"
+      ? run("system_open_default_apps")
+      : chosen.choose(state);
 
   return (
     <>
@@ -269,13 +274,18 @@ export default function Defaults({
             <Line title={t("chooseTitle")} note={t("chooseNote")}>
               <button
                 type="button"
-                onClick={() => run("system_open_default_apps")}
+                onClick={pickHere}
                 className="shrink-0 rounded-md border border-black/[0.12] px-3 py-1.5 text-sm dark:border-white/[0.12]"
               >
                 {t("chooseGo")}
               </button>
             </Line>
           </Card>
+        )}
+        {chosen.problem && (
+          <p role="alert" className="text-sm text-danger">
+            {chosen.problem}
+          </p>
         )}
       </Section>
 
