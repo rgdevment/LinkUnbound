@@ -1,7 +1,17 @@
-import { Destination, Reach, Palette, Look, UpdateStrip, Hair, AddressHead, AskHead, RememberFoot, ReachMenu, Measures } from "parts.slint";
-import { ListLook, CardsLook, CompactLook } from "looks.slint";
+import { Destination, Reach, Look } from "contract.slint";
+import { Palette, Measures } from "tokens.slint";
+import { UpdateStrip, Hair, ReachMenu } from "parts.slint";
+import { AddressHead, AskHead, RememberFoot } from "head.slint";
+import { ListLook } from "looks/list.slint";
+import { CardsLook } from "looks/cards.slint";
+import { TilesLook } from "looks/tiles.slint";
+import { CompactLook } from "looks/compact.slint";
+import { KeysLook } from "looks/keys.slint";
+import { OrbitLook } from "looks/orbit.slint";
+import { TextLook } from "looks/text.slint";
 
-export { Palette, Look, Measures } from "parts.slint";
+export { Palette, Measures } from "tokens.slint";
+export { Look } from "contract.slint";
 export { BearHead, BearPaws } from "bear.slint";
 
 export component Picker inherits Window {
@@ -96,7 +106,10 @@ export component Picker inherits Window {
     property <int> hovered-at: -1;
     property <int> aimed: root.hovered-at >= 0 ? root.hovered-at : root.chosen-at;
     property <float> count: root.rows.length;
+    // Tabear and Tiles lay their cards in three columns; Classic and the looks still drawn as it
+    // stand in rows.
     property <bool> cards: root.look == Look.bear || root.look == Look.tiles;
+    property <bool> classic: root.look == Look.list || root.look == Look.keys || root.look == Look.orbit || root.look == Look.text;
     property <float> aim:
         root.aimed < 0 ? 0
         : root.cards ? (Math.mod(root.aimed, 3) - 1) * 0.7
@@ -168,7 +181,7 @@ export component Picker inherits Window {
 
     property <length> foot-room: 74px * Measures.grow;
     property <length> sheet-width:
-        root.look == Look.list ? min(root.list-width, root.room-width)
+        root.classic ? min(root.list-width, root.room-width)
         : root.cards ? min(max(500px * Measures.grow, root.list-width, root.ask-need), root.room-width)
         : root.compact-width;
     property <length> head-room: (root.cards ? 80px : 60px) * Measures.grow;
@@ -183,7 +196,7 @@ export component Picker inherits Window {
     out property <length> wanted-height: root.sheet-height + 2 * root.halo;
     // The side the icons are drawn at, for the resident to extract them at in screen pixels.
     out property <float> drawn-icon-side:
-        root.look == Look.list ? Measures.icon / 1px : 32;
+        root.classic ? Measures.icon / 1px : 32;
 
     function toggle-private() {
         root.pinned-private = !root.pinned-private;
@@ -274,7 +287,7 @@ export component Picker inherits Window {
                 y: root.halo - step * 2px + step * 1.5px;
                 width: root.sheet-width + step * 6px;
                 height: root.sheet-height + step * 6px;
-                border-radius: 14px + step * 3px;
+                border-radius: Measures.r-win + step * 3px;
                 background: Palette.shade;
                 opacity: 0.05;
             }
@@ -285,7 +298,7 @@ export component Picker inherits Window {
             y: root.halo;
             width: root.sheet-width;
             height: root.sheet-height;
-            border-radius: Palette.clear || Palette.solid ? Palette.glass-corner : (root.look == Look.list ? 10px : 14px);
+            border-radius: Palette.clear || Palette.solid ? Palette.glass-corner : (root.classic ? 10px : Measures.r-win);
             background: Palette.clear ? Palette.veil : Palette.pane;
             border-width: Palette.clear && !root.private-on ? 0px : 1px;
             border-color: root.private-on ? Palette.secret : Palette.glow;
@@ -382,7 +395,20 @@ export component Picker inherits Window {
                     grabbed => { root.grabbed(); }
                 }
                 Hair {}
-                if root.cards: CardsLook {
+                if root.look == Look.bear: CardsLook {
+                    height: root.cards-room;
+                    room: root.cards-room;
+                    empty: root.count > 0 && root.count < 3 ? 3 - root.count : 0;
+                    add: root.add;
+                    add-more: root.add-more;
+                    adding => { root.add-browser(); }
+                    rows: root.rows;
+                    private-on: root.private-on;
+                    chosen-at: root.chosen-at;
+                    open(i) => { root.open(i, root.private-on); }
+                    hovered(i) => { root.hovered-at = i; }
+                }
+                if root.look == Look.tiles: TilesLook {
                     height: root.cards-room;
                     room: root.cards-room;
                     empty: root.count > 0 && root.count < 3 ? 3 - root.count : 0;
@@ -396,6 +422,33 @@ export component Picker inherits Window {
                     hovered(i) => { root.hovered-at = i; }
                 }
                 if root.look == Look.list: ListLook {
+                    height: root.list-room;
+                    room: root.list-room;
+                    rows: root.rows;
+                    private-on: root.private-on;
+                    chosen-at: root.chosen-at;
+                    open(i) => { root.open(i, root.private-on); }
+                    hovered(i) => { root.hovered-at = i; }
+                }
+                if root.look == Look.keys: KeysLook {
+                    height: root.list-room;
+                    room: root.list-room;
+                    rows: root.rows;
+                    private-on: root.private-on;
+                    chosen-at: root.chosen-at;
+                    open(i) => { root.open(i, root.private-on); }
+                    hovered(i) => { root.hovered-at = i; }
+                }
+                if root.look == Look.orbit: OrbitLook {
+                    height: root.list-room;
+                    room: root.list-room;
+                    rows: root.rows;
+                    private-on: root.private-on;
+                    chosen-at: root.chosen-at;
+                    open(i) => { root.open(i, root.private-on); }
+                    hovered(i) => { root.hovered-at = i; }
+                }
+                if root.look == Look.text: TextLook {
                     height: root.list-room;
                     room: root.list-room;
                     rows: root.rows;

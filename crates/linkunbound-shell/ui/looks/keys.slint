@@ -1,0 +1,93 @@
+import { Destination } from "../contract.slint";
+import { Palette, Measures } from "../tokens.slint";
+import { KeyCap, Badge } from "../parts.slint";
+
+// Keys: drawn as Classic's rows until it has a look of its own.
+export component KeysLook inherits Rectangle {
+    in property <[Destination]> rows;
+    in property <bool> private-on;
+    in property <int> chosen-at;
+    in property <length> room;
+    callback open(int);
+    callback hovered(int);
+
+    // The arrows choose rows the window may not show: the chosen one is brought into sight, and a
+    // new link starts from the top.
+    changed rows => {
+        list.content-y = 0;
+    }
+    changed chosen-at => {
+        list.content-y = root.chosen-at < 0 ? 0 : clamp(list.content-y, -(root.chosen-at * Measures.row), root.room - (root.chosen-at * Measures.row + Measures.row + 11px));
+    }
+    list := Flickable {
+        height: root.room;
+        content-height: root.rows.length * Measures.row + 12px;
+        VerticalLayout {
+            padding: 6px;
+            spacing: 1px;
+            for item[i] in root.rows: Rectangle {
+                property <bool> greyed: root.private-on && !item.can-private;
+                property <bool> lit: touch.has-hover || i == root.chosen-at;
+                property <bool> marked: self.lit && !self.greyed && Palette.contrast;
+                height: Measures.row - 1px;
+                border-radius: 6px;
+                background: self.marked ? Palette.brand-soft : (self.lit && !self.greyed ? Palette.hover : transparent);
+                border-width: self.marked ? 1.5px : (Palette.contrast ? 1px : 0px);
+                border-color: self.marked ? Palette.brand : Palette.row-edge;
+                opacity: self.greyed ? 0.45 : 1.0;
+                accessible-role: button;
+                accessible-label: item.profile != "" ? item.name + " · " + item.profile : item.name;
+                accessible-action-default => { root.open(i); }
+                touch := TouchArea {
+                    enabled: !parent.greyed;
+                    clicked => { root.open(i); }
+                    changed has-hover => { root.hovered(self.has-hover ? i : -1); }
+                }
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 11px;
+                    Rectangle {
+                        width: 22px;
+                        KeyCap {
+                            y: (parent.height - self.height) / 2;
+                            key: item.key;
+                        }
+                    }
+                    Badge {
+                        y: (parent.height - self.height) / 2;
+                        width: Measures.icon;
+                        height: Measures.icon;
+                        icon: item.icon;
+                        secret: root.private-on && item.can-private;
+                    }
+                    Text {
+                        text: item.name;
+                        font-size: Measures.text-name;
+                        color: Palette.ink;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                    if item.profile != "": Rectangle {
+                        horizontal-stretch: 0;
+                        y: (parent.height - self.height) / 2;
+                        height: 20px;
+                        width: profile.preferred-width + 16px;
+                        border-radius: 10px;
+                        background: Palette.chip;
+                        profile := Text {
+                            text: item.profile;
+                            font-size: Measures.text-small;
+                            color: Palette.dim;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: 100%;
+                            height: 100%;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
