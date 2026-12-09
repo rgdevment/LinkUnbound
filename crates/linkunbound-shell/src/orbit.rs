@@ -532,4 +532,20 @@ mod tests {
         assert_eq!(window.get_orbit_spots().row_count(), 0);
         assert_eq!(window.get_orbit_behind().row_count(), 0);
     }
+
+    #[test]
+    fn the_arrows_open_the_more_list_that_hides_the_row_they_chose() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = crate::Picker::new().expect("a window");
+        window.set_look(crate::Look::Orbit);
+        crate::show_rows(&window, &crowd(&[6, 1, 1, 1, 1, 1, 1, 1, 1]));
+        slint::ComponentHandle::show(&window).expect("shown");
+
+        window.set_chosen_at(5);
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
+        assert_eq!(window.get_orbit_listing(), 0);
+        window.set_chosen_at(1);
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
+        assert_eq!(window.get_orbit_listing(), -1);
+    }
 }
