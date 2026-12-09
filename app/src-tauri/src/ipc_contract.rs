@@ -17,7 +17,7 @@ use crate::apps::KindView;
 use crate::editing::BrowserView;
 use crate::fonts::Fonts;
 use crate::rules::{AppChoice, Probe, RuleView, SeenAppView};
-use crate::system::{Association, Health, Legacy, SystemState};
+use crate::system::{Association, Health, Legacy, Owner, SystemState};
 use crate::update::{Coming, Ready, Route};
 use crate::{Rescanned, Settings};
 use linkunbound_core::Preferences;
@@ -150,10 +150,16 @@ fn state(health: Health) -> SystemState {
     SystemState {
         registered: true,
         is_default: false,
-        associations: vec![Association {
-            scheme: "https".to_owned(),
-            held: true,
-        }],
+        associations: vec![
+            Association::new("https".to_owned(), true),
+            Association {
+                owner: Some(Owner {
+                    name: "Reader".to_owned(),
+                    icon: Some("data:image/png;base64,AA==".to_owned()),
+                }),
+                ..Association::new(".pdf".to_owned(), false)
+            },
+        ],
         starts_with_system: true,
         startup_is_ours: true,
         health,

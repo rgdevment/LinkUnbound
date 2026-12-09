@@ -4,7 +4,14 @@ import { useSpoken } from "./i18n";
 import { platform } from "./platform";
 import { saidPlainly } from "./refusal";
 
-export type Association = { scheme: string; held: boolean };
+export type Owner = { name: string; icon: string | null };
+export type Association = {
+  scheme: string;
+  held: boolean;
+  owner: Owner | null;
+  optional: boolean;
+};
+
 export type Health =
   | "fine"
   | "stale"
@@ -23,6 +30,11 @@ export type SystemState = {
   registered_path: string | null;
   edge_installed: boolean;
 };
+
+export function receivesEverything(associations: Association[]): boolean {
+  const counted = associations.filter((a) => !a.optional);
+  return counted.length > 0 && counted.every((a) => a.held);
+}
 
 /// Windows only lets the person pick it in Settings; macOS asks in its own prompt.
 export async function chooseUs(state: SystemState | null): Promise<SystemState> {

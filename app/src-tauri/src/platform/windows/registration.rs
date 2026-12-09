@@ -145,7 +145,7 @@ impl Registration for System {
             is_default: is_default_browser(),
             associations: association_report()
                 .into_iter()
-                .map(|(scheme, held)| Association { scheme, held })
+                .map(|(scheme, held)| Association::new(scheme, held))
                 .collect(),
             starts_with_system: startup.is_some_and(|s| s.enabled),
             startup_is_ours: startup.is_none_or(|s| s.ours_to_change),
@@ -324,5 +324,17 @@ mod tests {
         assert_eq!(first.starts_with_system, again.starts_with_system);
         assert_eq!(first.startup_is_ours, again.startup_is_ours);
         assert_eq!(first.associations.len(), again.associations.len());
+    }
+
+    #[test]
+    fn the_types_it_reports_count_for_receiving_everything_by_the_names_it_gives_them() {
+        let counted: Vec<String> = Current
+            .state()
+            .associations
+            .into_iter()
+            .filter(|a| !a.optional)
+            .map(|a| a.scheme)
+            .collect();
+        assert_eq!(counted, ["http", "https", ".htm", ".html", ".xhtml"]);
     }
 }

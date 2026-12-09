@@ -53,7 +53,7 @@ impl Registration for System {
             is_default: default,
             associations: association_report()
                 .into_iter()
-                .map(|(scheme, held)| Association { scheme, held })
+                .map(|(scheme, held)| Association::new(scheme, held))
                 .collect(),
             starts_with_system: startup.as_ref().is_some_and(|s| s.enabled),
             startup_is_ours: startup.is_none_or(|s| s.ours_to_change),
@@ -148,5 +148,17 @@ mod tests {
             Current.set_starts_with_system(true).map(|_| ()),
             Err("noStartupTask".to_owned())
         );
+    }
+
+    #[test]
+    fn the_types_it_reports_count_for_receiving_everything_by_the_names_it_gives_them() {
+        let counted: Vec<String> = Current
+            .state()
+            .associations
+            .into_iter()
+            .filter(|a| !a.optional)
+            .map(|a| a.scheme)
+            .collect();
+        assert_eq!(counted, ["http", "https"]);
     }
 }

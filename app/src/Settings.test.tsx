@@ -13,8 +13,8 @@ const BASE = {
   registered: true,
   is_default: true,
   associations: [
-    { scheme: "http", held: true },
-    { scheme: "https", held: true },
+    { scheme: "http", held: true, owner: null, optional: false },
+    { scheme: "https", held: true, owner: null, optional: false },
   ],
   starts_with_system: true,
   startup_is_ours: true,
@@ -560,9 +560,9 @@ describe("settings", () => {
       ...BASE,
       is_default: false,
       associations: [
-        { scheme: "http", held: true },
-        { scheme: "https", held: false },
-        { scheme: ".htm", held: false },
+        { scheme: "http", held: true, owner: null, optional: false },
+        { scheme: "https", held: false, owner: null, optional: false },
+        { scheme: ".htm", held: false, owner: null, optional: false },
       ],
     });
     await opened();

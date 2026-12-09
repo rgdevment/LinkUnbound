@@ -30,7 +30,7 @@ impl Registration for System {
             is_default: default,
             associations: linkunbound_linux::association_report()
                 .into_iter()
-                .map(|(scheme, held)| Association { scheme, held })
+                .map(|(scheme, held)| Association::new(scheme, held))
                 .collect(),
             starts_with_system: linkunbound_linux::startup::is_on(),
             startup_is_ours: true,
@@ -101,5 +101,17 @@ mod tests {
             Current.register_anyway().err().as_deref(),
             Some("notOnThisPlatform")
         );
+    }
+
+    #[test]
+    fn the_types_it_reports_count_for_receiving_everything_by_the_names_it_gives_them() {
+        let counted: Vec<String> = Current
+            .state()
+            .associations
+            .into_iter()
+            .filter(|a| !a.optional)
+            .map(|a| a.scheme)
+            .collect();
+        assert_eq!(counted, ["http", "https"]);
     }
 }
