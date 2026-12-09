@@ -1,5 +1,5 @@
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -14,6 +14,15 @@ pub fn runs_replaced(exe: &Path, resident: &Path) -> bool {
     let mut replaced = OsString::from(resident.as_os_str());
     replaced.push(REPLACED);
     exe.as_os_str() == replaced
+}
+
+/// After an upgrade the kernel names the running file by the path it was replaced at.
+#[must_use]
+pub fn as_installed(exe: PathBuf) -> PathBuf {
+    match exe.to_str().and_then(|said| said.strip_suffix(REPLACED)) {
+        Some(installed) => PathBuf::from(installed),
+        None => exe,
+    }
 }
 
 #[must_use]
@@ -71,7 +80,7 @@ pub fn renew(resident: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{runs_replaced, stale_in};
+    use super::{as_installed, runs_replaced, stale_in};
     use std::path::{Path, PathBuf};
 
     const RESIDENT: &str = "/usr/bin/linkunbound-shell";
@@ -92,6 +101,18 @@ mod tests {
         ] {
             assert!(!runs_replaced(Path::new(exe), resident), "{exe}");
         }
+    }
+
+    #[test]
+    fn a_replaced_executable_is_read_at_the_path_it_was_installed_at() {
+        assert_eq!(
+            as_installed(PathBuf::from("/usr/bin/linkunbound-settings (deleted)")),
+            PathBuf::from("/usr/bin/linkunbound-settings")
+        );
+        assert_eq!(
+            as_installed(PathBuf::from("/usr/bin/linkunbound-settings")),
+            PathBuf::from("/usr/bin/linkunbound-settings")
+        );
     }
 
     fn scratch(name: &str) -> PathBuf {
