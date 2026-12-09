@@ -1,4 +1,4 @@
-use crate::platform::{Appearance, Current};
+use crate::platform::{Appearance, Current, Shape};
 
 /// Dark, blended and see-through, with the tone laid as milky as over Acrylic.
 impl Appearance for Current {
@@ -16,5 +16,9 @@ impl Appearance for Current {
 
     fn accent(&self) -> Option<[f32; 3]> {
         None
+    }
+
+    fn shape(&self) -> Shape {
+        Shape::of_this_desktop()
     }
 }

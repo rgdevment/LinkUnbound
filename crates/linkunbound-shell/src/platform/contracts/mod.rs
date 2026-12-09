@@ -15,7 +15,7 @@ mod shortcut;
 mod tray;
 mod window_events;
 
-pub use appearance::Appearance;
+pub use appearance::{Appearance, Shape};
 pub use arrival::{Arrival, Event};
 pub use browsers::Browsers;
 pub use channel::Channel;
