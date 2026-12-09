@@ -6,8 +6,9 @@ export interface Platform {
   readonly name: "windows" | "macos" | "linux";
   /// The `app/<group>.<variant>.json` texts that replace the common ones; Windows reads them as written.
   readonly localeVariant: "macos" | "linux" | null;
-  /// Windows lets the person pick the default browser only in its Settings; macOS asks in its own prompt.
-  readonly choosing: "in-system-settings" | "by-its-own-prompt";
+  /// Windows lets the person pick the default browser only in its Settings; macOS asks in its own
+  /// prompt; Linux lets tabear write the choice itself, since many desktops have no panel for it.
+  readonly choosing: "in-system-settings" | "by-its-own-prompt" | "by-the-app";
   /// Whether a copy run from the build tree can register: Launch Services registers bundles only.
   readonly buildTreeRegisters: boolean;
   /// Whether to look for what an earlier install left behind: tabear 1.x and the Homebrew cask.

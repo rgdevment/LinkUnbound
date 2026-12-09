@@ -16,6 +16,8 @@ pub const SCHEMES: [&str; 2] = ["http", "https"];
 
 const DOCUMENTS: [&str; 2] = ["text/html", "application/xhtml+xml"];
 
+const SUFFIX: &str = ".desktop";
+
 const DEFAULTS: &str = "Default Applications";
 
 fn scheme_type(scheme: &str) -> String {
@@ -129,6 +131,14 @@ impl Desk {
         })
     }
 
+    // The name the desktop shows for an entry, or its id when the entry names nothing.
+    fn name_of(&self, id: &str) -> String {
+        self.entry_path(id)
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .and_then(|text| Entry::parse(&text).name)
+            .unwrap_or_else(|| id.strip_suffix(SUFFIX).unwrap_or(id).to_owned())
+    }
+
     fn which(&self, program: &str) -> Option<PathBuf> {
         let program = Path::new(program);
         if program.is_absolute() {
@@ -143,6 +153,7 @@ impl Desk {
 
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Entry {
+    name: Option<String>,
     program: Option<String>,
     takes_a_url: bool,
     types: Vec<String>,
@@ -167,6 +178,9 @@ impl Entry {
                     entry.takes_a_url = words.any(|word| word == "%u" || word == "%U");
                 }
                 "MimeType" => entry.types = list(value),
+                "Name" => {
+                    entry.name = Some(value.trim().to_owned()).filter(|name| !name.is_empty())
+                }
                 _ => {}
             }
         }
@@ -389,7 +403,7 @@ fn kde_hands_links_elsewhere(desk: &Desk, ours: &str) -> bool {
         .flatten()
         .and_then(|dir| std::fs::read_to_string(dir.join("kdeglobals")).ok())
         .and_then(|text| browser_application_in(&text));
-    browser.is_some_and(|app| app != ours && format!("{app}.desktop") != ours)
+    browser.is_some_and(|app| app != ours && format!("{app}{SUFFIX}") != ours)
 }
 
 // Not `xdg-settings check`: on KDE it also wants `text/html`, which the desktop's panel leaves alone.
@@ -397,18 +411,28 @@ fn is_default_at(desk: &Desk) -> bool {
     let Some((ours, _)) = desk.our_entry() else {
         return false;
     };
-    report_at(desk).iter().all(|(_, held)| *held) && !kde_hands_links_elsewhere(desk, &ours)
+    SCHEMES
+        .iter()
+        .all(|scheme| default_for(desk, &scheme_type(scheme)).as_deref() == Some(ours.as_str()))
+        && !kde_hands_links_elsewhere(desk, &ours)
 }
 
-fn report_at(desk: &Desk) -> Vec<(String, bool)> {
+/// Each scheme and document type, whether ours holds it, and the name of the entry that does.
+fn report_at(desk: &Desk) -> Vec<(String, bool, Option<String>)> {
     let ours = desk.our_entry().map(|(id, _)| id);
     SCHEMES
         .iter()
-        .map(|scheme| {
-            let held = ours.as_deref().is_some_and(|ours| {
-                default_for(desk, &scheme_type(scheme)).as_deref() == Some(ours)
-            });
-            ((*scheme).to_owned(), held)
+        .map(|&scheme| (scheme, scheme_type(scheme)))
+        .chain(
+            DOCUMENTS
+                .iter()
+                .map(|&document| (document, document.to_owned())),
+        )
+        .map(|(told, mime)| {
+            let holder = default_for(desk, &mime);
+            let held = ours.is_some() && holder == ours;
+            let owner = holder.map(|id| desk.name_of(&id));
+            (told.to_owned(), held, owner)
         })
         .collect()
 }
@@ -584,7 +608,7 @@ pub fn is_default_browser() -> bool {
 }
 
 #[must_use]
-pub fn association_report() -> Vec<(String, bool)> {
+pub fn association_report() -> Vec<(String, bool, Option<String>)> {
     report_at(&Desk::default())
 }
 
@@ -909,8 +933,12 @@ esac
         }
 
         fn install(&self, id: &str, exec: &str, types: &str) {
+            self.install_named(id, id, exec, types);
+        }
+
+        fn install_named(&self, id: &str, name: &str, exec: &str, types: &str) {
             let text = format!(
-                "[Desktop Entry]\nType=Application\nName={id}\nExec={exec}\nMimeType={types}\n"
+                "[Desktop Entry]\nType=Application\nName={name}\nExec={exec}\nMimeType={types}\n"
             );
             std::fs::write(self.root.join("sys/applications").join(id), text).unwrap();
             self.refresh();
@@ -979,6 +1007,14 @@ esac
         }
     }
 
+    fn schemes_held(desk: &Desk) -> Vec<(String, bool)> {
+        report_at(desk)
+            .into_iter()
+            .take(SCHEMES.len())
+            .map(|(told, held, _)| (told, held))
+            .collect()
+    }
+
     fn with_firefox_before(name: &str, xdg: Xdg) -> Fixture {
         let fixture = Fixture::new(name, xdg, true);
         fixture.write_mimeapps(FIREFOX_FIRST);
@@ -990,7 +1026,7 @@ esac
         assert_eq!(fixture.register(), Ok(()));
         assert!(is_default_at(&fixture.desk));
         assert_eq!(
-            report_at(&fixture.desk),
+            schemes_held(&fixture.desk),
             [("http".to_owned(), true), ("https".to_owned(), true)]
         );
         let file = fixture.mimeapps();
@@ -1040,6 +1076,110 @@ esac
         assert!(text.contains("image/png=eog.desktop;"), "{text}");
     }
 
+    const EVERY_TYPE: [&str; 4] = ["http", "https", "text/html", "application/xhtml+xml"];
+
+    fn owners_by_name_before_and_after_registering(xdg: Xdg) {
+        let fixture = with_firefox_before("owners", xdg);
+        fixture.install_named(
+            "firefox.desktop",
+            "Firefox",
+            "/usr/bin/true %u",
+            BROWSER_TYPES,
+        );
+        let ours = format!("{} %u", fixture.beside.join(RESIDENT).display());
+        fixture.install_named("tabear.desktop", "Tabear", &ours, BROWSER_TYPES);
+
+        let before = report_at(&fixture.desk);
+        assert_eq!(
+            before.iter().map(|row| row.0.as_str()).collect::<Vec<_>>(),
+            EVERY_TYPE
+        );
+        for row in &before[..3] {
+            assert_eq!(
+                (row.1, row.2.as_deref()),
+                (false, Some("Firefox")),
+                "{}",
+                row.0
+            );
+        }
+        // The xdg-mime double falls back to mimeinfo.cache (chromium sorts first); without it
+        // only mimeapps.list answers, and it names nobody for this type.
+        let xhtml = if matches!(xdg, Xdg::Double) {
+            Some("chromium.desktop")
+        } else {
+            None
+        };
+        assert_eq!((before[3].1, before[3].2.as_deref()), (false, xhtml));
+
+        assert_eq!(fixture.register(), Ok(()));
+        let after = report_at(&fixture.desk);
+        assert_eq!(
+            after.iter().map(|row| row.0.as_str()).collect::<Vec<_>>(),
+            EVERY_TYPE
+        );
+        for row in &after {
+            assert_eq!(
+                (row.1, row.2.as_deref()),
+                (true, Some("Tabear")),
+                "{}",
+                row.0
+            );
+        }
+    }
+
+    #[test]
+    fn the_report_names_the_owner_before_and_after_registering_with_the_xdg_double() {
+        owners_by_name_before_and_after_registering(Xdg::Double);
+    }
+
+    #[test]
+    fn the_report_names_the_owner_before_and_after_registering_without_xdg_utils() {
+        owners_by_name_before_and_after_registering(Xdg::Absent);
+    }
+
+    #[test]
+    fn every_mode_lists_the_same_labels_in_the_same_order() {
+        for xdg in EVERY_MODE {
+            let fixture = Fixture::new("labels", xdg, true);
+            let labels: Vec<String> = report_at(&fixture.desk)
+                .into_iter()
+                .map(|row| row.0)
+                .collect();
+            assert_eq!(labels, EVERY_TYPE);
+        }
+    }
+
+    #[test]
+    fn an_entry_takes_its_name_from_the_main_group_alone() {
+        let text = "[Desktop Entry]\nName[es]=Navegador\nName= Firefox \nExec=firefox %u\n\n\
+            [Desktop Action new-window]\nName=New Window\n";
+        assert_eq!(Entry::parse(text).name.as_deref(), Some("Firefox"));
+
+        let only_action = "[Desktop Entry]\nExec=x\n\n[Desktop Action a]\nName=Action\n";
+        assert_eq!(Entry::parse(only_action).name, None);
+        assert_eq!(
+            Entry::parse("[Desktop Entry]\nName[es]=Navegador\n").name,
+            None
+        );
+        assert_eq!(Entry::parse("[Desktop Entry]\nName=\n").name, None);
+        assert_eq!(Entry::parse("[Desktop Entry]\nName=   \n").name, None);
+    }
+
+    #[test]
+    fn name_of_gives_the_name_or_falls_back_to_the_id_without_its_suffix() {
+        let fixture = Fixture::new("name-of", Xdg::Absent, false);
+        fixture.install_named("named.desktop", "A Name", "/usr/bin/true %u", BROWSER_TYPES);
+        std::fs::write(
+            fixture.root.join("sys/applications/nameless.desktop"),
+            "[Desktop Entry]\nType=Application\nExec=/usr/bin/true\n",
+        )
+        .unwrap();
+        assert_eq!(fixture.desk.name_of("named.desktop"), "A Name");
+        assert_eq!(fixture.desk.name_of("nameless.desktop"), "nameless");
+        assert_eq!(fixture.desk.name_of("gone.desktop"), "gone");
+        assert_eq!(fixture.desk.name_of("no-suffix"), "no-suffix");
+    }
+
     #[test]
     fn the_default_holds_on_http_and_https_alone_when_kde_leaves_text_html_with_firefox() {
         let fixture = Fixture::new("kde-panel", Xdg::Double, true);
@@ -1060,7 +1200,7 @@ esac
         );
         assert!(is_default_at(&fixture.desk));
         assert_eq!(
-            report_at(&fixture.desk),
+            schemes_held(&fixture.desk),
             [("http".to_owned(), true), ("https".to_owned(), true)]
         );
 
@@ -1070,7 +1210,7 @@ esac
         ));
         assert!(!is_default_at(&fixture.desk));
         assert_eq!(
-            report_at(&fixture.desk),
+            schemes_held(&fixture.desk),
             [("http".to_owned(), true), ("https".to_owned(), false)]
         );
     }
