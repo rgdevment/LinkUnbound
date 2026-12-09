@@ -35,7 +35,7 @@ impl Updates for System {
         let ran = std::fs::write(&package, bytes).and_then(|()| {
             Command::new("pkexec")
                 .arg(tool)
-                .arg(how)
+                .args(how)
                 .arg(&package)
                 .stdin(Stdio::null())
                 .status()
@@ -61,10 +61,13 @@ pub fn renew_the_resident() {
     }
 }
 
-fn package_tool(bundle: Option<BundleType>) -> Option<(&'static str, &'static str, &'static str)> {
+type Tool = (&'static str, &'static [&'static str], &'static str);
+
+/// rpm 6 refuses a package without a GPG signature it knows; minisign already checked these bytes.
+fn package_tool(bundle: Option<BundleType>) -> Option<Tool> {
     match bundle {
-        Some(BundleType::Deb) => Some(("dpkg", "-i", "deb")),
-        Some(BundleType::Rpm) => Some(("rpm", "-U", "rpm")),
+        Some(BundleType::Deb) => Some(("dpkg", &["-i"], "deb")),
+        Some(BundleType::Rpm) => Some(("rpm", &["-U", "--nosignature"], "rpm")),
         _ => None,
     }
 }
@@ -124,11 +127,11 @@ mod tests {
     fn each_package_is_handed_to_its_own_tool() {
         assert_eq!(
             package_tool(Some(BundleType::Deb)),
-            Some(("dpkg", "-i", "deb"))
+            Some(("dpkg", &["-i"][..], "deb"))
         );
         assert_eq!(
             package_tool(Some(BundleType::Rpm)),
-            Some(("rpm", "-U", "rpm"))
+            Some(("rpm", &["-U", "--nosignature"][..], "rpm"))
         );
         assert_eq!(package_tool(Some(BundleType::AppImage)), None);
         assert_eq!(package_tool(None), None);
