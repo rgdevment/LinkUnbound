@@ -731,12 +731,42 @@ describe("about on Linux", () => {
     Object.defineProperty(navigator, "platform", { value: "", configurable: true });
   });
 
-  it("leaves the updates to the package manager, with nothing to press", async () => {
+  it("offers the update and says beforehand that the system asks for the password", async () => {
     show(NEWER);
     expect(
-      await screen.findByText("Tu gestor de paquetes mantiene tabear al día"),
+      await screen.findByText(
+        "Se descarga, el sistema te pide tu contraseña para instalarla y tabear se reinicia solo",
+      ),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Actualizar" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Buscar ahora" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Actualizar" })).toBeInTheDocument();
+    expect(screen.queryByText("Tu gestor de paquetes mantiene tabear al día")).toBeNull();
+  });
+
+  it("tells a copy that no package installed where to get one", async () => {
+    show({ ...NEWER, installs: false });
+    expect(
+      await screen.findByText(
+        "Esta copia no se instaló desde el paquete .deb o .rpm, así que no puede actualizarse sola; descarga el paquete desde la web",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Actualizar" })).toBeNull();
+  });
+
+  it("says the password is being asked for while it installs", async () => {
+    show(NEWER, { stage: "installing", far: 100 });
+    expect(
+      await screen.findByText("Instalando… el sistema te pide tu contraseña"),
+    ).toBeInTheDocument();
+  });
+
+  it("says what to do when the install never asked for the password", async () => {
+    answers({ update_install: () => Promise.reject("updateNotInstalled:package install failed") });
+    show(NEWER);
+    await userEvent.click(await screen.findByRole("button", { name: "Actualizar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Si el sistema no te pidió la contraseña, descarga el paquete desde la web",
+    );
+    expect(screen.getByRole("button", { name: "Descargar desde la web" })).toBeInTheDocument();
   });
 });

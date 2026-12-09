@@ -44,19 +44,18 @@ describe("every system file", () => {
   });
 });
 
-it("linux is windows apart from its name, its words, the blur and the updates", () => {
+it("linux is windows apart from its name, its words and the blur", () => {
   expect(linux).toEqual({
     ...windows,
     name: "linux",
     localeVariant: "linux",
     blursBehind: false,
-    offersUpdates: false,
   });
 });
 
-it("only linux leaves its updates to somebody else", () => {
+it("every system takes its releases from tabear's own feed", () => {
   const without = systems.filter((s) => !s.value.offersUpdates).map((s) => s.file);
-  expect(without).toEqual(["linux"]);
+  expect(without).toEqual([]);
 });
 
 it("only linux does without the blur behind the page", () => {

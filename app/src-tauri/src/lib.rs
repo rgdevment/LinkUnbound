@@ -269,8 +269,9 @@ fn claim(prefs: &Preferences) -> Settings {
         shortcut_held: store().shortcut_held(),
         shortcut_waits: store().shortcut_waits(),
         installs_here: Current::OFFERS_RELEASES
+            && Current::UNATTENDED
             && update::self_installs(update::route().route)
-            && !update::from_a_mount(),
+            && update::replaces_itself(),
     }
 }
 
@@ -480,7 +481,7 @@ async fn install_from(
     if kept.route == update::Route::Store {
         return take_from_the_shop(app).await;
     }
-    if !update::self_installs(kept.route) || update::from_a_mount() {
+    if !update::self_installs(kept.route) || !update::replaces_itself() {
         return Err("updateNotHere".to_owned());
     }
 
@@ -557,8 +558,8 @@ async fn install_from(
         // again, on the new version, to be told there is nothing left to take.
         update = update.restart_after_install(false);
     }
-    update
-        .download_and_install(
+    let bytes = update
+        .download(
             move |chunk, whole| {
                 // The callback hands over the length of one chunk, not how much has arrived.
                 carried += chunk as u64;
@@ -582,7 +583,7 @@ async fn install_from(
                 }
             },
             // The last thing anyone sees on Windows: the installer takes the process with it and
-            // nothing after the await ever runs.
+            // nothing after the install ever runs. On Linux it covers the wait for the password.
             move || {
                 let _ = done.emit(
                     "updating",
@@ -596,6 +597,9 @@ async fn install_from(
         )
         .await
         .map_err(|why| update_failed(&why))?;
+    tauri::async_runtime::spawn_blocking(move || Current.install_verified(&update, &bytes))
+        .await
+        .map_err(|why| update_failed(&why))??;
 
     // Only a platform whose installer leaves this process standing reaches here. Windows does
     // not: the plugin hands over to the installer and ends the process itself.

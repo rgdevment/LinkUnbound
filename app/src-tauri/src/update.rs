@@ -201,7 +201,7 @@ fn offered(version: String, kept: Kept) -> Ready {
         // A copy running from a mounted image cannot replace itself either, and the refusal in
         // `update_install` reads the same thing: offering a button it will take away is worse
         // than not offering one.
-        installs: self_installs(kept.route) && !from_a_mount(),
+        installs: self_installs(kept.route) && replaces_itself(),
         coming: None,
     }
 }
@@ -272,7 +272,15 @@ pub fn now() -> u64 {
 
 #[must_use]
 pub fn route() -> Kept {
-    chosen(std::env::current_exe().ok().as_deref(), |at| at.is_dir())
+    routed(
+        Current.kept_by_the_system(),
+        std::env::current_exe().ok().as_deref(),
+        |at| at.is_dir(),
+    )
+}
+
+fn routed(system: Option<Kept>, running: Option<&Path>, there: impl Fn(&Path) -> bool) -> Kept {
+    system.unwrap_or_else(|| chosen(running, there))
 }
 
 /// A copy running from the mounted disk image cannot replace itself: the volume is read only, and
@@ -296,6 +304,15 @@ fn on_a_mount(at: &Path) -> bool {
 #[must_use]
 pub fn from_a_mount() -> bool {
     mounted::<Current>(std::env::current_exe().ok().as_deref())
+}
+
+pub fn not_installed(why: &dyn std::fmt::Display) -> String {
+    format!("updateNotInstalled:{why}")
+}
+
+#[must_use]
+pub fn replaces_itself() -> bool {
+    !from_a_mount() && Current.replaceable()
 }
 
 /// The plugin asks for the chip it was built for, and under Rosetta that is not the machine's.
@@ -1031,10 +1048,11 @@ mod tests {
     fn an_offer_says_whether_this_copy_can_take_it() {
         let feed = r#"{"latest":"2.1.0","store":"2.1.0"}"#;
 
-        assert!(
+        assert_eq!(
             newer("2.0.0", feed, Kept::plain(Route::Download), None)
                 .unwrap()
-                .installs
+                .installs,
+            replaces_itself()
         );
         assert!(
             !newer("2.0.0", feed, Kept::plain(Route::Store), None)
@@ -1173,6 +1191,42 @@ mod tests {
         );
         assert_eq!(chosen(at(APP), nowhere), Kept::plain(Route::Download));
         assert_eq!(chosen(None, nowhere), Kept::plain(Route::Download));
+    }
+
+    #[test]
+    fn a_copy_the_system_keeps_answers_before_any_path_is_read() {
+        let kept = Kept {
+            route: Route::Brew,
+            package: Some("tabear"),
+        };
+        assert_eq!(routed(Some(kept), at(APP), nowhere), kept);
+        assert_eq!(
+            routed(None, at(APP), only("/opt/homebrew/Caskroom/tabear")),
+            chosen(at(APP), only("/opt/homebrew/Caskroom/tabear"))
+        );
+        assert_eq!(
+            routed(None, at("/usr/bin/linkunbound-settings"), nowhere),
+            Kept::plain(Route::Download)
+        );
+    }
+
+    #[test]
+    fn the_linux_packages_of_a_release_and_of_a_candidate_are_ours() {
+        for (asset, version) in [
+            ("v2.19.0/tabear-2.19.0-linux-x86_64.deb", "2.19.0"),
+            ("v2.19.0/tabear-2.19.0-linux-aarch64.rpm", "2.19.0"),
+            (
+                "v2.19.0-rc.1/tabear-2.19.0-rc.1-linux-x86_64.deb",
+                "2.19.0-rc.1",
+            ),
+        ] {
+            let url = format!("https://github.com/rgdevment/LinkUnbound/releases/download/{asset}");
+            assert!(ours(&url, version), "{url}");
+        }
+        assert!(!ours(
+            "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.1/tabear-2.19.0-rc.1-linux-x86_64.deb",
+            "2.19.0"
+        ));
     }
 
     #[test]
