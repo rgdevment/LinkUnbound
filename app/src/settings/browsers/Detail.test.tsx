@@ -24,6 +24,7 @@ const profile = (over: Partial<ProfileView> = {}): ProfileView => ({
 const browser = (over: Partial<BrowserView> = {}): BrowserView => ({
   id: "google-chrome",
   name: "Google Chrome",
+  short: "Chrome",
   exe: "C:/Program Files/Google/Chrome/chrome.exe",
   profiles: [],
   private: true,
