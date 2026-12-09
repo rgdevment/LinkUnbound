@@ -189,7 +189,7 @@ pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
                 ..found.clone()
             });
             if let Some(last) = out.last_mut() {
-                last.put_profiles_in_order();
+                last.settle_profile_order();
                 last.hand_the_browser_key_to_its_default_profile();
                 last.forget_gone_keys();
             }
@@ -203,10 +203,12 @@ pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
             mine.icon_path = mine.icon_path.take().or(found.icon_path);
             mine.private_flag = mine.private_flag.take().or(found.private_flag);
         } else if !out.iter().any(|b| b.id == found.id) {
-            out.push(Browser {
+            let mut new = Browser {
                 detected_name: Some(found.name.clone()),
                 ..found
-            });
+            };
+            new.settle_profile_order();
+            out.push(new);
         }
     }
     out
@@ -294,6 +296,12 @@ impl Browser {
             let placed = order.iter().position(|id| *id == p.id);
             (placed.unwrap_or(usize::MAX), !p.is_default)
         });
+    }
+
+    /// Detection seeds the order once; later scans only add their new profiles at the end.
+    fn settle_profile_order(&mut self) {
+        self.put_profiles_in_order();
+        self.profile_order = self.profiles.iter().map(|p| p.id.clone()).collect();
     }
 
     /// A browser that gains profiles keeps the key its single row had, on the profile it opens.
@@ -873,6 +881,107 @@ mod merging {
 
         assert_eq!(merged[0].profile_order, ["Gamma", "Alpha"]);
         assert_eq!(profile_ids(&merged[0]), ["Gamma", "Alpha"]);
+    }
+
+    fn scan_with(ids: &[&str], default: Option<&str>) -> Browser {
+        Browser {
+            profiles: ids
+                .iter()
+                .map(|id| super::Profile {
+                    id: (*id).to_owned(),
+                    name: (*id).to_owned(),
+                    is_default: Some(*id) == default,
+                    ..Default::default()
+                })
+                .collect(),
+            ..browser("chrome", "chrome.exe")
+        }
+    }
+
+    fn reread(browsers: &[Browser]) -> Vec<Browser> {
+        serde_json::from_str(&serde_json::to_string(browsers).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn an_old_store_without_profile_order_is_seeded_once_from_the_scan() {
+        let old_store: Vec<Browser> =
+            serde_json::from_str(&serde_json::to_string(&[three_profiles()]).unwrap()).unwrap();
+        assert!(old_store[0].profile_order.is_empty());
+
+        let first = merge(
+            vec![scan_with(&["Beta", "Gamma", "Alpha"], None)],
+            &old_store,
+        );
+        assert_eq!(first[0].profile_order, ["Beta", "Gamma", "Alpha"]);
+        assert_eq!(profile_ids(&first[0]), ["Beta", "Gamma", "Alpha"]);
+
+        let second = merge(
+            vec![scan_with(&["Gamma", "Alpha", "Beta"], None)],
+            &reread(&first),
+        );
+        assert_eq!(profile_ids(&second[0]), ["Beta", "Gamma", "Alpha"]);
+        assert_eq!(second[0].profile_order, ["Beta", "Gamma", "Alpha"]);
+    }
+
+    #[test]
+    fn new_profiles_stay_where_they_were_first_placed_when_a_later_scan_reorders_them() {
+        let saved = Browser {
+            profile_order: vec!["Gamma".to_owned(), "Alpha".to_owned()],
+            ..scan_with(&["Gamma", "Alpha"], None)
+        };
+
+        let first = merge(
+            vec![scan_with(&["Alpha", "Zed", "Yak", "Gamma"], None)],
+            &[saved],
+        );
+        assert_eq!(profile_ids(&first[0]), ["Gamma", "Alpha", "Zed", "Yak"]);
+        assert_eq!(first[0].profile_order, ["Gamma", "Alpha", "Zed", "Yak"]);
+
+        let second = merge(
+            vec![scan_with(&["Yak", "Zed", "Alpha", "Gamma"], None)],
+            &reread(&first),
+        );
+        assert_eq!(profile_ids(&second[0]), ["Gamma", "Alpha", "Zed", "Yak"]);
+        assert_eq!(second[0].profile_order, ["Gamma", "Alpha", "Zed", "Yak"]);
+    }
+
+    #[test]
+    fn a_browser_detected_for_the_first_time_gets_its_profile_order_filled() {
+        let merged = merge(
+            vec![scan_with(&["Beta", "Alpha", "Gamma"], Some("Gamma"))],
+            &[],
+        );
+
+        assert_eq!(merged[0].profile_order, ["Gamma", "Beta", "Alpha"]);
+        assert_eq!(profile_ids(&merged[0]), ["Gamma", "Beta", "Alpha"]);
+    }
+
+    #[test]
+    fn a_browser_detected_without_profiles_keeps_an_empty_profile_order_out_of_the_json() {
+        let merged = merge(vec![browser("chrome", "chrome.exe")], &[]);
+
+        assert!(merged[0].profile_order.is_empty());
+        assert!(
+            !serde_json::to_string(&merged[0])
+                .unwrap()
+                .contains("profile_order")
+        );
+    }
+
+    #[test]
+    fn a_default_flag_that_moves_to_another_profile_does_not_reorder_a_seeded_browser() {
+        let first = merge(
+            vec![scan_with(&["Alpha", "Beta", "Gamma"], Some("Alpha"))],
+            &[],
+        );
+        assert_eq!(profile_ids(&first[0]), ["Alpha", "Beta", "Gamma"]);
+
+        let second = merge(
+            vec![scan_with(&["Gamma", "Beta", "Alpha"], Some("Gamma"))],
+            &reread(&first),
+        );
+        assert_eq!(profile_ids(&second[0]), ["Alpha", "Beta", "Gamma"]);
+        assert_eq!(second[0].profile_order, ["Alpha", "Beta", "Gamma"]);
     }
 
     #[test]
