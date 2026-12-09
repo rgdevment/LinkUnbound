@@ -1,6 +1,6 @@
 # El selector
 
-El selector es la ventanita que aparece junto al cursor cuando un enlace no tiene [[regla|Reglas]]. Está pensado para responderse con una tecla y luego quitarse del camino.
+El selector es la ventanita que aparece junto al cursor (en el centro de la pantalla en Wayland) cuando un enlace no tiene [[regla|Reglas]]. Está pensado para responderse con una tecla y luego quitarse del camino.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/es/02-mosaicos.png" alt="El selector en sus dos aspectos, una lista y un mosaico, para un enlace de GitHub que llegó desde Slack"/>
@@ -58,7 +58,7 @@ En **Ajustes › Aplicación › Selector**:
 
 **Vista previa**, junto a los estilos, muestra el selector con un enlace de ejemplo para que pruebes un estilo antes de quedártelo; no abre nada. Con uno o dos navegadores, los huecos te invitan a agregar otro navegador o un perfil.
 
-El selector usa el material del sistema: **Acrylic** en Windows 11, **Liquid Glass** en macOS 26 o posterior y **vibrancy** en macOS anteriores. En Windows 10, o con *Reducir transparencia* activado, se ve sólido.
+El selector usa el material del sistema: **Acrylic** en Windows 11, **Liquid Glass** en macOS 26 o posterior y **vibrancy** en macOS anteriores. En Windows 10, en Linux, o con *Reducir transparencia* activado, se ve sólido.
 
 Los cuatro responden a las mismas teclas.
 

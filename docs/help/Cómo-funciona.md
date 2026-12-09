@@ -22,11 +22,11 @@ flowchart TD
     I -. con alcance .-> K[(rules.json)]
 ```
 
-1. **Llega el enlace.** Windows inicia tabear con el enlace, o macOS se lo entrega como un evento del sistema. Si tabear ya está funcionando, que es lo habitual, la copia nueva le pasa el enlace a la que ya corre y se cierra al instante.
+1. **Llega el enlace.** Windows inicia tabear con el enlace, macOS se lo entrega como un evento del sistema, y en Linux el escritorio ejecuta la entrada de tabear con el enlace. Si tabear ya está funcionando, que es lo habitual, la copia nueva le pasa el enlace a la que ya corre y se cierra al instante.
 2. **Se desenvuelve.** Microsoft envuelve muchos enlaces: los SafeLinks de Outlook (`…safelinks.protection.outlook.com/?url=…`) y los enlaces `microsoft-edge:` que usan algunas funciones de Windows. tabear saca el destino real, así que tus reglas ven `github.com` y no el envoltorio de Microsoft, y el selector también lo muestra. Solo confía en envoltorios que sirve realmente Microsoft: una página que solo *se parece* a uno queda tal cual.
-3. **Anota de dónde vino el enlace.** Ni Windows ni macOS dicen qué aplicación abrió un enlace, así que tabear toma la que estaba al frente en ese momento (`slack`, `ms-teams`, `com.tinyspeck.slackmacgap`…). Solo lee su nombre e identificador, nunca sus ventanas ni su contenido. Esto es lo que permite «todo lo de Slack en Brave». Consulta [[Privacidad]].
+3. **Anota de dónde vino el enlace.** Ni Windows ni macOS dicen qué aplicación abrió un enlace, así que tabear toma la que estaba al frente en ese momento (`slack`, `ms-teams`, `com.tinyspeck.slackmacgap`…). En Linux lee la aplicación que lanzó el enlace del registro que la propia sesión lleva de a qué aplicación pertenece cada programa; cuando ese registro no lo dice, deja el origen en blanco en vez de adivinar. Solo lee su nombre e identificador, nunca sus ventanas ni su contenido. Esto es lo que permite «todo lo de Slack en Brave». Consulta [[Privacidad]].
 4. **Revisa las reglas.** Si alguna coincide, el enlace se abre directamente en ese navegador y un aviso breve en la esquina dice qué regla decidió, con un **Deshacer** durante seis segundos. El aviso nunca te quita el teclado. Cómo compiten las reglas está en [[Reglas]].
-5. **Si no, el selector.** Aparece junto al cursor con la dirección, la aplicación de donde vino el enlace y tus navegadores con sus perfiles. Detalles en [[El selector|El-selector]].
+5. **Si no, el selector.** Aparece junto al cursor (en el centro de la pantalla en Wayland, que no les dice a las apps dónde está el puntero) con la dirección, la aplicación de donde vino el enlace y tus navegadores con sus perfiles. Detalles en [[El selector|El-selector]].
 6. **Se abre el navegador.** tabear inicia el navegador que elegiste con el enlace, agregando el perfil (`--profile-directory=…` en los navegadores Chromium) y el argumento de ventana privada si lo pediste. Si elegiste un alcance, la regla queda guardada.
 
 Los enlaces en los que haces clic mientras el selector está abierto esperan su turno, así que no se pierde nada si haces clic en tres enlaces seguidos.
@@ -37,6 +37,7 @@ Si eliges tabear para los documentos web locales, abrir uno con doble clic pasa 
 
 - **Windows:** `.html`, `.htm`, `.xhtml`, `.pdf`, `.svg`, `.mhtml`, `.shtml`, `.webp` y similares.
 - **macOS:** `.html`, `.htm` y `.xhtml` (y `.svg` si lo eliges en el Finder).
+- **Linux:** `.html`, `.htm` y `.xhtml`.
 
 ## Dos programas, una aplicación
 

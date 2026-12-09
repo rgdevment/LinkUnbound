@@ -9,7 +9,7 @@ How tabear updates depends on where you installed it from.
 | **winget** | Itself, with one press, like a downloaded copy. `winget upgrade --all` skips it; `winget upgrade rgdevment.LinkUnbound` works |
 | **Homebrew** | Itself, with one press, like a downloaded copy. `brew upgrade` works as well (and migrates the old `linkunbound` cask to `tabear` automatically) |
 | **Disk image** (`.dmg`) | Itself, with one press, once it's in Applications |
-| **Linux package** (`.deb`, `.rpm`) | Itself, with one press. The system asks for your password to install the new package |
+| **Linux package** (`.deb`, `.rpm`) | Itself, with one press. The system asks for your password to install the new package. Never without asking |
 
 ## How it finds out
 
@@ -34,7 +34,7 @@ Before running a single byte of the installer, tabear verifies its **signature**
 
 On a Mac, the installer downloaded is the one for your chip (Apple Silicon or Intel).
 
-On Linux, tabear downloads the package of the same kind you installed (`.deb` or `.rpm`) for your machine, and the system asks for your password before installing it, as with any package. If you say no, nothing changes, and you can press **Update** again later.
+On Linux, tabear downloads the package of the same kind you installed (`.deb` or `.rpm`) for your machine and checks its signature the same way; then the system asks for your password to install it, and tabear restarts on its own. If you say no, nothing is installed and your copy stays as it was. There is no installing without asking on Linux: tabear tells you when there's a new version, and the update waits for your press and your password. After updating, tabear comes back in the new version without signing out; in another graphical session of the same account, at its next sign-in.
 
 ## Release candidates
 
@@ -49,7 +49,9 @@ On a Mac with Homebrew, the `tabear-beta` cask follows pre-releases too.
 | *Install it from Microsoft Store: this copy cannot do it on its own* | Open the Store › Library › Get updates |
 | *Move tabear to Applications and open it from there; it cannot update from the disk image* | Drag it to Applications first |
 | *This copy cannot replace itself* | Download the new version from [Releases](https://github.com/rgdevment/LinkUnbound/releases/latest) and install it by hand |
+| *This copy was not installed from the .deb or .rpm package, so it cannot update itself; download the package from the web* (Linux) | Install the `.deb` or `.rpm` from [Releases](https://github.com/rgdevment/LinkUnbound/releases/latest) as in [Installation](Installation#linux-beta); from then on it updates itself |
 | *That version is no longer offered; 2.x is* | A newer version came out in the meantime; press Update again |
+| *The update downloaded but did not install. If your system never asked for your password, download the package from the web and open it with your software installer* (Linux) | Download the `.deb` or `.rpm` from [Releases](https://github.com/rgdevment/LinkUnbound/releases/latest) and open it with your software installer, or install it from a terminal as in [Installation](Installation#linux-beta) |
 | *The update did not go through* | Try again; if it keeps failing, install by hand and [report it](https://github.com/rgdevment/LinkUnbound/issues/new) |
 
 The Store version arrives when Microsoft's certification lets it through, which may be a few days after the GitHub release.
