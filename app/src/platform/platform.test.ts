@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { current } from "./current";
-import { type Platform, platform } from "./index";
+import { type Platform, platform, wear } from "./index";
 import { linux } from "./linux";
+import { macos } from "./macos";
 import { windows } from "./windows";
 
 const modules = import.meta.glob<Record<string, unknown>>(["./*.ts", "!./*.test.ts"], {
@@ -20,7 +21,9 @@ const KEYS = [
   "blursBehind",
   "buildTreeRegisters",
   "choosing",
+  "corners",
   "findsLeftovers",
+  "font",
   "localeVariant",
   "name",
   "offersUpdates",
@@ -42,16 +45,27 @@ describe("every system file", () => {
     expect(typeof value.blursBehind).toBe("boolean");
     expect(typeof value.offersUpdates).toBe("boolean");
   });
+
+  it.each(systems)("$file draws with positive whole-pixel corners and a font list", ({ value }) => {
+    expect(Object.keys(value.corners).sort()).toEqual(["button", "card", "ctl", "key", "win"]);
+    for (const px of Object.values(value.corners)) {
+      expect(Number.isInteger(px) && px > 0).toBe(true);
+    }
+    expect(value.font.trim().endsWith("sans-serif")).toBe(true);
+  });
 });
 
-it("linux is windows apart from its name, its words, the blur and the updates", () => {
+it("linux is windows apart from its name, its words, the blur, the updates, the corners and the font", () => {
   expect(linux).toEqual({
     ...windows,
     name: "linux",
     localeVariant: "linux",
     blursBehind: false,
     offersUpdates: false,
+    corners: { win: 15, card: 12, ctl: 9, key: 6, button: 9 },
+    font: linux.font,
   });
+  expect(linux.font).toContain("Adwaita Sans");
 });
 
 it("only linux leaves its updates to somebody else", () => {
@@ -84,5 +98,38 @@ describe("the system the window runs on", () => {
     set(said);
     expect(current().name).toBe(name);
     expect(platform().name).toBe(name);
+  });
+});
+
+describe("wear", () => {
+  const props = ["--r-win", "--r-card", "--r-ctl", "--r-key", "--r-btn"];
+
+  it.each([windows, macos, linux])(
+    "puts the corners and the font of $name on the root",
+    (system) => {
+      const root = document.createElement("div");
+      wear(root, system);
+      const { win, card, ctl, key, button } = system.corners;
+      expect(props.map((p) => root.style.getPropertyValue(p))).toEqual(
+        [win, card, ctl, key, button].map((px) => `${px}px`),
+      );
+      expect(root.style.getPropertyValue("--font")).toBe(system.font);
+    },
+  );
+
+  it("turns no-blur on for linux and off for windows", () => {
+    const root = document.createElement("div");
+    wear(root, linux);
+    expect(root.classList.contains("no-blur")).toBe(true);
+    wear(root, windows);
+    expect(root.classList.contains("no-blur")).toBe(false);
+    wear(root, macos);
+    expect(root.classList.contains("no-blur")).toBe(false);
+  });
+
+  it("reads the system of the window when none is given", () => {
+    const root = document.createElement("div");
+    wear(root);
+    expect(root.style.getPropertyValue("--font")).toBe(platform().font);
   });
 });

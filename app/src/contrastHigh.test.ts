@@ -105,3 +105,31 @@ describe("the edge token", () => {
     expect(css).toMatch(/--color-edge:\s*var\(--edge\)/);
   });
 });
+
+describe("the high contrast secondary text tokens", () => {
+  const normal = {
+    light: palette(/^:root\s*\{([^}]*)\}/gm),
+    dark: palette(/^:root\s*\{([^}]*)\}/gm, /^\.dark\s*\{([^}]*)\}/gm),
+  };
+  const high = { light, dark };
+
+  describe.each(["light", "dark"] as const)("on the %s theme", (theme) => {
+    it.each(["mut", "faint"])("%s reads at 4.5:1 on the panel and the card", (text) => {
+      for (const ground of ["panel", "card"]) {
+        expect(
+          ratio(high[theme][text], high[theme][ground]),
+          `${text} on ${ground}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    it.each(["mut", "faint"])("%s never reads worse than the normal one", (text) => {
+      for (const ground of ["panel", "card"]) {
+        expect(
+          ratio(high[theme][text], high[theme][ground]),
+          `${text} on ${ground}`,
+        ).toBeGreaterThanOrEqual(ratio(normal[theme][text], normal[theme][ground]));
+      }
+    });
+  });
+});

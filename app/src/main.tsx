@@ -1,13 +1,13 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { platform } from "./platform";
+import { wear } from "./platform";
 import Settings from "./Settings";
 import { follow } from "./theme";
 import Welcome from "./Welcome";
 import "./index.css";
 
 follow();
-document.documentElement.classList.toggle("no-blur", !platform().blursBehind);
+wear(document.documentElement);
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
