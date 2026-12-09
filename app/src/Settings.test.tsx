@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Settings from "./Settings";
@@ -59,7 +59,7 @@ function answers(
 ) {
   invoke.mockImplementation((cmd: string) => {
     if (cmd in overrides) return overrides[cmd]();
-    if (cmd === "rules_list") return Promise.resolve([]);
+    if (cmd === "rules_list" || cmd === "browsers_list") return Promise.resolve([]);
     if (cmd === "prefs_get" || cmd === "prefs_set") return Promise.resolve(PREFS);
     if (cmd === "appearance_get") return Promise.resolve(LOOK);
     if (cmd === "fonts_list") return Promise.resolve({ system: "Segoe UI", families: [] });
@@ -75,10 +75,12 @@ async function go(section: string) {
   await userEvent.click(await screen.findByRole("button", { name: section }));
 }
 
-/// Settings opens on the application page; most of these are about the links one.
+/// Settings opens on the browsers page; most of these are about the defaults one.
 async function opened() {
   render(<Settings />);
-  await userEvent.click(await screen.findByRole("button", { name: /^(Enlaces|Links)$/ }));
+  await userEvent.click(
+    await screen.findByRole("button", { name: /^(Predeterminadas|Defaults)$/ }),
+  );
 }
 
 describe("settings", () => {
@@ -110,7 +112,7 @@ describe("settings", () => {
   it("asks for the window once it has painted", async () => {
     answers(BASE);
     await opened();
-    await screen.findByRole("heading", { name: "Enlaces" });
+    await screen.findByRole("heading", { name: "Predeterminadas" });
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("settings_painted"));
   });
 
@@ -150,7 +152,7 @@ describe("settings", () => {
   it("speaks whatever language the backend resolved", async () => {
     answers(BASE, { prefs_get: () => Promise.resolve({ ...PREFS, language: "en" }) });
     await opened();
-    expect(await screen.findByRole("button", { name: "Links" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Defaults" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Maintenance" })).toBeInTheDocument();
   });
 
@@ -178,7 +180,7 @@ describe("settings", () => {
   it("tells the document which language it is speaking", async () => {
     answers(BASE, { prefs_get: () => Promise.resolve({ ...PREFS, language: "en" }) });
     await opened();
-    await screen.findByRole("button", { name: "Links" });
+    await screen.findByRole("button", { name: "Defaults" });
     await waitFor(() => expect(document.documentElement.lang).toBe("en"));
   });
 
@@ -250,20 +252,50 @@ describe("settings", () => {
     expect(screen.queryByRole("button", { name: "Elegir tabear" })).toBeNull();
   });
 
-  /// Installed and opened, the one thing missing is on the Links page, so that is where it starts.
+  /// Installed and opened, the one thing missing is on the Defaults page, so that is where it starts.
   it("opens on the links while they still go elsewhere", async () => {
     answers({ ...BASE, is_default: false });
     render(<Settings />);
-    expect(await screen.findByRole("heading", { name: "Enlaces" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Predeterminadas" })).toBeInTheDocument();
     expect(screen.getByText("Tabear todavía no recibe tus enlaces")).toBeInTheDocument();
   });
 
-  it("opens on the application once the links arrive here", async () => {
+  it("opens on the browsers once the links arrive here", async () => {
     answers(BASE);
     render(<Settings />);
-    expect(await screen.findByRole("heading", { name: "Aplicación" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Navegadores" })).toBeInTheDocument();
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_state"));
-    expect(screen.getByRole("heading", { name: "Aplicación" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Navegadores" })).toBeInTheDocument();
+  });
+
+  it("registers first when the choose card opens Windows and it is not listed", async () => {
+    answers({ ...BASE, is_default: false, health: "stale", registered: false });
+    await opened();
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir Configuración" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_open_default_apps"));
+    expect(invoke).toHaveBeenCalledWith("system_set_registered", { enabled: true });
+    const calls = invoke.mock.calls.map((c) => c[0]);
+    expect(calls.indexOf("system_set_registered")).toBeLessThan(
+      calls.indexOf("system_open_default_apps"),
+    );
+  });
+
+  it("opens Windows straight from the choose card when it is already listed", async () => {
+    answers({ ...BASE, is_default: false, health: "stale", registered: true });
+    await opened();
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir Configuración" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_open_default_apps"));
+    expect(invoke).not.toHaveBeenCalledWith("system_set_registered", { enabled: true });
+  });
+
+  it("says plainly why the choose card could not open Windows", async () => {
+    answers(
+      { ...BASE, is_default: false, health: "stale", registered: true },
+      { system_open_default_apps: () => Promise.reject("boom") },
+    );
+    await opened();
+    await userEvent.click(await screen.findByRole("button", { name: "Abrir Configuración" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("boom");
   });
 
   it("keeps the page the person picked before the system answered", async () => {
@@ -541,7 +573,7 @@ describe("settings", () => {
   it("never asks about the Homebrew name off macOS", async () => {
     answers(BASE, { bundle_reinstall: () => Promise.resolve("tabear") });
     await opened();
-    await screen.findByRole("heading", { name: "Enlaces" });
+    await screen.findByRole("heading", { name: "Predeterminadas" });
     expect(invoke).not.toHaveBeenCalledWith("bundle_reinstall");
     expect(screen.queryByText(/brew reinstall/)).toBeNull();
   });
@@ -551,7 +583,7 @@ describe("settings", () => {
       system_legacy: () => Promise.resolve({ path: "C:/x/LinkUnbound.exe", version: "1.4.0" }),
     });
     await opened();
-    await screen.findByRole("heading", { name: "Enlaces" });
+    await screen.findByRole("heading", { name: "Predeterminadas" });
     expect(invoke).not.toHaveBeenCalledWith("system_legacy");
   });
 
@@ -570,10 +602,27 @@ describe("settings", () => {
     expect(screen.getByText(/todavía no envía/)).toBeInTheDocument();
   });
 
+  it("leaves the optional associations out of both numbers", async () => {
+    answers({
+      ...BASE,
+      is_default: false,
+      associations: [
+        { scheme: "http", held: true, owner: null, optional: false },
+        { scheme: "https", held: false, owner: null, optional: false },
+        { scheme: ".pdf", held: true, owner: null, optional: true },
+        { scheme: ".svg", held: true, owner: null, optional: true },
+        { scheme: ".xml", held: false, owner: null, optional: true },
+        { scheme: ".webp", held: false, owner: null, optional: true },
+      ],
+    });
+    await opened();
+    expect(await screen.findByText("1 de 2 asociaciones")).toBeInTheDocument();
+  });
+
   it("says nothing about the links while the backend has not answered", async () => {
     answers(BASE, { system_state: () => new Promise(() => {}) });
     await opened();
-    expect(await screen.findByRole("heading", { name: "Enlaces" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Predeterminadas" })).toBeInTheDocument();
     expect(screen.getByText("0 de 0 asociaciones")).toBeInTheDocument();
     expect(screen.getByText(/todavía no envía/)).toBeInTheDocument();
     expect(screen.queryByText(/no está recibiendo/)).toBeNull();
@@ -641,12 +690,21 @@ describe("settings", () => {
   it("lists the sections in the order they are set up", async () => {
     answers(BASE, { browsers_list: () => Promise.resolve([]) });
     await opened();
-    const order = ["Aplicación", "Navegadores", "Reglas", "Enlaces", "Mantenimiento"];
+    const order = [
+      "Navegadores",
+      "Reglas",
+      "Predeterminadas",
+      "Apariencia",
+      "Aplicación",
+      "Mantenimiento",
+    ];
     const names = screen
       .getAllByRole("button")
       .map((b) => b.textContent?.trim() ?? "")
-      .filter((name) => order.includes(name));
-    expect(names).toEqual(order);
+      .filter((name) => order.includes(name) || name === "Acerca de");
+    expect(names).toEqual([...order, "Acerca de"]);
+    const nav = within(screen.getByRole("navigation")).getAllByRole("button");
+    expect(nav[nav.length - 1]).toHaveTextContent("Acerca de");
   });
 
   it("walks every section and marks the one it is on", async () => {
@@ -658,7 +716,7 @@ describe("settings", () => {
       ["Aplicación", "Aplicación"],
       ["Mantenimiento", "Mantenimiento"],
       ["Acerca de", "Tabear"],
-      ["Enlaces", "Enlaces"],
+      ["Predeterminadas", "Predeterminadas"],
     ]) {
       await go(name);
       expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
@@ -696,9 +754,12 @@ describe("settings", () => {
     expect(toggle).toHaveAttribute("aria-checked", "false");
   });
 
-  it("opens on the links section, not on a blank pane", async () => {
+  it("opens on the defaults section, not on a blank pane", async () => {
     await opened();
-    expect(await screen.findByRole("heading", { name: "Enlaces" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Enlaces" })).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByRole("heading", { name: "Predeterminadas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Predeterminadas" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 });
