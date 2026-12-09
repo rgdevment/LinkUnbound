@@ -475,7 +475,7 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ## Text 5
 
-`adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.19, `pin-project` 1.2.0, `portable-atomic` 1.15.0, `rustix` 1.1.6, `semver` 1.0.28, `serde_core` 1.0.229, `serde_json` 1.0.157, `serde-untagged` 0.1.9, `serde` 1.0.229, `smol_str` 0.2.2, `thiserror` 2.0.21, `typeid` 1.0.3, `zmij` 1.0.23
+`adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.19, `pin-project` 1.2.0, `portable-atomic` 1.15.0, `rustix` 1.1.6, `semver` 1.0.28, `serde_core` 1.0.230, `serde_json` 1.0.157, `serde-untagged` 0.1.9, `serde` 1.0.230, `smol_str` 0.2.2, `thiserror` 2.0.21, `typeid` 1.0.3, `zmij` 1.0.23
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -597,7 +597,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Text 10
 
-`allocator-api2` 0.2.22, `anyhow` 1.0.105, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `semver` 1.0.28, `serde_core` 1.0.229, `serde_json` 1.0.157, `serde-untagged` 0.1.9, `serde` 1.0.229, `thiserror` 2.0.21, `typeid` 1.0.3
+`allocator-api2` 0.2.22, `anyhow` 1.0.105, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `semver` 1.0.28, `serde_core` 1.0.230, `serde_json` 1.0.157, `serde-untagged` 0.1.9, `serde` 1.0.230, `thiserror` 2.0.21, `typeid` 1.0.3
 
 ```text
 Apache License
