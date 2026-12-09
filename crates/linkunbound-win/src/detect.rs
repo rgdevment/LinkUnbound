@@ -1,31 +1,31 @@
 use std::path::{Path, PathBuf};
 
-use linkunbound_core::{
-    Browser, Profile, chromium_home_on_windows, id_for, private_flag_for, profiles_in,
-};
+use linkunbound_core::{Browser, RESIDENT, SETTINGS, id_for, private_flag_for};
 use winreg::RegKey;
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
 
 use crate::packaged;
 
+mod profiles;
+
+use profiles::Folders;
+
 const START_MENU: &str = r"Software\Clients\StartMenuInternet";
 const REGISTERED: &str = r"Software\RegisteredApplications";
 
-/// Internet Explorer still lists itself on Windows 11 but only redirects to
-/// Edge, and we register under this same key: neither is a destination.
-const NOT_DESTINATIONS: [&str; 4] = [
-    "iexplore",
-    "iexplore.exe",
-    "internet explorer",
-    "linkunbound",
-];
+/// Internet Explorer still lists itself on Windows 11 but only redirects to Edge.
+const NOT_DESTINATIONS: [&str; 3] = ["iexplore", "iexplore.exe", "internet explorer"];
 
+/// Ours is known by its key and its program's name, never by a folder that happens to say so.
 fn is_destination(key_name: &str, exe: &str) -> bool {
     let key = key_name.to_ascii_lowercase();
-    let exe = exe.to_ascii_lowercase();
-    !NOT_DESTINATIONS
-        .iter()
-        .any(|blocked| key == *blocked || exe.contains(blocked))
+    let exe = exe.replace('/', "\\").to_ascii_lowercase();
+    let starts_ours = [RESIDENT, SETTINGS, "linkunbound"].iter().any(|program| {
+        let file = format!("{program}.exe");
+        exe == file || exe.contains(&format!("\\{file}"))
+    });
+    let ours = key.starts_with("linkunbound") || starts_ours;
+    !ours && !NOT_DESTINATIONS.contains(&key.as_str())
 }
 
 fn unquote(command: &str) -> String {
@@ -45,7 +45,7 @@ fn add_unseen(found: &mut Vec<Browser>, browser: Browser) {
     }
 }
 
-fn read_entry(root: &RegKey, key_name: &str, local: Option<&Path>) -> Option<Browser> {
+fn read_entry(root: &RegKey, key_name: &str, folders: Folders) -> Option<Browser> {
     let key = root.open_subkey(key_name).ok()?;
     let exe = key
         .open_subkey(r"shell\open\command")
@@ -64,14 +64,15 @@ fn read_entry(root: &RegKey, key_name: &str, local: Option<&Path>) -> Option<Bro
         .filter(|n| !n.is_empty())
         .unwrap_or_else(|| key_name.to_owned());
 
-    Some(Browser {
+    let mut browser = Browser {
         id: id_for(key_name),
         name,
         private_flag: private_flag_for(&exe).map(str::to_owned),
-        profiles: chromium_profiles_in(local, &exe),
         exe,
         ..Default::default()
-    })
+    };
+    profiles::of_desktop(&mut browser, key_name, folders);
+    Some(browser)
 }
 
 /// A package names itself in the user's language through a reference only the shell can read.
@@ -131,9 +132,6 @@ fn packaged_entry(hive: &RegKey, capabilities: &str, aliases: &Path) -> Option<(
             id: id_for(&family),
             name,
             private_flag: private_flag_for(&exe).map(str::to_owned),
-            // Its own copy of the user's folders lives inside the package, so the desktop
-            // install's profiles would be someone else's.
-            profiles: Vec::new(),
             exe,
             ..Default::default()
         },
@@ -156,10 +154,11 @@ fn packaged_browsers(
     found: &mut Vec<Browser>,
     hive: &RegKey,
     registered: &str,
-    local: Option<&Path>,
+    folders: Folders,
     ours: Option<&str>,
+    claimed: &[String],
 ) {
-    let (Ok(registered), Some(local)) = (hive.open_subkey(registered), local) else {
+    let (Ok(registered), Some(local)) = (hive.open_subkey(registered), folders.local) else {
         return;
     };
     let aliases = local.join(r"Microsoft\WindowsApps");
@@ -167,17 +166,17 @@ fn packaged_browsers(
         let Ok(capabilities) = registered.get_value::<String, _>(&value) else {
             continue;
         };
-        let Some((browser, root)) = packaged_entry(hive, &capabilities, &aliases) else {
+        let Some((mut browser, root)) = packaged_entry(hive, &capabilities, &aliases) else {
             continue;
         };
-        let family = browser
-            .exe
-            .rsplit('\\')
-            .nth(1)
-            .unwrap_or_default()
-            .to_owned();
+        let mut parts = browser.exe.rsplit('\\');
+        let started_as = parts.next().unwrap_or_default().to_owned();
+        let family = parts.next().unwrap_or_default().to_owned();
         let is_ours = ours.is_some_and(|own| own.eq_ignore_ascii_case(&family));
         if !is_ours && !already_listed(found, &root, &family) {
+            if profiles::is_packaged_firefox(&started_as) {
+                profiles::of_packaged_firefox(&mut browser, &family, folders, claimed);
+            }
             add_unseen(found, browser);
         }
     }
@@ -192,69 +191,89 @@ pub fn installed_browsers() -> Vec<Browser> {
         .filter_map(|hive| RegKey::predef(hive).open_subkey(START_MENU).ok())
         .collect();
     let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    let roaming = std::env::var_os("APPDATA").map(PathBuf::from);
     detected_in(
         &roots,
         &RegKey::predef(HKEY_CURRENT_USER),
         REGISTERED,
-        local.as_deref(),
+        Folders {
+            local: local.as_deref(),
+            roaming: roaming.as_deref(),
+        },
         crate::registration::package_family().as_deref(),
     )
 }
 
 /// What `installed_browsers` reads, given where to read it: the `StartMenuInternet` keys in the
 /// order they are looked at, the user's hive and the key under it that lists the registered
-/// applications, the user's local data folder and the package family that is this app.
+/// applications, the user's data folders and the package family that is this app.
 fn detected_in(
     start_menus: &[RegKey],
     user: &RegKey,
     registered: &str,
-    local: Option<&Path>,
+    folders: Folders,
     ours: Option<&str>,
 ) -> Vec<Browser> {
     let mut found: Vec<Browser> = Vec::new();
+    let mut claimed: Vec<String> = Vec::new();
     for root in start_menus {
         for key_name in root.enum_keys().flatten() {
-            let Some(browser) = read_entry(root, &key_name, local) else {
+            let Some(browser) = read_entry(root, &key_name, folders) else {
                 continue;
             };
+            claimed.extend(profiles::install_hash(&key_name).map(str::to_owned));
             add_unseen(&mut found, browser);
         }
     }
-    packaged_browsers(&mut found, user, registered, local, ours);
+    packaged_browsers(&mut found, user, registered, folders, ours, &claimed);
     found.sort_by_key(|b| b.name.to_lowercase());
     found
 }
 
-fn user_data_dir(local: Option<&Path>, exe: &str) -> Option<PathBuf> {
-    let home = chromium_home_on_windows(exe)?;
-    Some(local?.join(home).join("User Data"))
-}
-
 #[cfg(test)]
-#[must_use]
-pub fn chromium_profiles(exe: &str) -> Vec<Profile> {
-    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
-    chromium_profiles_in(local.as_deref(), exe)
-}
-
-fn chromium_profiles_in(local: Option<&Path>, exe: &str) -> Vec<Profile> {
-    let Some(dir) = user_data_dir(local, exe) else {
-        return Vec::new();
-    };
-    let Ok(raw) = std::fs::read_to_string(dir.join("Local State")) else {
-        return Vec::new();
-    };
-    profiles_in(&raw)
-}
+mod tests_profiles;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_browser_under_a_folder_called_linkunbound_is_a_destination() {
+        assert!(is_destination(
+            "Firefox",
+            r"D:\code\LinkUnbound\tools\firefox\firefox.exe"
+        ));
+    }
+
+    #[test]
+    fn a_command_line_that_runs_one_of_our_programs_is_not_a_destination() {
+        assert!(!is_destination("Old Key", r"C:\Apps\linkunbound.exe %1"));
+        assert!(!is_destination(
+            "Old Key",
+            r"C:\Apps\linkunbound-shell.exe --x"
+        ));
+        assert!(is_destination("Firefox", r"D:\code\LinkUnboundirefox.exe"));
+    }
+
+    #[test]
+    fn our_programs_and_our_key_are_never_destinations_wherever_they_are() {
+        for program in [
+            "linkunbound-shell.exe",
+            "linkunbound-settings.exe",
+            "linkunbound.exe",
+        ] {
+            assert!(!is_destination("Some Browser", &format!(r"D:\x\{program}")));
+            assert!(!is_destination(
+                "Some Browser",
+                &format!("D:/x/{}", program.to_uppercase())
+            ));
+        }
+        assert!(!is_destination("LinkUnbound", r"C:\Apps\other.exe"));
+    }
+
     /// We register under this same key, so without this the picker offers itself as a
     /// destination and a link handed to it comes straight back. Either half is reason enough:
-    /// Internet Explorer matches by key name, and a copy of ours installed anywhere matches by
-    /// path.
+    /// Internet Explorer matches by key name, and a copy of ours matches by its program.
     #[test]
     fn neither_ourselves_nor_internet_explorer_is_a_destination() {
         assert!(is_destination(
@@ -321,7 +340,7 @@ mod tests {
         write("IEXPLORE.EXE", "Internet Explorer", r#""C:\Apps\ie.exe""#);
         write("Broken", "No Command At All", "");
 
-        let firefox = read_entry(&root, "Firefox", None).expect("a browser");
+        let firefox = read_entry(&root, "Firefox", Folders::default()).expect("a browser");
         assert_eq!(firefox.name, "Mozilla Firefox");
         assert_eq!(firefox.id, "firefox");
         assert_eq!(
@@ -331,21 +350,21 @@ mod tests {
         );
 
         assert_eq!(
-            read_entry(&root, "Nameless", None)
+            read_entry(&root, "Nameless", Folders::default())
                 .expect("still a browser")
                 .name,
             "Nameless",
             "an entry with no display name is read by its key"
         );
         assert!(
-            read_entry(&root, "IEXPLORE.EXE", None).is_none(),
+            read_entry(&root, "IEXPLORE.EXE", Folders::default()).is_none(),
             "not a destination"
         );
         assert!(
-            read_entry(&root, "Broken", None).is_none(),
+            read_entry(&root, "Broken", Folders::default()).is_none(),
             "an entry with no command cannot open anything"
         );
-        assert!(read_entry(&root, "NotThere", None).is_none());
+        assert!(read_entry(&root, "NotThere", Folders::default()).is_none());
 
         let _ = hkcu.delete_subkey_all(root_path);
     }
@@ -359,15 +378,15 @@ mod tests {
         }
     }
 
-    const FIREFOX_FULL: &str = "Mozilla.MozillaFirefox_161.0.1.0_x64__jag0gd4e3s9p2";
-    const FIREFOX_FAMILY: &str = "Mozilla.MozillaFirefox_jag0gd4e3s9p2";
+    pub(super) const FIREFOX_FULL: &str = "Mozilla.MozillaFirefox_161.0.1.0_x64__jag0gd4e3s9p2";
+    pub(super) const FIREFOX_FAMILY: &str = "Mozilla.MozillaFirefox_jag0gd4e3s9p2";
     const FIREFOX_MANIFEST: &str = r#"<Package><Applications><Application Id="App" Executable="VFS\ProgramFiles\MozillaFirefox Package Root\firefox.exe"><uap:VisualElements DisplayName="MozillaFirefox" /><Extensions><uap3:Extension Category="windows.appExecutionAlias"><uap3:AppExecutionAlias><desktop:ExecutionAlias Alias="firefox.exe" /></uap3:AppExecutionAlias></uap3:Extension></Extensions></Application></Applications></Package>"#;
 
     /// A machine-shaped setup of one packaged app under a throwaway hive and folder.
-    struct Store {
+    pub(super) struct Store {
         hive_path: String,
         hive: RegKey,
-        dir: PathBuf,
+        pub(super) dir: PathBuf,
     }
 
     impl Store {
@@ -619,22 +638,19 @@ mod tests {
         assert_eq!(unquote(r"C:\ff\firefox.exe"), r"C:\ff\firefox.exe");
     }
 
-    #[test]
-    fn a_browser_outside_the_chromium_families_reports_no_profiles() {
-        assert!(chromium_profiles(r"C:\Program Files\Mozilla Firefox\firefox.exe").is_empty());
-    }
-
     /// A machine set up by hand under throwaway keys and folders: two `StartMenuInternet` lists
     /// (the user's, then the machine's), the registered applications, a data folder with a
     /// Chrome `Local State`, and the Store packages as asked.
-    struct Machine {
-        store: Store,
-        local: PathBuf,
+    pub(super) struct Machine {
+        pub(super) store: Store,
+        pub(super) local: PathBuf,
+        pub(super) roaming: PathBuf,
     }
 
     impl Machine {
-        fn new(unique: &str) -> Self {
+        pub(super) fn new(unique: &str) -> Self {
             let store = Store::new(unique);
+            let roaming = store.dir.join("roaming");
             let local = store.dir.join("local");
             let state = local.join(r"Google\Chrome\User Data");
             std::fs::create_dir_all(&state).unwrap();
@@ -643,10 +659,14 @@ mod tests {
                 r#"{"profile":{"info_cache":{"Profile 1":{"name":"Work"},"Default":{"name":"Personal"}}}}"#,
             )
             .unwrap();
-            Self { store, local }
+            Self {
+                store,
+                local,
+                roaming,
+            }
         }
 
-        fn list(&self, name: &str, key: &str, display: &str, command: &str) {
+        pub(super) fn list(&self, name: &str, key: &str, display: &str, command: &str) {
             let (list, _) = self.store.hive.create_subkey(name).unwrap();
             let (entry, _) = list.create_subkey(key).unwrap();
             entry.set_value("", &display).unwrap();
@@ -655,7 +675,7 @@ mod tests {
         }
 
         /// A package registered for the user, started by the alias it leaves in the user's folder.
-        fn package(&self, full: &str, display: &str) {
+        pub(super) fn package(&self, full: &str, display: &str) {
             self.store.install(full, Some(display), true, false);
             let family = packaged::family_of(full).unwrap();
             let folder = self.local.join(r"Microsoft\WindowsApps").join(family);
@@ -668,6 +688,14 @@ mod tests {
         }
 
         fn detected(&self, ours: Option<&str>) -> Vec<Browser> {
+            self.detected_with(ours, None)
+        }
+
+        pub(super) fn detected_with_roaming(&self, ours: Option<&str>) -> Vec<Browser> {
+            self.detected_with(ours, Some(&self.roaming))
+        }
+
+        fn detected_with(&self, ours: Option<&str>, roaming: Option<&Path>) -> Vec<Browser> {
             let roots: Vec<RegKey> = ["user", "machine"]
                 .iter()
                 .filter_map(|name| self.store.hive.open_subkey(name).ok())
@@ -676,7 +704,10 @@ mod tests {
                 &roots,
                 &self.store.hive,
                 "Registered",
-                Some(&self.local),
+                Folders {
+                    local: Some(&self.local),
+                    roaming,
+                },
                 ours,
             )
         }
@@ -879,12 +910,8 @@ mod tests {
             assert!(!browser.id.is_empty());
             assert!(!browser.name.is_empty());
             for profile in &browser.profiles {
-                assert!(
-                    profile
-                        .args
-                        .iter()
-                        .any(|a| a.starts_with("--profile-directory="))
-                );
+                assert!(!profile.id.is_empty());
+                assert!(!profile.args.is_empty());
             }
         }
     }
@@ -898,7 +925,14 @@ mod tests {
         assert_eq!(machine.detected(None).len(), 1);
 
         let mut found = Vec::new();
-        packaged_browsers(&mut found, &machine.store.hive, "Registered", None, None);
+        packaged_browsers(
+            &mut found,
+            &machine.store.hive,
+            "Registered",
+            Folders::default(),
+            None,
+            &[],
+        );
         assert!(found.is_empty(), "no local folder, no alias to start it by");
     }
 
