@@ -408,9 +408,12 @@ describe("on Linux", () => {
     Object.defineProperty(navigator, "platform", { value: "", configurable: true });
   });
 
-  it("offers nothing about updates", async () => {
+  it("offers the look for updates but not installing them alone", async () => {
+    invoke.mockReset();
+    answers(PREFS, "Alt+Shift+L", undefined, false);
     mount();
     await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
-    expect(screen.queryByText("Actualizaciones")).not.toBeInTheDocument();
+    expect(screen.getByText("Actualizaciones")).toBeInTheDocument();
+    expect(screen.queryByText("Instalar las actualizaciones solas")).toBeNull();
   });
 });

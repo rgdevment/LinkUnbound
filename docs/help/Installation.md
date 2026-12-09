@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- **Windows 10 or 11**, or **macOS 13 (Ventura)** or newer.
+- **Windows 10 or 11**, **macOS 13 (Ventura)** or newer, or **Linux** with GNOME or KDE Plasma (see [Linux](#linux-beta)).
 - At least two browsers installed. With only one there is nothing to choose.
 
 ## Windows
@@ -65,6 +65,40 @@ Apple menu › **About This Mac** says which chip yours has.
 
 Open the image and **drag tabear to Applications**. Then open it from Applications, not from the disk image: a copy running from the image can't be set as the default browser, because the path it would register disappears once the image is ejected. Settings warns you if you try.
 
+## Linux (beta)
+
+### `.deb` or `.rpm` package
+
+Download the package for your system and your machine from [GitHub Releases](https://github.com/rgdevment/LinkUnbound/releases/latest):
+
+| File | For |
+| :-- | :-- |
+| `tabear-2.19.0-linux-x86_64.deb` | Ubuntu and Debian on Intel or AMD |
+| `tabear-2.19.0-linux-aarch64.deb` | Ubuntu and Debian on ARM |
+| `tabear-2.19.0-linux-x86_64.rpm` | Fedora on Intel or AMD |
+| `tabear-2.19.0-linux-aarch64.rpm` | Fedora on ARM |
+
+`uname -m` in a terminal says which one yours is. Then install it from the folder you downloaded it to:
+
+```bash
+# Ubuntu, Debian
+sudo apt install ./tabear-2.19.0-linux-x86_64.deb
+# Fedora
+sudo dnf install ./tabear-2.19.0-linux-x86_64.rpm
+```
+
+The package manager pulls in what tabear needs, and tabear shows up in your app list. From then on it updates itself (see [[Updates]]). There is no apt or dnf repository, Flatpak or Snap.
+
+### What your desktop needs
+
+- **GNOME or KDE Plasma**, on **Wayland or X11**.
+- **WebKitGTK 4.1, version 2.44 or newer**, which draws the settings window: Ubuntu 24.04 or newer, Debian 13 and Fedora have it.
+- **The global shortcut** goes through your desktop's GlobalShortcuts portal on Wayland: GNOME 48 or newer, and Plasma 6. GNOME 46 (Ubuntu 24.04) doesn't have it, so there you create the shortcut yourself (see [[Troubleshooting|Troubleshooting#linux]]). On X11 it works without asking.
+- **The tray icon** is a StatusNotifierItem. Plasma shows it; GNOME needs the AppIndicator extension, which Ubuntu brings turned on. Without it tabear still works, and you open it from the app list.
+- **NVIDIA's driver:** if the settings window comes up black, start tabear with `LINKUNBOUND_SAFE_GRAPHICS=1` (see [[Troubleshooting|Troubleshooting#linux]]).
+
+Linux support is new and has only been tested in virtual machines: Ubuntu 24.04 and 26.04, Debian 13 and Fedora with KDE Plasma, on GNOME and KDE with Wayland and X11. Real hardware and other desktops may still hold surprises, so tell us how it goes: [report a bug](https://github.com/rgdevment/LinkUnbound/issues/new?template=bug_report.yml) or [ask a question](https://github.com/rgdevment/LinkUnbound/issues/new?template=question.yml).
+
 ## After installing
 
 Go to [[First steps|First-Steps]]: tabear does nothing until it's the default browser.
@@ -73,6 +107,8 @@ Go to [[First steps|First-Steps]]: tabear does nothing until it's the default br
 
 **Windows:** Settings › Apps › tabear › Uninstall (or the standalone uninstaller, or `winget uninstall rgdevment.LinkUnbound`). Your rules and browsers are kept unless you delete `%LOCALAPPDATA%\LinkUnbound\` too.
 
+**Linux:** `sudo apt remove tabear` or `sudo dnf remove tabear`. Your rules and browsers are kept unless you delete `~/.local/share/LinkUnbound/` too.
+
 **macOS:** drag `tabear.app` to the Trash, or `brew uninstall --cask tabear` (Homebrew migrates the old `linkunbound` cask automatically). To leave nothing behind, also delete `~/Library/Application Support/LinkUnbound/`.
 
-Before uninstalling, it's worth using **Settings › Maintenance › Remove tabear from Windows** (or *Stop being the default browser* on a Mac), so the links go back to another browser cleanly. More in [[Privacy|Privacy#removing-everything]].
+Before uninstalling, it's worth using **Settings › Maintenance › Remove tabear from Windows** (or *Stop being the default browser* on a Mac and on Linux), so the links go back to another browser cleanly. More in [[Privacy|Privacy#removing-everything]].

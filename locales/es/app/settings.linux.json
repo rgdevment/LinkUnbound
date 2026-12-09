@@ -24,5 +24,9 @@
   "defaultsStep1": "Se fija al instante en tus aplicaciones predeterminadas (mimeapps.list), sin diálogos.",
   "defaultsStep2": "Cada tipo se puede fijar o devolver por separado.",
   "defaultsStep3": "Si otro programa lo cambia después, aquí aparece quién lo tiene.",
-  "defaultsSystemDone": "El sistema ya envía los enlaces a tabear"
+  "defaultsSystemDone": "El sistema ya envía los enlaces a tabear",
+  "updateAsk": "Se descarga, el sistema te pide tu contraseña para instalarla y tabear se reinicia solo",
+  "updateInstalling": "Instalando… el sistema te pide tu contraseña",
+  "updateFromMount": "Esta copia no se instaló desde el paquete .deb o .rpm, así que no puede actualizarse sola; descarga el paquete desde la web",
+  "updateNotInstalled": "La actualización se descargó, pero no se instaló: no se dio la contraseña o el sistema no pudo pedirla. También puedes descargar el paquete desde la web y abrirlo con tu instalador de software"
 }

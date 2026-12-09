@@ -55,22 +55,21 @@ describe("every system file", () => {
   });
 });
 
-it("linux is windows apart from its name, its words, the blur, the updates, the corners and the font", () => {
+it("linux is windows apart from its name, its words, the blur, the corners and the font", () => {
   expect(linux).toEqual({
     ...windows,
     name: "linux",
     localeVariant: "linux",
     blursBehind: false,
-    offersUpdates: false,
     corners: { win: 15, card: 12, ctl: 9, key: 6, button: 9 },
     font: linux.font,
   });
   expect(linux.font).toContain("Adwaita Sans");
 });
 
-it("only linux leaves its updates to somebody else", () => {
+it("every system takes its releases from tabear's own feed", () => {
   const without = systems.filter((s) => !s.value.offersUpdates).map((s) => s.file);
-  expect(without).toEqual(["linux"]);
+  expect(without).toEqual([]);
 });
 
 it("only linux does without the blur behind the page", () => {

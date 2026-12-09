@@ -426,8 +426,7 @@ fn installed_entry_runs_the_resident_beside(desk: &Desk, beside: Option<&Path>) 
 }
 
 fn beside_this_executable() -> Option<PathBuf> {
-    std::env::current_exe()
-        .ok()?
+    crate::resident::as_installed(std::env::current_exe().ok()?)
         .canonicalize()
         .ok()?
         .parent()

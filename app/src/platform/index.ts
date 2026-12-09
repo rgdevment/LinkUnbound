@@ -14,7 +14,7 @@ export interface Platform {
   readonly findsLeftovers: boolean;
   /// Whether the page may blur what lies behind it: WebKitGTK draws `backdrop-filter` slowly.
   readonly blursBehind: boolean;
-  /// Whether tabear looks for its own releases; a Linux package is updated by the package manager.
+  /// Whether tabear looks for its own releases rather than leaving them to a package manager.
   readonly offersUpdates: boolean;
   /// The corners of the window, a card, a control, a key and a button, in pixels: the redesign's
   /// `r-win`, `r-card`, `r-ctl` and `r-key`, and macOS draws its buttons as capsules.

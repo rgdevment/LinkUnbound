@@ -4,7 +4,7 @@
 
 tabear isn't the default browser yet, or something took the role back.
 
-1. Open **Settings › Links**. If it says *Windows (macOS) is not sending links here yet*, follow [[First steps|First-Steps]].
+1. Open **Settings › Links**. If it says *Windows (macOS) is not sending links here yet* (on Linux, *The system is not sending links here yet*), follow [[First steps|First-Steps]].
 2. If it says **tabear is not receiving links**, the reason and the button that fixes it are right there (usually **Repair**). See [[Settings|Settings#when-links-arent-arriving]].
 3. Some browsers ask to become the default again after an update. If you said yes, choose tabear again.
 
@@ -21,7 +21,7 @@ What's left after that is a channel some Microsoft apps (and Windows widgets and
 
 ## The picker doesn't appear, nothing happens
 
-- **tabear isn't running.** Look for its icon in the tray (behind the `^` arrow on Windows) or the menu bar. If it isn't there, open tabear from the Start menu or Applications.
+- **tabear isn't running.** Look for its icon in the tray (behind the `^` arrow on Windows) or the menu bar. If it isn't there, open tabear from the Start menu, Applications or your Linux app list.
 - **There's a rule for that link.** It opened straight away in a browser that may be behind other windows. With the notice turned on you'll see *A rule decided for …*; check **Settings › Rules**.
 - **On a Mac, it's running from the disk image.** Move it to Applications and open it from there.
 
@@ -75,6 +75,52 @@ If `rules.json` is damaged, close tabear, open the file in a text editor and loo
 
 The installer from GitHub is signed with a self-signed certificate. Choose **Keep** in the browser and **More info › Run anyway** in SmartScreen. It only happens once. To avoid it, install from the [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC). See [[Installation]].
 
+## Linux
+
+### The shortcut stopped opening tabear
+
+On Wayland the shortcut is held by your desktop's portal, not by tabear. When the portal restarts (after a system update, for instance), the shortcut it held goes with it. tabear asks for it again as soon as the portal is back; if that doesn't work, **Settings › Application** says *The shortcut got disconnected and no longer opens tabear*: press **Reconnect**, and your desktop may ask you to confirm it again.
+
+If the portal itself is stuck, restarting it and then pressing **Reconnect** is usually enough:
+
+```bash
+systemctl --user restart xdg-desktop-portal
+```
+
+### There's no shortcut on Ubuntu 24.04
+
+GNOME 46 doesn't offer global shortcuts to apps, and tabear won't get around Wayland to grab one. **Settings › Application** says so and offers **Copy the command**: create a shortcut in **Settings › Keyboard › Custom shortcuts** with the command `linkunbound-shell`. Running it while tabear is already running opens the settings window.
+
+### The shortcut shows a notification instead of the settings
+
+If the settings window is already open behind other windows, Wayland doesn't let an app jump to the front on its own. On GNOME 46 and 48 and on KDE Plasma, tabear then shows a notification, *The tabear settings are already open*: click it to bring them to the front.
+
+### The settings window is black or blank
+
+This happens with NVIDIA's own driver and WebKitGTK. tabear already avoids the usual culprit when it sees that driver, and if the window still fails three times in two minutes it switches to a safe mode on its own and keeps it until the next version. If it still comes up black, force the safe mode: close the settings window, choose **Exit** in the tray menu, and make sure neither part is left running (`pkill -f linkunbound-settings; pkill -f linkunbound-shell`). Then start tabear from a terminal with:
+
+```bash
+LINKUNBOUND_SAFE_GRAPHICS=1 linkunbound-shell &
+```
+
+If that fixes it, keep it for every session by adding the line `LINKUNBOUND_SAFE_GRAPHICS=1` to `~/.config/environment.d/tabear.conf` and signing in again. `LINKUNBOUND_SAFE_GRAPHICS=0` turns every graphics adjustment off.
+
+### I don't see the tray icon (Linux)
+
+The icon is a StatusNotifierItem. KDE Plasma shows it, and on GNOME it needs the AppIndicator extension: Ubuntu brings it turned on; on Debian or Fedora with GNOME install `gnome-shell-extension-appindicator` and turn it on under Extensions. Without it tabear still receives links, and opening it from the app list brings up the settings window.
+
+### X11 and Wayland behave differently
+
+tabear works on both, but Wayland lets an app know less about the rest of the screen, and tabear doesn't go around it:
+
+| | Wayland | X11 |
+| :-- | :-- | :-- |
+| Where the picker opens | In the middle of the screen | Next to the cursor |
+| The global shortcut | Through the desktop's portal, which asks you to confirm it | Straight away, without asking |
+| Bringing the settings to the front | Sometimes through a notification (see above) | Straight away |
+
+To see which one you're using, run `echo $XDG_SESSION_TYPE`. Where your distribution still offers an X11 session (Ubuntu 24.04, for example), you pick it on the sign-in screen, from the gear button; GNOME 49 and newer only run Wayland.
+
 ## Putting together a report
 
 1. Open **Settings › About › If something goes wrong**.
@@ -84,8 +130,8 @@ The installer from GitHub is signed with a self-signed certificate. Choose **Kee
 
 In the issue, tell us:
 
-- your system and its version;
-- the tabear version (in **Settings › About**) and where you installed it from (Store, winget, GitHub, Homebrew);
+- your system and its version (on Linux, also the desktop and whether it's Wayland or X11);
+- the tabear version (in **Settings › About**) and where you installed it from (Store, winget, GitHub, Homebrew, `.deb` or `.rpm`);
 - what you did, what you expected, and what happened instead;
 - the app the link came from, and the browser you expected.
 

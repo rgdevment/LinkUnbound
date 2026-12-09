@@ -368,6 +368,7 @@
   "updateWaiting": "a new version is waiting",
   "updateGoTo": "See {{version}}, available now",
   "updateFailed": "The update did not go through",
+  "updateNotInstalled": "The update downloaded but did not install",
   "updateOffline": "No connection: tabear could not check for a new version",
   "lookNow": "Check now",
   "lookingNow": "Checking…",

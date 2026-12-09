@@ -30,6 +30,9 @@ body:
         - "Windows 10"
         - "macOS 15 Sequoia or newer"
         - "macOS 13 Ventura or macOS 14 Sonoma"
+        - "Linux with GNOME"
+        - "Linux with KDE Plasma"
+        - "Linux with another desktop"
     validations:
       required: true
   - type: dropdown
@@ -42,6 +45,7 @@ body:
         - "Windows installer (.exe from GitHub Releases)"
         - "Homebrew"
         - "macOS disk image (.dmg from GitHub Releases)"
+        - "Linux package (.deb or .rpm from GitHub Releases)"
         - "Built from source"
     validations:
       required: true

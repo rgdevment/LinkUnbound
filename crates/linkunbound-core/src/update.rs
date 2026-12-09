@@ -233,8 +233,18 @@ pub fn takes_by_itself(
         })
 }
 
+#[must_use]
+pub fn how_it_installs(words: &crate::Strings, unattended: bool) -> &'static str {
+    if unattended {
+        words.update_how
+    } else {
+        words.update_how_password
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::how_it_installs;
     use super::{
         Looked, Progress, asks_about_automatic, gone_quiet, keep, looked, minor_of, newer_than,
         on_the_candidate_track, progress, settle, takes_by_itself, tell, under_way_for,
@@ -720,5 +730,15 @@ mod tests {
         let other = wrap_line_two(&raw);
         assert!(signed_by(&one, &one));
         assert!(!signed_by(&one, &other));
+    }
+
+    #[test]
+    fn a_copy_whose_install_asks_for_a_password_says_so_before_the_press() {
+        let words = crate::Language::of_code("es")
+            .expect("es is embedded")
+            .strings();
+        assert_eq!(how_it_installs(&words, true), words.update_how);
+        assert_eq!(how_it_installs(&words, false), words.update_how_password);
+        assert_ne!(words.update_how, words.update_how_password);
     }
 }
