@@ -8,6 +8,7 @@ mod glass;
 mod icons;
 mod legacy;
 mod native;
+mod profiles;
 mod registration;
 mod startup;
 
