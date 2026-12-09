@@ -30,6 +30,7 @@ body:
       options:
         - "Windows"
         - "macOS"
+        - "Linux"
   - type: textarea
     id: instead
     attributes:

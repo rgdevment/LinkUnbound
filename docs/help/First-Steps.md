@@ -25,6 +25,14 @@ That's it. Local `.html` and `.xhtml` files also go through tabear; `.svg` only 
 
 If the button doesn't work, you can do the same from **System Settings › Desktop & Dock › Default web browser**.
 
+### Linux
+
+1. In tabear's settings, page **Links**, press **Open Settings** beside *Pick it in your system settings*.
+2. tabear takes the role of web browser for your account, for `http`, `https`, `.html` and `.xhtml`, and remembers the browser that had it.
+3. Your desktop's Default Applications opens (GNOME Settings or KDE System Settings), with tabear as the web browser. If it shows another one, choose tabear there.
+
+No password and no permission is involved: it's a setting of your own account. **Stop being the default browser** gives the links back to the browser that had them.
+
 ## Your first link
 
 Click a link anywhere: an email, a chat, a document, a terminal. The [[picker|The-Picker]] appears next to the cursor, showing the address, the app the link came from, and your browsers with their profiles.
@@ -37,12 +45,14 @@ When you notice you always answer the same thing for a site or an app, make a [[
 
 ## Where the app lives
 
-tabear runs in the background, in the **system tray** on Windows and the **menu bar** on a Mac. It doesn't appear in the Dock or the taskbar.
+tabear runs in the background, in the **system tray** on Windows and Linux and the **menu bar** on a Mac. It doesn't appear in the Dock or the taskbar.
 
 - **Double-click** the icon, or **right-click › Settings**, to open the settings window.
 - **Right-click › Exit** stops it. Closing the settings window does *not* stop it: the part that receives links keeps running.
-- The global shortcut **`Alt+Shift+L`** (on a Mac, `⌥⇧L`) opens Settings from anywhere. You can change it under [[Settings|Settings#application]].
+- The global shortcut **`Alt+Shift+L`** (on a Mac, `⌥⇧L`) opens Settings from anywhere. On Linux with Wayland your desktop asks you to confirm it first. You can change it under [[Settings|Settings#application]].
 
 On Windows, a new tray icon starts in the hidden area behind the **`^`** arrow at the right of the taskbar. Drag it onto the bar, or turn it on under Windows Settings › Personalization › Taskbar › Other system tray icons.
+
+On Linux, a click on the icon opens Settings. GNOME shows the icon only with the AppIndicator extension, which Ubuntu brings turned on; without it, open tabear from the app list. See [[Troubleshooting|Troubleshooting#linux]].
 
 With **Application › Launch at system startup** on, it starts with your session and the first link of the day opens instantly.

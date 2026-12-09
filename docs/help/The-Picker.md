@@ -1,6 +1,6 @@
 # The picker
 
-The picker is the small window that appears next to your cursor when a link has no [[rule|Rules]]. It's built to be answered in one keystroke and then get out of the way.
+The picker is the small window that appears next to your cursor (in the middle of the screen on Wayland) when a link has no [[rule|Rules]]. It's built to be answered in one keystroke and then get out of the way.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/en/02-tiles.png" alt="The picker in its two looks, a list and a sheet of tiles, for a GitHub link that came from Slack"/>
@@ -58,7 +58,7 @@ Under **Settings › Application › Picker**:
 
 **Preview**, next to the looks, shows the picker over a sample link so you can try a look before keeping it; it opens nothing. With one or two browsers, the empty spaces offer to add a browser or a profile.
 
-The picker sits on the system's own material: **Acrylic** on Windows 11, **Liquid Glass** on macOS 26 and later, and **vibrancy** on earlier macOS. On Windows 10, or with *Reduce transparency* on, it shows a solid sheet.
+The picker sits on the system's own material: **Acrylic** on Windows 11, **Liquid Glass** on macOS 26 and later, and **vibrancy** on earlier macOS. On Windows 10, on Linux, or with *Reduce transparency* on, it shows a solid sheet.
 
 All four answer to the same keys.
 

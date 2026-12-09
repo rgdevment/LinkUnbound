@@ -22,11 +22,11 @@ flowchart TD
     I -. reach chosen .-> K[(rules.json)]
 ```
 
-1. **The link arrives.** Windows starts tabear with the link, or macOS hands it over as a system event. If tabear is already running, which is the usual case, the new copy passes the link to the running one and exits at once.
+1. **The link arrives.** Windows starts tabear with the link, macOS hands it over as a system event, and on Linux the desktop runs tabear's entry with the link. If tabear is already running, which is the usual case, the new copy passes the link to the running one and exits at once.
 2. **It's unwrapped.** Microsoft wraps many links: SafeLinks in Outlook (`…safelinks.protection.outlook.com/?url=…`) and the `microsoft-edge:` links some Windows features use. tabear takes out the real destination, so your rules see `github.com`, not Microsoft's wrapper, and the picker shows it too. It only trusts wrappers actually served by Microsoft: a page that merely *looks* like one is left alone.
-3. **It notes where the link came from.** Neither Windows nor macOS says which app opened a link, so tabear takes the app that was in front at that moment (`slack`, `ms-teams`, `com.tinyspeck.slackmacgap`…). Only its name and identifier are read, never its windows or contents. This is what makes "everything from Slack in Brave" possible. See [[Privacy]].
+3. **It notes where the link came from.** Neither Windows nor macOS says which app opened a link, so tabear takes the app that was in front at that moment (`slack`, `ms-teams`, `com.tinyspeck.slackmacgap`…). On Linux it reads the app that launched the link from the session's own record of which app each program belongs to; when that doesn't say, it leaves the origin blank rather than guess. Only its name and identifier are read, never its windows or contents. This is what makes "everything from Slack in Brave" possible. See [[Privacy]].
 4. **The rules are checked.** If one matches, the link opens straight away in that browser, and a small notice in the corner says which rule decided, with an **Undo** for six seconds. The notice never takes the keyboard from you. How rules compete is in [[Rules]].
-5. **Otherwise, the picker.** It appears next to the cursor with the address, the app the link came from, and your browsers with their profiles. Details in [[The picker|The-Picker]].
+5. **Otherwise, the picker.** It appears next to the cursor (in the middle of the screen on Wayland, which doesn't tell apps where the pointer is) with the address, the app the link came from, and your browsers with their profiles. Details in [[The picker|The-Picker]].
 6. **The browser opens.** tabear starts the browser you chose with the link, adding the profile (`--profile-directory=…` for Chromium browsers) and the private-window switch if you asked for one. If you chose a reach, the rule is saved.
 
 Links clicked while the picker is open wait their turn, so nothing is lost if you click three links quickly.
@@ -37,6 +37,7 @@ If you choose tabear for local web documents, double-clicking one goes through t
 
 - **Windows:** `.html`, `.htm`, `.xhtml`, `.pdf`, `.svg`, `.mhtml`, `.shtml`, `.webp` and similar.
 - **macOS:** `.html`, `.htm` and `.xhtml` (and `.svg` if you choose it in Finder).
+- **Linux:** `.html`, `.htm` and `.xhtml`.
 
 ## Two programs, one app
 

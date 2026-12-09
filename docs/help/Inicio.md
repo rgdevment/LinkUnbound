@@ -12,22 +12,22 @@
 
 Haces clic en un enlace en Teams, en Slack, en un correo o en un PDF, y se abre en el navegador que decidió el sistema, en el perfil que quedó abierto la última vez. Lo del trabajo termina en tu navegador personal, lo personal en el del trabajo, y cambiar el navegador predeterminado cada semana no es una solución.
 
-tabear se convierte en el navegador predeterminado y luego **te pregunta a ti**. Si ya tienes una regla para ese enlace, se abre al instante el navegador correcto. Si no, aparece un pequeño selector junto al cursor y eliges con un clic o una tecla, en ventana normal o privada, en el perfil que quieras.
+tabear se convierte en el navegador predeterminado y luego **te pregunta a ti**. Si ya tienes una regla para ese enlace, se abre al instante el navegador correcto. Si no, aparece un pequeño selector junto al cursor (en el centro de la pantalla en Wayland) y eliges con un clic o una tecla, en ventana normal o privada, en el perfil que quieras.
 
-Funciona en **Windows** y **macOS**, es gratuito y de código abierto, y los enlaces que abres nunca salen de tu equipo.
+Funciona en **Windows**, **macOS** y **Linux**, es gratuito y de código abierto, y los enlaces que abres nunca salen de tu equipo.
 
 ![El selector junto a un enlace, con Chrome, Firefox y Vivaldi y sus perfiles](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker.gif)
 
 ## En 30 segundos
 
-1. [[Instálalo|Instalación]] desde Microsoft Store, con winget o con Homebrew.
+1. [[Instálalo|Instalación]] desde Microsoft Store, con winget, con Homebrew o desde un paquete `.deb` o `.rpm`.
 2. Hazlo navegador predeterminado: la ventana de ajustes te guía ([[Primeros pasos|Primeros-pasos]]).
 3. Haz clic en cualquier enlace. Aparece el selector; presiona `1`–`9` o haz clic en un navegador.
 4. ¿Quieres que no vuelva a preguntar por ese sitio? Elige un alcance (*Todo el sitio*, *Desde Slack*…) antes de elegir el navegador. Eso es una regla.
 
 ## Para empezar
 
-- [[Instalación]]: Microsoft Store, winget, Homebrew o descarga directa.
+- [[Instalación]]: Microsoft Store, winget, Homebrew, descarga directa o un paquete de Linux.
 - [[Primeros pasos|Primeros-pasos]]: hacerlo navegador predeterminado y dónde vive la aplicación.
 - [[Cómo funciona|Cómo-funciona]]: qué pasa entre tu clic y el navegador que se abre.
 
