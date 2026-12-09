@@ -20,7 +20,9 @@ pub fn obey(picker: &Picker, notice: &Notice, prefs: &Preferences) {
 
 pub fn style(picker: &Picker, chosen: PickerStyle) {
     picker.set_look(match chosen {
-        PickerStyle::Classic => Look::List,
+        PickerStyle::Classic | PickerStyle::Keys | PickerStyle::Orbit | PickerStyle::Text => {
+            Look::List
+        }
         PickerStyle::Sheet => Look::Tiles,
         PickerStyle::Compact => Look::Compact,
         PickerStyle::Bear => Look::Bear,

@@ -107,6 +107,9 @@ pub enum PickerStyle {
     Compact,
     #[default]
     Bear,
+    Keys,
+    Orbit,
+    Text,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -736,5 +739,18 @@ mod tests {
         assert_eq!(Locale::System.to_string(), "system");
         assert_eq!(Locale::Code("es".to_owned()).to_string(), "es");
         assert_eq!(Locale::Code("pt-BR".to_owned()).to_string(), "pt-BR");
+    }
+
+    #[test]
+    fn the_newer_picker_styles_round_trip_by_name() {
+        for (style, name) in [
+            (PickerStyle::Keys, "keys"),
+            (PickerStyle::Orbit, "orbit"),
+            (PickerStyle::Text, "text"),
+        ] {
+            let json = serde_json::to_string(&style).unwrap();
+            assert_eq!(json, format!("\"{name}\""));
+            assert_eq!(serde_json::from_str::<PickerStyle>(&json).unwrap(), style);
+        }
     }
 }

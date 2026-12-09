@@ -1061,15 +1061,7 @@ mod tests {
             id: id.to_owned(),
             name: id.to_owned(),
             exe: "x.exe".to_owned(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
     fn args(rest: &[&str]) -> Vec<String> {

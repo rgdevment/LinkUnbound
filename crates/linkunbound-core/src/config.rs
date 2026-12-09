@@ -148,7 +148,6 @@ pub fn read_browsers(raw: &str) -> Result<BrowserConfig, ConfigError> {
             .map(|b| Browser {
                 id: b.id,
                 name: b.name,
-                profiles: Vec::new(),
                 // 1.x stored null to mean "derive it from the executable",
                 // not "this browser has none".
                 private_flag: b.private_args.map_or_else(
@@ -156,13 +155,9 @@ pub fn read_browsers(raw: &str) -> Result<BrowserConfig, ConfigError> {
                     |a| a.into_iter().next(),
                 ),
                 exe: b.executable_path,
-                icon_path: None,
                 custom: b.is_custom,
-                hidden: false,
-                keys: Default::default(),
-                hidden_profiles: Default::default(),
-                profile_order: Default::default(),
                 extra_args: b.extra_args,
+                ..Default::default()
             })
             .collect(),
         file_apps: Default::default(),
@@ -204,15 +199,11 @@ mod tests {
             id: "chrome".to_owned(),
             name: "Google Chrome".to_owned(),
             exe: r"C:\Program Files\chrome.exe".to_owned(),
-            profiles: Vec::new(),
             extra_args: vec!["--new-window".to_owned()],
             private_flag: Some("--incognito".to_owned()),
-            icon_path: None,
             custom: true,
             hidden: true,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         });
 
         let body = write_browsers(&config).expect("written");

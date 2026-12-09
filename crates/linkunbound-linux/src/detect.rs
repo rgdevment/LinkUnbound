@@ -185,11 +185,7 @@ fn browser_of(id: &str, entry: &DesktopEntry, places: &Places) -> Option<Browser
             .map(str::trim)
             .filter(|i| !i.is_empty())
             .map(str::to_owned),
-        custom: false,
-        hidden: false,
-        keys: Default::default(),
-        hidden_profiles: Default::default(),
-        profile_order: Default::default(),
+        ..Default::default()
     })
 }
 

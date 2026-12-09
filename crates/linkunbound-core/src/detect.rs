@@ -42,6 +42,7 @@ pub fn profiles_in(local_state: &str) -> Vec<Profile> {
                 id: dir_name.clone(),
                 name: label.to_owned(),
                 args: vec![format!("--profile-directory={dir_name}")],
+                ..Default::default()
             }
         })
         .collect();

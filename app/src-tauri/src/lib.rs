@@ -1183,16 +1183,10 @@ mod tests {
             profiles: vec![Profile {
                 id: "Default".to_owned(),
                 name: "Personal".to_owned(),
-                args: Vec::new(),
+                ..Default::default()
             }],
-            extra_args: Vec::new(),
             private_flag: Some("--incognito".to_owned()),
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 
@@ -1336,7 +1330,7 @@ mod tests {
         let profile = |id: &str| Profile {
             id: id.to_owned(),
             name: id.to_owned(),
-            args: Vec::new(),
+            ..Default::default()
         };
         let mut chrome = detected("chrome");
         chrome.profiles = vec![profile("Alpha"), profile("Beta")];
@@ -1467,15 +1461,8 @@ mod tests {
             id: id.to_owned(),
             name: id.to_owned(),
             exe: "x.exe".to_owned(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
             custom: true,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 

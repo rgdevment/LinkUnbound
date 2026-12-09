@@ -247,13 +247,7 @@ fn read_bundle_with(found: &NSURL, profiles: &dyn Fn(&str) -> Vec<Profile>) -> O
         private_flag: private_flag_for(&bundle_name(app)).map(str::to_owned),
         profiles: profiles(&path),
         exe: path,
-        extra_args: Vec::new(),
-        icon_path: None,
-        custom: false,
-        hidden: false,
-        keys: Default::default(),
-        hidden_profiles: Default::default(),
-        profile_order: Default::default(),
+        ..Default::default()
     })
 }
 
@@ -311,15 +305,7 @@ mod tests {
             id: id.to_owned(),
             name: id.to_owned(),
             exe: format!("/Applications/{id}.app"),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 

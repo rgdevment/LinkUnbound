@@ -70,13 +70,7 @@ fn read_entry(root: &RegKey, key_name: &str, local: Option<&Path>) -> Option<Bro
         private_flag: private_flag_for(&exe).map(str::to_owned),
         profiles: chromium_profiles_in(local, &exe),
         exe,
-        extra_args: Vec::new(),
-        icon_path: None,
-        custom: false,
-        hidden: false,
-        keys: Default::default(),
-        hidden_profiles: Default::default(),
-        profile_order: Default::default(),
+        ..Default::default()
     })
 }
 
@@ -141,13 +135,7 @@ fn packaged_entry(hive: &RegKey, capabilities: &str, aliases: &Path) -> Option<(
             // install's profiles would be someone else's.
             profiles: Vec::new(),
             exe,
-            extra_args: Vec::new(),
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         },
         root,
     ))
@@ -367,15 +355,7 @@ mod tests {
             id: id.to_owned(),
             name: name.to_owned(),
             exe: "x.exe".to_owned(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 
