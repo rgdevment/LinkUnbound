@@ -30,7 +30,7 @@ impl Registration for System {
             is_default: default,
             associations: linkunbound_linux::association_report()
                 .into_iter()
-                .map(|(scheme, held)| Association { scheme, held })
+                .map(|(scheme, held)| Association::new(scheme, held))
                 .collect(),
             starts_with_system: linkunbound_linux::startup::is_on(),
             startup_is_ours: true,

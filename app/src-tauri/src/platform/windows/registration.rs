@@ -145,7 +145,7 @@ impl Registration for System {
             is_default: is_default_browser(),
             associations: association_report()
                 .into_iter()
-                .map(|(scheme, held)| Association { scheme, held })
+                .map(|(scheme, held)| Association::new(scheme, held))
                 .collect(),
             starts_with_system: startup.is_some_and(|s| s.enabled),
             startup_is_ours: startup.is_none_or(|s| s.ours_to_change),

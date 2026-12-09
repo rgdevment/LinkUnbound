@@ -593,7 +593,18 @@
     "associations": [
       {
         "held": true,
+        "optional": false,
+        "owner": null,
         "scheme": "https"
+      },
+      {
+        "held": false,
+        "optional": true,
+        "owner": {
+          "icon": "data:image/png;base64,AA==",
+          "name": "Reader"
+        },
+        "scheme": ".pdf"
       }
     ],
     "edge_installed": true,
@@ -608,7 +619,18 @@
     "associations": [
       {
         "held": true,
+        "optional": false,
+        "owner": null,
         "scheme": "https"
+      },
+      {
+        "held": false,
+        "optional": true,
+        "owner": {
+          "icon": "data:image/png;base64,AA==",
+          "name": "Reader"
+        },
+        "scheme": ".pdf"
       }
     ],
     "edge_installed": true,
@@ -625,7 +647,18 @@
     "associations": [
       {
         "held": true,
+        "optional": false,
+        "owner": null,
         "scheme": "https"
+      },
+      {
+        "held": false,
+        "optional": true,
+        "owner": {
+          "icon": "data:image/png;base64,AA==",
+          "name": "Reader"
+        },
+        "scheme": ".pdf"
       }
     ],
     "edge_installed": true,
@@ -640,7 +673,18 @@
     "associations": [
       {
         "held": true,
+        "optional": false,
+        "owner": null,
         "scheme": "https"
+      },
+      {
+        "held": false,
+        "optional": true,
+        "owner": {
+          "icon": "data:image/png;base64,AA==",
+          "name": "Reader"
+        },
+        "scheme": ".pdf"
       }
     ],
     "edge_installed": true,
@@ -655,7 +699,18 @@
     "associations": [
       {
         "held": true,
+        "optional": false,
+        "owner": null,
         "scheme": "https"
+      },
+      {
+        "held": false,
+        "optional": true,
+        "owner": {
+          "icon": "data:image/png;base64,AA==",
+          "name": "Reader"
+        },
+        "scheme": ".pdf"
       }
     ],
     "edge_installed": true,
