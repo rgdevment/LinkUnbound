@@ -7,6 +7,7 @@
   "picker_ask": "Where should this link open?",
   "picker_ask_private": "Where should it open privately?",
   "picker_private_line": "It will open in a private window",
+  "picker_private_short": "Private window",
   "picker_remember_short": "Remember",
   "picker_motto": "Every link, where you decide.",
   "picker_preview": "Preview: choosing opens nothing",

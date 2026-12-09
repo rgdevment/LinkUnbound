@@ -39,12 +39,96 @@ export component Tools inherits HorizontalLayout {
     }
 }
 
-// The address and, under it, where it came from, what is wrong, or that it opens privately.
+// How tall the header and the footer stand, read by the sheet so the two never drift apart.
+export global HeadRoom {
+    // The capsule's own height, the same in every header.
+    out property <length> capsule: 32px * Measures.grow;
+    // Classic and the looks drawn as it: the capsule and the tools on one line.
+    out property <length> address: 56px * Measures.grow;
+    // Tabear and Tiles: the question, and the capsule under it.
+    out property <length> ask: 104px * Measures.grow;
+    // «Recordar»: its label over the segmented track.
+    out property <length> foot: 74px * Measures.grow;
+    out property <length> track: 32px * Measures.grow;
+}
+
+// The address in a capsule, with one line at its far end: where the link came from, that it
+// opens privately, or what went wrong, which wins over the other two.
+export component Capsule inherits Rectangle {
+    in property <string> host;
+    in property <string> trail;
+    in property <string> line;
+    in property <brush> line-color;
+    // Said with weight: the private window or a problem; where it came from stays plain.
+    in property <bool> loud;
+    // The most the line at the end may take: each header knows how much room it has.
+    in property <length> line-most: 120px * Measures.grow;
+    height: HeadRoom.capsule;
+    // A full capsule where the system rounds its controls, the control's corner where it squares them.
+    border-radius: Measures.r-ctl >= 8px ? self.height / 2 : Measures.r-ctl;
+    background: Palette.fill;
+    border-width: Palette.contrast ? 1px : 0px;
+    border-color: Palette.row-edge;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        spacing: 7px;
+        Rectangle {
+            width: 14px;
+            horizontal-stretch: 0;
+            Path {
+                y: (parent.height - self.height) / 2;
+                width: 14px;
+                height: 14px;
+                viewbox-width: 16;
+                viewbox-height: 16;
+                stroke: Palette.faint;
+                stroke-width: 1.3px;
+                commands: "M 2 8 A 6 6 0 1 0 14 8 A 6 6 0 1 0 2 8 Z M 2 8 L 14 8 M 8 2 C 10 4 10 12 8 14 M 8 2 C 6 4 6 12 8 14";
+            }
+        }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            Text {
+                text: root.host;
+                font-size: Measures.text-body;
+                font-weight: Measures.weight-strong;
+                color: Palette.ink;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+                overflow: elide;
+            }
+            Text {
+                text: root.trail;
+                font-size: Measures.text-body;
+                color: Palette.dim;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+        }
+        // The origin names any app, so it never takes the host's room.
+        if root.line != "": Text {
+            text: root.line;
+            font-size: Measures.text-small;
+            font-weight: root.loud ? Measures.weight-strong : Measures.weight-plain;
+            color: root.line-color;
+            vertical-alignment: center;
+            horizontal-stretch: 0;
+            max-width: root.line-most;
+            overflow: elide;
+        }
+    }
+}
+
+// Classic's header: the capsule, and the tools beside it.
 export component AddressHead inherits Rectangle {
     in property <string> host;
     in property <string> trail;
     in property <string> line;
     in property <brush> line-color;
+    in property <bool> loud;
     in property <bool> private-on;
     in property <string> private-label;
     in property <bool> copied;
@@ -54,65 +138,57 @@ export component AddressHead inherits Rectangle {
     callback copy();
     callback close();
     callback grabbed();
-    height: 60px * Measures.grow;
+    height: HeadRoom.address;
 
     Grip {
         grabbed => { root.grabbed(); }
     }
 
     HorizontalLayout {
-        padding-left: 16px;
+        padding-left: 12px;
         padding-right: 10px;
         spacing: 8px;
+        alignment: stretch;
         VerticalLayout {
             alignment: center;
-            spacing: 3px;
             horizontal-stretch: 1;
-            HorizontalLayout {
-                alignment: start;
-                Text {
-                    text: root.host;
-                    font-size: Measures.text-name;
-                    font-weight: Measures.weight-strong;
-                    color: Palette.ink;
-                }
-                Text {
-                    text: root.trail;
-                    font-size: Measures.text-name;
-                    color: Palette.dimmer;
-                    overflow: elide;
-                }
-            }
-            if root.line != "": Text {
-                text: root.line;
-                font-size: Measures.text-small;
-                color: root.line-color;
-                font-weight: root.private-on ? Measures.weight-strong : Measures.weight-plain;
-                overflow: elide;
+            Capsule {
+                host: root.host;
+                trail: root.trail;
+                line: root.line;
+                line-color: root.line-color;
+                loud: root.loud;
+                // Narrow beside the tools: the origin stays short, a problem or the private
+                // window may take more of the host's room.
+                line-most: (root.loud ? 180px : 120px) * Measures.grow;
             }
         }
-        Tools {
-            y: (parent.height - 28px) / 2;
-            height: 28px;
-            private-on: root.private-on;
-            private-label: root.private-label;
-            copied: root.copied;
-            copy-label: root.copy-label;
-            close-label: root.close-label;
-            toggle-private => { root.toggle-private(); }
-            copy => { root.copy(); }
-            close => { root.close(); }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Tools {
+                height: 28px;
+                private-on: root.private-on;
+                private-label: root.private-label;
+                copied: root.copied;
+                copy-label: root.copy-label;
+                close-label: root.close-label;
+                toggle-private => { root.toggle-private(); }
+                copy => { root.copy(); }
+                close => { root.close(); }
+            }
         }
     }
 }
 
-// The bear's header: it asks, and the address answers under the question.
+// The bear's header: it asks, and the capsule answers under the question.
 export component AskHead inherits Rectangle {
     in property <string> ask;
     in property <string> host;
     in property <string> trail;
     in property <string> line;
     in property <brush> line-color;
+    in property <bool> loud;
     in property <bool> private-on;
     in property <string> private-label;
     in property <bool> copied;
@@ -122,7 +198,7 @@ export component AskHead inherits Rectangle {
     callback copy();
     callback close();
     callback grabbed();
-    height: 80px * Measures.grow;
+    height: HeadRoom.ask;
     in property <length> ask-margin: 72px;
 
     Grip {
@@ -130,15 +206,15 @@ export component AskHead inherits Rectangle {
     }
 
     VerticalLayout {
-        padding-top: 18px;
-        padding-left: 72px;
-        padding-right: 72px;
-        spacing: 3px;
+        padding-top: 26px;
+        padding-bottom: 14px;
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 9px;
         alignment: start;
         HorizontalLayout {
-            padding-left: root.ask-margin - 72px;
-            padding-right: root.ask-margin - 72px;
-            padding-bottom: 2px;
+            padding-left: root.ask-margin - 14px;
+            padding-right: root.ask-margin - 14px;
             Text {
                 text: root.ask;
                 font-size: Measures.text-title;
@@ -148,33 +224,23 @@ export component AskHead inherits Rectangle {
                 overflow: elide;
             }
         }
+        // As wide as the address asks, never wider than the sheet.
         HorizontalLayout {
             alignment: center;
-            Text {
-                text: root.host;
-                font-size: Measures.text-body;
-                font-weight: Measures.weight-strong;
-                color: Palette.ink;
+            Capsule {
+                host: root.host;
+                trail: root.trail;
+                line: root.line;
+                line-color: root.line-color;
+                loud: root.loud;
+                // The sheet is wide under the question: the private sentence fits whole.
+                line-most: 260px * Measures.grow;
             }
-            Text {
-                text: root.trail;
-                font-size: Measures.text-body;
-                color: Palette.dimmer;
-                max-width: root.width - 200px;
-                overflow: elide;
-            }
-        }
-        if root.line != "": Text {
-            text: root.line;
-            font-size: Measures.text-small;
-            color: root.line-color;
-            horizontal-alignment: center;
-            overflow: elide;
         }
     }
     Tools {
         x: root.width - 8px - self.width;
-        y: 14px;
+        y: 9px;
         height: 28px;
         private-on: root.private-on;
         private-label: root.private-label;
@@ -198,7 +264,7 @@ export component RememberFoot inherits Rectangle {
     in property <int> reach-index;
     callback picked(int);
     callback more();
-    height: 74px * Measures.grow;
+    height: HeadRoom.foot;
 
     VerticalLayout {
         padding-left: 12px;
@@ -208,14 +274,14 @@ export component RememberFoot inherits Rectangle {
         spacing: 7px;
         Text {
             text: root.label;
-            font-size: Measures.text-tiny;
+            font-size: Measures.text-note;
             font-weight: Measures.weight-strong;
             color: Palette.faint;
-            x: 4px;
+            x: 3px;
         }
         Rectangle {
-            height: 32px * Measures.grow;
-            border-radius: 7px;
+            height: HeadRoom.track;
+            border-radius: Measures.r-ctl + 3px;
             background: Palette.track;
             HorizontalLayout {
                 padding: 3px;
@@ -223,7 +289,7 @@ export component RememberFoot inherits Rectangle {
                 for item in root.reaches: Rectangle {
                     property <bool> on: item.index == root.reach-index;
                     horizontal-stretch: 1;
-                    border-radius: 5px;
+                    border-radius: Measures.r-ctl;
                     opacity: item.dead ? 0.4 : 1.0;
                     background: self.on ? Palette.thumb : transparent;
                     border-width: self.on && Palette.contrast ? 1px : 0px;
@@ -248,7 +314,7 @@ export component RememberFoot inherits Rectangle {
                 }
                 if root.has-more: Rectangle {
                     horizontal-stretch: 1;
-                    border-radius: 5px;
+                    border-radius: Measures.r-ctl;
                     background: root.more-holds ? Palette.thumb : transparent;
                     HorizontalLayout {
                         alignment: center;

@@ -3,6 +3,7 @@
 
 use crate::{destinations, dress};
 use linkunbound_core::{Browser, Language, Profile, Strings};
+use slint::ComponentHandle;
 
 fn english() -> Strings {
     Language::of_code("en").expect("en is embedded").strings()
@@ -116,5 +117,109 @@ fn a_fixed_catalogue_shows_the_same_rows_in_the_same_order_with_the_same_keys() 
             ],
             "{look:?}"
         );
+    }
+}
+
+/// Five rows in a fixed catalogue, so the body of the sheet is the same in every check below.
+fn five_rows() -> Vec<crate::Listed> {
+    let listed = destinations(&[
+        browser("chrome", &["Default", "Work"], true),
+        browser("firefox", &[], true),
+        browser("edge", &[], true),
+        browser("opera", &[], false),
+    ]);
+    assert_eq!(listed.len(), 5);
+    listed
+}
+
+/// A picker dressed with the fixed catalogue, no halo and the given look and zoom.
+fn sized(look: crate::Look, zoom: f32) -> crate::Picker {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(headless);
+    let window = crate::Picker::new().expect("a window");
+    window.global::<crate::Measures>().set_zoom(zoom);
+    window.set_look(look);
+    window.set_halo(0.0);
+    dress(&window, &english(), "https://a.test/x", None, &five_rows());
+    window
+}
+
+fn near(got: f32, want: f32, what: &str) {
+    assert!((got - want).abs() < 0.05, "{what}: {got} is not {want}");
+}
+
+/// The sheet is as tall as its header, a hairline, its body, a hairline and the footer: the
+/// header is 56 for Classic and 104 for Tabear and Tiles, the footer 74, all times the grow
+/// factor (the zoom less four percent, never under one). The numbers are written out here on
+/// purpose, so a header or footer that drifts fails this test.
+#[test]
+fn the_sheet_is_as_tall_as_its_header_body_and_footer_at_every_zoom() {
+    for zoom in [1.0_f32, 1.5] {
+        let grow = (zoom * 0.96).max(1.0);
+        let list = sized(crate::Look::List, zoom);
+        let measures = list.global::<crate::Measures>();
+        let row = measures.get_row();
+        let card = measures.get_card();
+
+        let list_body = 5.0 * row + 11.0;
+        near(
+            list.get_wanted_height(),
+            56.0 * grow + 1.0 + list_body + 1.0 + 74.0 * grow,
+            &format!("List at zoom {zoom}"),
+        );
+
+        let bear = sized(crate::Look::Bear, zoom);
+        let cards_body = 2.0 * (card + 6.0) + 10.0;
+        near(
+            bear.get_wanted_height(),
+            104.0 * grow + 1.0 + cards_body + 1.0 + 74.0 * grow,
+            &format!("Bear at zoom {zoom}"),
+        );
+
+        let tiles = sized(crate::Look::Tiles, zoom);
+        near(
+            tiles.get_wanted_height(),
+            bear.get_wanted_height(),
+            &format!("Tiles equals Bear at zoom {zoom}"),
+        );
+    }
+}
+
+/// The halo is added on both sides of the sheet and nothing else changes with it.
+#[test]
+fn the_halo_adds_two_margins_to_the_height() {
+    let window = sized(crate::Look::List, 1.0);
+    let bare = window.get_wanted_height();
+    window.set_halo(18.0);
+    near(window.get_wanted_height(), bare + 36.0, "halo of 18");
+}
+
+/// The header keeps its height whatever the line at the end of the address says: nothing,
+/// where the link came from, that it opens privately, or a problem of either weight.
+#[test]
+fn the_header_does_not_change_height_with_the_status_line() {
+    for zoom in [1.0_f32, 1.5] {
+        for look in [crate::Look::List, crate::Look::Bear, crate::Look::Tiles] {
+            let window = sized(look, zoom);
+            let empty = window.get_wanted_height();
+
+            window.set_source_line("From Slack".into());
+            near(window.get_wanted_height(), empty, "an origin");
+
+            window.set_private_line("Opens privately".into());
+            window.set_private_on(true);
+            near(window.get_wanted_height(), empty, "the private line");
+            window.set_private_on(false);
+
+            window.set_problem("Something went wrong".into());
+            window.set_alarming(true);
+            near(window.get_wanted_height(), empty, "an alarming problem");
+            window.set_alarming(false);
+            near(window.get_wanted_height(), empty, "a cautious problem");
+
+            window.set_problem("".into());
+            window.set_source_line("".into());
+            near(window.get_wanted_height(), empty, "back to empty");
+        }
     }
 }
