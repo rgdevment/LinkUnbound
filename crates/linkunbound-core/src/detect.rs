@@ -131,7 +131,8 @@ fn is_a_person_s(dir: &str, info: &serde_json::Value) -> bool {
         .get("is_ephemeral")
         .and_then(serde_json::Value::as_bool)
         == Some(true);
-    !ephemeral && !NOT_A_PERSON.contains(&dir) && is_plain_file_name(dir)
+    let not_a_person = NOT_A_PERSON.iter().any(|n| n.eq_ignore_ascii_case(dir));
+    !ephemeral && !not_a_person && is_plain_file_name(dir)
 }
 
 fn argb_to_hex(value: &serde_json::Value) -> Option<String> {
@@ -140,7 +141,7 @@ fn argb_to_hex(value: &serde_json::Value) -> Option<String> {
         .map(i32::cast_unsigned)
         .or_else(|_| u32::try_from(raw))
         .ok()?;
-    Some(format!("#{:06x}", argb & 0x00ff_ffff))
+    (argb >> 24 != 0).then(|| format!("#{:06x}", argb & 0x00ff_ffff))
 }
 
 fn account_picture(profile_dir: &Path, info: &serde_json::Value) -> Option<String> {
@@ -171,9 +172,12 @@ fn account_picture(profile_dir: &Path, info: &serde_json::Value) -> Option<Strin
 #[must_use]
 pub fn chromium_exception_on_windows(exe: &str, roaming: &Path) -> Option<PathBuf> {
     let exe = exe.replace('/', "\\").to_ascii_lowercase();
-    let mut folders = exe.rsplit('\\').skip(1);
+    let mut folders = exe.rsplit('\\');
+    if !matches!(folders.next()?, "opera.exe" | "launcher.exe") {
+        return None;
+    }
     let parent = folders.next()?;
-    let is_version = parent.bytes().all(|b| b.is_ascii_digit() || b == b'.');
+    let is_version = !parent.is_empty() && parent.bytes().all(|b| b.is_ascii_digit() || b == b'.');
     let install = if is_version { folders.next()? } else { parent };
     let product = match install {
         "opera gx" => "Opera GX Stable",
@@ -509,6 +513,8 @@ mod tests {
             "Profile 9": {"name": "Temp", "is_ephemeral": true},
             "Profile 8": {"name": "Kept", "is_ephemeral": false},
             "Guest Profile": {"name": "Guest"},
+            "guest profile": {"name": "guest"},
+            "SYSTEM PROFILE": {"name": "system"},
             "System Profile": {"name": "System"}
         }}}));
         let found = chromium_profiles_at(dir.path());
@@ -641,7 +647,9 @@ mod tests {
 
         assert_eq!(hex(json!(-5715974)).as_deref(), Some("#a8c7fa"));
         assert_eq!(hex(json!(4279312947u32)).as_deref(), Some("#112233"));
-        assert_eq!(hex(json!(0)).as_deref(), Some("#000000"));
+        assert_eq!(hex(json!(0)), None);
+        assert_eq!(hex(json!(1122867)), None);
+        assert_eq!(hex(json!(-16777216)).as_deref(), Some("#000000"));
         assert_eq!(hex(json!(4294967295u32)).as_deref(), Some("#ffffff"));
         assert_eq!(hex(json!(4294967296u64)), None);
         assert_eq!(hex(json!(-2147483649i64)), None);
@@ -725,6 +733,9 @@ mod tests {
             r"C:\Users\Opera\AppData\Local\Google\Chrome\Application\chrome.exe",
             r"D:\tools\opera\chromium\chrome.exe",
             "opera.exe",
+            r"D:\apps\opera\chrome.exe",
+            r"D:\opera\2\chrome.exe",
+            r"C:\Opera\\opera.exe",
         ] {
             assert_eq!(chromium_exception_on_windows(exe, roaming), None, "{exe}");
         }
