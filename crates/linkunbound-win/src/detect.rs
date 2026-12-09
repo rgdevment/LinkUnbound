@@ -22,7 +22,7 @@ fn is_destination(key_name: &str, exe: &str) -> bool {
     let exe = exe.replace('/', "\\").to_ascii_lowercase();
     let starts_ours = [RESIDENT, SETTINGS, "linkunbound"].iter().any(|program| {
         let file = format!("{program}.exe");
-        exe == file || exe.contains(&format!("\\{file}"))
+        exe.starts_with(&file) || exe.contains(&format!("\\{file}"))
     });
     let ours = key.starts_with("linkunbound") || starts_ours;
     !ours && !NOT_DESTINATIONS.contains(&key.as_str())
@@ -252,6 +252,8 @@ mod tests {
             "Old Key",
             r"C:\Apps\linkunbound-shell.exe --x"
         ));
+        assert!(!is_destination("Old", r#"linkunbound.exe "%1""#));
+        assert!(!is_destination("Old", "linkunbound-shell.exe"));
         assert!(is_destination("Firefox", r"D:\code\LinkUnboundirefox.exe"));
     }
 

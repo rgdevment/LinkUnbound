@@ -377,8 +377,8 @@ fn store_with_installs(machine: &Machine, installs: &str) {
     write(
         &root.join("profiles.ini"),
         &format!(
-            "[Profile0]\nName=home\nIsRelative=1\nPath=Profiles/a.home\nDefault=1\n\n\
-             [Profile1]\nName=work\nIsRelative=1\nPath=Profiles/b.work\n\n{installs}"
+            "[Profile0]\nName=zulu\nIsRelative=1\nPath=Profiles/a.home\nDefault=1\n\n\
+             [Profile1]\nName=alpha\nIsRelative=1\nPath=Profiles/b.work\n\n{installs}"
         ),
     );
 }
@@ -398,6 +398,8 @@ fn a_store_firefox_with_two_unclaimed_installs_marks_no_default() {
     let store = by_key(&found, "mozilla-mozillafirefox-jag0gd4e3s9p2");
     assert_eq!(store.profiles.len(), 2);
     assert!(store.profiles.iter().all(|p| !p.is_default));
+    assert_eq!(store.profile_order, ["Profiles/b.work", "Profiles/a.home"]);
+    assert_eq!(ids(store), ["Profiles/b.work", "Profiles/a.home"]);
 }
 
 #[test]
@@ -413,4 +415,22 @@ fn a_store_firefox_with_every_install_claimed_marks_no_default() {
     let store = by_key(&found, "mozilla-mozillafirefox-jag0gd4e3s9p2");
     assert_eq!(store.profiles.len(), 2);
     assert!(store.profiles.iter().all(|p| !p.is_default));
+    assert_eq!(store.profile_order, ["Profiles/b.work", "Profiles/a.home"]);
+    assert_eq!(ids(store), ["Profiles/b.work", "Profiles/a.home"]);
+}
+
+#[test]
+fn a_store_firefox_with_no_profiles_ini_anywhere_still_reads_its_private_path() {
+    let machine = Machine::new("prof-store-nothing");
+    machine.package(FIREFOX_FULL, "Firefox (Store)");
+
+    let found = machine.detected_with_roaming(None);
+
+    let store = by_key(&found, "mozilla-mozillafirefox-jag0gd4e3s9p2");
+    assert!(store.profiles.is_empty());
+    assert!(
+        store
+            .profile_sources
+            .contains(&private_copy(&machine).join("profiles.ini"))
+    );
 }

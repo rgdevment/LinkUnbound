@@ -127,15 +127,20 @@ fn give(browser: &mut Browser, mut profiles: Vec<Profile>, sources: Vec<PathBuf>
     browser.profile_sources = sources;
 }
 
-fn give_gecko(browser: &mut Browser, root: &Path, hash: Option<&str>) {
+fn give_gecko(browser: &mut Browser, root: &Path, hash: Option<&str>, default_known: bool) {
     let read = gecko_profiles(root, hash);
     let mut sources = read.sources;
     sources.extend(read.unreadable);
-    give(
-        browser,
-        read.profiles.into_iter().map(from_gecko).collect(),
-        sources,
-    );
+    let profiles = read
+        .profiles
+        .into_iter()
+        .map(from_gecko)
+        .map(|profile| Profile {
+            is_default: profile.is_default && default_known,
+            ..profile
+        })
+        .collect();
+    give(browser, profiles, sources);
 }
 
 fn chromium_candidates(exe: &str, local: Option<&Path>) -> Vec<PathBuf> {
@@ -196,7 +201,7 @@ pub(super) fn of_desktop(browser: &mut Browser, key_name: &str, folders: Folders
             name_the_channel(browser);
         }
         if let Some(roaming) = folders.roaming {
-            give_gecko(browser, &roaming.join(home), install_hash(key_name));
+            give_gecko(browser, &roaming.join(home), install_hash(key_name), true);
         }
         return;
     }
@@ -228,21 +233,23 @@ pub(super) fn of_packaged_firefox(
     folders: Folders,
     claimed: &[String],
 ) {
-    let own = folders
-        .local
-        .map(|local| {
-            local
-                .join("Packages")
-                .join(family)
-                .join(r"LocalCache\Roaming")
-                .join(FIREFOX)
-        })
-        .filter(|root| root.join("profiles.ini").is_file());
+    let own = folders.local.map(|local| {
+        local
+            .join("Packages")
+            .join(family)
+            .join(r"LocalCache\Roaming")
+            .join(FIREFOX)
+    });
     let shared = folders
         .roaming
         .map(|roaming| roaming.join(FIREFOX))
         .filter(|root| root.is_dir());
-    let Some(root) = own.or(shared) else {
+    let Some(root) = own
+        .clone()
+        .filter(|root| root.join("profiles.ini").is_file())
+        .or(shared)
+        .or(own)
+    else {
         return;
     };
     let installs = install_sections(&root);
@@ -254,12 +261,7 @@ pub(super) fn of_packaged_firefox(
         [only] => Some(only.as_str()),
         _ => None,
     };
-    give_gecko(browser, &root, hash);
-    if hash.is_none() && !installs.is_empty() {
-        for profile in &mut browser.profiles {
-            profile.is_default = false;
-        }
-    }
+    give_gecko(browser, &root, hash, hash.is_some() || installs.is_empty());
 }
 
 pub(super) fn is_packaged_firefox(started_as: &str) -> bool {
