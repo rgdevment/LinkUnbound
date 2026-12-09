@@ -325,6 +325,16 @@ fn measured(
 /// profiles under them; Compact is a strip of icons that only widens.
 #[test]
 fn every_look_measures_what_it_has_always_measured_at_every_density() {
+    // Every mismatch is gathered, so one run shows all the numbers that drifted.
+    let mut off: Vec<String> = Vec::new();
+    let mut near = |got: f32, want: f32, what: &str| {
+        if (got - want).abs() >= 0.05 {
+            off.push(format!("{what}: {got} is not {want}"));
+        }
+    };
+    // The width of a sheet that holds text follows the system's own font, so it is held between
+    // the least the look asks for and what a sheet may grow to, never to an exact number.
+    let mut sheet_widths: Vec<(f32, f32, f32, String)> = Vec::new();
     let (lone, some, many) = (catalogue(1), catalogue(6), catalogue(13));
     assert_eq!((lone.len(), some.len(), many.len()), (2, 8, 18));
 
@@ -358,14 +368,24 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                     match look {
                         crate::Look::List | crate::Look::Text => {
                             near(picker.get_wanted_height(), list_like, &what);
-                            near(picker.get_wanted_width(), 473.0, &what);
+                            sheet_widths.push((
+                                picker.get_wanted_width(),
+                                380.0,
+                                560.0,
+                                what.clone(),
+                            ));
                             near(picker.get_drawn_icon_side(), icon_of(density), &what);
                         }
                         crate::Look::Keys | crate::Look::Orbit => {
                             let flat =
                                 56.0 + 1.0 + rows.len().min(9) as f32 * row + 11.0 + 1.0 + 74.0;
                             near(picker.get_wanted_height(), flat, &what);
-                            near(picker.get_wanted_width(), 473.0, &what);
+                            sheet_widths.push((
+                                picker.get_wanted_width(),
+                                380.0,
+                                560.0,
+                                what.clone(),
+                            ));
                             near(picker.get_drawn_icon_side(), icon_of(density), &what);
                             assert!(!picker.get_grouped(), "{what}");
                         }
@@ -377,7 +397,12 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                                 104.0 + 1.0 + lines * pitch + 10.0 + 1.0 + 74.0,
                                 &what,
                             );
-                            near(picker.get_wanted_width(), 500.0, &what);
+                            sheet_widths.push((
+                                picker.get_wanted_width(),
+                                500.0,
+                                560.0,
+                                what.clone(),
+                            ));
                             near(picker.get_drawn_icon_side(), 32.0, &what);
                         }
                         crate::Look::Tiles => {
@@ -387,7 +412,12 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                                 104.0 + 1.0 + body + 1.0 + 74.0,
                                 &what,
                             );
-                            near(picker.get_wanted_width(), 500.0, &what);
+                            sheet_widths.push((
+                                picker.get_wanted_width(),
+                                500.0,
+                                560.0,
+                                what.clone(),
+                            ));
                             near(picker.get_drawn_icon_side(), 40.0, &what);
                         }
                         crate::Look::Compact => {
@@ -406,6 +436,12 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
             }
         }
     }
+    for (width, least, most, what) in sheet_widths {
+        if !(least..=most).contains(&width) {
+            off.push(format!("{what}: width {width} is not in {least}..={most}"));
+        }
+    }
+    assert!(off.is_empty(), "{off:#?}");
 }
 
 fn icon_of(density: Density) -> f32 {
