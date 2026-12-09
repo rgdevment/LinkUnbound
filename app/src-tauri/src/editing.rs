@@ -185,15 +185,12 @@ pub fn added(
         id,
         name: edit.name,
         exe: edit.exe,
-        profiles: Vec::new(),
         extra_args: linkunbound_core::split_args(&edit.args),
         private_flag,
         icon_path: edit.icon_path.filter(|p| !p.is_empty()),
         custom: true,
-        hidden: false,
         keys,
-        hidden_profiles: Default::default(),
-        profile_order: Default::default(),
+        ..Default::default()
     });
     Ok(all)
 }
@@ -304,17 +301,10 @@ mod tests {
                 .map(|(id, name)| Profile {
                     id: (*id).to_owned(),
                     name: (*name).to_owned(),
-                    args: Vec::new(),
+                    ..Default::default()
                 })
                 .collect(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: BTreeMap::new(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 

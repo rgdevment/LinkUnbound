@@ -8,14 +8,55 @@ pub enum LaunchRefused {
     PrivateImpossible,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Profile {
     pub id: String,
     pub name: String,
     pub args: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    /// Never read back from the saved file, which could point it anywhere; every scan finds it.
+    #[serde(skip)]
+    pub picture: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_default: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub const BADGE_COLORS: [&str; 8] = [
+    "#3b74f2", "#1c9366", "#d96f1e", "#c2489b", "#7a5be0", "#0b8f9e", "#a8860a", "#cf4040",
+];
+
+impl Profile {
+    #[must_use]
+    pub fn initial(&self) -> String {
+        let first = |text: &str| text.chars().find(|c| c.is_alphanumeric());
+        first(&self.name)
+            .or_else(|| first(&self.id))
+            .and_then(|c| c.to_uppercase().next())
+            .map(String::from)
+            .unwrap_or_default()
+    }
+
+    #[must_use]
+    pub fn derived_color(&self) -> &'static str {
+        BADGE_COLORS[stable_fnv1a(&self.id) as usize % BADGE_COLORS.len()]
+    }
+}
+
+fn stable_fnv1a(text: &str) -> u32 {
+    text.bytes().fold(0x811c_9dc5, |hash, byte| {
+        (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+    })
+}
+
+#[must_use]
+pub fn hex_color(raw: &str) -> Option<String> {
+    let digits = raw.trim().strip_prefix('#')?;
+    (digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| format!("#{}", digits.to_ascii_lowercase()))
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Browser {
     pub id: String,
     pub name: String,
@@ -47,6 +88,12 @@ pub struct Browser {
     /// The profiles by id in the person's order; detection sorts them by name on every scan.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub profile_order: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub profile_colors: std::collections::BTreeMap<String, String>,
+    #[serde(skip)]
+    pub renamed: bool,
+    #[serde(skip)]
+    pub profile_sources: Vec<std::path::PathBuf>,
 }
 
 /// A key a person may give a row of the picker: a digit from 1 or a letter, in either case.
@@ -114,23 +161,29 @@ pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
     let mut out: Vec<Browser> = Vec::with_capacity(detected.len() + saved.len());
     for kept in saved {
         if kept.custom {
-            out.push(kept.clone());
+            out.push(Browser {
+                renamed: true,
+                ..kept.clone()
+            });
         } else if let Some(found) = detected.iter().find(|d| d.id == kept.id) {
             // What the user edited wins; what detection owns is the path, the
             // profiles and whether the browser can open privately at all.
             out.push(Browser {
                 hidden: kept.hidden,
                 name: kept.name.clone(),
+                renamed: kept.name != found.name,
                 extra_args: kept.extra_args.clone(),
                 private_flag: kept.private_flag.clone(),
                 icon_path: kept.icon_path.clone(),
                 keys: kept.keys.clone(),
                 hidden_profiles: kept.hidden_profiles.clone(),
                 profile_order: kept.profile_order.clone(),
+                profile_colors: kept.profile_colors.clone(),
                 ..found.clone()
             });
             if let Some(last) = out.last_mut() {
                 last.put_profiles_in_order();
+                last.hand_the_browser_key_to_its_default_profile();
                 last.forget_gone_keys();
             }
         }
@@ -180,7 +233,10 @@ impl Browser {
             keys: Default::default(),
             hidden_profiles: Default::default(),
             profile_order: Default::default(),
+            profile_colors: Default::default(),
             profiles: Vec::new(),
+            profile_sources: Vec::new(),
+            renamed: true,
             ..self.clone()
         }
     }
@@ -204,15 +260,41 @@ impl Browser {
             .and_then(usable_key)
     }
 
-    /// A profile never placed, such as one created since, goes last in the order detection found it.
+    /// Profiles never placed go last in detection's order, the browser's own default first.
     pub fn put_profiles_in_order(&mut self) {
         let order = &self.profile_order;
         self.profiles.sort_by_key(|p| {
-            order
-                .iter()
-                .position(|id| *id == p.id)
-                .unwrap_or(usize::MAX)
+            let placed = order.iter().position(|id| *id == p.id);
+            (placed.unwrap_or(usize::MAX), !p.is_default)
         });
+    }
+
+    /// A browser that gains profiles keeps the key its single row had, on the profile it opens.
+    fn hand_the_browser_key_to_its_default_profile(&mut self) {
+        if self.profiles.is_empty() {
+            return;
+        }
+        let Some(id) = self.default_profile().map(|p| p.id.clone()) else {
+            return;
+        };
+        if let Some(key) = self.keys.remove("") {
+            self.keys.entry(id).or_insert(key);
+        }
+    }
+
+    /// The person's order decides it: the first profile they did not hide.
+    #[must_use]
+    pub fn default_profile(&self) -> Option<&Profile> {
+        self.shown_rows().into_iter().flatten().next()
+    }
+
+    #[must_use]
+    pub fn badge_color(&self, profile: &Profile) -> String {
+        let chosen = self.profile_colors.get(&profile.id);
+        chosen
+            .and_then(|color| hex_color(color))
+            .or_else(|| profile.color.as_deref().and_then(hex_color))
+            .unwrap_or_else(|| profile.derived_color().to_owned())
     }
 
     /// A scan can take a profile away, or give profiles to a browser that had none: a key left on
@@ -225,6 +307,7 @@ impl Browser {
             .map(|p| p.map(|p| p.id.clone()).unwrap_or_default())
             .collect();
         self.keys.retain(|row, _| live.contains(row));
+        self.profile_colors.retain(|row, _| live.contains(row));
         self.profile_order.retain(|row| live.contains(row));
         if live.len() < 2 {
             self.hidden_profiles.clear();
@@ -295,15 +378,9 @@ mod tests {
             id: "chrome".to_owned(),
             name: "Google Chrome".to_owned(),
             exe: "chrome.exe".to_owned(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
             private_flag: Some("--incognito".to_owned()),
-            icon_path: None,
-            custom: false,
             hidden: true,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         };
 
         assert!(
@@ -322,15 +399,8 @@ mod tests {
             id: "chrome".to_owned(),
             name: "Google Chrome".to_owned(),
             exe: "chrome.exe".to_owned(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
             private_flag: Some("--incognito".to_owned()),
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         };
         assert!(browser.supports_private());
 
@@ -354,15 +424,10 @@ mod tests {
                 id: "Profile 2".to_owned(),
                 name: "Work".to_owned(),
                 args: vec!["--profile-directory=Profile 2".to_owned()],
+                ..Default::default()
             }],
             private_flag: Some("--incognito".to_owned()),
-            extra_args: Vec::new(),
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 
@@ -371,15 +436,7 @@ mod tests {
             id: "safari".to_owned(),
             name: "Safari".to_owned(),
             exe: "Safari.app".to_owned(),
-            profiles: Vec::new(),
-            private_flag: None,
-            extra_args: Vec::new(),
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 
@@ -425,22 +482,14 @@ mod tests {
 
 #[cfg(test)]
 mod merging {
-    use super::{Browser, merge, usable_key};
+    use super::{BADGE_COLORS, Browser, Profile, hex_color, merge, usable_key};
 
     fn browser(id: &str, exe: &str) -> Browser {
         Browser {
             id: id.to_owned(),
             name: id.to_owned(),
             exe: exe.to_owned(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 
@@ -543,7 +592,7 @@ mod merging {
             profiles: vec![super::Profile {
                 id: "Default".to_owned(),
                 name: "Personal".to_owned(),
-                args: Vec::new(),
+                ..Default::default()
             }],
             ..browser("chrome", "C:/c.exe")
         };
@@ -572,7 +621,7 @@ mod merging {
         detected[0].profiles = vec![super::Profile {
             id: "Default".to_owned(),
             name: "Personal".to_owned(),
-            args: Vec::new(),
+            ..Default::default()
         }];
         let merged = merge(detected, &[mine]);
         assert_eq!(merged[0].key_for(Some("Default")), Some('W'));
@@ -599,7 +648,7 @@ mod merging {
             .map(|id| super::Profile {
                 id: id.to_owned(),
                 name: id.to_owned(),
-                args: Vec::new(),
+                ..Default::default()
             })
             .to_vec();
         chrome.keys.insert("Work".to_owned(), '1');
@@ -630,7 +679,7 @@ mod merging {
         let profile = |id: &str| super::Profile {
             id: id.to_owned(),
             name: id.to_owned(),
-            args: Vec::new(),
+            ..Default::default()
         };
         let mut chrome = browser("chrome", "chrome.exe");
         chrome.profiles = vec![profile("Default"), profile("Work")];
@@ -657,7 +706,7 @@ mod merging {
         let profile = |id: &str| super::Profile {
             id: id.to_owned(),
             name: id.to_owned(),
-            args: Vec::new(),
+            ..Default::default()
         };
         let mut chrome = browser("chrome", "chrome.exe");
         chrome.profiles = vec![profile("Default"), profile("Work")];
@@ -679,7 +728,7 @@ mod merging {
         let profile = |id: &str| super::Profile {
             id: id.to_owned(),
             name: id.to_owned(),
-            args: Vec::new(),
+            ..Default::default()
         };
         let mut chrome = browser("chrome", "chrome.exe");
         chrome.profiles = vec![profile("Default"), profile("Work"), profile("Home")];
@@ -738,7 +787,7 @@ mod merging {
         let profile = |id: &str| super::Profile {
             id: id.to_owned(),
             name: id.to_owned(),
-            args: Vec::new(),
+            ..Default::default()
         };
         Browser {
             profiles: vec![profile("Alpha"), profile("Beta"), profile("Gamma")],
@@ -771,7 +820,7 @@ mod merging {
             super::Profile {
                 id: "Aaa".to_owned(),
                 name: "Aaa".to_owned(),
-                args: Vec::new(),
+                ..Default::default()
             },
         );
         let saved = Browser {
@@ -827,5 +876,316 @@ mod merging {
         };
         let json = serde_json::to_string(&ordered).unwrap();
         assert!(json.contains("profile_order"));
+    }
+
+    fn profile(id: &str, name: &str) -> Profile {
+        Profile {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            ..Default::default()
+        }
+    }
+
+    fn with_profiles(profiles: Vec<Profile>) -> Browser {
+        Browser {
+            profiles,
+            ..browser("chrome", "chrome.exe")
+        }
+    }
+
+    #[test]
+    fn a_name_the_person_changed_is_flagged_as_renamed() {
+        let saved = Browser {
+            name: "Work".to_owned(),
+            ..browser("chrome", "chrome.exe")
+        };
+        let renamed = merge(vec![browser("chrome", "chrome.exe")], &[saved]);
+        assert!(renamed[0].renamed);
+
+        let same = merge(
+            vec![browser("chrome", "chrome.exe")],
+            &[browser("chrome", "chrome.exe")],
+        );
+        assert!(!same[0].renamed);
+    }
+
+    #[test]
+    fn a_custom_browser_counts_as_renamed_and_a_new_one_does_not() {
+        let custom = Browser {
+            custom: true,
+            ..browser("mine", "mine.exe")
+        };
+        let merged = merge(vec![browser("chrome", "chrome.exe")], &[custom]);
+
+        assert!(merged[0].renamed);
+        assert_eq!(merged[1].id, "chrome");
+        assert!(!merged[1].renamed);
+    }
+
+    /// The colors are saved nowhere, so a change of hash would repaint every badge.
+    #[test]
+    fn the_derived_color_is_the_same_on_every_run() {
+        assert_eq!(profile("Default", "").derived_color(), "#a8860a");
+        assert_eq!(profile("Profile 1", "").derived_color(), "#1c9366");
+        assert_eq!(profile("Profile 2", "").derived_color(), "#3b74f2");
+        for id in ["", "a", "Default", "Profile 9", "ñandú", "😀"] {
+            assert!(BADGE_COLORS.contains(&profile(id, "").derived_color()));
+        }
+    }
+
+    #[test]
+    fn the_badge_color_prefers_the_person_then_the_browser_then_the_hash() {
+        let mut one = profile("Default", "Work");
+        one.color = Some("#ABCDEF".to_owned());
+        let mut chrome = with_profiles(vec![one.clone()]);
+        assert_eq!(chrome.badge_color(&one), "#abcdef");
+
+        chrome
+            .profile_colors
+            .insert("Default".to_owned(), "#00FF00".to_owned());
+        assert_eq!(chrome.badge_color(&one), "#00ff00");
+
+        for bad in ["red", "#12345", "javascript:x", ""] {
+            chrome
+                .profile_colors
+                .insert("Default".to_owned(), bad.to_owned());
+            assert_eq!(chrome.badge_color(&one), "#abcdef", "{bad}");
+        }
+
+        one.color = Some("blue".to_owned());
+        assert_eq!(chrome.badge_color(&one), "#a8860a");
+    }
+
+    #[test]
+    fn only_a_six_digit_hex_color_is_accepted() {
+        assert_eq!(hex_color("#AbCdEf").as_deref(), Some("#abcdef"));
+        assert_eq!(hex_color("  #123456 ").as_deref(), Some("#123456"));
+        for bad in [
+            "",
+            "#",
+            "123456",
+            "#12345",
+            "#1234567",
+            "#12345g",
+            "#fff",
+            "rgb(1,2,3)",
+            "# 12345",
+            "#ééééé",
+        ] {
+            assert_eq!(hex_color(bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn the_initial_is_the_first_letter_or_digit_uppercased() {
+        assert_eq!(profile("x", "trabajo").initial(), "T");
+        assert_eq!(profile("x", "  ñandú").initial(), "Ñ");
+        assert_eq!(profile("x", "😀 Work").initial(), "W");
+        assert_eq!(profile("x", "7 days").initial(), "7");
+        assert_eq!(profile("x", "ßtudio").initial(), "S");
+        assert_eq!(profile("profile 2", "").initial(), "P");
+        assert_eq!(profile("Default", "😀 --").initial(), "D");
+        assert_eq!(profile("", "").initial(), "");
+    }
+
+    #[test]
+    fn the_key_of_a_browser_without_profiles_goes_to_the_profile_detected_as_default() {
+        let saved = Browser {
+            keys: [(String::new(), 'F')].into(),
+            ..browser("chrome", "chrome.exe")
+        };
+        let mut b = profile("B", "B");
+        b.is_default = true;
+        let detected = with_profiles(vec![profile("A", "A"), b]);
+
+        let merged = merge(vec![detected], &[saved]);
+
+        assert_eq!(profile_ids(&merged[0]), ["B", "A"]);
+        assert_eq!(merged[0].keys, [("B".to_owned(), 'F')].into());
+    }
+
+    #[test]
+    fn the_key_of_a_browser_without_profiles_never_replaces_one_the_profile_has() {
+        let saved = Browser {
+            keys: [(String::new(), 'F'), ("B".to_owned(), 'W')].into(),
+            ..browser("chrome", "chrome.exe")
+        };
+        let mut b = profile("B", "B");
+        b.is_default = true;
+        let detected = with_profiles(vec![profile("A", "A"), b]);
+
+        let merged = merge(vec![detected], &[saved]);
+
+        assert_eq!(merged[0].keys, [("B".to_owned(), 'W')].into());
+    }
+
+    #[test]
+    fn the_key_of_a_browser_without_profiles_follows_the_saved_order() {
+        let saved = Browser {
+            keys: [(String::new(), 'F')].into(),
+            profile_order: vec!["A".to_owned()],
+            ..browser("chrome", "chrome.exe")
+        };
+        let mut b = profile("B", "B");
+        b.is_default = true;
+        let detected = with_profiles(vec![profile("A", "A"), b]);
+
+        let merged = merge(vec![detected], &[saved]);
+
+        assert_eq!(merged[0].keys, [("A".to_owned(), 'F')].into());
+    }
+
+    #[test]
+    fn an_unplaced_default_goes_first_among_the_unplaced_and_after_the_placed() {
+        let mut b = profile("B", "B");
+        b.is_default = true;
+        let mut chrome = with_profiles(vec![
+            profile("A", "A"),
+            b,
+            profile("C", "C"),
+            profile("D", "D"),
+        ]);
+        chrome.profile_order = vec!["D".to_owned()];
+
+        chrome.put_profiles_in_order();
+
+        assert_eq!(profile_ids(&chrome), ["D", "B", "A", "C"]);
+    }
+
+    #[test]
+    fn without_a_saved_order_the_default_leads_and_the_rest_keep_detection_order() {
+        let mut c = profile("C", "C");
+        c.is_default = true;
+        let mut chrome = with_profiles(vec![profile("A", "A"), profile("B", "B"), c]);
+
+        chrome.put_profiles_in_order();
+
+        assert_eq!(profile_ids(&chrome), ["C", "A", "B"]);
+        assert_eq!(chrome.default_profile().map(|p| p.id.as_str()), Some("C"));
+    }
+
+    #[test]
+    fn the_default_profile_is_the_first_one_not_hidden() {
+        let mut chrome = three_profiles();
+        chrome.hidden_profiles.insert("Alpha".to_owned());
+        assert_eq!(
+            chrome.default_profile().map(|p| p.id.as_str()),
+            Some("Beta")
+        );
+
+        chrome.hidden_profiles = ["Alpha", "Beta", "Gamma"].map(str::to_owned).into();
+        assert!(chrome.default_profile().is_none());
+    }
+
+    #[test]
+    fn chosen_colors_survive_a_scan_for_live_profiles_only() {
+        let saved = Browser {
+            profile_colors: [
+                ("Alpha".to_owned(), "#112233".to_owned()),
+                ("Gone".to_owned(), "#445566".to_owned()),
+            ]
+            .into(),
+            ..three_profiles()
+        };
+
+        let merged = merge(vec![three_profiles()], &[saved]);
+
+        assert_eq!(
+            merged[0].profile_colors,
+            [("Alpha".to_owned(), "#112233".to_owned())].into()
+        );
+    }
+
+    #[test]
+    fn a_duplicate_starts_without_chosen_colors_or_sources() {
+        let original = Browser {
+            profile_colors: [("Alpha".to_owned(), "#112233".to_owned())].into(),
+            profile_sources: vec!["C:/a".into()],
+            ..three_profiles()
+        };
+
+        let copy = original.duplicated("copy".to_owned(), "Copy");
+
+        assert!(copy.profile_colors.is_empty());
+        assert!(copy.profile_sources.is_empty());
+        assert!(copy.renamed);
+    }
+
+    #[test]
+    fn an_old_browser_file_reads_and_writes_back_without_new_keys() {
+        let old = serde_json::json!({
+            "id": "chrome",
+            "name": "Chrome",
+            "exe": "chrome.exe",
+            "profiles": [{ "id": "Default", "name": "Me", "args": ["--profile-directory=Default"] }],
+            "extra_args": [],
+            "private_flag": null,
+            "icon_path": null,
+            "custom": false,
+            "hidden": false
+        });
+
+        let read: Browser = serde_json::from_value(old.clone()).unwrap();
+        let written = serde_json::to_value(&read).unwrap();
+
+        assert_eq!(written, old);
+        assert!(read.profiles[0].color.is_none());
+        assert!(!read.profiles[0].is_default);
+        assert!(!read.renamed);
+    }
+
+    #[test]
+    fn what_a_scan_owns_is_never_read_from_nor_written_to_the_file() {
+        let raw = serde_json::json!({
+            "id": "chrome",
+            "name": "Chrome",
+            "exe": "chrome.exe",
+            "profiles": [{
+                "id": "Default", "name": "Me", "args": [],
+                "picture": "C:/evil.png"
+            }],
+            "renamed": true,
+            "profile_sources": ["C:/x"]
+        });
+
+        let read: Browser = serde_json::from_value(raw).unwrap();
+        assert_eq!(read.profiles[0].picture, None);
+        assert!(!read.renamed);
+        assert!(read.profile_sources.is_empty());
+
+        let mut loaded = read.clone();
+        loaded.profiles[0].picture = Some("C:/a.png".to_owned());
+        loaded.renamed = true;
+        loaded.profile_sources = vec!["C:/x".into()];
+        let text = serde_json::to_string(&loaded).unwrap();
+        for key in [
+            "picture",
+            "renamed",
+            "profile_sources",
+            "color",
+            "is_default",
+        ] {
+            assert!(!text.contains(key), "{key}");
+        }
+        assert!(!text.contains("profile_colors"));
+    }
+
+    #[test]
+    fn color_default_and_chosen_colors_are_written_only_when_set() {
+        let mut one = profile("Default", "Me");
+        one.color = Some("#abcdef".to_owned());
+        one.is_default = true;
+        let chrome = Browser {
+            profile_colors: [("Default".to_owned(), "#123456".to_owned())].into(),
+            ..with_profiles(vec![one])
+        };
+
+        let value = serde_json::to_value(&chrome).unwrap();
+        assert_eq!(value["profiles"][0]["color"], "#abcdef");
+        assert_eq!(value["profiles"][0]["is_default"], true);
+        assert_eq!(value["profile_colors"]["Default"], "#123456");
+
+        let back: Browser = serde_json::from_value(value).unwrap();
+        assert_eq!(back, chrome);
     }
 }

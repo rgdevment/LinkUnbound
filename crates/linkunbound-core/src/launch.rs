@@ -98,15 +98,10 @@ mod tests {
                 id: "Profile 2".to_owned(),
                 name: "Work".to_owned(),
                 args: vec!["--profile-directory=Profile 2".to_owned()],
+                ..Default::default()
             }],
             private_flag: Some("--incognito".to_owned()),
-            extra_args: Vec::new(),
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }]
     }
 

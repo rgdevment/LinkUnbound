@@ -242,15 +242,7 @@ mod tests {
             id: name.to_lowercase(),
             name: name.to_owned(),
             exe: exe.to_owned(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
-            keys: Default::default(),
+            ..Default::default()
         }
     }
 

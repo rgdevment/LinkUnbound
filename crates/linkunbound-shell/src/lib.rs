@@ -430,17 +430,11 @@ mod tests {
                 .map(|p| Profile {
                     id: (*p).to_owned(),
                     name: (*p).to_owned(),
-                    args: Vec::new(),
+                    ..Default::default()
                 })
                 .collect(),
-            extra_args: Vec::new(),
             private_flag: private.then(|| "--incognito".to_owned()),
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 

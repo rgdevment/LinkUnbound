@@ -928,15 +928,7 @@ mod tests {
             id: "firefox".into(),
             name: "Firefox".into(),
             exe: "firefox".into(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
-            keys: Default::default(),
+            ..Default::default()
         };
         let system = System::<OtherLike>::new()
             .with_browser(browser.clone())
