@@ -16,6 +16,7 @@ pub mod link_source;
 pub mod placing;
 pub mod portal;
 mod registration;
+pub mod resident;
 pub mod session;
 pub mod settings_app;
 mod settings_notice;

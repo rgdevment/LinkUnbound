@@ -368,6 +368,7 @@
   "updateWaiting": "hay una versión nueva",
   "updateGoTo": "Ver la {{version}} disponible",
   "updateFailed": "No se pudo actualizar",
+  "updateNotInstalled": "La actualización se descargó, pero no se instaló",
   "updateOffline": "Sin conexión: tabear no pudo comprobar si hay una versión nueva",
   "lookNow": "Buscar ahora",
   "lookingNow": "Buscando…",

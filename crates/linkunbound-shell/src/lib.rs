@@ -24,7 +24,7 @@ use std::rc::Rc;
 
 pub use reach::{IN_THE_ROW, Reaches, Said, in_the_row, next_live, reaches};
 
-use linkunbound_core::update::{Looked, Progress, ShopSaid};
+use linkunbound_core::update::{Looked, Progress, ShopSaid, how_it_installs};
 use linkunbound_core::{Browser, Strings, host_of, local_file_parts, looks_unresolved, site_of};
 
 /// Both windows read the same palette, so the choice is applied once per window
@@ -36,6 +36,8 @@ pub fn paint(picker: &Picker, notice: &Notice, light: bool) {
 
 /// What this copy is, for the update strip to compare against what settings found.
 pub const HERE: &str = env!("CARGO_PKG_VERSION");
+
+pub const INSTALLS_UNATTENDED: bool = <platform::Current as platform::Arrival>::INSTALLS_UNATTENDED;
 
 pub const CORNER: f64 = 14.0;
 pub const CLASSIC_CORNER: f64 = 10.0;
@@ -131,7 +133,7 @@ pub fn strip_for(
         (Some("store"), Some(ShopSaid::Offered)) => words.update_store,
         (Some("store"), Some(ShopSaid::Landed)) => words.update_store_landed,
         (Some("store"), _) => words.update_store_coming,
-        _ if here => words.update_how,
+        _ if here => how_it_installs(words, INSTALLS_UNATTENDED),
         _ => words.update_open_settings,
     };
 
@@ -753,7 +755,10 @@ mod tests {
             .expect("newer is offered");
         assert_eq!(offer.stage, "offer");
         assert_eq!(offer.line, "Versión 2.0.1 lista");
-        assert_eq!(offer.detail, words.update_how);
+        assert_eq!(
+            offer.detail,
+            super::how_it_installs(&words, crate::INSTALLS_UNATTENDED)
+        );
         assert_eq!(offer.button, words.update_take);
 
         assert!(

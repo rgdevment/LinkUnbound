@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use linkunbound_core::Strings;
 use linkunbound_core::update::{asks_about_automatic, takes_by_itself};
-use linkunbound_shell::platform::{Current, Focus};
+use linkunbound_shell::platform::{Arrival, Current, Focus};
 use linkunbound_shell::{HERE, Strip, takes_it_here};
 use slint::ComponentHandle;
 
@@ -209,7 +209,8 @@ impl Ui {
     }
 
     fn asking(&self, looked: &linkunbound_core::update::Looked) -> bool {
-        asks_about_automatic(&store().prefs(), HERE, takes_it_here(looked))
+        Current::INSTALLS_UNATTENDED
+            && asks_about_automatic(&store().prefs(), HERE, takes_it_here(looked))
     }
 
     pub(super) fn strip_pressed(self: &Rc<Self>) {
@@ -254,7 +255,8 @@ impl Ui {
         let dir = own_dir();
         let looked = looked(&dir);
         let attempt = progress(&dir);
-        if !takes_by_itself(&store().prefs(), &looked, attempt.as_ref(), HERE)
+        if !Current::INSTALLS_UNATTENDED
+            || !takes_by_itself(&store().prefs(), &looked, attempt.as_ref(), HERE)
             || !takes_it_here(&looked)
         {
             return;

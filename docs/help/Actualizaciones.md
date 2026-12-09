@@ -9,6 +9,7 @@ Cómo se actualiza tabear depende de dónde lo instalaste.
 | **winget** | Solo, con un clic, como una copia descargada. `winget upgrade --all` lo omite; `winget upgrade rgdevment.LinkUnbound` funciona |
 | **Homebrew** | Solo, con un clic, como una copia descargada. `brew upgrade` también funciona (y migra el cask anterior `linkunbound` a `tabear` automáticamente) |
 | **Imagen de disco** (`.dmg`) | Solo, con un clic, una vez que está en Aplicaciones |
+| **Paquete de Linux** (`.deb`, `.rpm`) | Solo, con un clic. El sistema te pide tu contraseña para instalar el paquete nuevo. Nunca sin preguntar |
 
 ## Cómo se entera
 
@@ -33,6 +34,8 @@ Antes de ejecutar un solo byte del instalador, tabear verifica su **firma** con 
 
 En Mac, el instalador que se descarga es el de tu chip (Apple Silicon o Intel).
 
+En Linux, tabear descarga el paquete del mismo tipo que instalaste (`.deb` o `.rpm`) para tu máquina y verifica su firma de la misma forma; luego el sistema te pide tu contraseña para instalarlo, y tabear se reinicia solo. Si dices que no, no se instala nada y tu copia queda como estaba. En Linux no hay instalación sin preguntar: tabear te avisa cuando hay una versión nueva, y la actualización espera tu clic y tu contraseña. Después de actualizar, tabear vuelve en la versión nueva sin cerrar sesión; en otra sesión gráfica de la misma cuenta, al siguiente inicio de sesión.
+
 ## Versiones candidatas
 
 **Ajustes › Acerca de › Recibir versiones candidatas** ofrece versiones antes de que sean estables. Llegan antes y están menos probadas. Desactívalo para volver a las estables cuando quieras.
@@ -47,6 +50,8 @@ En Mac con Homebrew, el cask `tabear-beta` también sigue las versiones prelimin
 | *Mueve tabear a Aplicaciones y ábrelo desde ahí; desde la imagen de disco no puede actualizarse* | Arrástralo primero a Aplicaciones |
 | *Esta copia no puede reemplazarse a sí misma* | Descarga la versión nueva desde [Releases](https://github.com/rgdevment/LinkUnbound/releases/latest) e instálala a mano |
 | *Esa versión ya no se ofrece; ahora se ofrece la 2.x* | Salió una versión más nueva entretanto; presiona Actualizar otra vez |
+| *Esta copia no se instaló desde el paquete .deb o .rpm, así que no puede actualizarse sola; descarga el paquete desde la web* (Linux) | Instala el `.deb` o el `.rpm` desde [Releases](https://github.com/rgdevment/LinkUnbound/releases/latest) como en [Instalación](Instalación#linux-beta); desde ahí se actualiza sola |
+| *La actualización se descargó, pero no se instaló. Si el sistema no te pidió la contraseña, descarga el paquete desde la web y ábrelo con tu instalador de software* (Linux) | Descarga el `.deb` o el `.rpm` desde [Releases](https://github.com/rgdevment/LinkUnbound/releases/latest) y ábrelo con tu instalador de software, o instálalo desde una terminal como en [Instalación](Instalación#linux-beta) |
 | *No se pudo actualizar* | Reintenta; si sigue fallando, instala a mano e [infórmalo](https://github.com/rgdevment/LinkUnbound/issues/new) |
 
 La versión de la Store llega cuando la certificación de Microsoft la deja pasar, lo que puede ser unos días después de la versión de GitHub.

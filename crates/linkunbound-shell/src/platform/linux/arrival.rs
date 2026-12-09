@@ -16,6 +16,9 @@ impl Arrival for Current {
 
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = false;
 
+    /// dpkg and rpm need root, so the system asks for a password the person has to be there for.
+    const INSTALLS_UNATTENDED: bool = false;
+
     fn comes_back_after_updates(&self) {}
 
     fn listen(&self, _on: impl Fn(Event) + 'static) -> Option<()> {

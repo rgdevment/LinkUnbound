@@ -30,10 +30,11 @@ Esta página es la versión corta. La política completa es [PRIVACY.md](https:/
 | :-- | :-- |
 | Windows | `%LOCALAPPDATA%\LinkUnbound\` |
 | macOS | `~/Library/Application Support/LinkUnbound/` |
+| Linux | `~/.local/share/LinkUnbound/` (o dentro de `$XDG_DATA_HOME` si lo definiste) |
 
 Pega la ruta en la barra de direcciones del Explorador de archivos, o en el Finder usa **Ir › Ir a la carpeta…** (`⇧⌘G`). Todos los archivos son JSON o texto plano: puedes abrirlos y leerlos.
 
-En Mac, establecer tabear como predeterminado también anota qué navegador tenía ese rol antes (solo su identificador), para que *Dejar de ser el navegador predeterminado* pueda devolverle los enlaces.
+En Mac, establecer tabear como predeterminado también anota qué navegador tenía ese rol antes (solo su identificador), para que *Dejar de ser el navegador predeterminado* pueda devolverle los enlaces. En Linux ese navegador queda anotado detrás de tabear en el `~/.config/mimeapps.list` de tu sistema, por la misma razón.
 
 ## La red
 
@@ -62,10 +63,11 @@ Una aplicación que envía un enlace por `linkunbound://` no recibe nada de vuel
 
 ## Borrarlo todo
 
-1. **Ajustes › Mantenimiento › Quitar tabear de Windows** (en Mac, *Dejar de ser el navegador predeterminado*), para que los enlaces vuelvan a otro navegador.
-2. Desinstala: Configuración de Windows › Aplicaciones (`winget uninstall rgdevment.LinkUnbound`), o arrastra `tabear.app` a la papelera (`brew uninstall --cask tabear`).
+1. **Ajustes › Mantenimiento › Quitar tabear de Windows** (en Mac y en Linux, *Dejar de ser el navegador predeterminado*), para que los enlaces vuelvan a otro navegador.
+2. Desinstala: Configuración de Windows › Aplicaciones (`winget uninstall rgdevment.LinkUnbound`), arrastra `tabear.app` a la papelera (`brew uninstall --cask tabear`), o en Linux `sudo apt remove tabear` o `sudo dnf remove tabear`.
 3. Borra la carpeta de datos de arriba. En Windows, también `%APPDATA%\LinkUnbound\` si una versión muy antigua la dejó.
 4. En Mac, si quieres: `~/Library/Preferences/dev.rgdevment.linkunbound.plist` y el ítem de inicio en Ajustes del Sistema › General › Ítems de inicio.
+5. En Linux, si quieres: `~/.config/autostart/dev.rgdevment.linkunbound.desktop`, si habías activado *Iniciar con el sistema*.
 
 Después de eso, no queda nada de tabear en tu sistema.
 
