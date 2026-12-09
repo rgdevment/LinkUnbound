@@ -168,10 +168,11 @@ fn install_folder(exe: &str) -> Option<String> {
         "lib64",
     ];
     let path = exe.trim().trim_matches('"').replace('\\', "/");
+    let bundle = path.to_lowercase().ends_with(".app");
     let folders: Vec<&str> = path
         .split('/')
         .rev()
-        .skip(1)
+        .skip(usize::from(!bundle))
         .filter(|f| !f.is_empty() && !f.ends_with(':'))
         .collect();
     let telling = folders
@@ -568,6 +569,16 @@ mod tests {
         ]);
         assert_eq!(rows[0].short, "Firefox (/usr/bin)");
         assert_eq!(rows[1].short, "Firefox (/usr/local/bin)");
+    }
+
+    #[test]
+    fn two_mac_bundles_alike_are_told_apart_by_the_bundle() {
+        let rows = destinations(&[
+            named("a", "Firefox", "/Applications/Firefox.app", &[]),
+            named("b", "Firefox", "/Applications/Firefox Copy.app", &[]),
+        ]);
+        assert_eq!(rows[0].short, "Firefox (Firefox)");
+        assert_eq!(rows[1].short, "Firefox (Firefox Copy)");
     }
 
     #[test]
