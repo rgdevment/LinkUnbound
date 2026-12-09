@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::about::Build;
 use crate::appearance::Appearance;
 use crate::apps::KindView;
-use crate::editing::BrowserView;
+use crate::editing::{BrowserView, ColorFrom, ProfileView};
 use crate::fonts::Fonts;
 use crate::rules::{AppChoice, Probe, RuleView, SeenAppView};
 use crate::system::{Association, Health, Legacy, Owner, SystemState};
@@ -131,8 +131,34 @@ fn browser() -> BrowserView {
         id: "browser-1".to_owned(),
         name: "Browser".to_owned(),
         exe: "browser.exe".to_owned(),
-        profiles: 1,
-        profile_names: vec![("Default".to_owned(), "Personal".to_owned())],
+        profiles: vec![
+            ProfileView {
+                id: "Default".to_owned(),
+                name: "Personal".to_owned(),
+                color: "#3b74f2".to_owned(),
+                color_from: ColorFrom::Person,
+                initial: "P".to_owned(),
+                picture: Some("data:image/png;base64,AAAA".to_owned()),
+                is_default: true,
+                hidden: false,
+                key: Some('P'),
+            },
+            ProfileView {
+                id: "Other".to_owned(),
+                name: "Other".to_owned(),
+                color: "#1c9366".to_owned(),
+                color_from: ColorFrom::Tabear,
+                initial: "O".to_owned(),
+                picture: None,
+                is_default: false,
+                hidden: true,
+                key: None,
+            },
+        ],
+        profile_names: vec![
+            ("Default".to_owned(), "Personal".to_owned()),
+            ("Other".to_owned(), "Other".to_owned()),
+        ],
         private: true,
         custom: false,
         hidden: false,
@@ -210,6 +236,11 @@ fn answers() -> BTreeMap<&'static str, Value> {
         ("browsers_set_hidden", browsers()),
         ("browsers_set_profile_hidden", browsers()),
         ("browsers_reorder_profiles", browsers()),
+        ("browsers_set_profile_color", browsers()),
+        ("browsers_make_profile_default", browsers()),
+        ("browsers_show_all", browsers()),
+        ("browsers_open_profile_manager", json!(false)),
+        ("browsers_set_grouped", to(settings())),
         ("browsers_remove", browsers()),
         ("browsers_add", browsers()),
         ("browsers_update", browsers()),
