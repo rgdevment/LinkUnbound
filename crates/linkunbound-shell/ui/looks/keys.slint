@@ -1,13 +1,71 @@
 import { Destination } from "../contract.slint";
 import { Palette, Measures } from "../tokens.slint";
 import { KeyCap, Badge } from "../parts.slint";
+import { HeadRoom } from "../head.slint";
 
-// Keys: drawn as Classic's rows until it has a look of its own.
+// Keys: made for the keyboard. One column, one row per destination, each with its key drawn large
+// in front; the chosen row is lit, and the foot says which keys do what.
+
+// The key in front of a row: the same key as in every look, only larger.
+component BigKey inherits Rectangle {
+    in property <string> key;
+    in property <bool> lit;
+    // The row does not grow with the letters, so the key never stands taller than its row allows.
+    height: min(28px * Measures.zoom, Measures.row - 10px);
+    width: max(self.height + 4px, words.preferred-width + 14px);
+    border-radius: Measures.r-key + 2px;
+    visible: root.key != "";
+    background: root.lit ? Palette.brand : Palette.key-bg;
+    Rectangle {
+        x: 3px;
+        y: 1px;
+        width: parent.width - 6px;
+        height: 1px;
+        background: root.lit ? transparent : Palette.rim;
+        opacity: 0.6;
+    }
+    words := Text {
+        text: root.key;
+        font-size: min(14px * Measures.zoom, root.height / 2);
+        font-weight: Measures.weight-strong;
+        color: root.lit ? Palette.brand-ink : Palette.key-ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+// The profile, as a dot on the browser's icon: its picture when there is one, else its colour.
+component ProfileDot inherits Rectangle {
+    in property <color> tint;
+    in property <image> picture;
+    width: 11px;
+    height: 11px;
+    border-radius: self.width / 2;
+    border-width: 1.5px;
+    border-color: Palette.light ? #FFFFFF : #1E2027;
+    background: root.tint;
+    clip: true;
+    // Inside the ring, so the dot stays apart from the icon under it.
+    if root.picture.width > 0: Image {
+        x: root.border-width;
+        y: root.border-width;
+        source: root.picture;
+        width: parent.width - 2 * root.border-width;
+        height: parent.height - 2 * root.border-width;
+        image-fit: cover;
+        image-rendering: smooth;
+    }
+}
+
 export component KeysLook inherits Rectangle {
     in property <[Destination]> rows;
     in property <bool> private-on;
     in property <int> chosen-at;
     in property <length> room;
+    // Declared like every look's, and not followed: Keys is always one row per profile.
+    in property <bool> grouped: false;
     callback open(int);
     callback hovered(int);
 
@@ -27,16 +85,16 @@ export component KeysLook inherits Rectangle {
             spacing: 1px;
             for item[i] in root.rows: Rectangle {
                 property <bool> greyed: root.private-on && !item.can-private;
-                property <bool> lit: touch.has-hover || i == root.chosen-at;
-                property <bool> marked: self.lit && !self.greyed && Palette.contrast;
+                property <bool> chosen: i == root.chosen-at && !self.greyed;
+                property <bool> marked: self.chosen && Palette.contrast;
                 height: Measures.row - 1px;
-                border-radius: 6px;
-                background: self.marked ? Palette.brand-soft : (self.lit && !self.greyed ? Palette.hover : transparent);
+                border-radius: Measures.r-ctl;
+                background: self.chosen ? Palette.brand-soft : (touch.has-hover && !self.greyed ? Palette.hover : transparent);
                 border-width: self.marked ? 1.5px : (Palette.contrast ? 1px : 0px);
                 border-color: self.marked ? Palette.brand : Palette.row-edge;
                 opacity: self.greyed ? 0.45 : 1.0;
                 accessible-role: button;
-                accessible-label: item.profile != "" ? item.name + " · " + item.profile : item.name;
+                accessible-label: item.under != "" ? item.title + " · " + item.under : item.title;
                 accessible-action-default => { root.open(i); }
                 touch := TouchArea {
                     enabled: !parent.greyed;
@@ -44,49 +102,185 @@ export component KeysLook inherits Rectangle {
                     changed has-hover => { root.hovered(self.has-hover ? i : -1); }
                 }
                 HorizontalLayout {
-                    padding-left: 10px;
+                    padding-left: 8px;
                     padding-right: 10px;
-                    spacing: 11px;
+                    spacing: 12px;
                     Rectangle {
-                        width: 22px;
-                        KeyCap {
+                        horizontal-stretch: 0;
+                        width: key.width;
+                        key := BigKey {
+                            x: 0;
                             y: (parent.height - self.height) / 2;
                             key: item.key;
+                            lit: i == root.chosen-at && !(root.private-on && !item.can-private);
                         }
                     }
-                    Badge {
-                        y: (parent.height - self.height) / 2;
-                        width: Measures.icon;
-                        height: Measures.icon;
-                        icon: item.icon;
-                        secret: root.private-on && item.can-private;
-                    }
-                    Text {
-                        text: item.name;
-                        font-size: Measures.text-name;
-                        color: Palette.ink;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        horizontal-stretch: 1;
-                    }
-                    if item.profile != "": Rectangle {
+                    Rectangle {
                         horizontal-stretch: 0;
-                        y: (parent.height - self.height) / 2;
-                        height: 20px;
-                        width: profile.preferred-width + 16px;
-                        border-radius: 10px;
-                        background: Palette.chip;
-                        profile := Text {
-                            text: item.profile;
-                            font-size: Measures.text-small;
-                            color: Palette.dim;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                            width: 100%;
-                            height: 100%;
+                        width: Measures.icon;
+                        Badge {
+                            y: (parent.height - self.height) / 2;
+                            width: Measures.icon;
+                            height: Measures.icon;
+                            icon: item.icon;
+                            secret: root.private-on && item.can-private;
+                        }
+                        // The private dot sits where the profile's would: the window wins.
+                        if item.profile != "" && !(root.private-on && item.can-private): ProfileDot {
+                            x: parent.width - self.width + 4px;
+                            y: (parent.height + Measures.icon) / 2 - self.height + 3px;
+                            tint: item.color;
+                            picture: item.picture;
+                        }
+                    }
+                    // The name and, after it on the same line, what tells it apart; the second
+                    // gives way first, so the browser is never the one cut. Both sit on the
+                    // bottom of the taller line, which keeps their baselines close.
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                horizontal-stretch: 0;
+                                min-width: min(self.preferred-width, 220px * Measures.zoom);
+                                text: item.title;
+                                font-size: Measures.text-name;
+                                font-weight: Measures.weight-strong;
+                                color: Palette.ink;
+                                vertical-alignment: bottom;
+                                overflow: elide;
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: item.under;
+                                font-size: Measures.text-small;
+                                color: Palette.dim;
+                                vertical-alignment: bottom;
+                                overflow: elide;
+                            }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+// The keys of the foot that have no letter of their own, drawn rather than typed: arrows and
+// Return are not in every font the picker may be given.
+component Glyph inherits Rectangle {
+    // "up", "down", "return" or "shift".
+    in property <string> kind;
+    in property <bool> lit;
+    width: 20px;
+    height: 20px;
+    border-radius: Measures.r-key;
+    background: root.lit ? Palette.secret : Palette.key-bg;
+    Rectangle {
+        x: 2px;
+        y: 1px;
+        width: parent.width - 4px;
+        height: 1px;
+        background: root.lit ? transparent : Palette.rim;
+        opacity: 0.6;
+    }
+    Path {
+        x: 5px;
+        y: 5px;
+        width: 10px;
+        height: 10px;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        stroke: root.lit ? Palette.brand-ink : Palette.key-ink;
+        stroke-width: 1.4px;
+        commands: root.kind == "up" ? "M 5 9 L 5 1 M 1.5 4.5 L 5 1 L 8.5 4.5"
+            : root.kind == "down" ? "M 5 1 L 5 9 M 1.5 5.5 L 5 9 L 8.5 5.5"
+            : root.kind == "return" ? "M 9 1 L 9 6 L 1.5 6 M 4 3.5 L 1.5 6 L 4 8.5"
+            : "M 5 1 L 9 5.5 L 7 5.5 L 7 9 L 3 9 L 3 5.5 L 1 5.5 Z";
+    }
+}
+
+component Said inherits Text {
+    font-size: Measures.text-small;
+    overflow: elide;
+    color: Palette.dim;
+    vertical-alignment: center;
+}
+
+// The foot of Keys: what each key does, in place of the «Recordar» track. Two lines in the room
+// the track takes, so the sheet measures the same with either.
+export component KeysFoot inherits Rectangle {
+    in property <string> move-said;
+    in property <string> open-said;
+    in property <string> remember-said;
+    in property <string> private-said;
+    in property <string> close-said;
+    // The reach Tab lands on, and whether it keeps the choice.
+    in property <string> reach-said;
+    in property <bool> reach-keeps;
+    in property <bool> private-on;
+    callback turn-reach();
+    height: HeadRoom.foot;
+
+    VerticalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 10px;
+        padding-bottom: 12px;
+        spacing: 6px;
+        alignment: center;
+        HorizontalLayout {
+            spacing: 14px;
+            alignment: start;
+            HorizontalLayout {
+                spacing: 5px;
+                Glyph { kind: "up"; }
+                Glyph { kind: "down"; }
+                Said { text: root.move-said; }
+            }
+            HorizontalLayout {
+                spacing: 5px;
+                Glyph { kind: "return"; }
+                Said { text: root.open-said; }
+            }
+            HorizontalLayout {
+                spacing: 5px;
+                Glyph {
+                    kind: "shift";
+                    lit: root.private-on;
+                }
+                Said {
+                    text: root.private-said;
+                    color: root.private-on ? Palette.secret : Palette.dim;
+                }
+            }
+            HorizontalLayout {
+                spacing: 5px;
+                KeyCap { key: "Esc"; }
+                Said { text: root.close-said; }
+            }
+        }
+        // Tab turns the reach; a click on the line does the same.
+        Rectangle {
+            accessible-role: button;
+            accessible-label: root.remember-said + ": " + root.reach-said;
+            accessible-action-default => { root.turn-reach(); }
+            height: 20px;
+            HorizontalLayout {
+                spacing: 5px;
+                alignment: start;
+                KeyCap { key: "Tab"; }
+                Said { text: root.remember-said + ":"; }
+                Said {
+                    text: root.reach-said;
+                    font-weight: Measures.weight-strong;
+                    color: root.reach-keeps ? Palette.brand : Palette.ink;
+                    overflow: elide;
+                }
+            }
+            TouchArea {
+                clicked => { root.turn-reach(); }
             }
         }
     }
