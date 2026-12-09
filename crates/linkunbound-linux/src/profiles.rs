@@ -323,6 +323,28 @@ mod tests {
     }
 
     #[test]
+    fn the_profile_manager_store_is_among_the_sources() {
+        let root = scratch("firefox-store");
+        std::fs::create_dir_all(root.join("home/.mozilla/firefox/Profiles/a")).expect("a profile");
+        write(
+            &root,
+            "home/.mozilla/firefox/profiles.ini",
+            "[Profile0]
+Name=a
+IsRelative=1
+Path=Profiles/a
+StoreID=1a2b3c4d
+",
+        );
+        let found = read(&root, &["firefox"], &[], Packaged::Native);
+        assert!(
+            found
+                .sources
+                .contains(&root.join("home/.mozilla/firefox/Profile Groups/1a2b3c4d.sqlite"))
+        );
+    }
+
+    #[test]
     fn an_empty_classic_firefox_folder_still_wins_over_the_xdg_one() {
         let root = scratch("firefox-empty-classic");
         gecko_root(
