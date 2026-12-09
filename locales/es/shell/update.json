@@ -1,6 +1,7 @@
 {
   "update_ready": "Versión {{version}} lista",
   "update_how": "Se descarga, se instala y tabear se reinicia solo",
+  "update_how_password": "Se descarga, el sistema te pide tu contraseña y tabear se reinicia solo",
   "update_store": "La instala Microsoft Store desde Ajustes",
   "update_store_coming": "Microsoft Store la está trayendo; Ajustes dice cómo va",
   "update_store_landed": "Ya está en este equipo; entra al salir de tabear",

@@ -18,6 +18,7 @@ impl AppLifecycle for Current {
     fn started<R: Runtime>(&self, app: &AppHandle<R>, errand: bool) {
         if !errand {
             let _ = app.plugin(super::webkit::watching());
+            std::thread::spawn(super::updates::renew_the_resident);
         }
     }
 }

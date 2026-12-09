@@ -1,6 +1,7 @@
 {
   "update_ready": "Version {{version}} ready",
   "update_how": "It downloads, installs and tabear restarts on its own",
+  "update_how_password": "It downloads, your system asks for your password, and tabear restarts on its own",
   "update_store": "Microsoft Store installs it, from Settings",
   "update_store_coming": "Microsoft Store is bringing it; Settings says how it goes",
   "update_store_landed": "Already on this computer; it takes over once tabear exits",

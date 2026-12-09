@@ -14,6 +14,8 @@ pub trait Arrival {
 
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool;
 
+    const INSTALLS_UNATTENDED: bool = true;
+
     fn listen(&self, on: impl Fn(Event) + 'static) -> Option<Self::Listening>;
 
     fn is_bundled(&self) -> bool;
