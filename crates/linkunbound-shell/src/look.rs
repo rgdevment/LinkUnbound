@@ -13,10 +13,16 @@ use std::time::{Duration, Instant};
 pub fn obey(picker: &Picker, notice: &Notice, prefs: &Preferences) {
     font::wear(picker, notice, prefs.chosen_font());
     // Contrast is set before the style: the sheet it asks for is settled with the style.
+    CHOSEN_CONTRAST.set(Some(prefs.high_contrast));
     let contrast = contrast_for(prefs.high_contrast, &Current);
     measure::wear(picker, prefs.text_size, prefs.density, contrast);
     style(picker, prefs.picker_style);
     picker.set_centered(prefs.picker_position == PickerPosition::Center);
+}
+
+thread_local! {
+    /// The contrast the person chose, once the preferences were read.
+    static CHOSEN_CONTRAST: Cell<Option<bool>> = const { Cell::new(None) };
 }
 
 /// The person asks for contrast in settings, and some systems ask every window for it.
@@ -48,7 +54,17 @@ const fn drawn_as_a_list(look: Look) -> bool {
 
 /// The system can change between two links, and a refused material must be asked for again.
 pub fn settle(picker: &Picker) {
+    follow_the_contrast(picker, &Current);
     dress_for(picker, &Current, !Current.blends());
+}
+
+/// The system's contrast can come or go between two links; the person's choice stays.
+fn follow_the_contrast(picker: &Picker, system: &impl Appearance) {
+    if let Some(chosen) = CHOSEN_CONTRAST.get() {
+        picker
+            .global::<Palette>()
+            .set_contrast(contrast_for(chosen, system));
+    }
 }
 
 /// Unblended, the shadow and the bear would come out as black boxes.
@@ -1059,6 +1075,33 @@ mod tests {
             );
             assert_shape(measures_of(&picker), Shape::MACOS);
         }
+    }
+
+    /// Once the preferences are read, each settling follows the system's contrast, which can
+    /// come and go between links, and never drops the person's own choice.
+    #[test]
+    fn settling_follows_the_systems_contrast_and_keeps_the_persons() {
+        use super::{CHOSEN_CONTRAST, follow_the_contrast};
+        let picker = picker();
+        let palette = picker.global::<Palette>();
+        let asking = System::<OtherLike>::new().asking_for_contrast(true);
+        let quiet = System::<OtherLike>::new();
+
+        CHOSEN_CONTRAST.set(None);
+        palette.set_contrast(true);
+        follow_the_contrast(&picker, &quiet);
+        assert!(palette.get_contrast(), "nothing read yet, nothing changed");
+
+        CHOSEN_CONTRAST.set(Some(false));
+        follow_the_contrast(&picker, &asking);
+        assert!(palette.get_contrast());
+        follow_the_contrast(&picker, &quiet);
+        assert!(!palette.get_contrast());
+
+        CHOSEN_CONTRAST.set(Some(true));
+        follow_the_contrast(&picker, &quiet);
+        assert!(palette.get_contrast());
+        CHOSEN_CONTRAST.set(None);
     }
 
     #[test]
