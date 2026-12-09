@@ -80,7 +80,8 @@ pub struct Legacy {
 
 pub use crate::platform::browsers;
 
-#[tauri::command]
+/// Off the main thread: it resolves the owners' pictures, and the window asks on every focus.
+#[tauri::command(async)]
 pub fn system_state() -> SystemState {
     Current.state()
 }
