@@ -7,7 +7,7 @@ import About from "./settings/About";
 import Appearance from "./settings/Appearance";
 import Application from "./settings/Application";
 import Browsers from "./settings/Browsers";
-import Defaults from "./settings/Defaults";
+import Defaults, { linksArrive } from "./settings/Defaults";
 import Maintenance from "./settings/Maintenance";
 import News from "./settings/News";
 import Rules from "./settings/Rules";
@@ -174,7 +174,7 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
   useEffect(() => {
     if (!state || placed.current) return;
     placed.current = true;
-    if (!state.is_default) setPage("defaults");
+    if (!linksArrive(state)) setPage("defaults");
   }, [state]);
 
   // Choosing the default browser happens in Windows, not here, so the answer to «does Windows
@@ -227,7 +227,7 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
             tab={p}
             on={page}
             onPick={pick}
-            flagged={p.id === "defaults" && state !== null && !state.is_default}
+            flagged={p.id === "defaults" && state !== null && !linksArrive(state)}
           />
         ))}
         <div className="mt-auto flex flex-col gap-0.5">

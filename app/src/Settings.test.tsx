@@ -210,6 +210,56 @@ describe("settings", () => {
     expect(await screen.findByText("tabear recibe 0 de 1 tipos")).toBeInTheDocument();
   });
 
+  /// Windows can call tabear the default while Edge still holds a web page: the page counts types,
+  /// so the tab and the first page have to count them too, or they disagree with what it says.
+  it("flags the defaults and opens on them while a type it should carry goes to Edge", async () => {
+    answers({
+      ...BASE,
+      is_default: true,
+      associations: [
+        { scheme: "http", held: true, owner: null, optional: false },
+        { scheme: "https", held: true, owner: null, optional: false },
+        {
+          scheme: ".html",
+          held: false,
+          owner: { name: "Microsoft Edge", icon: null },
+          optional: false,
+        },
+        {
+          scheme: ".pdf",
+          held: false,
+          owner: { name: "Microsoft Edge", icon: null },
+          optional: true,
+        },
+      ],
+    });
+    render(<Settings />);
+    expect(await screen.findByRole("heading", { name: "Predeterminadas" })).toBeInTheDocument();
+    expect(await screen.findByText("tabear recibe 2 de 3 tipos")).toBeInTheDocument();
+    const tab = screen.getByRole("button", { name: "Predeterminadas" });
+    expect(tab.querySelector(".bg-caution")).not.toBeNull();
+  });
+
+  it("leaves the defaults unflagged once every type it should carry is held", async () => {
+    answers({
+      ...BASE,
+      associations: [
+        ...BASE.associations,
+        {
+          scheme: ".pdf",
+          held: false,
+          owner: { name: "Microsoft Edge", icon: null },
+          optional: true,
+        },
+      ],
+    });
+    render(<Settings />);
+    expect(await screen.findByRole("heading", { name: "Navegadores" })).toBeInTheDocument();
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_state"));
+    const tab = screen.getByRole("button", { name: "Predeterminadas" });
+    expect(tab.querySelector(".bg-caution")).toBeNull();
+  });
+
   it("opens on the browsers once the links arrive here", async () => {
     answers(BASE);
     render(<Settings />);
@@ -220,18 +270,20 @@ describe("settings", () => {
 
   it("keeps the page the person picked before the system answered", async () => {
     let answer: (state: unknown) => void = () => {};
-    answers(
-      { ...BASE, is_default: false },
-      {
-        system_state: () =>
-          new Promise((resolve) => {
-            answer = resolve;
-          }),
-      },
-    );
+    const away = {
+      ...BASE,
+      is_default: false,
+      associations: [{ scheme: "http", held: false, owner: null, optional: false }],
+    };
+    answers(away, {
+      system_state: () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    });
     render(<Settings />);
     await go("Reglas");
-    await act(async () => answer({ ...BASE, is_default: false }));
+    await act(async () => answer(away));
     expect(screen.getByRole("heading", { name: "Reglas" })).toBeInTheDocument();
   });
 

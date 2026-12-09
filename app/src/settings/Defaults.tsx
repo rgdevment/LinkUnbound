@@ -4,7 +4,13 @@ import bear from "../assets/tabear.svg";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { platform } from "../platform";
 import { saidPlainly } from "../refusal";
-import { type Association, type Health, type SystemState, useChooseUs } from "../system";
+import {
+  type Association,
+  type Health,
+  receivesEverything,
+  type SystemState,
+  useChooseUs,
+} from "../system";
 import Confirm from "./Confirm";
 import { Button, Card, Line, Section, Tag } from "./parts";
 import { RELEASES } from "./update";
@@ -260,6 +266,15 @@ function TeamsAndOutlook() {
   );
 }
 
+/// Whether the links arrive here, as this page and the tab's dot both tell it: every type a
+/// browser is asked to carry, optional ones apart; a system that names no such type is judged by
+/// whether it sends the links here at all.
+export function linksArrive(state: SystemState): boolean {
+  return state.associations.some((a) => !a.optional)
+    ? receivesEverything(state.associations)
+    : state.is_default;
+}
+
 export default function Defaults({
   state,
   onState,
@@ -318,8 +333,7 @@ function Known({
   const counted = state.associations.filter((a) => !a.optional);
   const done = counted.filter((a) => a.held).length;
   const missing = counted.length - done;
-  // A system that reports no type at all is judged by whether it sends the links here.
-  const everything = counted.length > 0 ? missing === 0 : state.is_default;
+  const everything = linksArrive(state);
   const ailment = AILMENT[state.health];
   // Launch Services registers bundles, not binaries: a build tree on a Mac has no way in.
   const remedy =
