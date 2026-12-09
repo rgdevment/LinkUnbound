@@ -6,7 +6,7 @@ use std::process::{Command, ExitStatus, Stdio};
 use tauri::utils::config::BundleType;
 use tauri::{AppHandle, Runtime};
 
-/// What pkexec answers when the person dismissed the password dialog.
+/// GNOME's agent answers a dismissed dialog with 126; KDE's with 127, which also means no agent.
 const DISMISSED: i32 = 126;
 
 impl Updates for System {

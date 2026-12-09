@@ -21,5 +21,5 @@
   "updateAsk": "It downloads, your system asks for your password to install it, and tabear restarts on its own",
   "updateInstalling": "Installing… your system asks for your password",
   "updateFromMount": "This copy was not installed from the .deb or .rpm package, so it cannot update itself; download the package from the web",
-  "updateNotInstalled": "The update downloaded but did not install. If your system never asked for your password, download the package from the web and open it with your software installer"
+  "updateNotInstalled": "The update downloaded but did not install: the password was not given, or the system could not ask for it. You can also download the package from the web and open it with your software installer"
 }

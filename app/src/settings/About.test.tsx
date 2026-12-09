@@ -759,13 +759,13 @@ describe("about on Linux", () => {
     ).toBeInTheDocument();
   });
 
-  it("says what to do when the install never asked for the password", async () => {
+  it("says what to do when the password was not given or never asked for", async () => {
     answers({ update_install: () => Promise.reject("updateNotInstalled:package install failed") });
     show(NEWER);
     await userEvent.click(await screen.findByRole("button", { name: "Actualizar" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Si el sistema no te pidió la contraseña, descarga el paquete desde la web",
+      "no se dio la contraseña o el sistema no pudo pedirla",
     );
     expect(screen.getByRole("button", { name: "Descargar desde la web" })).toBeInTheDocument();
   });
