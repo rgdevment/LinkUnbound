@@ -1,0 +1,59 @@
+/// What the settings screen gets for each browser, and what its form sends back.
+
+/// One profile as the redesign shows it, badge and all.
+export type ProfileView = {
+  id: string;
+  name: string;
+  color: string;
+  /// Where the color comes from, so the screen offers to go back to the browser's own.
+  color_from: "person" | "browser" | "tabear";
+  initial: string;
+  picture: string | null;
+  is_default: boolean;
+  hidden: boolean;
+  key: string | null;
+};
+
+export type BrowserView = {
+  id: string;
+  name: string;
+  exe: string;
+  /// A count today; the list of profiles once the backend sends it. Until then the screen counts
+  /// `profile_names`, which holds the same profiles either way.
+  profiles: number | ProfileView[];
+  private: boolean;
+  custom: boolean;
+  hidden: boolean;
+  icon: string | null;
+  args: string;
+  private_flag: string | null;
+  icon_path: string | null;
+  profile_names: [string, string][];
+  keys: Record<string, string>;
+  shown_keys: Record<string, string>;
+  hidden_profiles: string[];
+};
+
+export type Edit = {
+  name: string;
+  exe: string;
+  args: string;
+  private_flag: string | null;
+  icon_path: string | null;
+  keys: Record<string, string>;
+};
+
+export const BLANK: Edit = {
+  name: "",
+  exe: "",
+  args: "",
+  private_flag: null,
+  icon_path: null,
+  keys: {},
+};
+
+/// Each row of a browser in the picker, by the id its key is saved under: one per profile, or the
+/// browser itself under "" when it has none.
+export function rowsOf(browser?: BrowserView): [string, string][] {
+  return browser?.profile_names.length ? browser.profile_names : [["", ""]];
+}
