@@ -137,7 +137,7 @@ fn read_text(path: &Path) -> Option<String> {
     Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-fn read_capped(path: &Path, limit: u64) -> Option<Vec<u8>> {
+pub(crate) fn read_capped(path: &Path, limit: u64) -> Option<Vec<u8>> {
     let mut bytes = Vec::new();
     File::open(path)
         .ok()?
@@ -344,7 +344,7 @@ fn read_group(root: &Path, store: &Path) -> Option<GroupRead> {
     Some(GroupRead { profiles, wal })
 }
 
-fn is_plain_file_name(name: &str) -> bool {
+pub(crate) fn is_plain_file_name(name: &str) -> bool {
     !name.contains(['/', '\\', ':', '\0'])
         && matches!(
             Path::new(name).components().collect::<Vec<_>>().as_slice(),

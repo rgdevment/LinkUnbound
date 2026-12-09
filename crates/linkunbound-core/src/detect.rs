@@ -1,4 +1,7 @@
+use std::path::{Path, PathBuf};
+
 use crate::browser::Profile;
+use crate::gecko::{is_plain_file_name, read_capped};
 
 /// The 1.x identifier scheme, kept byte for byte: rules migrated from it store
 /// this string, and an id that does not match points a rule at nothing.
@@ -48,6 +51,214 @@ pub fn profiles_in(local_state: &str) -> Vec<Profile> {
         .collect();
     profiles.sort_by_key(|p| p.name.to_lowercase());
     profiles
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ChromiumProfiles {
+    pub profiles: Vec<Profile>,
+    pub sources: Vec<PathBuf>,
+}
+
+const LOCAL_STATE_LIMIT: u64 = 32 * 1024 * 1024;
+const ACCOUNT_PICTURE: &str = "Google Profile Picture.png";
+const NOT_A_PERSON: [&str; 2] = ["Guest Profile", "System Profile"];
+
+/// The order is a seed to keep once: `last_used` changes with every switch, so it never marks a default.
+#[must_use]
+pub fn chromium_profiles_at(user_data: &Path) -> ChromiumProfiles {
+    let local_state = user_data.join("Local State");
+    let mut found = ChromiumProfiles {
+        sources: vec![local_state.clone()],
+        ..ChromiumProfiles::default()
+    };
+    let Some(state) = read_capped(&local_state, LOCAL_STATE_LIMIT)
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+    else {
+        return found;
+    };
+    let Some(profile) = state.get("profile") else {
+        return found;
+    };
+    let Some(cache) = profile
+        .get("info_cache")
+        .and_then(serde_json::Value::as_object)
+    else {
+        return found;
+    };
+
+    let mut profiles: Vec<Profile> = cache
+        .iter()
+        .filter(|(dir, info)| is_a_person_s(dir, info))
+        .map(|(dir, info)| Profile {
+            id: dir.clone(),
+            name: info
+                .get("name")
+                .and_then(serde_json::Value::as_str)
+                .map(str::trim)
+                .filter(|n| !n.is_empty())
+                .unwrap_or(dir)
+                .to_owned(),
+            args: vec![format!("--profile-directory={dir}")],
+            color: info.get("profile_color_seed").and_then(argb_to_hex),
+            picture: account_picture(&user_data.join(dir), info),
+            is_default: false,
+        })
+        .collect();
+
+    let last_used = profile.get("last_used").and_then(serde_json::Value::as_str);
+    let order: Vec<&str> = profile
+        .get("profiles_order")
+        .and_then(serde_json::Value::as_array)
+        .map(|ids| ids.iter().filter_map(serde_json::Value::as_str).collect())
+        .unwrap_or_default();
+    profiles.sort_by_cached_key(|p| {
+        (
+            last_used != Some(p.id.as_str()),
+            order
+                .iter()
+                .position(|id| *id == p.id)
+                .unwrap_or(usize::MAX),
+            p.name.to_lowercase(),
+            p.id.clone(),
+        )
+    });
+    found.profiles = profiles;
+    found
+}
+
+fn is_a_person_s(dir: &str, info: &serde_json::Value) -> bool {
+    let ephemeral = info
+        .get("is_ephemeral")
+        .and_then(serde_json::Value::as_bool)
+        == Some(true);
+    let not_a_person = NOT_A_PERSON.iter().any(|n| n.eq_ignore_ascii_case(dir));
+    !ephemeral && !not_a_person && is_plain_file_name(dir)
+}
+
+fn argb_to_hex(value: &serde_json::Value) -> Option<String> {
+    let raw = value.as_i64()?;
+    let argb = i32::try_from(raw)
+        .map(i32::cast_unsigned)
+        .or_else(|_| u32::try_from(raw))
+        .ok()?;
+    (argb >> 24 != 0).then(|| format!("#{:06x}", argb & 0x00ff_ffff))
+}
+
+fn account_picture(profile_dir: &Path, info: &serde_json::Value) -> Option<String> {
+    if info
+        .get("use_gaia_picture")
+        .and_then(serde_json::Value::as_bool)
+        != Some(true)
+    {
+        return None;
+    }
+    let file = info
+        .get("gaia_picture_file_name")
+        .and_then(serde_json::Value::as_str)
+        .map(str::trim)
+        .filter(|f| !f.is_empty())
+        .unwrap_or(ACCOUNT_PICTURE);
+    if !is_plain_file_name(file) {
+        return None;
+    }
+    let path = profile_dir.join(file);
+    if path.is_file() {
+        path.to_str().map(str::to_owned)
+    } else {
+        None
+    }
+}
+
+#[must_use]
+pub fn chromium_exception_on_windows(exe: &str, roaming: &Path) -> Option<PathBuf> {
+    let exe = exe.replace('/', "\\").to_ascii_lowercase();
+    let mut folders = exe.rsplit('\\');
+    if !matches!(folders.next()?, "opera.exe" | "launcher.exe") {
+        return None;
+    }
+    let parent = folders.next()?;
+    let is_version = !parent.is_empty() && parent.bytes().all(|b| b.is_ascii_digit() || b == b'.');
+    let install = if is_version { folders.next()? } else { parent };
+    let product = match install {
+        "opera gx" => "Opera GX Stable",
+        "opera" => "Opera Stable",
+        _ => return None,
+    };
+    Some(roaming.join("Opera Software").join(product))
+}
+
+#[rustfmt::skip]
+const CHROMIUM_BY_BUNDLE_ID: [(&str, &str); 24] = [
+    ("com.google.Chrome", "Google/Chrome"),
+    ("com.google.Chrome.beta", "Google/Chrome Beta"),
+    ("com.google.Chrome.dev", "Google/Chrome Dev"),
+    ("com.google.Chrome.canary", "Google/Chrome Canary"),
+    ("org.chromium.Chromium", "Chromium"),
+    ("io.ungoogled-software.ungoogled-chromium", "Chromium"),
+    ("com.microsoft.edgemac", "Microsoft Edge"),
+    ("com.microsoft.edgemac.Beta", "Microsoft Edge Beta"),
+    ("com.microsoft.edgemac.Dev", "Microsoft Edge Dev"),
+    ("com.microsoft.edgemac.Canary", "Microsoft Edge Canary"),
+    ("com.brave.Browser", "BraveSoftware/Brave-Browser"),
+    ("com.brave.Browser.beta", "BraveSoftware/Brave-Browser-Beta"),
+    ("com.brave.Browser.nightly", "BraveSoftware/Brave-Browser-Nightly"),
+    ("com.vivaldi.Vivaldi", "Vivaldi"),
+    ("com.vivaldi.Vivaldi.snapshot", "Vivaldi Snapshot"),
+    ("org.chromium.Thorium", "Thorium"),
+    ("company.thebrowser.Browser", "Arc/User Data"),
+    ("company.thebrowser.dia", "Dia"),
+    ("com.operasoftware.Opera", "com.operasoftware.Opera"),
+    ("com.operasoftware.OperaGX", "com.operasoftware.OperaGX"),
+    ("ru.yandex.desktop.yandex-browser", "Yandex/YandexBrowser"),
+    ("net.imput.helium", "net.imput.helium"),
+    ("com.naver.Whale", "Naver/Whale"),
+    ("ai.perplexity.comet", "Comet"),
+];
+
+#[must_use]
+pub fn chromium_home_for_bundle_id(bundle_id: &str) -> Option<&'static str> {
+    let bundle_id = bundle_id.trim();
+    CHROMIUM_BY_BUNDLE_ID
+        .iter()
+        .find(|(id, _)| id.eq_ignore_ascii_case(bundle_id))
+        .map(|(_, home)| *home)
+}
+
+#[rustfmt::skip]
+const CHROMIUM_ON_LINUX: [(&str, &str); 25] = [
+    ("google chrome canary", "google-chrome-canary"),
+    ("google chromedev", "google-chrome-unstable"),
+    ("google chrome beta", "google-chrome-beta"),
+    ("google chrome unstable", "google-chrome-unstable"),
+    ("google chrome dev", "google-chrome-unstable"),
+    ("google chrome", "google-chrome"),
+    ("ungoogled chromium", "chromium"),
+    ("chromium", "chromium"),
+    ("microsoft edge beta", "microsoft-edge-beta"),
+    ("microsoft edge dev", "microsoft-edge-dev"),
+    ("microsoft edge", "microsoft-edge"),
+    ("brave origin", "BraveSoftware/Brave-Origin"),
+    ("brave browser beta", "BraveSoftware/Brave-Browser-Beta"),
+    ("brave browser dev", "BraveSoftware/Brave-Browser-Dev"),
+    ("brave browser nightly", "BraveSoftware/Brave-Browser-Nightly"),
+    ("brave", "BraveSoftware/Brave-Browser"),
+    ("vivaldi snapshot", "vivaldi-snapshot"),
+    ("vivaldi", "vivaldi"),
+    ("opera beta", "opera-beta"),
+    ("opera developer", "opera-developer"),
+    ("opera", "opera"),
+    ("thorium", "thorium"),
+    ("yandex browser", "yandex-browser"),
+    ("helium", "net.imput.helium"),
+    ("naver whale", "naver-whale"),
+];
+
+#[must_use]
+pub fn chromium_home_on_linux(words: &str) -> Option<&'static str> {
+    CHROMIUM_ON_LINUX
+        .iter()
+        .find(|(marker, _)| words.contains(marker))
+        .map(|(_, home)| *home)
 }
 
 /// Bundle name to match, home below Application Support, home below `%LOCALAPPDATA%`.
@@ -115,7 +326,31 @@ pub fn chromium_home_on_windows(exe: &str) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{chromium_home_on_mac, chromium_home_on_windows, id_for, profiles_in};
+    use std::fs;
+    use std::path::Path;
+
+    use serde_json::json;
+
+    use super::{
+        argb_to_hex, chromium_exception_on_windows, chromium_home_for_bundle_id,
+        chromium_home_on_linux, chromium_home_on_mac, chromium_home_on_windows,
+        chromium_profiles_at, id_for, profiles_in,
+    };
+
+    fn user_data_with(state: &serde_json::Value) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("Local State"), state.to_string()).unwrap();
+        dir
+    }
+
+    fn ids(found: &super::ChromiumProfiles) -> Vec<&str> {
+        found.profiles.iter().map(|p| p.id.as_str()).collect()
+    }
+
+    fn touch(path: &Path) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, b"png").unwrap();
+    }
 
     #[rustfmt::skip]
     #[test]
@@ -231,5 +466,325 @@ mod tests {
         assert_eq!(id_for("org.mozilla.firefox"), "org-mozilla-firefox");
         assert_eq!(id_for("com.vivaldi.Vivaldi"), "com-vivaldi-vivaldi");
         assert_eq!(id_for("com.google.Chrome"), "com-google-chrome");
+    }
+
+    #[test]
+    fn a_chrome_shaped_state_follows_profiles_order_and_carries_colors() {
+        let dir = user_data_with(&json!({"profile": {
+            "profiles_order": ["Profile 1", "Default"],
+            "info_cache": {
+                "Default": {"name": "Alpha", "profile_color_seed": -5715974},
+                "Profile 1": {"name": "Zeta", "profile_color_seed": -5715974}
+            }
+        }}));
+        let found = chromium_profiles_at(dir.path());
+
+        assert_eq!(ids(&found), vec!["Profile 1", "Default"]);
+        assert!(found.profiles.iter().all(|p| !p.is_default));
+        assert_eq!(found.profiles[0].color.as_deref(), Some("#a8c7fa"));
+        assert_eq!(found.profiles[1].color.as_deref(), Some("#a8c7fa"));
+        assert_eq!(
+            found.profiles[0].args,
+            vec!["--profile-directory=Profile 1".to_owned()]
+        );
+        assert_eq!(found.sources, vec![dir.path().join("Local State")]);
+    }
+
+    #[test]
+    fn an_edge_shaped_state_has_no_color_and_puts_last_used_first() {
+        let dir = user_data_with(&json!({"profile": {
+            "last_used": "Profile 2",
+            "profiles_order": ["Default", "Profile 2"],
+            "info_cache": {
+                "Default": {"name": "Work"},
+                "Profile 2": {"name": "Home"}
+            }
+        }}));
+        let found = chromium_profiles_at(dir.path());
+
+        assert_eq!(ids(&found), vec!["Profile 2", "Default"]);
+        assert!(found.profiles.iter().all(|p| p.color.is_none()));
+    }
+
+    #[test]
+    fn ephemeral_guest_and_system_profiles_are_not_returned() {
+        let dir = user_data_with(&json!({"profile": {"info_cache": {
+            "Default": {"name": "Me"},
+            "Profile 9": {"name": "Temp", "is_ephemeral": true},
+            "Profile 8": {"name": "Kept", "is_ephemeral": false},
+            "Guest Profile": {"name": "Guest"},
+            "guest profile": {"name": "guest"},
+            "SYSTEM PROFILE": {"name": "system"},
+            "System Profile": {"name": "System"}
+        }}}));
+        let found = chromium_profiles_at(dir.path());
+
+        assert_eq!(ids(&found), vec!["Profile 8", "Default"]);
+    }
+
+    #[test]
+    fn the_account_picture_is_used_only_when_asked_for_and_present() {
+        let dir = user_data_with(&json!({"profile": {"info_cache": {
+            "Default": {"name": "A", "use_gaia_picture": true},
+            "Profile 1": {"name": "B", "use_gaia_picture": true},
+            "Profile 2": {"name": "C", "use_gaia_picture": false},
+            "Profile 3": {"name": "D"}
+        }}}));
+        touch(
+            &dir.path()
+                .join("Default")
+                .join("Google Profile Picture.png"),
+        );
+        touch(
+            &dir.path()
+                .join("Profile 2")
+                .join("Google Profile Picture.png"),
+        );
+        touch(
+            &dir.path()
+                .join("Profile 3")
+                .join("Google Profile Picture.png"),
+        );
+        let found = chromium_profiles_at(dir.path());
+        let picture = |id: &str| {
+            found
+                .profiles
+                .iter()
+                .find(|p| p.id == id)
+                .unwrap()
+                .picture
+                .clone()
+        };
+
+        let shown = picture("Default").expect("present and asked for");
+        assert!(shown.ends_with("Google Profile Picture.png"), "{shown}");
+        assert!(Path::new(&shown).starts_with(dir.path().join("Default")));
+        assert_eq!(picture("Profile 1"), None, "asked for but missing");
+        assert_eq!(picture("Profile 2"), None, "present but switched off");
+        assert_eq!(picture("Profile 3"), None, "present but never asked for");
+    }
+
+    #[test]
+    fn a_custom_picture_name_is_used_and_a_hostile_one_is_not() {
+        let dir = user_data_with(&json!({"profile": {"info_cache": {
+            "Default": {"use_gaia_picture": true, "gaia_picture_file_name": "me.png"},
+            "Profile 1": {"use_gaia_picture": true, "gaia_picture_file_name": "../x.png"},
+            "Profile 2": {"use_gaia_picture": true, "gaia_picture_file_name": "  "}
+        }}}));
+        touch(&dir.path().join("Default").join("me.png"));
+        touch(&dir.path().join("x.png"));
+        touch(
+            &dir.path()
+                .join("Profile 2")
+                .join("Google Profile Picture.png"),
+        );
+        let found = chromium_profiles_at(dir.path());
+
+        let pic = |i: usize| found.profiles[i].picture.as_deref();
+        assert!(pic(0).unwrap().ends_with("me.png"));
+        assert_eq!(pic(1), None);
+        assert!(pic(2).unwrap().ends_with("Google Profile Picture.png"));
+    }
+
+    #[test]
+    fn an_opera_shaped_profile_is_named_by_its_folder_with_no_color_or_picture() {
+        let dir = user_data_with(&json!({"profile": {"info_cache": {
+            "Default": {"name": ""}
+        }}}));
+        let found = chromium_profiles_at(dir.path());
+
+        assert_eq!(found.profiles.len(), 1);
+        assert_eq!(found.profiles[0].name, "Default");
+        assert_eq!(found.profiles[0].color, None);
+        assert_eq!(found.profiles[0].picture, None);
+    }
+
+    #[test]
+    fn a_name_made_of_blanks_falls_back_to_the_folder_and_names_are_trimmed() {
+        let dir = user_data_with(&json!({"profile": {"info_cache": {
+            "Default": {"name": "   "},
+            "Profile 1": {"name": "  Mia  "}
+        }}}));
+        let found = chromium_profiles_at(dir.path());
+
+        let names: Vec<&str> = found.profiles.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, vec!["Default", "Mia"]);
+    }
+
+    #[test]
+    fn a_folder_key_that_is_not_a_plain_file_name_is_skipped() {
+        let dir = user_data_with(&json!({"profile": {"info_cache": {
+            "Default": {"name": "Fine"},
+            "../evil": {"name": "Evil"},
+            "a/b": {"name": "Nested"},
+            "a\\b": {"name": "Windows"},
+            "C:x": {"name": "Drive"},
+            "..": {"name": "Up"}
+        }}}));
+        let found = chromium_profiles_at(dir.path());
+
+        assert_eq!(ids(&found), vec!["Default"]);
+    }
+
+    #[test]
+    fn a_missing_or_broken_local_state_yields_no_profiles_but_names_its_source() {
+        let empty = tempfile::tempdir().unwrap();
+        let broken = tempfile::tempdir().unwrap();
+        fs::write(broken.path().join("Local State"), "{ not json").unwrap();
+        let bare = user_data_with(&json!({"profile": {}}));
+        let list = user_data_with(&json!({"profile": {"info_cache": []}}));
+
+        for dir in [&empty, &broken, &bare, &list] {
+            let found = chromium_profiles_at(dir.path());
+            assert!(found.profiles.is_empty());
+            assert_eq!(found.sources, vec![dir.path().join("Local State")]);
+        }
+    }
+
+    #[test]
+    fn a_color_seed_is_read_as_signed_or_unsigned_argb_and_nothing_else() {
+        let hex = |v: serde_json::Value| argb_to_hex(&v);
+
+        assert_eq!(hex(json!(-5715974)).as_deref(), Some("#a8c7fa"));
+        assert_eq!(hex(json!(4279312947u32)).as_deref(), Some("#112233"));
+        assert_eq!(hex(json!(0)), None);
+        assert_eq!(hex(json!(1122867)), None);
+        assert_eq!(hex(json!(-16777216)).as_deref(), Some("#000000"));
+        assert_eq!(hex(json!(4294967295u32)).as_deref(), Some("#ffffff"));
+        assert_eq!(hex(json!(4294967296u64)), None);
+        assert_eq!(hex(json!(-2147483649i64)), None);
+        assert_eq!(hex(json!(1.5)), None);
+        assert_eq!(hex(json!("12345")), None);
+        assert_eq!(hex(json!(null)), None);
+    }
+
+    #[test]
+    fn a_last_used_that_points_at_nothing_shown_is_ignored() {
+        let dir = user_data_with(&json!({"profile": {
+            "last_used": "Profile 9",
+            "profiles_order": ["Profile 2"],
+            "info_cache": {
+                "Default": {"name": "bravo"},
+                "Profile 1": {"name": "Alpha"},
+                "Profile 2": {"name": "Zulu"},
+                "Profile 9": {"name": "Gone", "is_ephemeral": true}
+            }
+        }}));
+        let found = chromium_profiles_at(dir.path());
+        assert_eq!(ids(&found), vec!["Profile 2", "Profile 1", "Default"]);
+
+        let unknown = user_data_with(&json!({"profile": {
+            "last_used": "Nope",
+            "info_cache": {"Default": {"name": "b"}, "Profile 1": {"name": "A"}}
+        }}));
+        assert_eq!(
+            ids(&chromium_profiles_at(unknown.path())),
+            vec!["Profile 1", "Default"]
+        );
+    }
+
+    #[test]
+    fn opera_keeps_its_profiles_under_roaming_whatever_the_slashes() {
+        let roaming = Path::new(r"C:\Users\a\AppData\Roaming");
+        let opera = Some(roaming.join("Opera Software").join("Opera Stable"));
+        let gx = Some(roaming.join("Opera Software").join("Opera GX Stable"));
+
+        for exe in [
+            r"C:\Users\a\AppData\Local\Programs\Opera\opera.exe",
+            r"C:\Users\a\AppData\Local\Programs\Opera\115.0.1\opera.exe",
+            "C:/Users/a/AppData/Local/Programs/Opera/opera.exe",
+        ] {
+            assert_eq!(chromium_exception_on_windows(exe, roaming), opera, "{exe}");
+        }
+        for exe in [
+            r"C:\Users\a\AppData\Local\Programs\Opera GX\opera.exe",
+            "C:/Users/a/AppData/Local/Programs/Opera GX/opera.exe",
+        ] {
+            assert_eq!(chromium_exception_on_windows(exe, roaming), gx, "{exe}");
+        }
+    }
+
+    #[test]
+    fn opera_is_told_by_its_own_folder_or_the_version_folder_inside_it() {
+        let roaming = Path::new(r"C:\Users\a\AppData\Roaming");
+        let at = |product| Some(roaming.join("Opera Software").join(product));
+
+        assert_eq!(
+            chromium_exception_on_windows(r"C:\Program Files\Opera\launcher.exe", roaming),
+            at("Opera Stable")
+        );
+        assert_eq!(
+            chromium_exception_on_windows(
+                r"C:\Users\a\AppData\Local\Programs\Opera GX\115.0.1\opera.exe",
+                roaming
+            ),
+            at("Opera GX Stable")
+        );
+    }
+
+    #[test]
+    fn a_browser_that_is_not_opera_has_no_roaming_exception() {
+        let roaming = Path::new(r"C:\Users\a\AppData\Roaming");
+
+        for exe in [
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Users\a\AppData\Local\Opera Software\launcher.exe",
+            r"C:\Tools\operator\op.exe",
+            r"C:\Users\Opera\AppData\Local\Google\Chrome\Application\chrome.exe",
+            r"D:\tools\opera\chromium\chrome.exe",
+            "opera.exe",
+            r"D:\apps\opera\chrome.exe",
+            r"D:\opera\2\chrome.exe",
+            r"C:\Opera\\opera.exe",
+        ] {
+            assert_eq!(chromium_exception_on_windows(exe, roaming), None, "{exe}");
+        }
+    }
+
+    #[test]
+    fn a_bundle_id_finds_its_home_whatever_the_app_is_called() {
+        for (id, home) in [
+            ("com.google.Chrome", Some("Google/Chrome")),
+            ("COM.GOOGLE.CHROME.CANARY", Some("Google/Chrome Canary")),
+            ("  com.brave.browser  ", Some("BraveSoftware/Brave-Browser")),
+            (
+                "ru.yandex.desktop.yandex-browser",
+                Some("Yandex/YandexBrowser"),
+            ),
+            ("net.imput.helium", Some("net.imput.helium")),
+            ("com.naver.Whale", Some("Naver/Whale")),
+            ("ai.perplexity.comet", Some("Comet")),
+            ("company.thebrowser.dia", Some("Dia")),
+            ("company.thebrowser.Browser", Some("Arc/User Data")),
+            ("com.google.Chrome.extra", None),
+            ("com.google", None),
+            ("", None),
+            ("org.mozilla.firefox", None),
+        ] {
+            assert_eq!(chromium_home_for_bundle_id(id), home, "{id:?}");
+        }
+    }
+
+    #[test]
+    fn a_linux_desktop_id_picks_the_most_specific_chromium_home() {
+        for (words, home) in [
+            ("google chrome canary", Some("google-chrome-canary")),
+            ("google chrome", Some("google-chrome")),
+            ("brave browser dev", Some("BraveSoftware/Brave-Browser-Dev")),
+            ("brave origin", Some("BraveSoftware/Brave-Origin")),
+            ("brave browser", Some("BraveSoftware/Brave-Browser")),
+            ("com google chrome", Some("google-chrome")),
+            ("com google chromedev", Some("google-chrome-unstable")),
+            ("com brave browser", Some("BraveSoftware/Brave-Browser")),
+            ("ru yandex browser", Some("yandex-browser")),
+            ("net imput helium", Some("net.imput.helium")),
+            ("com naver whale", Some("naver-whale")),
+            ("microsoft edge beta", Some("microsoft-edge-beta")),
+            ("opera developer", Some("opera-developer")),
+            ("firefox", None),
+            ("", None),
+        ] {
+            assert_eq!(chromium_home_on_linux(words), home, "{words:?}");
+        }
     }
 }
