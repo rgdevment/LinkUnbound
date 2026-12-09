@@ -23,5 +23,12 @@
   "welcomeLinkStep3": "Listo: seguimos solos",
   "welcomeLinkAgain": "Volver a intentarlo",
   "welcomeLinkWaiting": "Esperando a macOS…",
-  "welcomeLinkHint": "¿No apareció el aviso? Elígelo en Ajustes del Sistema › Escritorio y Dock › Navegador web por omisión."
+  "welcomeLinkHint": "¿No apareció el aviso? Elígelo en Ajustes del Sistema › Escritorio y Dock › Navegador web por omisión.",
+  "defaultsIntro": "Para preguntarte dónde abrir cada enlace, macOS tiene que enviárselos a tabear.",
+  "defaultsGo": "Usar tabear para todo",
+  "defaultsChange": "Fijar",
+  "defaultsStep1": "Pulsa «Usar tabear para todo».",
+  "defaultsStep2": "macOS pregunta una sola vez si cambias el navegador: elige «Usar tabear».",
+  "defaultsStep3": "Los archivos .html y .xhtml se fijan sin preguntar.",
+  "defaultsSystemDone": "macOS ya envía los enlaces a tabear"
 }

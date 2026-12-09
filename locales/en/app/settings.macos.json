@@ -23,5 +23,12 @@
   "welcomeLinkStep3": "That's it: we carry on by ourselves",
   "welcomeLinkAgain": "Try again",
   "welcomeLinkWaiting": "Waiting for macOS…",
-  "welcomeLinkHint": "No prompt? Pick it in System Settings › Desktop & Dock › Default web browser."
+  "welcomeLinkHint": "No prompt? Pick it in System Settings › Desktop & Dock › Default web browser.",
+  "defaultsIntro": "To ask you where to open each link, macOS has to send them to tabear.",
+  "defaultsGo": "Use tabear for everything",
+  "defaultsChange": "Set",
+  "defaultsStep1": "Press «Use tabear for everything».",
+  "defaultsStep2": "macOS asks only once whether you change the browser: choose «Use tabear».",
+  "defaultsStep3": "The .html and .xhtml files are set without asking.",
+  "defaultsSystemDone": "macOS now sends links to tabear"
 }
