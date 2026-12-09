@@ -189,6 +189,8 @@ pub struct Preferences {
     /// settings window ever asks, and only while it is open.
     #[serde(default = "yes")]
     pub looks_for_updates: bool,
+    #[serde(default = "yes")]
+    pub group_profiles: bool,
     /// `None` until the person answers, and while it is the picker asks once a minor version.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updates_automatically: Option<bool>,
@@ -230,6 +232,7 @@ impl Default for Preferences {
             high_contrast: false,
             font: None,
             looks_for_updates: true,
+            group_profiles: true,
             updates_automatically: None,
             updates_asked_in: None,
             here_since: None,
@@ -348,6 +351,20 @@ mod tests {
         let read: Preferences =
             serde_json::from_str(&serde_json::to_string(&given).expect("written")).expect("read");
         assert_eq!(read, given);
+    }
+
+    #[test]
+    fn profiles_are_grouped_unless_the_person_said_otherwise() {
+        let old: Preferences = serde_json::from_str(r#"{"looks_for_updates": true}"#).expect("old");
+        assert!(old.group_profiles);
+        assert!(Preferences::default().group_profiles);
+        let apart = Preferences {
+            group_profiles: false,
+            ..Preferences::default()
+        };
+        let read: Preferences =
+            serde_json::from_str(&serde_json::to_string(&apart).expect("written")).expect("read");
+        assert!(!read.group_profiles);
     }
 
     #[test]

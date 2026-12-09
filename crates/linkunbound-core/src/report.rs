@@ -621,6 +621,7 @@ fn settings(prefs: &Preferences, veil: &Veil) -> String {
                 "own"
             }
         ),
+        format!("groups profiles {}", yes_no(prefs.group_profiles)),
         format!("looks for updates {}", yes_no(prefs.looks_for_updates)),
         format!("updates itself {updates_itself}"),
     ]
