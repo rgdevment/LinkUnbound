@@ -1,7 +1,17 @@
-import { Destination, Reach, Palette, Look, UpdateStrip, Hair, AddressHead, AskHead, RememberFoot, ReachMenu, Measures } from "parts.slint";
-import { ListLook, CardsLook, CompactLook } from "looks.slint";
+import { Destination, Reach, Look } from "contract.slint";
+import { Palette, Measures } from "tokens.slint";
+import { UpdateStrip, Hair, ReachMenu } from "parts.slint";
+import { AddressHead, AskHead, RememberFoot, HeadRoom } from "head.slint";
+import { ListLook } from "looks/list.slint";
+import { CardsLook, CardsRoom } from "looks/cards.slint";
+import { TilesLook, TilesRoom } from "looks/tiles.slint";
+import { CompactLook, CompactRoom } from "looks/compact.slint";
+import { KeysLook, KeysFoot } from "looks/keys.slint";
+import { OrbitLook } from "looks/orbit.slint";
+import { TextLook } from "looks/text.slint";
 
-export { Palette, Look, Measures } from "parts.slint";
+export { Palette, Measures } from "tokens.slint";
+export { Look } from "contract.slint";
 export { BearHead, BearPaws } from "bear.slint";
 
 export component Picker inherits Window {
@@ -19,6 +29,19 @@ export component Picker inherits Window {
     in property <string> add;
     in property <string> add-more;
     in property <[Destination]> rows;
+    // The person's choice; `grouped` is whether this look and these rows take it, worked out in
+    // Rust with `tall` (some card carries profiles beside it) and the cards or lines drawn.
+    in property <bool> group-profiles: true;
+    in property <bool> grouped: false;
+    in property <bool> tall: false;
+    in property <int> places: 0;
+    in property <int> browsers: 0;
+    // The shortcuts Keys lists at its foot.
+    in property <string> hint-move;
+    in property <string> hint-open;
+    in property <string> hint-remember;
+    in property <string> hint-private;
+    in property <string> hint-close;
     in property <[Reach]> reaches;
     in property <[Reach]> reaches-more;
     in property <[Reach]> all-reaches;
@@ -74,6 +97,8 @@ export component Picker inherits Window {
     callback typed(string, bool, bool) -> bool;
     /// The reach the keys land on next, one step either way; the dead ones are stepped over.
     pure callback step-reach(int) -> int;
+    /// The row the arrows land on: so many rows along, profiles included, or so many cards.
+    pure callback step-row(int, bool) -> int;
     callback dismissed();
     callback copy();
     callback grabbed();
@@ -95,12 +120,18 @@ export component Picker inherits Window {
 
     property <int> hovered-at: -1;
     property <int> aimed: root.hovered-at >= 0 ? root.hovered-at : root.chosen-at;
-    property <float> count: root.rows.length;
+    // What is drawn: a browser's profiles share its card or line when grouped.
+    property <float> count: root.places;
+    property <int> aimed-card: root.aimed < 0 ? -1 : root.rows[root.aimed].card;
+    // Tabear lays its cards in three columns and Tiles in four; Classic and the looks still drawn
+    // as it stand in rows.
     property <bool> cards: root.look == Look.bear || root.look == Look.tiles;
+    property <int> columns: root.look == Look.tiles ? 4 : 3;
+    property <bool> classic: root.look == Look.list || root.look == Look.keys || root.look == Look.orbit || root.look == Look.text;
     property <float> aim:
-        root.aimed < 0 ? 0
-        : root.cards ? (Math.mod(root.aimed, 3) - 1) * 0.7
-        : ((root.aimed + 0.5) / max(1, root.count) - 0.5) * 2;
+        root.aimed-card < 0 ? 0
+        : root.cards ? (Math.mod(root.aimed-card, root.columns) - (root.columns - 1) / 2) * 1.4 / (root.columns - 1)
+        : ((root.aimed-card + 0.5) / max(1, root.count) - 0.5) * 2;
     changed aim => { root.mood(root.aim, root.private-on); }
     changed private-on => { root.mood(root.aim, root.private-on); }
 
@@ -116,6 +147,7 @@ export component Picker inherits Window {
     property <length> body-most: root.room-height - root.strip-room - root.head-room - 2px - root.foot-room;
 
     // Nine rows at most on screen and the rest scroll under them, fewer where the screen is short.
+    // A Classic group unfolded scrolls inside its lines: grown on screen, the sheet would leave it.
     property <float> rows-shown: min(root.count, 9);
     property <length> list-room: min(max(1, root.rows-shown) * Measures.row + 11px, max(Measures.row + 11px, root.body-most));
     // A fifth reach appears when the click came from a known app, and its label carries that
@@ -158,22 +190,27 @@ export component Picker inherits Window {
         clip.copy();
     }
 
-    // Three columns of cards; four rows on screen and the rest scroll.
-    property <length> cards-room: min(min(4, max(1, Math.ceil(root.count / 3))) * (Measures.card + 6px) + 10px, max(Measures.card + 16px, root.body-most));
+    // Four rows of cards on screen and the rest scroll; a card with profiles beside it makes them
+    // all taller.
+    property <length> cards-room: min(min(4, max(1, Math.ceil(root.count / root.columns))) * CardsRoom.pitch(root.tall) + 10px, max(CardsRoom.card(root.tall) + 16px, root.body-most));
+    // Tiles keep room for badges only where some browser has them, as Tabear does with its chips.
+    property <length> tiles-room: min(TilesRoom.wanted(root.count, root.tall), max(TilesRoom.pitch(root.tall) + 10px, root.body-most));
 
     property <float> icons-shown: max(1, root.count);
+    property <length> browsers-apart: max(0, root.browsers - 1) * CompactRoom.gap;
     property <length> compact-address-room: 196px;
-    property <length> compact-width: max(root.compact-address-room + Measures.tools-width + 2 * 10px + 6px, root.icons-shown * 54px - 4px + 20px);
+    property <length> compact-width: max(root.compact-address-room + Measures.tools-width + 2 * 10px + 6px, root.icons-shown * 54px - 4px + root.browsers-apart + 20px);
     property <length> compact-height: 12px + 28px + 6px + 72px + 6px + 20px + 6px + 26px + 10px;
 
-    property <length> foot-room: 74px * Measures.grow;
+    property <length> foot-room: HeadRoom.foot;
     property <length> sheet-width:
-        root.look == Look.list ? min(root.list-width, root.room-width)
+        root.classic ? min(root.list-width, root.room-width)
         : root.cards ? min(max(500px * Measures.grow, root.list-width, root.ask-need), root.room-width)
         : root.compact-width;
-    property <length> head-room: (root.cards ? 80px : 60px) * Measures.grow;
+    property <length> head-room: root.cards ? HeadRoom.ask : HeadRoom.address;
     property <length> body-room:
-        root.cards ? root.cards-room
+        root.look == Look.tiles ? root.tiles-room
+        : root.cards ? root.cards-room
         : root.list-room;
     property <length> sheet-height: root.strip-room + (root.look == Look.compact
         ? root.compact-height
@@ -183,19 +220,14 @@ export component Picker inherits Window {
     out property <length> wanted-height: root.sheet-height + 2 * root.halo;
     // The side the icons are drawn at, for the resident to extract them at in screen pixels.
     out property <float> drawn-icon-side:
-        root.look == Look.list ? Measures.icon / 1px : 32;
+        root.classic ? Measures.icon / 1px : root.look == Look.tiles ? 40 : 32;
 
     function toggle-private() {
         root.pinned-private = !root.pinned-private;
         root.private-on = root.pinned-private;
     }
-    function step-chosen(by: int) {
-        if (root.count == 0) {
-            return;
-        }
-        root.chosen-at = root.chosen-at < 0
-            ? (by > 0 ? 0 : root.count - 1)
-            : Math.mod(root.chosen-at + by + root.count * 4, root.count);
+    function step-chosen(by: int, by-card: bool) {
+        root.chosen-at = root.step-row(by, by-card);
     }
 
     keys := FocusScope {
@@ -217,20 +249,25 @@ export component Picker inherits Window {
                 root.open(root.chosen-at, root.private-on);
                 return accept;
             }
-            // The icons of the compact look lie in a row, so the arrows across walk them there;
-            // everywhere else they walk the reaches, as they always did.
-            if (root.look == Look.compact && (event.text == Key.LeftArrow || event.text == Key.RightArrow)) {
-                root.step-chosen(event.text == Key.RightArrow ? 1 : -1);
+            // Where the icons or the cards lie side by side, the arrows across walk them, profiles
+            // included; elsewhere they walk the reaches. Tab and Shift+Tab walk them everywhere.
+            if ((root.cards || root.look == Look.compact) && (event.text == Key.LeftArrow || event.text == Key.RightArrow)) {
+                root.step-chosen(event.text == Key.RightArrow ? 1 : -1, false);
                 return accept;
             }
+            // Up and down go a row of cards at a time, onto each card's browser.
             if (event.text == Key.UpArrow || event.text == Key.DownArrow) {
-                root.step-chosen((event.text == Key.DownArrow ? 1 : -1)
-                    * (root.cards ? 3 : 1));
+                root.step-chosen((event.text == Key.DownArrow ? 1 : -1) * (root.cards ? root.columns : 1), root.cards);
                 return accept;
             }
             // Every reach, not only the ones the track draws: the keyboard reaches those behind
             // the opener without having to open it.
             if (event.text == Key.LeftArrow) {
+                root.reach-index = root.step-reach(-1);
+                root.more-open = false;
+                return accept;
+            }
+            if (event.text == Key.Backtab || (event.text == Key.Tab && event.modifiers.shift)) {
                 root.reach-index = root.step-reach(-1);
                 root.more-open = false;
                 return accept;
@@ -274,7 +311,7 @@ export component Picker inherits Window {
                 y: root.halo - step * 2px + step * 1.5px;
                 width: root.sheet-width + step * 6px;
                 height: root.sheet-height + step * 6px;
-                border-radius: 14px + step * 3px;
+                border-radius: Measures.r-win + step * 3px;
                 background: Palette.shade;
                 opacity: 0.05;
             }
@@ -285,7 +322,7 @@ export component Picker inherits Window {
             y: root.halo;
             width: root.sheet-width;
             height: root.sheet-height;
-            border-radius: Palette.clear || Palette.solid ? Palette.glass-corner : (root.look == Look.list ? 10px : 14px);
+            border-radius: Palette.clear || Palette.solid ? Palette.glass-corner : Measures.r-win;
             background: Palette.clear ? Palette.veil : Palette.pane;
             border-width: Palette.clear && !root.private-on ? 0px : 1px;
             border-color: root.private-on ? Palette.secret : Palette.glow;
@@ -354,8 +391,9 @@ export component Picker inherits Window {
                     ask: root.private-on ? root.ask-private : root.ask;
                     host: root.host;
                     trail: root.trail;
-                    line: root.problem != "" ? root.problem : root.source-line;
-                    line-color: root.problem != "" ? root.line-color : Palette.dim;
+                    line: root.line;
+                    line-color: root.line-color;
+                    loud: root.private-on || root.problem != "";
                     private-on: root.private-on;
                     private-label: root.private-label;
                     copied: root.copied;
@@ -371,6 +409,7 @@ export component Picker inherits Window {
                     trail: root.trail;
                     line: root.line;
                     line-color: root.line-color;
+                    loud: root.private-on || root.problem != "";
                     private-on: root.private-on;
                     private-label: root.private-label;
                     copied: root.copied;
@@ -382,10 +421,12 @@ export component Picker inherits Window {
                     grabbed => { root.grabbed(); }
                 }
                 Hair {}
-                if root.cards: CardsLook {
+                if root.look == Look.bear: CardsLook {
                     height: root.cards-room;
                     room: root.cards-room;
-                    empty: root.count > 0 && root.count < 3 ? 3 - root.count : 0;
+                    grouped: root.grouped;
+                    tall: root.tall;
+                    empty: root.count > 0 && root.count < root.columns ? root.columns - root.count : 0;
                     add: root.add;
                     add-more: root.add-more;
                     adding => { root.add-browser(); }
@@ -395,7 +436,27 @@ export component Picker inherits Window {
                     open(i) => { root.open(i, root.private-on); }
                     hovered(i) => { root.hovered-at = i; }
                 }
+                if root.look == Look.tiles: TilesLook {
+                    height: root.tiles-room;
+                    room: root.tiles-room;
+                    grouped: root.tall;
+                    rows: root.rows;
+                    private-on: root.private-on;
+                    chosen-at: root.chosen-at;
+                    open(i) => { root.open(i, root.private-on); }
+                    hovered(i) => { root.hovered-at = i; }
+                }
                 if root.look == Look.list: ListLook {
+                    height: root.list-room;
+                    room: root.list-room;
+                    grouped: root.grouped;
+                    rows: root.rows;
+                    private-on: root.private-on;
+                    chosen-at: root.chosen-at;
+                    open(i) => { root.open(i, root.private-on); }
+                    hovered(i) => { root.hovered-at = i; }
+                }
+                if root.look == Look.keys: KeysLook {
                     height: root.list-room;
                     room: root.list-room;
                     rows: root.rows;
@@ -404,8 +465,38 @@ export component Picker inherits Window {
                     open(i) => { root.open(i, root.private-on); }
                     hovered(i) => { root.hovered-at = i; }
                 }
+                if root.look == Look.orbit: OrbitLook {
+                    height: root.list-room;
+                    room: root.list-room;
+                    rows: root.rows;
+                    private-on: root.private-on;
+                    chosen-at: root.chosen-at;
+                    open(i) => { root.open(i, root.private-on); }
+                    hovered(i) => { root.hovered-at = i; }
+                }
+                if root.look == Look.text: TextLook {
+                    height: root.list-room;
+                    room: root.list-room;
+                    grouped: root.grouped;
+                    rows: root.rows;
+                    private-on: root.private-on;
+                    chosen-at: root.chosen-at;
+                    open(i) => { root.open(i, root.private-on); }
+                    hovered(i) => { root.hovered-at = i; }
+                }
                 Hair {}
-                RememberFoot {
+                if root.look == Look.keys: KeysFoot {
+                    move-said: root.hint-move;
+                    open-said: root.hint-open;
+                    remember-said: root.hint-remember;
+                    private-said: root.hint-private;
+                    close-said: root.hint-close;
+                    reach-said: root.reach-said;
+                    reach-keeps: root.all-reaches[root.reach-index].keeps;
+                    private-on: root.private-on;
+                    turn-reach => { root.reach-index = root.step-reach(1); }
+                }
+                if root.look != Look.keys: RememberFoot {
                     label: root.remember-label;
                     reaches: root.reaches;
                     has-more: root.reaches-more.length > 0;
@@ -424,7 +515,7 @@ export component Picker inherits Window {
 
         if root.more-open && root.look != Look.compact: ReachMenu {
             x: root.halo + root.sheet-width - 12px - self.width;
-            y: root.halo + root.sheet-height - 12px - 32px * Measures.grow - 6px - self.height;
+            y: root.halo + root.sheet-height - 12px - HeadRoom.track - 6px - self.height;
             reaches: root.reaches-more;
             reach-index: root.reach-index;
             picked(i) => {

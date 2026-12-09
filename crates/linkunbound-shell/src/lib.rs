@@ -4,14 +4,17 @@ slint::include_modules!();
 
 pub mod apps_seen;
 pub mod font;
+mod groups;
 pub mod handed;
 pub mod hotkey;
 pub mod leave;
 pub mod measure;
 pub mod opener;
+pub mod orbit;
 pub mod place;
 pub mod platform;
 mod reach;
+mod row;
 pub mod settings_start;
 pub mod shortcut;
 pub mod single;
@@ -22,10 +25,12 @@ pub mod window_events;
 
 use std::rc::Rc;
 
+pub use groups::{Spot, browsers, grouped, next_row, places, spots, steer};
 pub use reach::{IN_THE_ROW, Reaches, Said, in_the_row, next_live, reaches};
+pub use row::{Listed, destinations, short_name};
 
 use linkunbound_core::update::{Looked, Progress, ShopSaid, how_it_installs};
-use linkunbound_core::{Browser, Strings, host_of, local_file_parts, looks_unresolved, site_of};
+use linkunbound_core::{Strings, host_of, local_file_parts, looks_unresolved, site_of};
 
 /// Both windows read the same palette, so the choice is applied once per window
 /// rather than threaded through every component that draws.
@@ -47,50 +52,6 @@ pub const HALO: f32 = <platform::Current as platform::Placing>::HALO;
 
 /// Logical side the list draws the icon at; the resident asks for it in screen pixels.
 pub const ICON_SIDE: u32 = 24;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Listed {
-    pub browser_id: String,
-    pub profile_id: Option<String>,
-    pub name: String,
-    pub profile: String,
-    pub icon: Option<String>,
-    pub can_private: bool,
-    /// The key the person gave this row, if any.
-    pub key: Option<char>,
-}
-
-#[must_use]
-pub fn destinations(browsers: &[Browser]) -> Vec<Listed> {
-    browsers
-        .iter()
-        .filter(|b| !b.hidden)
-        .flat_map(|browser| {
-            let base = Listed {
-                browser_id: browser.id.clone(),
-                profile_id: None,
-                name: browser.name.clone(),
-                profile: String::new(),
-                icon: None,
-                can_private: browser.supports_private(),
-                key: browser.key_for(None),
-            };
-            browser
-                .shown_rows()
-                .into_iter()
-                .map(|profile| match profile {
-                    None => base.clone(),
-                    Some(profile) => Listed {
-                        profile_id: Some(profile.id.clone()),
-                        profile: profile.name.clone(),
-                        key: browser.key_for(Some(&profile.id)),
-                        ..base.clone()
-                    },
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect()
-}
 
 /// The strip atop the picker, worded. `None` is no strip: the copy is current, the offer was
 /// put away for this session, or nothing is under way.
@@ -247,38 +208,52 @@ pub fn row_typed(
     i32::try_from(at).ok()
 }
 
-/// What a browser is called among friends: the maker's name in front and «Browser» at the end
-/// say nothing a small card has room for.
-#[must_use]
-pub fn short_name(name: &str) -> &str {
-    let name = name.trim();
-    let name = ["Google ", "Mozilla ", "Microsoft "]
-        .iter()
-        .find_map(|maker| name.strip_prefix(maker))
-        .unwrap_or(name);
-    name.strip_suffix(" Browser").unwrap_or(name)
-}
-
 fn image_for(path: Option<&str>) -> slint::Image {
     path.and_then(|p| slint::Image::load_from_path(std::path::Path::new(p)).ok())
         .unwrap_or_default()
 }
 
+fn color_of(hex: &str) -> slint::Color {
+    let digits = hex.trim().trim_start_matches('#');
+    match u32::from_str_radix(digits, 16) {
+        Ok(rgb) if digits.len() == 6 => slint::Color::from_argb_encoded(0xff00_0000 | rgb),
+        _ => slint::Color::default(),
+    }
+}
+
 /// The rows alone, leaving what the person already chose in the picker as it is.
 pub fn show_rows(window: &Picker, rows: &[Listed]) {
     let keys = keys_for(rows);
+    let look = window.get_look();
+    let together = grouped(rows, look, window.get_group_profiles());
+    let spots = spots(rows, together);
     let listed: Vec<Destination> = rows
         .iter()
         .zip(keys)
-        .map(|(row, key)| Destination {
+        .zip(&spots)
+        .map(|((row, key), spot)| Destination {
             key: key.map(String::from).unwrap_or_default().into(),
             name: row.name.clone().into(),
-            short: short_name(&row.name).into(),
+            short: row.shown_name().into(),
             profile: row.profile.clone().into(),
+            title: row.title().into(),
+            under: row.under().into(),
+            initial: row.initial.clone().into(),
+            color: color_of(&row.color),
+            picture: image_for(row.picture.as_deref()),
+            first: row.first_of_group,
+            siblings: i32::try_from(row.siblings).unwrap_or(i32::MAX),
+            only_browser: row.only_browser,
             icon: image_for(row.icon.as_deref()),
             can_private: row.can_private,
+            card: i32::try_from(spot.card).unwrap_or(i32::MAX),
+            slot: i32::try_from(spot.slot).unwrap_or(i32::MAX),
         })
         .collect();
+    window.set_grouped(together);
+    window.set_tall(spots.iter().any(|spot| spot.slot > 0));
+    window.set_places(i32::try_from(places(&spots)).unwrap_or(i32::MAX));
+    window.set_browsers(i32::try_from(browsers(rows)).unwrap_or(i32::MAX));
     window.set_rows(Rc::new(slint::VecModel::from(listed)).into());
 }
 
@@ -300,17 +275,24 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
     );
     window.set_remember_label(words.picker_remember.into());
     window.set_private_label(words.picker_private.into());
-    window.set_private_line(words.picker_private_line.into());
+    window.set_private_line(words.picker_private_short.into());
     window.set_remember_short(words.picker_remember_short.into());
     window.set_ask(words.picker_ask.into());
     window.set_ask_private(words.picker_ask_private.into());
     window.set_motto(words.picker_motto.into());
     window.set_add(words.picker_add.into());
     window.set_add_more(words.picker_add_more.into());
-    window.set_chosen_at(-1);
+    // Keys is typed at: its first row waits chosen, for Enter alone to open it.
+    let typed_at = window.get_look() == Look::Keys && !rows.is_empty();
+    window.set_chosen_at(if typed_at { 0 } else { -1 });
     window.set_preview(false);
     window.set_copy_label(words.picker_copy.into());
     window.set_close_label(words.picker_close.into());
+    window.set_hint_move(words.picker_hint_move.into());
+    window.set_hint_open(words.picker_hint_open.into());
+    window.set_hint_remember(words.picker_hint_remember.into());
+    window.set_hint_private(words.picker_hint_private.into());
+    window.set_hint_close(words.picker_hint_close.into());
     window.set_update_later(words.update_later.into());
     window.set_private_on(false);
     // Pinned for a link, not for the day: left set, every later picker opened privately.
@@ -385,33 +367,11 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
 mod baselines;
 
 #[cfg(test)]
-mod short {
-    use super::short_name;
-
-    #[test]
-    fn a_browser_goes_by_its_own_name() {
-        for (full, short) in [
-            ("Google Chrome", "Chrome"),
-            ("Mozilla Firefox", "Firefox"),
-            ("Microsoft Edge", "Edge"),
-            ("Brave Browser", "Brave"),
-            ("Vivaldi", "Vivaldi"),
-            ("Google Chrome Beta", "Chrome Beta"),
-            ("Opera GX", "Opera GX"),
-        ] {
-            assert_eq!(short_name(full), short, "{full}");
-        }
-    }
-}
-
-#[cfg(test)]
 mod tests {
     use super::ShopSaid;
     use super::dress;
-    use super::{
-        Listed, Palette, Reaches, destinations, image_for, in_the_row, paint, reaches, split,
-    };
-    use linkunbound_core::{Browser, Language, Profile, Scope, Strings, looks_unresolved};
+    use super::{Listed, Palette, Reaches, image_for, in_the_row, paint, reaches, split};
+    use linkunbound_core::{Language, Scope, Strings, looks_unresolved};
     use slint::ComponentHandle;
     use std::sync::LazyLock;
 
@@ -420,63 +380,6 @@ mod tests {
 
     fn english() -> Strings {
         Language::of_code("en").expect("en is embedded").strings()
-    }
-
-    fn browser(id: &str, profiles: &[&str], private: bool) -> Browser {
-        Browser {
-            id: id.to_owned(),
-            name: id.to_owned(),
-            exe: format!("{id}.exe"),
-            profiles: profiles
-                .iter()
-                .map(|p| Profile {
-                    id: (*p).to_owned(),
-                    name: (*p).to_owned(),
-                    args: Vec::new(),
-                })
-                .collect(),
-            extra_args: Vec::new(),
-            private_flag: private.then(|| "--incognito".to_owned()),
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
-        }
-    }
-
-    #[test]
-    fn a_browser_with_profiles_becomes_one_row_each() {
-        let rows = destinations(&[browser("chrome", &["Default", "Work"], true)]);
-        assert_eq!(rows.len(), 2);
-        assert_eq!(rows[1].profile, "Work");
-        assert_eq!(rows[1].profile_id.as_deref(), Some("Work"));
-    }
-
-    #[test]
-    fn a_browser_without_profiles_is_a_single_row() {
-        let rows = destinations(&[browser("firefox", &[], true)]);
-        assert_eq!(rows.len(), 1);
-        assert!(rows[0].profile_id.is_none());
-    }
-
-    #[test]
-    fn a_hidden_browser_never_reaches_the_picker() {
-        let hidden = Browser {
-            hidden: true,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
-            ..browser("edge", &[], true)
-        };
-        assert!(destinations(&[hidden]).is_empty());
-    }
-
-    #[test]
-    fn a_browser_that_cannot_open_privately_says_so_up_front() {
-        let rows = destinations(&[browser("odd", &[], false)]);
-        assert!(!rows[0].can_private);
     }
 
     const PLAIN: &str = "https://github.com/a";
@@ -491,6 +394,7 @@ mod tests {
                 icon: None,
                 can_private: true,
                 key: None,
+                ..Default::default()
             },
             Listed {
                 browser_id: "chrome".to_owned(),
@@ -500,6 +404,7 @@ mod tests {
                 icon: None,
                 can_private: false,
                 key: None,
+                ..Default::default()
             },
         ]
     }
@@ -535,11 +440,11 @@ mod tests {
         }
     }
 
-    /// Tiles are the bear's cards without the bear: the same sheet for any number of browsers.
-    /// The halo is room for the shadow and is counted, since the window is what gets placed
-    /// beside the pointer.
+    /// Tiles are as wide as the bear's cards but ask for their own height, four to a line and
+    /// three lines at most. The halo is room for the shadow and is counted, since the window is
+    /// what gets placed beside the pointer.
     #[test]
-    fn tiles_draw_the_bear_sheet_and_count_their_halo() {
+    fn tiles_share_the_bear_width_and_count_their_halo() {
         headless();
         let window = crate::Picker::new().expect("a window");
         let words = *SPOKEN;
@@ -558,12 +463,34 @@ mod tests {
                 rows,
             );
             window.set_look(crate::Look::Bear);
+            dress(
+                &window,
+                &words,
+                "https://docs.google.com/a",
+                Some("ms-teams"),
+                rows,
+            );
             let bear = (window.get_wanted_width(), window.get_wanted_height());
-            window.set_look(crate::Look::Tiles);
-            let tiles = (window.get_wanted_width(), window.get_wanted_height());
-            assert_eq!(tiles, bear, "{} browsers", rows.len());
-            assert!(tiles.0 >= 500.0, "{}", tiles.0);
             assert_eq!(window.get_drawn_icon_side(), 32.0);
+            window.set_look(crate::Look::Tiles);
+            dress(
+                &window,
+                &words,
+                "https://docs.google.com/a",
+                Some("ms-teams"),
+                rows,
+            );
+            let tiles = (window.get_wanted_width(), window.get_wanted_height());
+            assert_eq!(tiles.0, bear.0, "{} browsers", rows.len());
+            assert!(tiles.0 >= 500.0, "{}", tiles.0);
+            let tall = window.get_tall();
+            let wanted = 104.0
+                + 1.0
+                + crate::baselines::tiles_body(1.0, 52.0, window.get_places() as usize, tall)
+                + 1.0
+                + 74.0;
+            assert!((tiles.1 - wanted).abs() < 0.05, "{} vs {wanted}", tiles.1);
+            assert_eq!(window.get_drawn_icon_side(), 40.0);
         }
 
         let plain = window.get_wanted_width();
@@ -619,6 +546,7 @@ mod tests {
             icon: None,
             can_private: true,
             key,
+            ..Default::default()
         }
     }
 
@@ -1450,13 +1378,6 @@ mod tests {
     fn an_index_out_of_range_falls_back_to_writing_nothing() {
         assert!(Reaches::at(99).scope("https://x.test/", "x.test").is_none());
         assert!(Reaches::at(-1).scope("https://x.test/", "x.test").is_none());
-    }
-
-    #[test]
-    fn a_destination_carries_the_profile_the_launcher_will_need() {
-        let rows: Vec<Listed> = destinations(&[browser("chrome", &["Work"], true)]);
-        assert_eq!(rows[0].browser_id, "chrome");
-        assert_eq!(rows[0].profile_id.as_deref(), Some("Work"));
     }
 
     /// Both windows are told once, and each has its own copy of the palette: telling only the

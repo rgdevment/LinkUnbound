@@ -32,6 +32,7 @@ enum How {
 /// `open` drops what follows `--args` when the app already runs; an instance of its own does not.
 /// Either way Launch Services starts the browser, so it answers for its own permissions rather
 /// than for ours, and Safari's launch constraints are never tripped by running its executable.
+/// A profile, Chromium's or Gecko's, is always a switch, so it never travels as a bare Apple Event.
 fn how(app: &Path, args: &[String]) -> How {
     if !app.is_dir() {
         return How::Itself;
@@ -109,6 +110,47 @@ mod tests {
                 "--profile-directory=Work",
                 "--incognito",
                 "https://a.test/--x"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_gecko_profile_by_name_is_opened_as_an_instance_with_the_link_last() {
+        let app = Path::new("/Applications");
+        let carried = args(&["-P", "Work", "https://a.test"]);
+        assert_eq!(how(app, &carried), How::Instance);
+        assert_eq!(
+            spelled(&command_for(app, &carried)),
+            [
+                "/usr/bin/open",
+                "-n",
+                "-a",
+                "/Applications",
+                "--args",
+                "-P",
+                "Work",
+                "https://a.test"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_gecko_profile_by_folder_keeps_the_spaces_of_its_path_as_one_argument() {
+        let app = Path::new("/Applications");
+        let folder = "/Users/x/Library/Application Support/Firefox/Profiles/a.b";
+        let carried = args(&["--profile", folder, "https://a.test"]);
+        assert_eq!(how(app, &carried), How::Instance);
+        assert_eq!(
+            spelled(&command_for(app, &carried)),
+            [
+                "/usr/bin/open",
+                "-n",
+                "-a",
+                "/Applications",
+                "--args",
+                "--profile",
+                folder,
+                "https://a.test"
             ]
         );
     }

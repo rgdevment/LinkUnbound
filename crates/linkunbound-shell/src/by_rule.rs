@@ -92,15 +92,7 @@ pub(crate) mod tests {
             id: id.to_owned(),
             name: name.to_owned(),
             exe: format!("/nowhere/{id}"),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
-            keys: Default::default(),
+            ..Default::default()
         }
     }
 

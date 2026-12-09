@@ -8,4 +8,6 @@ export const windows: Platform = {
   findsLeftovers: false,
   blursBehind: true,
   offersUpdates: true,
+  corners: { win: 8, card: 8, ctl: 5, key: 4, button: 5 },
+  font: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
 };

@@ -1,4 +1,4 @@
-use crate::platform::{Appearance, Current};
+use crate::platform::{Appearance, Current, Shape};
 
 impl Appearance for Current {
     fn light_windows(&self) -> bool {
@@ -14,23 +14,34 @@ impl Appearance for Current {
     }
 
     fn tint(&self) -> f32 {
-        0.77
+        0.8
     }
 
     fn accent(&self) -> Option<[f32; 3]> {
         None
+    }
+
+    fn shape(&self) -> Shape {
+        Shape::WINDOWS
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::platform::fake::{Profile, WindowsLike};
-    use crate::platform::{Appearance, Current};
+    use crate::platform::{Appearance, Current, Shape};
 
     #[test]
     fn windows_lays_the_milky_tone_of_acrylic_like_its_double() {
-        assert_eq!(Current.tint(), 0.77);
+        assert_eq!(Current.tint(), 0.8);
         assert_eq!(Current.tint(), WindowsLike::TINT);
+    }
+
+    #[test]
+    fn windows_wears_the_corners_of_fluent_like_its_double() {
+        assert_eq!(Current.shape(), Shape::WINDOWS);
+        assert_eq!(Current.shape(), WindowsLike::SHAPE);
+        assert!(!Current.asks_for_contrast());
     }
 
     /// Blending needs transparency on, and see-through is that same switch.

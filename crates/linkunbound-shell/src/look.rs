@@ -1,10 +1,8 @@
 //! How the picker is drawn: which look, and the material behind it where the system lends one.
 
 use linkunbound_core::{PickerPosition, PickerStyle, Preferences};
-use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Keyboard, Placing};
-use linkunbound_shell::{
-    CLASSIC_CORNER, CORNER, HALO, Look, Notice, Palette, Picker, font, measure, place,
-};
+use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Keyboard, Placing, Shape};
+use linkunbound_shell::{HALO, Look, Measures, Notice, Palette, Picker, font, measure, place};
 use slint::ComponentHandle;
 use slint::winit_030::WinitWindowAccessor;
 use std::cell::Cell;
@@ -13,24 +11,59 @@ use std::time::{Duration, Instant};
 pub fn obey(picker: &Picker, notice: &Notice, prefs: &Preferences) {
     font::wear(picker, notice, prefs.chosen_font());
     // Contrast is set before the style: the sheet it asks for is settled with the style.
-    measure::wear(picker, prefs.text_size, prefs.density, prefs.high_contrast);
+    CHOSEN_CONTRAST.set(Some(prefs.high_contrast));
+    let contrast = contrast_for(prefs.high_contrast, &Current);
+    measure::wear(picker, prefs.text_size, prefs.density, contrast);
     style(picker, prefs.picker_style);
+    picker.set_group_profiles(prefs.group_profiles);
     picker.set_centered(prefs.picker_position == PickerPosition::Center);
 }
 
+thread_local! {
+    /// The contrast the person chose, once the preferences were read.
+    static CHOSEN_CONTRAST: Cell<Option<bool>> = const { Cell::new(None) };
+}
+
+/// The person asks for contrast in settings, and some systems ask every window for it.
+fn contrast_for(chosen: bool, system: &impl Appearance) -> bool {
+    chosen || system.asks_for_contrast()
+}
+
 pub fn style(picker: &Picker, chosen: PickerStyle) {
-    picker.set_look(match chosen {
+    picker.set_look(look_of(chosen));
+    settle(picker);
+}
+
+const fn look_of(chosen: PickerStyle) -> Look {
+    match chosen {
         PickerStyle::Classic => Look::List,
         PickerStyle::Sheet => Look::Tiles,
         PickerStyle::Compact => Look::Compact,
         PickerStyle::Bear => Look::Bear,
-    });
-    settle(picker);
+        PickerStyle::Keys => Look::Keys,
+        PickerStyle::Orbit => Look::Orbit,
+        PickerStyle::Text => Look::Text,
+    }
+}
+
+/// The looks `shell.slint` draws as a list: a narrow sheet with the list's corner and no shadow.
+const fn drawn_as_a_list(look: Look) -> bool {
+    matches!(look, Look::List | Look::Keys | Look::Orbit | Look::Text)
 }
 
 /// The system can change between two links, and a refused material must be asked for again.
 pub fn settle(picker: &Picker) {
+    follow_the_contrast(picker, &Current);
     dress_for(picker, &Current, !Current.blends());
+}
+
+/// The system's contrast can come or go between two links; the person's choice stays.
+fn follow_the_contrast(picker: &Picker, system: &impl Appearance) {
+    if let Some(chosen) = CHOSEN_CONTRAST.get() {
+        picker
+            .global::<Palette>()
+            .set_contrast(contrast_for(chosen, system));
+    }
 }
 
 /// Unblended, the shadow and the bear would come out as black boxes.
@@ -40,6 +73,7 @@ fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool)
     let palette = picker.global::<Palette>();
     let contrast = palette.get_contrast();
     let clear = !solid && !contrast && system.native_glass();
+    wear_shape(&picker.global::<Measures>(), system.shape());
     palette.set_solid(solid);
     palette.set_clear(clear);
     palette.set_tint(system.tint());
@@ -52,7 +86,7 @@ fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool)
         DWM_CORNER
     });
     palette.set_see_through(!solid && !contrast && system.see_through());
-    picker.set_halo(if look == Look::List || clear || solid {
+    picker.set_halo(if drawn_as_a_list(look) || clear || solid {
         0.0
     } else {
         HALO
@@ -61,12 +95,18 @@ fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool)
 
 const DWM_CORNER: f32 = 8.0;
 
+/// The system's corners, for the sheet, the cards, the controls and the keys alike.
+fn wear_shape(measures: &Measures, shape: Shape) {
+    measures.set_r_win(shape.win);
+    measures.set_r_card(shape.card);
+    measures.set_r_ctl(shape.ctl);
+    measures.set_r_key(shape.key);
+}
+
+/// The corner the sheet is drawn with, which the material is cut to where the picker rounds
+/// its own: the system's, in every look.
 pub fn corner_of(picker: &Picker) -> f64 {
-    if picker.get_look() == Look::List {
-        CLASSIC_CORNER
-    } else {
-        CORNER
-    }
+    f64::from(picker.global::<Measures>().get_r_win())
 }
 
 /// Refused, the material would leave the clear sheet showing the desktop through it, so the
@@ -86,7 +126,7 @@ pub fn wear_backdrop(picker: &Picker, system: &impl Dressing, handle: isize) -> 
         return false;
     }
     palette.set_clear(false);
-    if picker.get_look() == Look::List {
+    if drawn_as_a_list(picker.get_look()) {
         return false;
     }
     picker.set_halo(HALO);
@@ -336,9 +376,10 @@ mod tests {
         wear_backdrop,
     };
     use linkunbound_core::PickerStyle;
+    use linkunbound_shell::platform::Shape;
     use linkunbound_shell::platform::fake::{MacLike, OtherLike, System, WindowsLike, Worn};
     use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Placing};
-    use linkunbound_shell::{CLASSIC_CORNER, CORNER, HALO, Palette, Picker};
+    use linkunbound_shell::{HALO, Look, Measures, Palette, Picker};
     use slint::ComponentHandle;
 
     fn picker() -> Picker {
@@ -550,13 +591,13 @@ mod tests {
         dress_for(&picker, &Current, false);
         assert_eq!(picker.global::<Palette>().get_clear(), clear);
         assert_eq!(picker.get_halo(), if clear { 0.0 } else { HALO });
-        assert!((corner_of(&picker) - CORNER).abs() < f64::EPSILON);
+        assert!((corner_of(&picker) - f64::from(Current.shape().win)).abs() < f64::EPSILON);
 
         style(&picker, PickerStyle::Classic);
 
         dress_for(&picker, &Current, false);
         assert_eq!(picker.get_halo(), 0.0);
-        assert!((corner_of(&picker) - CLASSIC_CORNER).abs() < f64::EPSILON);
+        assert!((corner_of(&picker) - f64::from(Current.shape().win)).abs() < f64::EPSILON);
     }
 
     /// The bear rises over the sheet, so a picker near the top of the screen is put that much
@@ -615,6 +656,9 @@ mod tests {
             PickerStyle::Sheet,
             PickerStyle::Compact,
             PickerStyle::Bear,
+            PickerStyle::Keys,
+            PickerStyle::Orbit,
+            PickerStyle::Text,
         ];
 
         for chosen in looks {
@@ -797,6 +841,9 @@ mod tests {
             PickerStyle::Sheet,
             PickerStyle::Compact,
             PickerStyle::Bear,
+            PickerStyle::Keys,
+            PickerStyle::Orbit,
+            PickerStyle::Text,
         ] {
             style(&picker, chosen);
             dress_for(&picker, &Current, true);
@@ -906,8 +953,8 @@ mod tests {
             .with_look(false, true, true, 0.55)
             .with_glass(true, false);
         for (chosen, corner) in [
-            (PickerStyle::Sheet, CORNER),
-            (PickerStyle::Classic, CLASSIC_CORNER),
+            (PickerStyle::Sheet, f64::from(Shape::MACOS.win)),
+            (PickerStyle::Classic, f64::from(Shape::MACOS.win)),
         ] {
             style(&picker, chosen);
             for solid in [false, true] {
@@ -923,6 +970,163 @@ mod tests {
         assert!(!palette.get_clear());
         assert!(!palette.get_see_through());
         assert_eq!(picker.get_halo(), HALO);
+    }
+
+    const LIST_DRAWN: [PickerStyle; 4] = [
+        PickerStyle::Classic,
+        PickerStyle::Keys,
+        PickerStyle::Orbit,
+        PickerStyle::Text,
+    ];
+
+    #[test]
+    fn each_style_is_drawn_with_its_own_look() {
+        let picker = picker();
+        for (chosen, look) in [
+            (PickerStyle::Classic, Look::List),
+            (PickerStyle::Sheet, Look::Tiles),
+            (PickerStyle::Compact, Look::Compact),
+            (PickerStyle::Bear, Look::Bear),
+            (PickerStyle::Keys, Look::Keys),
+            (PickerStyle::Orbit, Look::Orbit),
+            (PickerStyle::Text, Look::Text),
+        ] {
+            style(&picker, chosen);
+            assert!(picker.get_look() == look, "{chosen:?}");
+            assert!(super::look_of(chosen) == look, "{chosen:?}");
+        }
+    }
+
+    #[test]
+    fn the_list_looks_draw_no_shadow_and_take_the_systems_corner() {
+        let picker = picker();
+        let mac = System::<MacLike>::new().with_glass(true, false);
+        for chosen in LIST_DRAWN {
+            style(&picker, chosen);
+            dress_for(&picker, &Current, false);
+            assert_eq!(picker.get_halo(), 0.0, "{chosen:?}");
+            assert!((corner_of(&picker) - f64::from(Current.shape().win)).abs() < f64::EPSILON);
+
+            dress_for(&picker, &mac, false);
+            picker.global::<Palette>().set_clear(true);
+            assert!(
+                !wear_backdrop(&picker, &System::<OtherLike>::new(), 0),
+                "{chosen:?} has no shadow to add"
+            );
+            assert!(!picker.global::<Palette>().get_clear());
+        }
+    }
+
+    fn measures_of(picker: &Picker) -> Shape {
+        let measures = picker.global::<Measures>();
+        Shape {
+            win: measures.get_r_win(),
+            card: measures.get_r_card(),
+            ctl: measures.get_r_ctl(),
+            key: measures.get_r_key(),
+        }
+    }
+
+    fn assert_shape(a: Shape, b: Shape) {
+        assert_eq!((a.win, a.card, a.ctl, a.key), (b.win, b.card, b.ctl, b.key));
+    }
+
+    fn dressed_with_its_shape(
+        picker: &Picker,
+        system: &(impl Appearance + Dressing),
+        shape: Shape,
+    ) {
+        dress_for(picker, system, false);
+        assert_shape(measures_of(picker), shape);
+        assert!((corner_of(picker) - f64::from(shape.win)).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn dressing_writes_the_systems_shape_and_the_sheet_takes_its_window_corner() {
+        let picker = picker();
+        style(&picker, PickerStyle::Sheet);
+        dressed_with_its_shape(&picker, &System::<WindowsLike>::new(), Shape::WINDOWS);
+        dressed_with_its_shape(&picker, &System::<MacLike>::new(), Shape::MACOS);
+        dressed_with_its_shape(&picker, &System::<OtherLike>::new(), Shape::GNOME);
+        let kde = System::<OtherLike>::new().with_shape(Shape::KDE);
+        dressed_with_its_shape(&picker, &kde, Shape::KDE);
+    }
+
+    #[test]
+    fn the_system_that_rounds_its_own_corner_is_cut_to_the_sheet_in_every_look() {
+        let picker = picker();
+        let palette = picker.global::<Palette>();
+        let mac = System::<MacLike>::new().with_glass(true, false);
+        style(&picker, PickerStyle::Sheet);
+        dress_for(&picker, &mac, false);
+        assert_eq!(palette.get_glass_corner(), Shape::MACOS.win);
+        for chosen in LIST_DRAWN {
+            style(&picker, chosen);
+            dress_for(&picker, &mac, false);
+            assert_eq!(
+                f64::from(palette.get_glass_corner()),
+                f64::from(Shape::MACOS.win),
+                "{chosen:?}"
+            );
+            assert_shape(measures_of(&picker), Shape::MACOS);
+        }
+    }
+
+    /// Once the preferences are read, each settling follows the system's contrast, which can
+    /// come and go between links, and never drops the person's own choice.
+    #[test]
+    fn settling_follows_the_systems_contrast_and_keeps_the_persons() {
+        use super::{CHOSEN_CONTRAST, follow_the_contrast};
+        let picker = picker();
+        let palette = picker.global::<Palette>();
+        let asking = System::<OtherLike>::new().asking_for_contrast(true);
+        let quiet = System::<OtherLike>::new();
+
+        CHOSEN_CONTRAST.set(None);
+        palette.set_contrast(true);
+        follow_the_contrast(&picker, &quiet);
+        assert!(palette.get_contrast(), "nothing read yet, nothing changed");
+
+        CHOSEN_CONTRAST.set(Some(false));
+        follow_the_contrast(&picker, &asking);
+        assert!(palette.get_contrast());
+        follow_the_contrast(&picker, &quiet);
+        assert!(!palette.get_contrast());
+
+        CHOSEN_CONTRAST.set(Some(true));
+        follow_the_contrast(&picker, &quiet);
+        assert!(palette.get_contrast());
+        CHOSEN_CONTRAST.set(None);
+    }
+
+    #[test]
+    fn contrast_is_chosen_or_asked_for_by_the_system() {
+        use super::contrast_for;
+        assert!(contrast_for(true, &System::<OtherLike>::new()));
+        assert!(contrast_for(
+            false,
+            &System::<OtherLike>::new().asking_for_contrast(true)
+        ));
+        assert!(!contrast_for(false, &System::<OtherLike>::new()));
+    }
+
+    #[test]
+    fn contrast_keeps_the_systems_shape_and_takes_the_material_from_every_look() {
+        let picker = picker();
+        let palette = picker.global::<Palette>();
+        let mac = System::<MacLike>::new().with_glass(true, false);
+        palette.set_contrast(true);
+        for chosen in [
+            PickerStyle::Sheet,
+            PickerStyle::Keys,
+            PickerStyle::Orbit,
+            PickerStyle::Text,
+        ] {
+            style(&picker, chosen);
+            dress_for(&picker, &mac, false);
+            assert!(!palette.get_clear(), "{chosen:?}");
+            assert_shape(measures_of(&picker), Shape::MACOS);
+        }
     }
 
     /// A system with no material keeps the painted sheet: square only when solid.
@@ -981,7 +1185,7 @@ mod tests {
                     7,
                     Worn::Glass {
                         dark: true,
-                        corner: CORNER
+                        corner: f64::from(Shape::MACOS.win)
                     }
                 )
             ]

@@ -27,7 +27,37 @@
   --color-caution: var(--caution);
   --color-hair: var(--hair);
   --color-edge: var(--edge);
+
+  /* The redesign's tokens, named as the design tokens doc and the picker's tokens.slint name them. */
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-secret: var(--secret);
+  --color-secret-soft: var(--secret-soft);
+  --color-solid: var(--solid);
+  --color-solid2: var(--solid2);
+  --color-ink2: var(--ink2);
+  --color-mut: var(--mut);
+  --color-faint: var(--faint);
+  --color-fill: var(--fill);
+  --color-fill-h: var(--fill-h);
+  --color-key-bg: var(--key-bg);
+  --color-key-ink: var(--key-ink);
+  --color-track: var(--track);
+  --color-thumb: var(--thumb);
+  --color-good-soft: var(--good-soft);
+  --color-caution-soft: var(--caution-soft);
+
+  /* Corners change with the system; platform() sets them on the root. */
+  --radius-win: var(--r-win);
+  --radius-card: var(--r-card);
+  --radius-ctl: var(--r-ctl);
+  --radius-key: var(--r-key);
+  --radius-btn: var(--r-btn);
 }
+
+/* High contrast is a choice on Appearance, set as a class on the root like the theme. */
+@custom-variant contrast (&:where(.contrast, .contrast *));
 
 /* The parts the engine draws itself — a select's list, a checkbox — take their colours from
    this, not from the classes above: without it the list opens white under a dark window. */
@@ -59,9 +89,7 @@ body,
 
 /* --worn-font is the family chosen in Appearance; without it, the platform's own. */
 body {
-  font-family:
-    var(--worn-font, "Segoe UI Variable Text"), "Segoe UI", -apple-system, BlinkMacSystemFont,
-    system-ui, sans-serif;
+  font-family: var(--worn-font, var(--font)), var(--font);
   user-select: none;
 }
 
@@ -96,6 +124,36 @@ body {
   --danger-soft: rgb(192 54 47 / 0.1);
   --good: #1e7a52;
   --caution: #8a5200;
+
+  /* The redesign's tokens. Brand is a fill and a mark, never text on brand-soft: there it
+     reads at 4:1 on the light theme. Good-soft is lighter than the mockup's 12% so the good
+     label keeps 4.5:1 on a card. */
+  --brand: #3e6be0;
+  --brand-soft: rgb(62 107 224 / 0.12);
+  --brand-ink: #ffffff;
+  --secret: #7446d8;
+  --secret-soft: rgb(116 70 216 / 0.13);
+  --solid: #ffffff;
+  --solid2: #f2f4f9;
+  --ink2: #3c4250;
+  --mut: #575d6c;
+  --faint: #666c7b;
+  --fill: rgb(12 22 52 / 0.045);
+  --fill-h: rgb(12 22 52 / 0.085);
+  --key-bg: rgb(12 22 52 / 0.075);
+  --key-ink: #4d5464;
+  --track: rgb(12 22 52 / 0.065);
+  --thumb: #ffffff;
+  --good-soft: rgb(26 122 80 / 0.08);
+  --caution-soft: rgb(190 120 10 / 0.14);
+
+  /* Windows 11 until platform() says otherwise. */
+  --r-win: 8px;
+  --r-card: 8px;
+  --r-ctl: 5px;
+  --r-key: 4px;
+  --r-btn: 5px;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
 
 .dark {
@@ -115,6 +173,25 @@ body {
   --danger-soft: rgb(255 138 133 / 0.12);
   --good: #4cc38a;
   --caution: #e9a05c;
+
+  --brand: #84a6ff;
+  --brand-soft: rgb(132 166 255 / 0.17);
+  --brand-ink: #0e1220;
+  --secret: #b9a0ff;
+  --secret-soft: rgb(185 160 255 / 0.18);
+  --solid: #282b36;
+  --solid2: #1b1d25;
+  --ink2: #c9ced9;
+  --mut: #acb3c2;
+  --faint: #949cad;
+  --fill: rgb(255 255 255 / 0.055);
+  --fill-h: rgb(255 255 255 / 0.105);
+  --key-bg: rgb(255 255 255 / 0.095);
+  --key-ink: #bcc3d1;
+  --track: rgb(0 0 0 / 0.26);
+  --thumb: rgb(255 255 255 / 0.14);
+  --good-soft: rgb(79 199 144 / 0.15);
+  --caution-soft: rgb(234 165 96 / 0.15);
 }
 
 /* The text size chosen on Appearance moves the whole scale above, never below 11px. */
@@ -140,6 +217,11 @@ body {
   --muted: #4a4c57;
   --hair: rgb(0 0 0 / 0.2);
   --edge: rgb(0 0 0 / 0.32);
+  --mut: #333846;
+  --faint: #3d4250;
+  --fill: rgb(12 22 52 / 0.07);
+  --key-bg: rgb(12 22 52 / 0.12);
+  --key-ink: #2c313d;
 }
 
 :root.dark.contrast {
@@ -147,6 +229,11 @@ body {
   --muted: #b3b9c6;
   --hair: rgb(255 255 255 / 0.2);
   --edge: rgb(255 255 255 / 0.32);
+  --mut: #d3d8e2;
+  --faint: #c9ced9;
+  --fill: rgb(255 255 255 / 0.09);
+  --key-bg: rgb(255 255 255 / 0.16);
+  --key-ink: #e3e7ee;
 }
 
 :root.contrast body {

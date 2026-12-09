@@ -682,7 +682,7 @@ mod tests {
                 .map(|p| Profile {
                     id: (*p).to_owned(),
                     name: (*p).to_owned(),
-                    args: vec![],
+                    ..Default::default()
                 })
                 .collect(),
             ..detected(id)

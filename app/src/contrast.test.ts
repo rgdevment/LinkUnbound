@@ -79,3 +79,73 @@ describe.each(Object.entries(themes))("%s theme contrast", (name, colours) => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+// The redesign's tokens. Soft grounds and the track are translucent, so they are read from
+// the CSS as `rgb(r g b / a)` and blended over the surface they sit on.
+function translucent(block: RegExp): Record<string, [number, number, number, number]> {
+  const vars: Record<string, [number, number, number, number]> = {};
+  for (const [, body] of css.matchAll(block)) {
+    for (const [, name, r, g, b, a] of body.matchAll(
+      /--([\w-]+):\s*rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\/\s*([\d.]+)\s*\)\s*;/g,
+    )) {
+      vars[name] = [Number(r), Number(g), Number(b), Number(a)];
+    }
+  }
+  return vars;
+}
+
+function over(token: [number, number, number, number], ground: string) {
+  const [r, g, b, a] = token;
+  const top = `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+  return blend(top, a, ground);
+}
+
+type Tone = Record<string, string> & { soft: Record<string, [number, number, number, number]> };
+const tones: Record<"light" | "dark", Tone> = {
+  light: Object.assign({}, themes.light, { soft: translucent(rootBlock) }) as unknown as Tone,
+  dark: Object.assign({}, themes.dark, { soft: translucent(darkBlock) }) as unknown as Tone,
+};
+
+describe.each(Object.entries(tones))("%s redesign tokens", (name, colours) => {
+  const { soft } = colours;
+
+  it.each(["mut", "faint", "ink2"])("%s reads on the panel and the card", (text) => {
+    for (const ground of ["panel", "card"]) {
+      expect(ratio(colours[text], colours[ground]), `${text} on ${ground}`).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    }
+  });
+
+  it("reads brand-ink over the brand fill", () => {
+    expect(ratio(colours["brand-ink"], colours.brand)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("reads brand as text on the panel and the card", () => {
+    for (const ground of ["panel", "card"]) {
+      expect(ratio(colours.brand, colours[ground]), `brand on ${ground}`).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    }
+  });
+
+  it("keeps every tag pair readable on a card", () => {
+    const pairs: [string, string, string][] = [
+      ["ink2 on fill-h", colours.ink2, over(soft["fill-h"], colours.card)],
+      ["good on good-soft", colours.good, over(soft["good-soft"], colours.card)],
+      ["caution on caution-soft", colours.caution, over(soft["caution-soft"], colours.card)],
+    ];
+    for (const [what, text, ground] of pairs) {
+      expect(ratio(text, ground), `${what} (${name})`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps the text of a chosen-off choice readable on the track over a card", () => {
+    expect(ratio(colours.mut, over(soft.track, colours.card))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+it("leaves brand on brand-soft below 4.5 in light, which is why no part uses it as text", () => {
+  const { light } = tones;
+  expect(ratio(light.brand, over(light.soft["brand-soft"], light.card))).toBeLessThan(4.5);
+});

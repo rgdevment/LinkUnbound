@@ -81,6 +81,7 @@ mod tests {
             icon: None,
             can_private: true,
             key: None,
+            ..Default::default()
         }
     }
 
@@ -93,6 +94,7 @@ mod tests {
             icon: None,
             can_private: false,
             key: None,
+            ..Default::default()
         }
     }
 

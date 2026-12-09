@@ -2,7 +2,7 @@
 
 use super::{
     Appearance, Arrival, Browsers, Channel, Claim, Clipboard, Dressing, Event, Focus, Fonts, Icons,
-    Keyboard, LinkSource, NoTray, OpenWith, Placing, Shortcut, Tray, WindowEvents,
+    Keyboard, LinkSource, NoTray, OpenWith, Placing, Shape, Shortcut, Tray, WindowEvents,
 };
 use crate::opener::Offered;
 use interprocess::local_socket::{ListenerOptions, Name};
@@ -31,6 +31,7 @@ pub trait Profile {
     const TEMPLATE: bool;
     const IN_FRONT_UNTIL_TOLD: bool;
     const TINT: f32;
+    const SHAPE: Shape;
     const TOLD_BY_THE_SENDER: bool;
     const COPIES_THROUGH_THE_WINDOW: bool;
 }
@@ -49,7 +50,8 @@ impl Profile for WindowsLike {
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = false;
     const TEMPLATE: bool = false;
     const IN_FRONT_UNTIL_TOLD: bool = false;
-    const TINT: f32 = 0.77;
+    const TINT: f32 = 0.8;
+    const SHAPE: Shape = Shape::WINDOWS;
     const TOLD_BY_THE_SENDER: bool = false;
     const COPIES_THROUGH_THE_WINDOW: bool = false;
 }
@@ -68,7 +70,8 @@ impl Profile for MacLike {
     const DECIDES_LATER_ON_A_PLAIN_LAUNCH: bool = true;
     const TEMPLATE: bool = true;
     const IN_FRONT_UNTIL_TOLD: bool = false;
-    const TINT: f32 = 0.5;
+    const TINT: f32 = 0.6;
+    const SHAPE: Shape = Shape::MACOS;
     const TOLD_BY_THE_SENDER: bool = false;
     const COPIES_THROUGH_THE_WINDOW: bool = false;
 }
@@ -88,6 +91,7 @@ impl Profile for OtherLike {
     const TEMPLATE: bool = false;
     const IN_FRONT_UNTIL_TOLD: bool = true;
     const TINT: f32 = 0.77;
+    const SHAPE: Shape = Shape::GNOME;
     const TOLD_BY_THE_SENDER: bool = false;
     const COPIES_THROUGH_THE_WINDOW: bool = false;
 }
@@ -124,6 +128,8 @@ pub struct System<P = OtherLike> {
     see_through: bool,
     tint: Option<f32>,
     accent: Option<[f32; 3]>,
+    shape: Option<Shape>,
+    contrast: bool,
     native_glass: bool,
     system_rounds: bool,
     worn: RefCell<Vec<(isize, Worn)>>,
@@ -179,6 +185,8 @@ impl<P> Default for System<P> {
             see_through: false,
             tint: None,
             accent: None,
+            shape: None,
+            contrast: false,
             native_glass: false,
             system_rounds: false,
             worn: RefCell::new(Vec::new()),
@@ -287,6 +295,19 @@ impl<P> System<P> {
         self.blends = blends;
         self.see_through = see_through;
         self.tint = Some(tint);
+        self
+    }
+
+    /// The corners of another desktop than the profile's own, as KDE's on a Unix.
+    #[must_use]
+    pub fn with_shape(mut self, shape: Shape) -> Self {
+        self.shape = Some(shape);
+        self
+    }
+
+    #[must_use]
+    pub fn asking_for_contrast(mut self, contrast: bool) -> Self {
+        self.contrast = contrast;
         self
     }
 
@@ -588,6 +609,14 @@ impl<P: Profile> Appearance for System<P> {
     fn accent(&self) -> Option<[f32; 3]> {
         self.accent
     }
+
+    fn shape(&self) -> Shape {
+        self.shape.unwrap_or(P::SHAPE)
+    }
+
+    fn asks_for_contrast(&self) -> bool {
+        self.contrast
+    }
 }
 
 impl<P: Profile> Dressing for System<P> {
@@ -819,7 +848,7 @@ mod tests {
     use crate::opener::Offered;
     use crate::platform::{
         Appearance, Arrival, Browsers, Channel, Clipboard, Dressing, Event, Focus, Fonts, Icons,
-        Keyboard, LinkSource, OpenWith, Placing, Tray,
+        Keyboard, LinkSource, OpenWith, Placing, Shape, Tray,
     };
     use linkunbound_core::fonts::Family;
     use linkunbound_core::{Browser, Origin};
@@ -928,15 +957,7 @@ mod tests {
             id: "firefox".into(),
             name: "Firefox".into(),
             exe: "firefox".into(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
-            keys: Default::default(),
+            ..Default::default()
         };
         let system = System::<OtherLike>::new()
             .with_browser(browser.clone())
@@ -1100,17 +1121,27 @@ mod tests {
         assert!(other.front_is_ours());
         assert_eq!(other.front_window(), 0);
         assert!((other.tint() - 0.77).abs() < f32::EPSILON);
+        assert_eq!(other.shape(), Shape::GNOME);
+        assert!(!other.asks_for_contrast());
 
         let windows = System::<WindowsLike>::new();
         assert!(!windows.is_in_front(7));
         assert!(!windows.front_is_ours());
         assert_eq!(windows.front_window(), 0);
-        assert!((windows.tint() - 0.77).abs() < f32::EPSILON);
+        assert!((windows.tint() - 0.8).abs() < f32::EPSILON);
+        assert_eq!(windows.shape(), Shape::WINDOWS);
 
         let mac = System::<MacLike>::new();
         assert!(!mac.is_in_front(7));
         assert!(!mac.front_is_ours());
-        assert!((mac.tint() - 0.5).abs() < f32::EPSILON);
+        assert!((mac.tint() - 0.6).abs() < f32::EPSILON);
+        assert_eq!(mac.shape(), Shape::MACOS);
+
+        let kde = System::<OtherLike>::new()
+            .with_shape(Shape::KDE)
+            .asking_for_contrast(true);
+        assert_eq!(kde.shape(), Shape::KDE);
+        assert!(kde.asks_for_contrast());
 
         let told = System::<OtherLike>::new().with_front(5, false);
         assert!(!told.is_in_front(7));

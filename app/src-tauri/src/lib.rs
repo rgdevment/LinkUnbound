@@ -9,6 +9,7 @@ mod fonts;
 mod ipc_contract;
 mod news;
 pub mod platform;
+mod rescan;
 mod rules;
 mod shell;
 mod shop;
@@ -19,9 +20,10 @@ mod update;
 mod welcome;
 
 use editing::{
-    BrowserView, Edit, added, edited, free_id, hidden_in, profile_hidden_in, profiles_ordered_in,
-    readable, views, without,
+    BrowserView, Edit, added, all_shown, edited, free_id, hidden_in, profile_colored_in,
+    profile_hidden_in, profile_made_default_in, profiles_ordered_in, readable, views, without,
 };
+use linkunbound_core::manager::{Opens, open_profile_manager};
 use linkunbound_core::{Browser, Language, Preferences, Store, Strings, merge};
 use platform::{AppLifecycle, Current, Shop, Updates};
 use serde::Serialize;
@@ -111,6 +113,54 @@ fn browsers_reorder_profiles(
 }
 
 #[tauri::command]
+fn browsers_set_profile_color(
+    id: String,
+    profile: String,
+    color: Option<String>,
+) -> Result<Vec<BrowserView>, String> {
+    keep(profile_colored_in(
+        catalogue(),
+        &id,
+        &profile,
+        color.as_deref(),
+    )?)
+}
+
+#[tauri::command]
+fn browsers_make_profile_default(id: String, profile: String) -> Result<Vec<BrowserView>, String> {
+    keep(profile_made_default_in(catalogue(), &id, &profile)?)
+}
+
+#[tauri::command]
+fn browsers_show_all() -> Result<Vec<BrowserView>, String> {
+    keep(all_shown(catalogue()))
+}
+
+#[tauri::command(async)]
+fn browsers_open_profile_manager(id: String) -> Result<bool, String> {
+    profile_manager_of(&catalogue(), &id, open_profile_manager)
+}
+
+/// `false` is no refusal: Edge, Opera or a Chromium with one profile have no manager to open from
+/// outside, so the browser itself opened and the profile is made there.
+fn profile_manager_of(
+    all: &[Browser],
+    id: &str,
+    open: impl FnOnce(&Browser) -> std::io::Result<Opens>,
+) -> Result<bool, String> {
+    let browser = all
+        .iter()
+        .find(|b| b.id == id)
+        .ok_or_else(|| "browserGone".to_owned())?;
+    open(browser)
+        .map(|opens| opens == Opens::Manager)
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::NotFound => "browserGone".to_owned(),
+            _ => e.to_string(),
+        })
+}
+
+#[tauri::command]
 fn browsers_remove(id: String) -> Result<Vec<BrowserView>, String> {
     keep(without(catalogue(), &id)?)
 }
@@ -183,13 +233,13 @@ struct Rescanned {
     removed: usize,
 }
 
-/// Asks the system again and shows what was hidden. Names, arguments, icons and order the person
-/// gave a detected browser stay: detection only owns its path and profiles. Counted against what
-/// was saved: «done» alone reads the same whether a browser appeared or nothing changed.
+/// Names, arguments, icons, order, colors and what the person hid stay: «Show all» brings the
+/// hidden back. Counted against what was saved: «done» alone reads the same whether a browser
+/// appeared or nothing changed.
 #[tauri::command]
 fn maintenance_rescan() -> Result<Rescanned, String> {
     let saved = store().browsers().map_err(|e| e.to_string())?.browsers;
-    let found = rescanned(system::browsers(), &saved);
+    let found = rescan::rescanned(system::browsers(), &saved);
     // What was just detected and saved is the list; reading the catalogue again would detect twice.
     keep_in(&store(), found.browsers.clone())?;
     Ok(Rescanned {
@@ -197,46 +247,6 @@ fn maintenance_rescan() -> Result<Rescanned, String> {
         added: found.added,
         removed: found.removed,
     })
-}
-
-struct Found {
-    browsers: Vec<Browser>,
-    added: usize,
-    removed: usize,
-}
-
-fn rescanned(detected: Vec<Browser>, saved: &[Browser]) -> Found {
-    let known = |id: &str| saved.iter().any(|b| b.id == id);
-    let removed = saved
-        .iter()
-        .filter(|b| !b.custom && !detected.iter().any(|d| d.id == b.id))
-        .count();
-    let mut browsers = merge(detected.clone(), saved);
-    // With no detected browser saved, the list on screen was detection itself: nothing is new.
-    // Counted on what the list shows: a browser already added by hand is folded in, not new.
-    let added = if saved.iter().any(|b| !b.custom) {
-        browsers.iter().filter(|b| !known(&b.id)).count()
-    } else {
-        0
-    };
-    for browser in browsers.iter_mut().filter(|b| !b.custom) {
-        browser.hidden = false;
-        browser.hidden_profiles.clear();
-        // Detection owns whether a known browser opens privately, and the form hides the field
-        // once it has a value: a wrong one could otherwise only be cleared by resetting everything.
-        if let Some(known) = detected
-            .iter()
-            .find(|d| d.id == browser.id)
-            .and_then(|d| d.private_flag.clone())
-        {
-            browser.private_flag = Some(known);
-        }
-    }
-    Found {
-        browsers,
-        added,
-        removed,
-    }
 }
 
 #[tauri::command]
@@ -299,6 +309,8 @@ fn prefs_set(app: AppHandle, prefs: Preferences) -> Result<Settings, String> {
             settled.welcomed = kept.welcomed;
             settled.updates_automatically = kept.updates_automatically;
             settled.updates_asked_in.clone_from(&kept.updates_asked_in);
+            // Chosen on the browsers page, which a window holding older preferences cannot see.
+            settled.group_profiles = kept.group_profiles;
             *kept = settled.clone();
             true
         })
@@ -316,6 +328,18 @@ fn updates_automatically_set(on: bool) -> Result<Settings, String> {
     store()
         .edit_prefs(|kept| {
             kept.updates_automatically = Some(on);
+            true
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(claim(&store().prefs()))
+}
+
+/// Its own call, so a window holding older preferences cannot undo it.
+#[tauri::command]
+fn browsers_set_grouped(grouped: bool) -> Result<Settings, String> {
+    store()
+        .edit_prefs(|kept| {
+            kept.group_profiles = grouped;
             true
         })
         .map_err(|e| e.to_string())?;
@@ -812,6 +836,11 @@ pub fn run() {
             browsers_set_hidden,
             browsers_set_profile_hidden,
             browsers_reorder_profiles,
+            browsers_set_profile_color,
+            browsers_make_profile_default,
+            browsers_show_all,
+            browsers_open_profile_manager,
+            browsers_set_grouped,
             browsers_remove,
             browsers_add,
             browsers_update,
@@ -940,9 +969,9 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{
-        Edit, Errand, Store, added, asked_by_the_installer, duplicated_in, edited, errand_in,
-        far_along, free_id, hidden_in, keep_in, ordered, quits, readable, rescanned, spoken,
-        without,
+        Edit, Errand, Opens, Store, added, asked_by_the_installer, duplicated_in, edited,
+        errand_in, far_along, free_id, hidden_in, keep_in, ordered, profile_manager_of, quits,
+        readable, spoken, without,
     };
     use crate::editing::seen;
     use linkunbound_core::{Language, Locale, Preferences, Profile};
@@ -1187,16 +1216,10 @@ mod tests {
             profiles: vec![Profile {
                 id: "Default".to_owned(),
                 name: "Personal".to_owned(),
-                args: Vec::new(),
+                ..Default::default()
             }],
-            extra_args: Vec::new(),
             private_flag: Some("--incognito".to_owned()),
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 
@@ -1204,7 +1227,7 @@ mod tests {
     fn a_detected_browser_is_not_reported_as_one_the_user_added() {
         let view = seen(&detected("chrome"), Default::default());
         assert!(!view.custom);
-        assert_eq!(view.profiles, 1);
+        assert_eq!(view.profiles.len(), 1);
         assert_eq!(
             view.profile_names,
             vec![("Default".to_owned(), "Personal".to_owned())],
@@ -1260,102 +1283,6 @@ mod tests {
             before,
             "the file must be left exactly as it was"
         );
-    }
-
-    /// Forgetting every detected entry would take the name, arguments, icon and
-    /// place the person had given each one. Only what was hidden comes back.
-    #[test]
-    fn a_rescan_shows_what_was_hidden_and_keeps_everything_else_the_person_set() {
-        let mut chrome = detected("chrome");
-        chrome.name = "Work".to_owned();
-        chrome.extra_args = vec!["--new-window".to_owned()];
-        chrome.hidden = true;
-        let saved = vec![
-            detected("firefox"),
-            chrome,
-            custom("custom-1"),
-            detected("gone"),
-        ];
-
-        let found = rescanned(
-            vec![detected("chrome"), detected("firefox"), detected("brave")],
-            &saved,
-        );
-
-        let ids: Vec<&str> = found.browsers.iter().map(|b| b.id.as_str()).collect();
-        assert_eq!(
-            ids,
-            ["firefox", "chrome", "custom-1", "brave"],
-            "order is kept"
-        );
-        let chrome = &found.browsers[1];
-        assert_eq!(chrome.name, "Work");
-        assert_eq!(chrome.extra_args, ["--new-window"]);
-        assert!(!chrome.hidden);
-        assert_eq!((found.added, found.removed), (1, 1));
-
-        let first = rescanned(vec![detected("chrome"), detected("firefox")], &[]);
-        assert_eq!(
-            (first.added, first.removed),
-            (0, 0),
-            "nothing saved, nothing new"
-        );
-        let (mut mine, mut store) = (custom("custom-1"), detected("store"));
-        (mine.exe, store.exe) = ("C:/Apps/s.exe".to_owned(), r"C:\Apps\s.exe".to_owned());
-        let folded = rescanned(vec![detected("chrome"), store], &[detected("chrome"), mine]);
-        assert_eq!(
-            (folded.browsers.len(), folded.added),
-            (2, 0),
-            "added by hand"
-        );
-
-        let only_mine = rescanned(vec![detected("chrome")], &[custom("custom-1")]);
-        assert_eq!(
-            only_mine.added, 0,
-            "only my own browsers saved, nothing detected"
-        );
-
-        let mut typed = detected("chrome");
-        typed.private_flag = Some("--private".to_owned());
-        let fixed = rescanned(vec![detected("chrome")], &[typed]);
-        assert_eq!(
-            fixed.browsers[0].private_flag.as_deref(),
-            Some("--incognito")
-        );
-
-        let mut unknown = detected("comet");
-        unknown.private_flag = None;
-        let mut mine = detected("comet");
-        mine.private_flag = Some("--incognito".to_owned());
-        let kept = rescanned(vec![unknown], &[mine]);
-        assert_eq!(
-            kept.browsers[0].private_flag.as_deref(),
-            Some("--incognito"),
-            "what detection does not know stays as the person typed it"
-        );
-    }
-
-    #[test]
-    fn a_rescan_keeps_the_order_of_the_profiles_the_person_set() {
-        let profile = |id: &str| Profile {
-            id: id.to_owned(),
-            name: id.to_owned(),
-            args: Vec::new(),
-        };
-        let mut chrome = detected("chrome");
-        chrome.profiles = vec![profile("Alpha"), profile("Beta")];
-        let mut saved = chrome.clone();
-        saved.profile_order = vec!["Beta".to_owned(), "Alpha".to_owned()];
-
-        let found = rescanned(vec![chrome], &[saved]);
-
-        assert_eq!(found.browsers[0].profile_order, ["Beta", "Alpha"]);
-        let ids: Vec<&str> = found.browsers[0]
-            .profiles
-            .iter()
-            .map(|p| p.id.as_str())
-            .collect();
-        assert_eq!(ids, ["Beta", "Alpha"]);
     }
 
     fn edit_of(name: &str, exe: &str) -> Edit {
@@ -1466,20 +1393,13 @@ mod tests {
         );
     }
 
-    fn custom(id: &str) -> linkunbound_core::Browser {
+    pub(crate) fn custom(id: &str) -> linkunbound_core::Browser {
         linkunbound_core::Browser {
             id: id.to_owned(),
             name: id.to_owned(),
             exe: "x.exe".to_owned(),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
             custom: true,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 
@@ -1495,5 +1415,48 @@ mod tests {
     #[test]
     fn the_first_added_browser_starts_the_numbering() {
         assert_eq!(free_id(&[]), "custom-1");
+    }
+
+    #[test]
+    fn the_manager_answers_what_opened_and_an_unknown_browser_is_gone() {
+        let all = vec![detected("chrome")];
+
+        assert_eq!(
+            profile_manager_of(&all, "brave", |_| Ok(Opens::Manager)).unwrap_err(),
+            "browserGone"
+        );
+        assert_eq!(
+            profile_manager_of(&all, "chrome", |_| Ok(Opens::Manager)),
+            Ok(true)
+        );
+        assert_eq!(
+            profile_manager_of(&all, "chrome", |_| Ok(Opens::Browser)),
+            Ok(false)
+        );
+    }
+
+    #[test]
+    fn a_failed_open_comes_back_as_the_error_text_for_the_asked_browser() {
+        let all = vec![detected("chrome"), detected("brave")];
+        let mut asked = Vec::new();
+
+        let result = profile_manager_of(&all, "brave", |b| {
+            asked.push(b.id.clone());
+            Err(std::io::Error::other("no way in"))
+        });
+
+        assert_eq!(result, Err("no way in".to_owned()));
+        assert_eq!(asked, ["brave"]);
+    }
+
+    #[test]
+    fn a_browser_that_is_no_longer_there_when_opened_is_gone() {
+        let all = vec![detected("chrome")];
+
+        let result = profile_manager_of(&all, "chrome", |_| {
+            Err(std::io::Error::new(std::io::ErrorKind::NotFound, "x"))
+        });
+
+        assert_eq!(result, Err("browserGone".to_owned()));
     }
 }

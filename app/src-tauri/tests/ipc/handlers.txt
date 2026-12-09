@@ -8,11 +8,16 @@ apps_set_chosen
 browsers_add
 browsers_duplicate
 browsers_list
+browsers_make_profile_default
+browsers_open_profile_manager
 browsers_remove
 browsers_reorder
 browsers_reorder_profiles
+browsers_set_grouped
 browsers_set_hidden
+browsers_set_profile_color
 browsers_set_profile_hidden
+browsers_show_all
 browsers_update
 bundle_reinstall
 fonts_list

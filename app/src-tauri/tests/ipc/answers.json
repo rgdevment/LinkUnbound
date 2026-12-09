@@ -92,9 +92,37 @@
         [
           "Default",
           "Personal"
+        ],
+        [
+          "Other",
+          "Other"
         ]
       ],
-      "profiles": 1,
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -122,9 +150,37 @@
         [
           "Default",
           "Personal"
+        ],
+        [
+          "Other",
+          "Other"
         ]
       ],
-      "profiles": 1,
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -152,14 +208,101 @@
         [
           "Default",
           "Personal"
+        ],
+        [
+          "Other",
+          "Other"
         ]
       ],
-      "profiles": 1,
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
     }
   ],
+  "browsers_make_profile_default": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ],
+        [
+          "Other",
+          "Other"
+        ]
+      ],
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "browsers_open_profile_manager": false,
   "browsers_remove": [
     {
       "args": "--flag",
@@ -182,9 +325,37 @@
         [
           "Default",
           "Personal"
+        ],
+        [
+          "Other",
+          "Other"
         ]
       ],
-      "profiles": 1,
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -212,9 +383,37 @@
         [
           "Default",
           "Personal"
+        ],
+        [
+          "Other",
+          "Other"
         ]
       ],
-      "profiles": 1,
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -242,14 +441,64 @@
         [
           "Default",
           "Personal"
+        ],
+        [
+          "Other",
+          "Other"
         ]
       ],
-      "profiles": 1,
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
     }
   ],
+  "browsers_set_grouped": {
+    "installs_here": true,
+    "language": "en",
+    "prefs": {
+      "density": "normal",
+      "edge_warning_dismissed": false,
+      "font": null,
+      "group_profiles": true,
+      "high_contrast": false,
+      "locale": "system",
+      "looks_for_updates": true,
+      "notify_on_rule": true,
+      "picker_position": "pointer",
+      "picker_style": "bear",
+      "schema_version": 0,
+      "shortcut": "Alt+Shift+L",
+      "text_size": "normal",
+      "theme": "system"
+    },
+    "shortcut_held": "Ctrl+Alt+B",
+    "shortcut_waits": "needsConfirmation"
+  },
   "browsers_set_hidden": [
     {
       "args": "--flag",
@@ -272,9 +521,95 @@
         [
           "Default",
           "Personal"
+        ],
+        [
+          "Other",
+          "Other"
         ]
       ],
-      "profiles": 1,
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "browsers_set_profile_color": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ],
+        [
+          "Other",
+          "Other"
+        ]
+      ],
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -302,9 +637,95 @@
         [
           "Default",
           "Personal"
+        ],
+        [
+          "Other",
+          "Other"
         ]
       ],
-      "profiles": 1,
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
+  "browsers_show_all": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ],
+        [
+          "Other",
+          "Other"
+        ]
+      ],
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -332,9 +753,37 @@
         [
           "Default",
           "Personal"
+        ],
+        [
+          "Other",
+          "Other"
         ]
       ],
-      "profiles": 1,
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "short": "Browser",
       "shown_keys": {
         "Default": "p"
       }
@@ -374,9 +823,37 @@
           [
             "Default",
             "Personal"
+          ],
+          [
+            "Other",
+            "Other"
           ]
         ],
-        "profiles": 1,
+        "profiles": [
+          {
+            "color": "#3b74f2",
+            "color_from": "person",
+            "hidden": false,
+            "id": "Default",
+            "initial": "P",
+            "is_default": true,
+            "key": "P",
+            "name": "Personal",
+            "picture": "data:image/png;base64,AAAA"
+          },
+          {
+            "color": "#1c9366",
+            "color_from": "tabear",
+            "hidden": true,
+            "id": "Other",
+            "initial": "O",
+            "is_default": false,
+            "key": null,
+            "name": "Other",
+            "picture": null
+          }
+        ],
+        "short": "Browser",
         "shown_keys": {
           "Default": "p"
         }
@@ -398,6 +875,7 @@
       "density": "normal",
       "edge_warning_dismissed": false,
       "font": null,
+      "group_profiles": true,
       "high_contrast": false,
       "locale": "system",
       "looks_for_updates": true,
@@ -419,6 +897,7 @@
       "density": "normal",
       "edge_warning_dismissed": false,
       "font": null,
+      "group_profiles": true,
       "high_contrast": false,
       "locale": "system",
       "looks_for_updates": true,
@@ -440,6 +919,7 @@
       "density": "normal",
       "edge_warning_dismissed": false,
       "font": null,
+      "group_profiles": true,
       "high_contrast": false,
       "locale": "system",
       "looks_for_updates": true,
@@ -593,7 +1073,18 @@
     "associations": [
       {
         "held": true,
+        "optional": false,
+        "owner": null,
         "scheme": "https"
+      },
+      {
+        "held": false,
+        "optional": true,
+        "owner": {
+          "icon": "data:image/png;base64,AA==",
+          "name": "Reader"
+        },
+        "scheme": ".pdf"
       }
     ],
     "edge_installed": true,
@@ -608,7 +1099,18 @@
     "associations": [
       {
         "held": true,
+        "optional": false,
+        "owner": null,
         "scheme": "https"
+      },
+      {
+        "held": false,
+        "optional": true,
+        "owner": {
+          "icon": "data:image/png;base64,AA==",
+          "name": "Reader"
+        },
+        "scheme": ".pdf"
       }
     ],
     "edge_installed": true,
@@ -625,7 +1127,18 @@
     "associations": [
       {
         "held": true,
+        "optional": false,
+        "owner": null,
         "scheme": "https"
+      },
+      {
+        "held": false,
+        "optional": true,
+        "owner": {
+          "icon": "data:image/png;base64,AA==",
+          "name": "Reader"
+        },
+        "scheme": ".pdf"
       }
     ],
     "edge_installed": true,
@@ -640,7 +1153,18 @@
     "associations": [
       {
         "held": true,
+        "optional": false,
+        "owner": null,
         "scheme": "https"
+      },
+      {
+        "held": false,
+        "optional": true,
+        "owner": {
+          "icon": "data:image/png;base64,AA==",
+          "name": "Reader"
+        },
+        "scheme": ".pdf"
       }
     ],
     "edge_installed": true,
@@ -655,7 +1179,18 @@
     "associations": [
       {
         "held": true,
+        "optional": false,
+        "owner": null,
         "scheme": "https"
+      },
+      {
+        "held": false,
+        "optional": true,
+        "owner": {
+          "icon": "data:image/png;base64,AA==",
+          "name": "Reader"
+        },
+        "scheme": ".pdf"
       }
     ],
     "edge_installed": true,
@@ -682,6 +1217,7 @@
       "density": "normal",
       "edge_warning_dismissed": false,
       "font": null,
+      "group_profiles": true,
       "high_contrast": false,
       "locale": "system",
       "looks_for_updates": true,

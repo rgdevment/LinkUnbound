@@ -1,11 +1,15 @@
 use std::path::{Path, PathBuf};
 
-use linkunbound_core::{
-    Browser, Profile, chromium_home_on_mac, id_for, private_flag_for, profiles_in,
-};
+use linkunbound_core::{Browser, id_for, private_flag_for};
 use objc2::Message;
 use objc2_app_kit::NSWorkspace;
 use objc2_foundation::{NSArray, NSBundle, NSDictionary, NSLocale, NSString, NSURL};
+
+use crate::profiles::{Found, profiles_for};
+
+/// Answers for a bundle id and the path of its bundle: the real one reads the user's home, and
+/// a check may point it at another.
+type Profiles<'a> = &'a dyn Fn(&str, &str) -> Found;
 
 /// Asked of a link rather than of a scheme: `LSCopyAllHandlersForURLScheme` is
 /// the deprecated half of this pair and answers the same question.
@@ -93,36 +97,12 @@ fn web_ranks(bundle: &NSBundle) -> Vec<String> {
         .collect()
 }
 
-/// Chromium keeps its profiles beside the browser's own support directory, with
-/// no `User Data` level in between as on Windows.
-fn family_of(app: &Path) -> Option<&'static str> {
-    chromium_home_on_mac(&app.file_name()?.to_string_lossy())
-}
-
-fn user_data_dir_under(app: &Path, home: &Path) -> Option<PathBuf> {
-    Some(
-        home.join("Library")
-            .join("Application Support")
-            .join(family_of(app)?),
-    )
-}
-
-fn chromium_profiles_under(app: &Path, home: &Path) -> Vec<Profile> {
-    let Some(dir) = user_data_dir_under(app, home) else {
-        return Vec::new();
-    };
-    let Ok(raw) = std::fs::read_to_string(dir.join("Local State")) else {
-        return Vec::new();
-    };
-    profiles_in(&raw)
-}
-
-#[must_use]
-pub fn chromium_profiles(app: &str) -> Vec<Profile> {
+/// The profiles of the bundle at `app`, as this user's home holds them.
+fn profiles_at_home(bundle_id: &str, app: &str) -> Found {
     let Some(home) = std::env::var_os("HOME") else {
-        return Vec::new();
+        return Found::default();
     };
-    chromium_profiles_under(Path::new(app), &PathBuf::from(home))
+    profiles_for(bundle_id, Path::new(app), &PathBuf::from(home))
 }
 
 fn bundle_name(app: &Path) -> String {
@@ -227,12 +207,10 @@ fn spoken_name(bundle: &NSBundle) -> Option<String> {
 
 #[cfg(test)]
 fn read_bundle(found: &NSURL) -> Option<Browser> {
-    read_bundle_with(found, &chromium_profiles)
+    read_bundle_with(found, &profiles_at_home)
 }
 
-/// `profiles` answers for the bundle at the path it is given: the real ones read the user's
-/// home, and a check may point them at another.
-fn read_bundle_with(found: &NSURL, profiles: &dyn Fn(&str) -> Vec<Profile>) -> Option<Browser> {
+fn read_bundle_with(found: &NSURL, profiles: Profiles<'_>) -> Option<Browser> {
     let bundle_id = text(NSBundle::bundleWithURL(found)?.bundleIdentifier())?;
     let url = preferred(&bundle_id).unwrap_or_else(|| found.retain());
     let path = text(url.path())?;
@@ -241,19 +219,18 @@ fn read_bundle_with(found: &NSURL, profiles: &dyn Fn(&str) -> Vec<Profile>) -> O
         return None;
     }
     let app = Path::new(&path);
+    let name = name_of(&bundle, app)?;
+    let private_flag = private_flag_for(&bundle_name(app)).map(str::to_owned);
+    let found = profiles(&bundle_id, &path);
     Some(Browser {
         id: id_for(&bundle_id),
-        name: name_of(&bundle, app)?,
-        private_flag: private_flag_for(&bundle_name(app)).map(str::to_owned),
-        profiles: profiles(&path),
+        name,
+        private_flag,
+        profile_order: found.order(),
+        profiles: found.profiles,
+        profile_sources: found.sources,
         exe: path,
-        extra_args: Vec::new(),
-        icon_path: None,
-        custom: false,
-        hidden: false,
-        keys: Default::default(),
-        hidden_profiles: Default::default(),
-        profile_order: Default::default(),
+        ..Default::default()
     })
 }
 
@@ -271,7 +248,7 @@ pub fn installed_browsers() -> Vec<Browser> {
         };
         browsers_among(
             NSWorkspace::sharedWorkspace().URLsForApplicationsToOpenURL(&probe),
-            &chromium_profiles,
+            &profiles_at_home,
         )
     })
 }
@@ -280,7 +257,7 @@ pub fn installed_browsers() -> Vec<Browser> {
 /// them: the first copy of a browser stays, and what is left is sorted by name.
 fn browsers_among(
     urls: impl IntoIterator<Item = objc2::rc::Retained<NSURL>>,
-    profiles: &dyn Fn(&str) -> Vec<Profile>,
+    profiles: Profiles<'_>,
 ) -> Vec<Browser> {
     let mut found: Vec<Browser> = Vec::new();
     for url in urls {
@@ -295,8 +272,7 @@ fn browsers_among(
 #[cfg(test)]
 mod tests {
     use super::{
-        add_unseen, chromium_profiles, info_string, installed_browsers, is_destination,
-        read_bundle, user_data_dir_under, web_ranks,
+        add_unseen, info_string, installed_browsers, is_destination, read_bundle, web_ranks,
     };
     use linkunbound_core::Browser;
     use objc2_foundation::NSBundle;
@@ -311,15 +287,7 @@ mod tests {
             id: id.to_owned(),
             name: id.to_owned(),
             exe: format!("/Applications/{id}.app"),
-            profiles: Vec::new(),
-            extra_args: Vec::new(),
-            private_flag: None,
-            icon_path: None,
-            custom: false,
-            hidden: false,
-            keys: Default::default(),
-            hidden_profiles: Default::default(),
-            profile_order: Default::default(),
+            ..Default::default()
         }
     }
 
@@ -400,136 +368,12 @@ mod tests {
         assert!(is_destination("com.example.browser", &[]));
     }
 
-    /// The path carries no `User Data` level here, and looking for the Windows one found
-    /// nothing: every Chromium browser reported a single nameless profile.
-    #[test]
-    fn each_chromium_family_is_looked_for_where_it_actually_keeps_its_profiles() {
-        let of = |app: &str| {
-            user_data_dir_under(Path::new(app), Path::new("/Users/test"))
-                .map(|d| d.to_string_lossy().into_owned())
-                .unwrap_or_default()
-        };
-        assert!(
-            of("/Applications/Google Chrome.app").ends_with("Application Support/Google/Chrome")
-        );
-        assert!(
-            of("/Applications/Microsoft Edge.app").ends_with("Application Support/Microsoft Edge")
-        );
-        assert!(
-            of("/Applications/Brave Browser.app")
-                .ends_with("Application Support/BraveSoftware/Brave-Browser")
-        );
-        assert!(of("/Applications/Vivaldi.app").ends_with("Application Support/Vivaldi"));
-    }
-
-    #[test]
-    fn each_chrome_channel_keeps_its_own_profiles() {
-        let of = |app: &str| {
-            user_data_dir_under(Path::new(app), Path::new("/Users/test"))
-                .map(|d| d.to_string_lossy().into_owned())
-                .unwrap_or_default()
-        };
-        assert!(of("/Applications/Google Chrome Canary.app").ends_with("Google/Chrome Canary"));
-        assert!(of("/Applications/Google Chrome Beta.app").ends_with("Google/Chrome Beta"));
-        assert!(of("/Applications/Google Chrome Dev.app").ends_with("Google/Chrome Dev"));
-        assert!(of("/Applications/Google Chrome.app").ends_with("Google/Chrome"));
-    }
-
-    #[test]
-    fn the_other_chromium_families_keep_their_profiles_where_they_do() {
-        let of = |app: &str| {
-            user_data_dir_under(Path::new(app), Path::new("/Users/test"))
-                .map(|d| d.to_string_lossy().into_owned())
-                .unwrap_or_default()
-        };
-        assert!(of("/Applications/Chromium.app").ends_with("Application Support/Chromium"));
-        assert!(of("/Applications/Arc.app").ends_with("Application Support/Arc/User Data"));
-        assert!(of("/Applications/Opera.app").ends_with("com.operasoftware.Opera"));
-        assert!(of("/Applications/Opera GX.app").ends_with("com.operasoftware.OperaGX"));
-        assert!(
-            of("/Users/marc/Applications/Firefox.app").is_empty(),
-            "a name is not a path"
-        );
-        assert!(of("/Users/operations/Applications/Firefox.app").is_empty());
-        assert!(of("/Users/ana/chrome-downloads/Safari.app").is_empty());
-        assert!(of("/Applications").is_empty());
-    }
-
-    /// Edge is Chromium but keeps its profiles somewhere of its own, and the generic marker
-    /// would send it to Chrome's directory: the profiles shown would be another browser's.
-    #[test]
-    fn edge_is_not_sent_to_the_directory_chrome_keeps() {
-        let edge = user_data_dir_under(
-            Path::new("/Applications/Microsoft Edge.app"),
-            Path::new("/Users/test"),
-        )
-        .expect("a place");
-        assert!(!edge.to_string_lossy().contains("Google"));
-    }
-
-    #[test]
-    fn a_browser_outside_the_chromium_families_reports_no_profiles() {
-        assert!(chromium_profiles("/Applications/Firefox.app").is_empty());
-        assert!(chromium_profiles("/Applications/Safari.app").is_empty());
-        let home = std::path::PathBuf::from(std::env::var_os("HOME").expect("a home"));
-        for app in [
-            "/Applications/Google Chrome.app",
-            "/Applications/Vivaldi.app",
-        ] {
-            assert_eq!(
-                chromium_profiles(app),
-                super::chromium_profiles_under(Path::new(app), &home),
-                "{app}: the profiles are whatever this home holds"
-            );
-        }
-    }
-
     fn scratch(name: &str) -> std::path::PathBuf {
         let dir =
             std::env::temp_dir().join(format!("linkunbound-detect-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a scratch directory");
         dir
-    }
-
-    #[test]
-    fn the_profiles_are_read_from_local_state_beside_the_support_directory() {
-        let home = scratch("home");
-        let chrome = home
-            .join("Library")
-            .join("Application Support")
-            .join("Google")
-            .join("Chrome");
-        std::fs::create_dir_all(&chrome).expect("a support directory");
-        std::fs::write(
-            chrome.join("Local State"),
-            r#"{"profile":{"info_cache":{"Default":{"name":"Personal"},"Profile 1":{"name":"Work"}}}}"#,
-        )
-        .expect("a local state");
-
-        let mut found =
-            super::chromium_profiles_under(Path::new("/Applications/Google Chrome.app"), &home);
-        found.sort_by(|a, b| a.id.cmp(&b.id));
-        let named: Vec<(&str, &str)> = found
-            .iter()
-            .map(|p| (p.id.as_str(), p.name.as_str()))
-            .collect();
-        assert_eq!(named, [("Default", "Personal"), ("Profile 1", "Work")]);
-        assert!(
-            found
-                .iter()
-                .all(|p| p.args == [format!("--profile-directory={}", p.id)])
-        );
-        assert!(
-            super::chromium_profiles_under(Path::new("/Applications/Firefox.app"), &home)
-                .is_empty()
-        );
-        assert!(
-            super::chromium_profiles_under(Path::new("/Applications/Brave Browser.app"), &home)
-                .is_empty(),
-            "a family with no local state yet has no profiles"
-        );
-        let _ = std::fs::remove_dir_all(&home);
     }
 
     fn fake_bundle(
@@ -727,6 +571,10 @@ mod tests {
                 "Microsoft Edge",
                 r#"{"profile":{"info_cache":{"Default":{"name":"Me"}}}}"#,
             ),
+            (
+                "net.imput.helium",
+                r#"{"profile":{"info_cache":{"Default":{"name":"Home"},"Profile 2":{"name":"Desk"}}}}"#,
+            ),
         ] {
             std::fs::create_dir_all(support.join(folder)).expect("a support folder");
             std::fs::write(support.join(folder).join("Local State"), state).expect("a state");
@@ -781,6 +629,13 @@ mod tests {
             ),
             fake_bundle(
                 &dir,
+                "Trabajo.app",
+                &format!(
+                    r#"<key>CFBundleIdentifier</key><string>net.imput.helium</string><key>CFBundleDisplayName</key><string>Trabajo</string>{web_default}"#
+                ),
+            ),
+            fake_bundle(
+                &dir,
                 "Firefox Copy.app",
                 &format!(
                     r#"<key>CFBundleIdentifier</key><string>dev.linkunbound.test.firefox</string>{web_default}"#
@@ -788,9 +643,23 @@ mod tests {
             ),
         ];
 
-        let found = super::browsers_among(urls, &|app| {
-            super::chromium_profiles_under(Path::new(app), &home)
+        let mut found = super::browsers_among(urls, &|id, app| {
+            crate::profiles::profiles_for(id, Path::new(app), &home)
         });
+        let renamed = found
+            .iter()
+            .position(|b| b.id == "net-imput-helium")
+            .map(|at| found.remove(at))
+            .expect("Helium, whatever its file is called");
+        assert!(renamed.exe.ends_with("/Trabajo.app"), "{}", renamed.exe);
+        let mut ids: Vec<&str> = renamed.profiles.iter().map(|p| p.id.as_str()).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, ["Default", "Profile 2"], "found by its bundle id");
+        assert_eq!(
+            renamed.profile_sources,
+            [support.join("net.imput.helium").join("Local State")]
+        );
+        let local_state = support.join("Google").join("Chrome").join("Local State");
 
         let seen: Vec<(&str, &str, Option<&str>)> = found
             .iter()
@@ -838,6 +707,11 @@ mod tests {
             [("Default".to_owned(), "Me".to_owned())]
         );
         assert!(found[0].profiles.is_empty() && found[3].profiles.is_empty());
+        for chrome in [&found[1], &renamed] {
+            let ids: Vec<String> = chrome.profiles.iter().map(|p| p.id.clone()).collect();
+            assert_eq!(chrome.profile_order, ids);
+        }
+        assert_eq!(found[1].profile_sources, [local_state]);
         assert!(
             found
                 .iter()
@@ -874,7 +748,10 @@ mod tests {
         let mut mine = one("custom-1");
         mine.custom = true;
 
-        let all = linkunbound_core::merge(super::browsers_among(urls, &|_| Vec::new()), &[mine]);
+        let all = linkunbound_core::merge(
+            super::browsers_among(urls, &|_, _| crate::profiles::Found::default()),
+            &[mine],
+        );
 
         let ids: Vec<&str> = all.iter().map(|b| b.id.as_str()).collect();
         assert_eq!(
@@ -906,10 +783,11 @@ mod tests {
             );
             for profile in &browser.profiles {
                 assert!(
-                    profile
-                        .args
-                        .iter()
-                        .any(|a| a.starts_with("--profile-directory="))
+                    profile.args.iter().any(|a| {
+                        a.starts_with("--profile-directory=") || a == "-P" || a == "--profile"
+                    }),
+                    "{:?}",
+                    profile.args
                 );
             }
         }
