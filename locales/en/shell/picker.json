@@ -32,5 +32,11 @@
   "remember_file_type": "Remember all .{{extension}} files",
   "remember_from_app": "Remember from {{app}}",
   "wrapper_unresolved": "Wrapped link: the real destination is known once it opens",
-  "no_browsers": "No browser to offer. Add one in Settings."
+  "no_browsers": "No browser to offer. Add one in Settings.",
+  "picker_more_profiles": "See the {{count}} profiles of {{browser}}",
+  "picker_hint_move": "move",
+  "picker_hint_open": "open",
+  "picker_hint_remember": "remember",
+  "picker_hint_private": "private",
+  "picker_hint_close": "close"
 }

@@ -32,5 +32,11 @@
   "remember_file_type": "Recordar todos los .{{extension}}",
   "remember_from_app": "Recordar desde {{app}}",
   "wrapper_unresolved": "Enlace envuelto: el destino real se conocerá al abrirlo",
-  "no_browsers": "Ningún navegador que ofrecer. Agrega uno en Ajustes."
+  "no_browsers": "Ningún navegador que ofrecer. Agrega uno en Ajustes.",
+  "picker_more_profiles": "Ver los {{count}} perfiles de {{browser}}",
+  "picker_hint_move": "mover",
+  "picker_hint_open": "abrir",
+  "picker_hint_remember": "recordar",
+  "picker_hint_private": "privado",
+  "picker_hint_close": "cerrar"
 }
