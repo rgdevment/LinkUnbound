@@ -950,6 +950,29 @@ pub fn indirect_string(reference: &str) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
+/// What Windows itself shows for a class whose own keys name no application.
+pub(crate) fn friendly_app_name(prog_id: &str) -> Option<String> {
+    use windows::Win32::UI::Shell::{ASSOCF_NONE, ASSOCSTR_FRIENDLYAPPNAME, AssocQueryStringW};
+    use windows::core::{HSTRING, PCWSTR, PWSTR};
+    let mut said = [0u16; 512];
+    let mut length = u32::try_from(said.len()).ok()?;
+    unsafe {
+        AssocQueryStringW(
+            ASSOCF_NONE,
+            ASSOCSTR_FRIENDLYAPPNAME,
+            &HSTRING::from(prog_id),
+            PCWSTR::null(),
+            Some(PWSTR(said.as_mut_ptr())),
+            &raw mut length,
+        )
+    }
+    .ok()
+    .ok()?;
+    let end = said.iter().position(|&c| c == 0).unwrap_or(said.len());
+    let text = String::from_utf16_lossy(&said[..end]);
+    (!text.trim().is_empty()).then(|| text.trim().to_owned())
+}
+
 /// The icon Explorer shows for this file, at the side asked for, as RGBA pixels.
 /// `None` when the path is unreachable or carries no icon — a network drive, a
 /// stripped binary.
