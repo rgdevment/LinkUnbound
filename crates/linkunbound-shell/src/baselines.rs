@@ -320,9 +320,10 @@ fn measured(
 }
 
 /// The sheet of every look at every density, grouped and not, for a lone browser with profiles
-/// (two rows), eight rows in six cards, and eighteen rows in thirteen cards. The List, Keys,
-/// Orbit and Text sheets share their measures; Tiles and the cards grow with the cards and the
-/// profiles under them; Compact is a strip of icons that only widens.
+/// (two rows), eight rows in six cards, and eighteen rows in thirteen cards. The List, Keys and
+/// Text sheets share their measures; Tiles and the cards grow with the cards and the profiles
+/// under them; Compact is a strip of icons that only widens; Orbit is a disk of the same size at
+/// every density, drawn as Tabear past nine destinations as the resident draws it.
 #[test]
 fn every_look_measures_what_it_has_always_measured_at_every_density() {
     // Every mismatch is gathered, so one run shows all the numbers that drifted.
@@ -344,14 +345,24 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
             let zoom = 1.0_f32;
             for (rows, cards_when_grouped) in [(&lone, 2), (&some, 6), (&many, 13)] {
                 for grouped in [false, true] {
-                    let picker = measured(look, density, grouped, rows);
+                    let drawn = crate::drawn_look(look, rows, grouped);
+                    if look == crate::Look::Orbit {
+                        let past_nine_destinations = rows.len() == many.len();
+                        let want = if past_nine_destinations {
+                            crate::Look::Bear
+                        } else {
+                            crate::Look::Orbit
+                        };
+                        assert_eq!(drawn, want, "Orbit, {} rows", rows.len());
+                    }
+                    let picker = measured(drawn, density, grouped, rows);
                     let what = format!(
-                        "{look:?}, {density:?}, {} rows, grouped {grouped}",
+                        "{look:?} drawn as {drawn:?}, {density:?}, {} rows, grouped {grouped}",
                         rows.len()
                     );
                     // A lone browser shows each profile on top of it, never in cards.
                     let draws_cards = matches!(
-                        look,
+                        drawn,
                         crate::Look::List
                             | crate::Look::Text
                             | crate::Look::Bear
@@ -365,7 +376,7 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                         rows.len()
                     };
                     let list_like = 56.0 + 1.0 + cards.min(9) as f32 * row + 11.0 + 1.0 + 74.0;
-                    match look {
+                    match drawn {
                         crate::Look::List | crate::Look::Text => {
                             near(picker.get_wanted_height(), list_like, &what);
                             sheet_widths.push((
@@ -376,7 +387,7 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                             ));
                             near(picker.get_drawn_icon_side(), icon_of(density), &what);
                         }
-                        crate::Look::Keys | crate::Look::Orbit => {
+                        crate::Look::Keys => {
                             let flat =
                                 56.0 + 1.0 + rows.len().min(9) as f32 * row + 11.0 + 1.0 + 74.0;
                             near(picker.get_wanted_height(), flat, &what);
@@ -387,6 +398,13 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                                 what.clone(),
                             ));
                             near(picker.get_drawn_icon_side(), icon_of(density), &what);
+                            assert!(!picker.get_grouped(), "{what}");
+                        }
+                        crate::Look::Orbit => {
+                            // Density never changes the disk nor its icons.
+                            near(picker.get_wanted_height(), crate::orbit::DISK + 52.0, &what);
+                            near(picker.get_wanted_width(), crate::orbit::DISK, &what);
+                            near(picker.get_drawn_icon_side(), 38.0, &what);
                             assert!(!picker.get_grouped(), "{what}");
                         }
                         crate::Look::Bear => {
