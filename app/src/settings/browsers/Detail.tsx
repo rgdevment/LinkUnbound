@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
@@ -26,6 +27,52 @@ export function nextColor(profile: ProfileView): string | null {
   const at = PALETTE.indexOf(profile.color.toLowerCase() as (typeof PALETTE)[number]);
   if (profile.color_from === "person" && at === PALETTE.length - 1) return null;
   return PALETTE[(at + 1) % PALETTE.length];
+}
+
+function GuardedNote({
+  browser,
+  kept,
+  run,
+}: Readonly<{ browser: BrowserView; kept: boolean; run: Run }>) {
+  const t = useWords();
+  const refused = browser.profiles_guarded === "refused";
+  const read = () => run("browsers_read_profiles", { id: browser.id });
+  return (
+    <div className="flex flex-col gap-2 border-b border-hair px-3.5 py-3">
+      <div role="status" className="flex flex-col gap-2">
+        <p className={`m-0 text-md font-medium ${refused ? "text-caution" : ""}`}>
+          {t(refused ? "profilesRefusedTitle" : "profilesGuardedTitle", { browser: browser.name })}
+        </p>
+        <p className="m-0 text-sm text-mut">
+          {t(refused ? "profilesRefusedBody" : "profilesGuardedBody", { browser: browser.name })}{" "}
+          {kept ? t("profilesGuardedKept") : t("profilesGuardedNone", { browser: browser.name })}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {refused ? (
+          <>
+            <Button
+              small
+              kind="primary"
+              onClick={() => invoke("system_open_files_and_folders").catch(() => undefined)}
+            >
+              {t("profilesRefusedOpen")}
+            </Button>
+            <Button small onClick={read}>
+              {t("profilesRefusedRetry")}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button small kind="primary" onClick={read}>
+              {t("profilesGuardedRead")}
+            </Button>
+            <span className="text-sm text-mut">{t("profilesGuardedReadNote")}</span>
+          </>
+        )}
+      </div>
+    </div>
+  );
 }
 
 function Badge({ profile }: { profile: ProfileView }) {
@@ -106,6 +153,7 @@ export default function Detail({
 
   const profiles: ProfileView[] = Array.isArray(browser.profiles) ? browser.profiles : [];
   const source = sourceOf(browser, profiles);
+  const guarded = browser.profiles_guarded != null;
   const ids = profiles.map((p) => p.id);
   const fresh = before ? ids.filter((id) => !before.includes(id)) : [];
   const move = (at: number, step: number) => {
@@ -229,10 +277,13 @@ export default function Detail({
 
       <Section title={t("profilesTitle")}>
         <Card>
+          {guarded && <GuardedNote browser={browser} kept={profiles.length > 0} run={run} />}
           {profiles.length === 0 ? (
-            <p className="m-0 px-3.5 py-3 text-sm text-mut">
-              {source === "webkit" ? t("profilesWebkit") : t("profilesSingle")}
-            </p>
+            !guarded && (
+              <p className="m-0 px-3.5 py-3 text-sm text-mut">
+                {source === "webkit" ? t("profilesWebkit") : t("profilesSingle")}
+              </p>
+            )
           ) : (
             <ul aria-label={t("profilesTitle")} className="m-0 list-none p-0">
               {profiles.map((p, at) => {
@@ -325,7 +376,7 @@ export default function Detail({
               })}
             </ul>
           )}
-          {(source === "chromium" || source === "gecko") && (
+          {!guarded && (source === "chromium" || source === "gecko") && (
             <div className="flex items-center gap-3 border-t border-hair px-3.5 py-3">
               <p className="m-0 min-w-0 flex-1 text-sm text-mut">
                 {source === "gecko" ? t("profilesHowGecko") : t("profilesHowChromium")}

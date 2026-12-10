@@ -43,6 +43,7 @@ const CHROME_ALL = {
   ...CHROME,
   profiles: CHROME.profiles.map((p) => ({ ...p, hidden: false })),
   hidden_profiles: [] as string[],
+  profiles_guarded: null as "unasked" | "refused" | null,
 };
 
 const WITH_PICTURE = {

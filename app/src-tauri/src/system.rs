@@ -78,7 +78,7 @@ pub struct Legacy {
     pub version: Option<String>,
 }
 
-pub use crate::platform::browsers;
+pub use crate::platform::{ask_to_read_profiles, browsers};
 
 /// Off the main thread: it resolves the owners' pictures, and the window asks on every focus.
 #[tauri::command(async)]
@@ -132,6 +132,11 @@ pub fn system_register_anyway() -> Result<SystemState, String> {
 #[tauri::command]
 pub fn system_open_default_apps() -> Result<(), String> {
     Current.open_default_apps()
+}
+
+#[tauri::command]
+pub fn system_open_files_and_folders() -> Result<(), String> {
+    crate::platform::open_files_and_folders()
 }
 
 #[cfg(test)]

@@ -1,4 +1,5 @@
 {
+  "macos_app_data_usage": "tabear reads the list of a browser's profiles (names, folders, colors and pictures) so the picker can open each one, only after you ask it to in Settings.",
   "macos_desktop_folder_usage": "tabear opens a web page or PDF you double-clicked on your Desktop with the browser you pick.",
   "macos_documents_folder_usage": "tabear opens a web page or PDF you double-clicked in your Documents with the browser you pick.",
   "macos_downloads_folder_usage": "tabear opens a web page or PDF you double-clicked in your Downloads with the browser you pick.",

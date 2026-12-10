@@ -187,6 +187,7 @@ test("Info.plist says in English what en/shell/macos_system.json says", () => {
   const plist = readFileSync(join(repo, "app", "src-tauri", "Info.plist"), "utf8");
   const value = (key) => new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`).exec(plist)?.[1];
   const en = english("macos_system.json");
+  assert.equal(value("NSAppDataUsageDescription"), en.macos_app_data_usage);
   assert.equal(value("NSDesktopFolderUsageDescription"), en.macos_desktop_folder_usage);
   assert.equal(value("NSDocumentsFolderUsageDescription"), en.macos_documents_folder_usage);
   assert.equal(value("NSDownloadsFolderUsageDescription"), en.macos_downloads_folder_usage);

@@ -33,6 +33,8 @@ export type BrowserView = {
   keys: Record<string, string>;
   shown_keys: Record<string, string>;
   hidden_profiles: string[];
+  /// macOS keeps the folder its profiles live in from other apps: unread until the person asks.
+  profiles_guarded: "unasked" | "refused" | null;
 };
 
 export type Edit = {

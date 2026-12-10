@@ -38,6 +38,7 @@ const browser = (over: Partial<BrowserView> = {}): BrowserView => ({
   keys: {},
   shown_keys: {},
   hidden_profiles: [],
+  profiles_guarded: null,
   ...over,
 });
 
@@ -201,6 +202,58 @@ describe("browser detail", () => {
     open(browser({ id: "odd", name: "Raro", exe: "C:/raro.exe" }));
     expect(screen.getByText(/tiene un solo perfil/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Administrar/ })).not.toBeInTheDocument();
+  });
+
+  describe("guarded profiles", () => {
+    const guarded = (state: "unasked" | "refused", profiles: ProfileView[] = []) =>
+      browser({ id: "brave", name: "Brave", profiles, profiles_guarded: state });
+
+    it("shows no note for a browser that is not guarded", () => {
+      open(TWO);
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Leer perfiles" })).not.toBeInTheDocument();
+    });
+
+    it("asks before reading and runs the read for that browser", async () => {
+      const { run } = open(guarded("unasked"));
+      expect(screen.getByText("macOS protege los datos de Brave")).toBeInTheDocument();
+      expect(screen.queryByText(/tiene un solo perfil/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Nuevo perfil" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Administrar/ })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Leer perfiles" }));
+      expect(run).toHaveBeenCalledWith("browsers_read_profiles", { id: "brave" });
+    });
+
+    it("says how to allow it when macOS refused", async () => {
+      invoke.mockResolvedValue(undefined);
+      const { run } = open(guarded("refused"));
+      expect(
+        screen.getByText("macOS no dejó que tabear leyera los perfiles de Brave"),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Leer perfiles" })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Abrir Ajustes del Sistema" }));
+      expect(invoke).toHaveBeenCalledWith("system_open_files_and_folders");
+      expect(run).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole("button", { name: "Volver a intentar" }));
+      expect(run).toHaveBeenCalledWith("browsers_read_profiles", { id: "brave" });
+    });
+
+    it("keeps the kept profiles on screen and says so", () => {
+      open(guarded("unasked", [PERSONAL, WORK]));
+      expect(
+        screen.getByText(/usa los perfiles que tabear leyó la última vez/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/como un solo destino/)).not.toBeInTheDocument();
+      expect(screen.getByText("Trabajo")).toBeInTheDocument();
+    });
+
+    it("says the picker shows one destination when nothing was kept", () => {
+      open(guarded("unasked"));
+      expect(screen.getByText(/muestra Brave como un solo destino/)).toBeInTheDocument();
+      expect(screen.queryByText(/leyó la última vez/)).not.toBeInTheDocument();
+    });
   });
 
   describe("manage", () => {

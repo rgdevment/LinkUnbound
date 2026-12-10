@@ -15,3 +15,12 @@ mod window_chrome;
 pub fn browsers() -> Vec<linkunbound_core::Browser> {
     linkunbound_linux::installed_browsers()
 }
+
+/// Only macOS guards a browser's profiles from other apps.
+pub fn ask_to_read_profiles(_exe: &str) -> bool {
+    false
+}
+
+pub fn open_files_and_folders() -> Result<(), String> {
+    Err("notOnThisPlatform".to_owned())
+}

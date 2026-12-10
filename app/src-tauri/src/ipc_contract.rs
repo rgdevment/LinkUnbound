@@ -170,6 +170,7 @@ fn browser() -> BrowserView {
         keys: BTreeMap::from([("Default".to_owned(), 'p')]),
         shown_keys: BTreeMap::from([("Default".to_owned(), 'p')]),
         hidden_profiles: vec!["Other".to_owned()],
+        profiles_guarded: Some(linkunbound_core::Guarded::Refused),
     }
 }
 
@@ -241,6 +242,7 @@ fn answers() -> BTreeMap<&'static str, Value> {
         ("browsers_make_profile_default", browsers()),
         ("browsers_show_all", browsers()),
         ("browsers_open_profile_manager", json!(false)),
+        ("browsers_read_profiles", browsers()),
         ("browsers_set_grouped", to(settings())),
         ("browsers_remove", browsers()),
         ("browsers_add", browsers()),
@@ -289,6 +291,7 @@ fn answers() -> BTreeMap<&'static str, Value> {
         ("system_set_registered", state()),
         ("system_set_startup", state()),
         ("system_open_default_apps", nothing.clone()),
+        ("system_open_files_and_folders", nothing.clone()),
         ("system_repair", state()),
         ("system_register_anyway", state()),
         ("system_open_elsewhere", nothing.clone()),

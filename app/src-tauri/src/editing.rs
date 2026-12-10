@@ -53,6 +53,7 @@ pub struct BrowserView {
     pub shown_keys: BTreeMap<String, char>,
     /// The profiles kept out of the picker, by id.
     pub hidden_profiles: Vec<String>,
+    pub profiles_guarded: Option<linkunbound_core::Guarded>,
 }
 
 pub fn seen(browser: &Browser, shown_keys: BTreeMap<String, char>) -> BrowserView {
@@ -91,6 +92,7 @@ pub fn seen_with(
         keys: browser.keys.clone(),
         shown_keys,
         hidden_profiles: browser.hidden_profiles.iter().cloned().collect(),
+        profiles_guarded: browser.profiles_guarded,
     }
 }
 
@@ -493,6 +495,22 @@ mod tests {
                 .collect(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_browser_left_unread_reaches_the_screen_marked_so() {
+        let mut guarded = browser("chrome", &[("Default", "Work")]);
+        assert_eq!(seen(&guarded, BTreeMap::new()).profiles_guarded, None);
+
+        guarded.profiles_guarded = Some(linkunbound_core::Guarded::Refused);
+        let view = seen(&guarded, BTreeMap::new());
+        assert_eq!(
+            view.profiles_guarded,
+            Some(linkunbound_core::Guarded::Refused)
+        );
+        assert_eq!(view.profiles.len(), 1);
+        let json = serde_json::to_value(&view).unwrap();
+        assert_eq!(json["profiles_guarded"], "refused");
     }
 
     #[test]

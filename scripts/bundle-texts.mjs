@@ -57,6 +57,7 @@ const TOKENS_BY_KEY = { installer_webview2_install_error: { code: "$1" } };
 
 export const BY_ENGLISH_TEXT = Symbol("the English text");
 export const PLIST_KEYS = {
+  macos_app_data_usage: "NSAppDataUsageDescription",
   macos_desktop_folder_usage: "NSDesktopFolderUsageDescription",
   macos_documents_folder_usage: "NSDocumentsFolderUsageDescription",
   macos_downloads_folder_usage: "NSDownloadsFolderUsageDescription",

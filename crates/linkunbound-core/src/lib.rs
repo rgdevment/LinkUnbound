@@ -6,6 +6,7 @@ mod config;
 mod detect;
 pub mod fonts;
 mod gecko;
+mod guarded;
 pub mod home;
 mod hostile;
 mod i18n;
@@ -68,6 +69,7 @@ pub use detect::{
     hand_added_chromium_profiles, id_for, profiles_in,
 };
 pub use gecko::{GeckoProfile, GeckoProfiles, gecko_profiles};
+pub use guarded::{Consent, Guarded, guarded_on_mac, left_unread, macos_major};
 pub use hostile::{as_file_name, disarm, is_remote};
 pub use i18n::{Language, Strings};
 pub use icons::{cached_icon, prune as prune_icons};
