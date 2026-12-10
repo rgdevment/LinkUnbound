@@ -242,6 +242,24 @@ export component Picker inherits Window {
         root.pinned-private = !root.pinned-private;
         root.private-on = root.pinned-private;
     }
+    // The Shift of a Shift+Tab steps back through the reaches: it is not the Shift that opens
+    // privately, and it keeps the mask dark until it is let go or another key is typed with it.
+    in-out property <bool> shift-spent: false;
+    /// Whether Shift is down, from a key or from what the system says: the mask follows it.
+    public function hear-shift(down: bool) {
+        if (!down) {
+            root.shift-spent = false;
+        }
+        root.private-on = root.pinned-private || (down && !root.shift-spent);
+    }
+    // Return, a digit or a letter typed with that Shift still held asks for privacy again; the
+    // modifiers alone, the arrows, Tab and Escape only move or put away.
+    pure function asks-with-shift(text: string) -> bool {
+        return text != Key.Shift && text != Key.ShiftR && text != Key.Control && text != Key.ControlR
+            && text != Key.Alt && text != Key.AltGr && text != Key.Meta && text != Key.MetaR
+            && text != Key.CapsLock && text != Key.Tab && text != Key.Backtab && text != Key.Escape
+            && text != Key.LeftArrow && text != Key.RightArrow && text != Key.UpArrow && text != Key.DownArrow;
+    }
     function step-chosen(by: int, by-card: bool) {
         root.chosen-at = root.step-row(by, by-card);
     }
@@ -252,7 +270,12 @@ export component Picker inherits Window {
         opacity: root.away ? 0 : 1;
         // Shift is held, not toggled: the mask lights while it is down.
         key-pressed(event) => {
-            root.private-on = event.modifiers.shift || root.pinned-private;
+            if (event.text == Key.Backtab || (event.text == Key.Tab && event.modifiers.shift)) {
+                root.shift-spent = true;
+            } else if (root.asks-with-shift(event.text)) {
+                root.shift-spent = false;
+            }
+            root.hear-shift(event.modifiers.shift);
             if (event.text == Key.Escape) {
                 if (root.more-open) {
                     root.more-open = false;
@@ -273,6 +296,7 @@ export component Picker inherits Window {
             // included; elsewhere they walk the reaches. Tab and Shift+Tab walk them everywhere.
             if ((root.cards || root.look == Look.compact) && (event.text == Key.LeftArrow || event.text == Key.RightArrow)) {
                 root.step-chosen(event.text == Key.RightArrow ? 1 : -1, false);
+                root.more-open = false;
                 return accept;
             }
             // Up and down go a row of cards at a time, onto each card's browser.
@@ -314,7 +338,7 @@ export component Picker inherits Window {
             return reject;
         }
         key-released(event) => {
-            root.private-on = event.modifiers.shift || root.pinned-private;
+            root.hear-shift(event.modifiers.shift);
             return reject;
         }
 

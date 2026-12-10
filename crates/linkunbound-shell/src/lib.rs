@@ -305,6 +305,9 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
     window.set_hint_close(words.picker_hint_close.into());
     window.set_update_later(words.update_later.into());
     window.set_private_on(false);
+    // Unheard on Wayland once hidden: a Shift+Tab's Shift let go there would keep the next
+    // picker's Shift from opening privately.
+    window.set_shift_spent(false);
     // Pinned for a link, not for the day: left set, every later picker opened privately.
     window.set_pinned_private(false);
     window.set_more_open(false);

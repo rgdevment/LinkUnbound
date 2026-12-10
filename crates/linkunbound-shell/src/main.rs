@@ -363,8 +363,7 @@ impl Ui {
                 };
                 // The icon has to say what a click would do, and a modifier held while the
                 // pointer works may produce no key event to learn it from.
-                ui.picker
-                    .set_private_on(ui.picker.get_pinned_private() || Current.shift_is_down());
+                ui.picker.invoke_hear_shift(Current.shift_is_down());
                 if Current.is_in_front(ours) {
                     ui.held_focus.set(true);
                 } else if still_settling(ui.put_up.get())
@@ -645,8 +644,9 @@ fn main() -> Result<(), slint::PlatformError> {
                 return;
             };
             // The pointer can do the whole errand with Shift held and never produce a key event,
-            // so the modifier is read now rather than recalled from one.
-            let private = private || Current.shift_is_down();
+            // so the modifier is read now rather than recalled from one. The Shift of a Shift+Tab
+            // still held stepped through the reaches and asked for nothing private.
+            let private = private || (Current.shift_is_down() && !window.get_shift_spent());
             Current.let_whoever_opens_next_come_forward();
             match opener::launch(
                 &catalogue(),

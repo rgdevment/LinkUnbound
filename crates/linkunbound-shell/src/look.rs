@@ -407,6 +407,8 @@ mod host_baselines;
 
 #[cfg(test)]
 mod orbit;
+#[cfg(test)]
+mod shift_keys;
 
 #[cfg(test)]
 mod tests {
