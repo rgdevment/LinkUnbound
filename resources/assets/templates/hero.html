@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<!-- Colours and shapes copy the dark Windows tokens in crates/linkunbound-shell/ui/tokens.slint. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 864px; height: 552px; overflow: hidden; background: #0d1530; }
+  body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #F0F1F4; -webkit-font-smoothing: antialiased; }
+  .stage { position: relative; width: 864px; height: 552px; overflow: hidden;
+    background:
+      radial-gradient(70% 80% at 18% 108%, #2a4a9a 0%, #1a2c66 38%, transparent 72%),
+      radial-gradient(60% 60% at 100% 0%, #16245a 0%, transparent 70%),
+      linear-gradient(160deg, #0f1838 0%, #0b1330 55%, #101d48 100%); }
+
+  .chat { position: absolute; left: 22px; top: 24px; width: 520px; height: 320px; border-radius: 8px;
+    background: #1c1e25; border: 1px solid #ffffff17; box-shadow: 0 18px 40px #00000066; }
+  .chat .bar { height: 37px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+    font-size: 13px; font-weight: 600; border-bottom: 1px solid #ffffff14; }
+  .chat .bar i { width: 10px; height: 10px; border-radius: 2.5px; background: #8b5cf6; }
+  .chat .msg { position: absolute; left: 14px; font-size: 13px; color: #D6DAE3; white-space: nowrap; }
+  .chat .msg b { color: #F0F1F4; font-weight: 600; margin-right: 4px; }
+  .chat .link { color: #8AB4FF; text-decoration: underline; text-underline-offset: 2px; border-radius: 3px; padding: 1px 2px; margin-left: -2px; }
+
+  .picker { position: absolute; left: 250px; top: 131px; width: 590px; height: 386px; transform-origin: 50% 40%; }
+  .sheet { position: absolute; inset: 0; border-radius: 8px; overflow: hidden;
+    background: linear-gradient(180deg, #282B36c4 0%, #1A1C23c7 100%);
+    backdrop-filter: blur(26px) saturate(1.2);
+    box-shadow: 0 0 0 1px #ffffff1a, inset 0 1px 0 #ffffff2e, 0 24px 60px #000000a0; }
+  .glint { position: absolute; inset: 0; background: linear-gradient(135deg, #7FA2FF24 0%, #7FA2FF00 45%); }
+  .tools { position: absolute; top: 11px; right: 10px; display: flex; align-items: center; gap: 2px; }
+  .tools .t { width: 28px; height: 28px; display: grid; place-items: center; color: #AAB1C0; }
+  .tools .sep { width: 1px; height: 16px; background: #ffffff1f; margin: 0 4px; }
+  .title { position: absolute; top: 26px; left: 0; right: 0; text-align: center; font-size: 17px; font-weight: 700; }
+  .address { position: absolute; top: 59px; left: 50%; transform: translateX(-50%); height: 30px; display: flex; align-items: center;
+    gap: 8px; padding: 0 10px; border-radius: 6px; background: #ffffff0e; font-size: 13px; white-space: nowrap; }
+  .address .host { font-weight: 600; color: #F0F1F4; }
+  .address .path { color: #AAB1C0; }
+  .address .from { color: #9CA3B3; font-size: 12px; margin-left: 6px; }
+  .rule { position: absolute; left: 0; right: 0; height: 1px; background: #ffffff14; }
+
+  .card { position: absolute; border-radius: 8px; background: #ffffff0e; }
+  .card.hover { background: #ffffff1a; }
+  .card .ic { position: absolute; left: 12px; width: 30px; height: 30px; }
+  .card .name { position: absolute; left: 53px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .card .sub { position: absolute; left: 53px; font-size: 12px; color: #AAB1C0; white-space: nowrap; }
+  .key { position: absolute; width: 20px; height: 20px; border-radius: 4px; background: #ffffff14; color: #B3BAC9;
+    font-size: 11.5px; font-weight: 600; display: grid; place-items: center; }
+  .badge { position: absolute; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 9.5px; font-weight: 700; color: #fff; box-shadow: 0 0 0 2px #24262e; }
+  .ic .badge { right: -5px; bottom: -4px; }
+  .av { position: relative; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; flex: none; }
+  .chips { position: absolute; left: 8px; right: 8px; top: 54px; height: 26px; display: flex; gap: 6px; }
+  .chip { position: relative; height: 26px; border-radius: 5px; background: #00000026; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 4px; }
+  .chip .key { position: static; }
+  .chip.row { flex: 1; font-size: 13px; color: #D6DAE3; }
+  .chip.row .key { margin-left: auto; }
+  .chip.hover { background: #ffffff1a; }
+  .chip.chosen { background: #7FA2FF2e; box-shadow: inset 0 0 0 1px #7FA2FF; color: #F0F1F4; }
+  .chip.chosen .key { background: #7FA2FF; color: #12141B; }
+  .add { position: absolute; border-radius: 8px; border: 1px dashed #ffffff33; }
+  .add .plus { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 18px; color: #AAB1C0; font-weight: 300; }
+  .add .l1 { position: absolute; left: 36px; top: 28px; font-size: 13px; color: #D6DAE3; }
+  .add .l2 { position: absolute; left: 36px; top: 47px; font-size: 11.5px; color: #9CA3B3; }
+
+  .remember { position: absolute; left: 16px; top: 316px; font-size: 12px; color: #AAB1C0; }
+  .segs { position: absolute; left: 15px; right: 15px; top: 338px; height: 34px; border-radius: 6px; background: #00000033; display: flex; padding: 3px; }
+  .seg { flex: 1; display: grid; place-items: center; font-size: 12.5px; color: #C9CED9; border-radius: 5px; white-space: nowrap; }
+  .seg.on { background: #ffffff1c; color: #F0F1F4; font-weight: 600; }
+  .seg.more { flex: .8; display: flex; align-items: center; justify-content: center; gap: 4px; }
+
+  .bear { position: absolute; left: 0; top: 0; width: 864px; height: 552px; pointer-events: none; }
+  .head { position: absolute; left: 499px; top: 76px; width: 92px; height: 75.5px; }
+  .paw { position: absolute; top: 122px; width: 30px; height: 23.25px; }
+
+  .cursor { position: absolute; width: 20px; height: 28px; left: 0; top: 0; transform-origin: 2px 2px; filter: drop-shadow(0 1px 2px #00000080); }
+  .ripple { position: absolute; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #ffffffcc; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="chat">
+    <div class="bar"><i></i><span data-t="chatTitle"></span></div>
+    <div class="msg" style="top:48px"><b>Ana</b><span data-t="ana"></span></div>
+    <div class="msg" style="top:81px"><span class="link" id="link" data-t="link"></span></div>
+    <div class="msg" style="top:113px"><b>Leo</b><span data-t="leo"></span></div>
+  </div>
+
+  <svg class="head" id="head" viewBox="44 60 312 256">
+    <path d="M79 98 a29 29 0 1 0 58 0 a29 29 0 1 0 -58 0 Z M263 98 a29 29 0 1 0 58 0 a29 29 0 1 0 -58 0 Z" fill="#0C2A7A"/>
+    <path d="M97 100 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z M281 100 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z" fill="#A9C8FF"/>
+    <path d="M200 72 C262 72 310 96 328 148 L348 172 L326 186 L346 214 L320 224 C316 276 272 304 200 304 C128 304 84 276 80 224 L54 214 L74 186 L52 172 L72 148 C90 96 138 72 200 72 Z" fill="#0C2A7A" stroke="#0C2A7A" stroke-width="8"/>
+    <path d="M130 100 Q200 84 270 100" stroke="#2D55C8" stroke-width="7" fill="none"/>
+    <path d="M108 154 Q140 138 176 152 M292 154 Q260 138 224 152" stroke="#3E6BE0" stroke-width="11" fill="none"/>
+    <path d="M132 178 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0 Z M248 178 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0 Z" fill="#FFFFFF"/>
+    <path id="pupils" d="M138.5 180 a5.5 5.5 0 1 0 11 0 a5.5 5.5 0 1 0 -11 0 Z M254.5 180 a5.5 5.5 0 1 0 11 0 a5.5 5.5 0 1 0 -11 0 Z" fill="#0C2A7A"/>
+    <path d="M138 246 a62 50 0 1 0 124 0 a62 50 0 1 0 -124 0 Z" fill="#DCE9FF"/>
+    <path d="M174 214 Q200 202 226 214 Q228 234 200 244 Q172 234 174 214 Z" fill="#0C2A7A" stroke="#0C2A7A" stroke-width="6"/>
+    <path d="M200 244 L200 262 M176 270 Q200 286 224 270" stroke="#0C2A7A" stroke-width="5" fill="none"/>
+  </svg>
+
+  <div class="picker" id="picker">
+    <div class="sheet"><div class="glint"></div></div>
+    <div class="tools">
+      <div class="t"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 7.5h13M3 7.5l1.2-3.6h7.6L13 7.5"/><circle cx="4.8" cy="10.6" r="2.1"/><circle cx="11.2" cy="10.6" r="2.1"/><path d="M6.9 10.4h2.2"/></svg></div>
+      <div class="t"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="5" y="5" width="8.5" height="8.5" rx="1.6"/><path d="M10.5 3.2V3a1.5 1.5 0 0 0-1.5-1.5H3A1.5 1.5 0 0 0 1.5 3v6A1.5 1.5 0 0 0 3 10.5h.2"/></svg></div>
+      <div class="sep"></div>
+      <div class="t"><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.4"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9"/></svg></div>
+    </div>
+    <div class="title" data-t="ask"></div>
+    <div class="address">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#AAB1C0" stroke-width="1.2"><circle cx="8" cy="8" r="6.3"/><ellipse cx="8" cy="8" rx="2.7" ry="6.3"/><path d="M1.8 8h12.4"/></svg>
+      <span><span class="host">docs.example.com</span><span class="path" data-t="path"></span></span>
+      <span class="from" data-t="from"></span>
+    </div>
+    <div class="rule" style="top:105px"></div>
+
+    <div class="card" style="left:9px;top:114px;width:187px;height:88px">
+      <div class="ic" style="top:14px"><div class="chrome"></div><div class="badge" style="background:#3B74F2"><svg width="9" height="9" viewBox="0 0 10 10" fill="#fff"><circle cx="5" cy="3.2" r="2"/><path d="M1.2 9.2a3.8 3.2 0 0 1 7.6 0z"/></svg></div></div>
+      <div class="name" style="top:10px">Chrome</div>
+      <div class="sub" style="top:30px" data-t="chromeProfile"></div>
+      <div class="key" style="right:10px;top:16px">1</div>
+      <div class="chips" style="justify-content:flex-start">
+        <div class="chip"><div class="av" style="background:#1C9366" data-t="chip1"></div><div class="key">2</div></div>
+        <div class="chip"><div class="av" style="background:#D96F1E" data-t="chip2"></div><div class="key">3</div></div>
+      </div>
+    </div>
+    <div class="card" id="edgeCard" style="left:202px;top:114px;width:186px;height:88px">
+      <div class="ic" style="top:14px">
+        <svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="eg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0A57B8"/><stop offset=".55" stop-color="#1D9BE6"/><stop offset="1" stop-color="#4FD8A2"/></linearGradient></defs><circle cx="16" cy="16" r="14" fill="url(#eg)"/><path d="M7.5 17.5C7 11 11.2 7 16.6 7c5.2 0 8.6 3.4 8.6 7.6 0 3.3-2.6 5-5.6 5H11.6c.6 3.4 3.6 5.6 7.6 5.6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+        <div class="badge" style="background:#7A5BE0">P</div>
+      </div>
+      <div class="name" style="top:10px">Edge</div>
+      <div class="sub" style="top:30px">Personal</div>
+      <div class="key" style="right:10px;top:16px">4</div>
+      <div class="chips"><div class="chip row" id="target"><div class="av" style="background:#1C9366" data-t="workInitial"></div><span data-t="work"></span><div class="key">5</div></div></div>
+    </div>
+    <div class="card" style="left:394px;top:114px;width:187px;height:88px">
+      <div class="ic" style="top:14px">
+        <svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="fo" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#FFC94A"/><stop offset=".5" stop-color="#FF6A3D"/><stop offset="1" stop-color="#E0245E"/></linearGradient><radialGradient id="fp" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#A57BFF"/><stop offset="1" stop-color="#5B2BC9"/></radialGradient></defs><circle cx="16" cy="16" r="14" fill="url(#fo)"/><circle cx="17" cy="17.5" r="8.6" fill="url(#fp)"/><path d="M5.2 9.5c2.6-1.4 6.6-1.6 9.4.6-3.2-.3-6 1.5-6.9 4.6-.6-1.9-1.6-3.6-2.5-5.2z" fill="#FFB23E"/></svg>
+        <div class="badge" style="background:#D96F1E">P</div>
+      </div>
+      <div class="name" style="top:10px">Firefox</div>
+      <div class="sub" style="top:30px">Personal</div>
+      <div class="key" style="right:10px;top:16px">6</div>
+      <div class="chips"><div class="chip row"><div class="av" style="background:#0B8F9E" data-t="devInitial"></div><span data-t="dev"></span><div class="key">7</div></div></div>
+    </div>
+
+    <div class="card" style="left:9px;top:208px;width:187px;height:90px">
+      <div class="ic" style="top:30px"><svg width="30" height="30" viewBox="0 0 32 32"><path d="M16 3.5l8.6 2.6 2 3.6-1.4 12.4L16 28.5l-9.2-6.4L5.4 9.7l2-3.6z" fill="#FB542B"/><path d="M12.2 11.2l3.8-1.3 3.8 1.3-.6 5.9L16 20l-3.2-2.9z" fill="#fff"/></svg></div>
+      <div class="name" style="top:34px">Brave</div>
+      <div class="key" style="right:10px;top:35px">8</div>
+    </div>
+    <div class="card" style="left:202px;top:208px;width:186px;height:90px">
+      <div class="ic" style="top:30px"><svg width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13.6" fill="#17171b" stroke="#F2F2F2" stroke-width="2.2"/><circle cx="16" cy="16" r="6.6" fill="none" stroke="#F2F2F2" stroke-width="1.8"/><circle cx="16" cy="16" r="4.2" fill="#F0503A"/></svg></div>
+      <div class="name" style="top:34px">Zen</div>
+      <div class="key" style="right:10px;top:35px">9</div>
+    </div>
+    <div class="add" style="left:394px;top:208px;width:187px;height:90px">
+      <div class="plus">+</div>
+      <div class="l1" data-t="add"></div>
+      <div class="l2" data-t="addMore"></div>
+    </div>
+
+    <div class="rule" style="top:305px"></div>
+    <div class="remember" data-t="remember"></div>
+    <div class="segs">
+      <div class="seg on" data-t="once"></div>
+      <div class="seg" data-t="url"></div>
+      <div class="seg" data-t="subdomain"></div>
+      <div class="seg" data-t="site"></div>
+      <div class="seg more"><span data-t="more"></span><svg width="8" height="8" viewBox="0 0 8 8"><path d="M1.5 3l2.5 2.5L6.5 3" fill="#C9CED9"/></svg></div>
+    </div>
+  </div>
+
+  <svg class="paw" id="pawL" style="left:480px" viewBox="0 0 40 31"><g id="pawShape">
+    <path transform="translate(0 3)" fill="#00000026" d="M4 13 V6 Q4 0 10 0 H30 Q36 0 36 6 V13 Z M4.5 12.5 a3.5 3.5 0 0 1 7 0 V18.5 a3.5 3.5 0 0 1 -7 0 Z M12.5 12.5 a3.5 3.5 0 0 1 7 0 V21 a3.5 3.5 0 0 1 -7 0 Z M20.5 12.5 a3.5 3.5 0 0 1 7 0 V21 a3.5 3.5 0 0 1 -7 0 Z M28.5 12.25 a3.25 3.25 0 0 1 6.5 0 V18.25 a3.25 3.25 0 0 1 -6.5 0 Z"/>
+    <path transform="translate(0 1.5)" fill="#00000059" d="M4 13 V6 Q4 0 10 0 H30 Q36 0 36 6 V13 Z M4.5 12.5 a3.5 3.5 0 0 1 7 0 V18.5 a3.5 3.5 0 0 1 -7 0 Z M12.5 12.5 a3.5 3.5 0 0 1 7 0 V21 a3.5 3.5 0 0 1 -7 0 Z M20.5 12.5 a3.5 3.5 0 0 1 7 0 V21 a3.5 3.5 0 0 1 -7 0 Z M28.5 12.25 a3.25 3.25 0 0 1 6.5 0 V18.25 a3.25 3.25 0 0 1 -6.5 0 Z"/>
+    <path fill="#0C2A7A" d="M4 13 V6 Q4 0 10 0 H30 Q36 0 36 6 V13 Z M4.5 12.5 a3.5 3.5 0 0 1 7 0 V18.5 a3.5 3.5 0 0 1 -7 0 Z M12.5 12.5 a3.5 3.5 0 0 1 7 0 V21 a3.5 3.5 0 0 1 -7 0 Z M20.5 12.5 a3.5 3.5 0 0 1 7 0 V21 a3.5 3.5 0 0 1 -7 0 Z M28.5 12.25 a3.25 3.25 0 0 1 6.5 0 V18.25 a3.25 3.25 0 0 1 -6.5 0 Z"/>
+    <path fill="#2D55C88C" d="M12 5.5 a8 3.2 0 1 0 16 0 a8 3.2 0 1 0 -16 0 Z"/>
+    <path fill="#3E6BE099" d="M5.7 12.5 a1 1 0 0 1 2 0 V18 a1 1 0 0 1 -2 0 Z M13.7 12.5 a1 1 0 0 1 2 0 V20.5 a1 1 0 0 1 -2 0 Z M21.7 12.5 a1 1 0 0 1 2 0 V20.5 a1 1 0 0 1 -2 0 Z M29.7 12.5 a1 1 0 0 1 2 0 V17.5 a1 1 0 0 1 -2 0 Z"/>
+    <path stroke="#06184A" stroke-width="1" fill="none" d="M5.9 15 Q8 16.4 10.1 15 M13.9 15 Q16 16.4 18.1 15 M21.9 15 Q24 16.4 26.1 15 M29.9 15 Q31.75 16.4 33.6 15"/>
+  </g></svg>
+  <svg class="paw" id="pawR" style="left:580px" viewBox="0 0 40 31"><use href="#pawShape"/></svg>
+
+  <div class="ripple" id="ripple"></div>
+  <svg class="cursor" id="cursor" viewBox="0 0 20 28"><path d="M2 2v20.5l5.2-5 3.4 8 3.3-1.4-3.3-7.8H18z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+</div>
+
+<style>
+  .chrome { width: 30px; height: 30px; border-radius: 50%;
+    background:
+      radial-gradient(circle, #1A73E8 0 5.4px, #fff 5.9px 7.2px, transparent 7.7px),
+      conic-gradient(from -60deg, #EA4335 0 120deg, #FBBC04 120deg 240deg, #34A853 240deg 360deg); }
+</style>
+<script>
+const WORDS = {
+  en: {
+    chatTitle: "Slack · #team", ana: "Please read the new guide before Thursday.",
+    link: "https://docs.example.com/guides/getting-started?ref=newsletter", leo: "I'll open it in my work profile.",
+    ask: "Where should this link open?", path: "/guides/getting-started?ref=newsletter", from: "From Slack",
+    chromeProfile: "Acme Client", chip1: "W", chip2: "H", work: "Work", workInitial: "W", dev: "Development", devInitial: "D",
+    add: "Add a browser", addMore: "or a profile", remember: "Remember this choice",
+    once: "Just this time", url: "This URL", subdomain: "Subdomain", site: "The whole site", more: "More",
+  },
+  es: {
+    chatTitle: "Slack · #equipo", ana: "Revisen la guía nueva antes del jueves.",
+    link: "https://docs.example.com/guias/primeros-pasos?ref=boletin", leo: "La abro en el perfil del trabajo.",
+    ask: "¿Dónde abro este enlace?", path: "/guias/primeros-pasos?ref=boletin", from: "Desde Slack",
+    chromeProfile: "Cliente Acme", chip1: "T", chip2: "C", work: "Trabajo", workInitial: "T", dev: "Desarrollo", devInitial: "D",
+    add: "Agregar navegador", addMore: "o un perfil", remember: "Recordar esta elección",
+    once: "Solo esta vez", url: "Esta URL", subdomain: "Subdominio", site: "Todo el sitio", more: "Más",
+  },
+};
+const lang = new URLSearchParams(location.search).get("lang") === "es" ? "es" : "en";
+document.documentElement.lang = lang;
+for (const el of document.querySelectorAll("[data-t]")) el.textContent = WORDS[lang][el.dataset.t];
+
+const LOOP = 6000;
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const ease = (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const out = (p) => 1 - Math.pow(1 - p, 3);
+const mix = (a, b, p) => a + (b - a) * p;
+
+function where(id) {
+  const r = $(id).getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, r };
+}
+
+const START = { x: 330, y: 270 };
+const HEAD_HEIGHT = 75.5;
+const HEAD_ABOVE_SHEET = 131 - 76;
+const SINK = HEAD_ABOVE_SHEET + 1;
+let LINK, AIM;
+function measure() {
+  $("picker").style.transform = "none";
+  const linkBox = $("link").getBoundingClientRect();
+  LINK = { x: linkBox.left + 120, y: linkBox.top + linkBox.height / 2 + 1 };
+  const target = where("target");
+  AIM = { x: target.r.right - 62, y: target.y + 3 };
+}
+measure();
+
+function render(ms) {
+  const t = ((ms % LOOP) + LOOP) % LOOP;
+
+  let x, y;
+  if (t < 1500) { const p = ease(span(t, 150, 850)); x = mix(START.x, LINK.x, p); y = mix(START.y, LINK.y, p); }
+  else { const p = ease(span(t, 1650, 2700)); x = mix(LINK.x, AIM.x, p); y = mix(LINK.y, AIM.y, p); }
+  const pressA = span(t, 880, 960) - span(t, 960, 1060);
+  const pressB = span(t, 3000, 3080) - span(t, 3080, 3200);
+  const press = Math.max(pressA, pressB);
+  const shown = 1 - span(t, 5050, 5350) + span(t, 5650, 5950);
+  if (t >= 5350 && t < 5650) { x = START.x; y = START.y; }
+  if (t >= 5650) { x = START.x; y = START.y; }
+  const c = $("cursor");
+  c.style.transform = `translate(${x - 2}px, ${y - 2}px) scale(${1 - .1 * press})`;
+  c.style.opacity = clamp(shown);
+
+  const ring = $("ripple");
+  const ringAt = t >= 2900 ? { at: 3000, p: AIM } : { at: 900, p: LINK };
+  const rp = span(t, ringAt.at, ringAt.at + 420);
+  ring.style.opacity = rp > 0 && rp < 1 ? (.6 * (1 - rp)).toFixed(3) : 0;
+  ring.style.transform = `translate(${ringAt.p.x - 18}px, ${ringAt.p.y - 18}px) scale(${.3 + .9 * out(rp)})`;
+  $("link").style.background = pressA > 0 ? `rgba(138,180,255,${.18 * pressA})` : "transparent";
+
+  const inP = out(span(t, 980, 1280));
+  const outP = ease(span(t, 4650, 5000));
+  const pick = $("picker");
+  pick.style.opacity = (inP * (1 - outP)).toFixed(3);
+  pick.style.transform = `translateY(${(1 - inP) * 10 + outP * 4}px) scale(${mix(.97, 1, inP) - .015 * outP})`;
+
+  const bearIn = out(span(t, 1180, 1560));
+  const bearOut = ease(span(t, 4250, 4600));
+  const rise = bearIn * (1 - bearOut);
+  $("head").style.transform = `translateY(${(1 - rise) * SINK}px)`;
+  $("head").style.clipPath = `inset(0 0 ${HEAD_HEIGHT - HEAD_ABOVE_SHEET + (1 - rise) * SINK}px 0)`;
+  const pawShow = span(t, 1380, 1560) * (1 - span(t, 4150, 4300));
+  for (const id of ["pawL", "pawR"]) {
+    $(id).style.opacity = (pawShow * inP * (1 - outP)).toFixed(3);
+    $(id).style.transform = `translateY(${(1 - pawShow) * 6}px)`;
+  }
+  const look = clamp((x - 545) / 220, -1, 1);
+  $("pupils").setAttribute("transform", `translate(${look * 7} ${clamp((y - 200) / 260, 0, 1) * 3})`);
+
+  const over = t >= 2560 && t < 4650;
+  const chosen = t >= 3040 && t < 5050;
+  $("target").classList.toggle("hover", over && !chosen);
+  $("target").classList.toggle("chosen", chosen);
+  $("edgeCard").classList.toggle("hover", over);
+}
+window.measure = measure;
+window.render = render;
+window.LOOP = LOOP;
+render(new URLSearchParams(location.search).has("t") ? +new URLSearchParams(location.search).get("t") : 3600);
+</script>
+</body>
+</html>

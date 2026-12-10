@@ -16,7 +16,7 @@ tabear se convierte en el navegador predeterminado y luego **te pregunta a ti**.
 
 Funciona en **Windows**, **macOS** y **Linux**, es gratuito y de código abierto, y los enlaces que abres nunca salen de tu equipo.
 
-![El selector junto a un enlace, con Chrome, Firefox y Vivaldi y sus perfiles](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker.gif)
+![Un enlace en un chat abre el selector, con Chrome, Edge y Firefox y sus perfiles, Brave y Zen, y se elige el perfil del trabajo](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-hero-es.webp)
 
 ## En 30 segundos
 
