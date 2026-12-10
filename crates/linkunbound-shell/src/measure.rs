@@ -69,7 +69,7 @@ mod tests {
     /// The height of the Tiles sheet written out, the rows being a browser each, so never tall.
     fn tiles_sheet(size: TextSize, density: Density, count: usize) -> f32 {
         let grow = (size.zoom() * 0.96).max(1.0);
-        let body = crate::baselines::tiles_body(size.zoom(), stands(density).2, count, false);
+        let body = crate::baselines::tiles_body(size.zoom(), stands(density).2, count, 0);
         104.0 * grow + 1.0 + body + 1.0 + 74.0 * grow
     }
 
@@ -238,7 +238,7 @@ mod tests {
             let at = |size| worn(look, 3, size, Density::Normal);
             let body = |size: TextSize| {
                 if look == Look::Tiles {
-                    crate::baselines::tiles_body(size.zoom(), 52.0, 3, false)
+                    crate::baselines::tiles_body(size.zoom(), 52.0, 3, 0)
                 } else {
                     3.0 * 45.0 + 11.0
                 }

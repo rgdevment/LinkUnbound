@@ -25,7 +25,7 @@ pub mod window_events;
 
 use std::rc::Rc;
 
-pub use groups::{Spot, browsers, grouped, next_row, places, spots, steer};
+pub use groups::{Lines, Spot, browsers, grouped, next_row, places, spots, steer};
 pub use orbit::drawn_look;
 pub use reach::{IN_THE_ROW, Reaches, Said, in_the_row, next_live, reaches};
 pub use row::{Listed, destinations, short_name};
@@ -234,6 +234,7 @@ pub fn show_rows(window: &Picker, rows: &[Listed]) {
     let look = window.get_look();
     let together = grouped(rows, look, window.get_group_profiles());
     let spots = spots(rows, together);
+    let lines = Lines::of(&spots, look);
     let listed: Vec<Destination> = rows
         .iter()
         .zip(keys)
@@ -255,11 +256,24 @@ pub fn show_rows(window: &Picker, rows: &[Listed]) {
             can_private: row.can_private,
             card: i32::try_from(spot.card).unwrap_or(i32::MAX),
             slot: i32::try_from(spot.slot).unwrap_or(i32::MAX),
+            line_tall: lines.holds_tall(*spot),
         })
         .collect();
     window.set_grouped(together);
-    window.set_tall(spots.iter().any(|spot| spot.slot > 0));
+    window.set_tall(lines.tall.contains(&true));
+    window.set_columns(i32::try_from(lines.columns).unwrap_or(1));
+    window.set_lines_shown(i32::try_from(lines.shown).unwrap_or(1));
+    window.set_tall_shown(i32::try_from(lines.tall_shown()).unwrap_or(0));
     window.set_places(i32::try_from(places(&spots)).unwrap_or(i32::MAX));
+    window.set_card_titles(
+        rows.iter()
+            .zip(&spots)
+            .filter(|(_, spot)| spot.slot == 0)
+            .map(|(row, _)| row.title())
+            .collect::<Vec<_>>()
+            .join("\n")
+            .into(),
+    );
     window.set_browsers(i32::try_from(browsers(rows)).unwrap_or(i32::MAX));
     window.set_rows(Rc::new(slint::VecModel::from(listed)).into());
 }
@@ -496,7 +510,12 @@ mod tests {
             let tiles = (window.get_wanted_width(), window.get_wanted_height());
             assert_eq!(tiles.0, bear.0, "{} browsers", rows.len());
             assert!(tiles.0 >= 500.0, "{}", tiles.0);
-            let tall = window.get_tall();
+            assert_eq!(
+                window.get_tall_shown(),
+                0,
+                "no browser here has a second profile"
+            );
+            let tall = 0;
             let wanted = 104.0
                 + 1.0
                 + crate::baselines::tiles_body(1.0, 52.0, window.get_places() as usize, tall)

@@ -183,6 +183,18 @@ export component Hair inherits Rectangle {
     }
 }
 
+// A profile chip with its mark and key, a little over its least so a wider key still fits.
+export global ChipsRoom {
+    out property <length> wide: 46px;
+    out property <length> gap: 3px;
+    // Three chips when they fit, else two and «+N», else one and «+N».
+    public pure function drawn(chips: int, room: length) -> int {
+        chips <= min(3, Math.floor((room + self.gap) / (self.wide + self.gap)))
+            ? chips
+            : max(1, min(2, Math.floor((room + self.gap) / (self.wide + self.gap)) - 1))
+    }
+}
+
 // A key on a keyboard: lit from above, pressed into the sheet.
 export component KeyCap inherits Rectangle {
     in property <string> key;

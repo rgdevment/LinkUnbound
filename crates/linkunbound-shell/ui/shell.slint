@@ -36,6 +36,11 @@ export component Picker inherits Window {
     in property <bool> grouped: false;
     in property <bool> tall: false;
     in property <int> places: 0;
+    in property <int> columns: 3;
+    in property <int> lines-shown: 1;
+    in property <int> tall-shown: 0;
+    // The name of each card or tile, one to a line, for the sheet to fit the widest.
+    in property <string> card-titles;
     in property <int> browsers: 0;
     // Orbit's marks and, per row, the destination whose «+N» hides it; empty in other looks.
     in property <[OrbitSpot]> orbit-spots;
@@ -129,10 +134,7 @@ export component Picker inherits Window {
     // What is drawn: a browser's profiles share its card or line when grouped.
     property <float> count: root.places;
     property <int> aimed-card: root.aimed < 0 ? -1 : root.rows[root.aimed].card;
-    // Tabear lays its cards in three columns and Tiles in four; Classic and the looks still drawn
-    // as it stand in rows.
     property <bool> cards: root.look == Look.bear || root.look == Look.tiles;
-    property <int> columns: root.look == Look.tiles ? 4 : 3;
     property <bool> classic: root.look == Look.list || root.look == Look.keys || root.look == Look.text;
     property <bool> orbit: root.look == Look.orbit;
     // On a screen too short for the disk at this text size, the whole disk shrinks to fit.
@@ -140,7 +142,7 @@ export component Picker inherits Window {
     property <length> orbit-unit: 1px * Measures.grow * root.orbit-fit;
     property <float> aim:
         root.aimed-card < 0 ? 0
-        : root.cards ? (Math.mod(root.aimed-card, root.columns) - (root.columns - 1) / 2) * 1.4 / (root.columns - 1)
+        : root.cards ? (Math.mod(root.aimed-card, root.columns) - (root.columns - 1) / 2) * 1.4 / max(1, root.columns - 1)
         : ((root.aimed-card + 0.5) / max(1, root.count) - 0.5) * 2;
     changed aim => { root.mood(root.aim, root.private-on); }
     changed private-on => { root.mood(root.aim, root.private-on); }
@@ -169,6 +171,16 @@ export component Picker inherits Window {
         font-size: Measures.text-label;
         visible: false;
     }
+
+    names-ruler := Text {
+        text: root.card-titles;
+        font-size: Measures.text-body;
+        font-weight: Measures.weight-strong;
+        visible: false;
+    }
+    property <length> names-need: root.look == Look.tiles
+        ? root.columns * (names-ruler.preferred-width + 16px + TilesRoom.gap) + 20px - TilesRoom.gap
+        : 3 * (names-ruler.preferred-width + CardsRoom.beside-name + CardsRoom.gap) + 20px - CardsRoom.gap;
 
     property <length> ask-margin: max(72px, Measures.tools-width + 8px);
     // Rounding at fractional scales can shave the exact width and elide the last letter.
@@ -200,11 +212,9 @@ export component Picker inherits Window {
         clip.copy();
     }
 
-    // Four rows of cards on screen and the rest scroll; a card with profiles beside it makes them
-    // all taller.
-    property <length> cards-room: min(min(4, max(1, Math.ceil(root.count / root.columns))) * CardsRoom.pitch(root.tall) + 10px, max(CardsRoom.card(root.tall) + 16px, root.body-most));
-    // Tiles keep room for badges only where some browser has them, as Tabear does with its chips.
-    property <length> tiles-room: min(TilesRoom.wanted(root.count, root.tall), max(TilesRoom.pitch(root.tall) + 10px, root.body-most));
+    // Only the lines on screen holding a card with profiles beside it are taller.
+    property <length> cards-room: min(root.lines-shown * CardsRoom.pitch(false) + root.tall-shown * CardsRoom.chips + 10px, max(CardsRoom.card(root.tall) + 16px, root.body-most));
+    property <length> tiles-room: min(TilesRoom.wanted(root.lines-shown, root.tall-shown), max(TilesRoom.pitch(root.tall) + 10px, root.body-most));
 
     property <float> icons-shown: max(1, root.count);
     property <length> browsers-apart: max(0, root.browsers - 1) * CompactRoom.gap;
@@ -216,7 +226,7 @@ export component Picker inherits Window {
     property <length> sheet-width:
         root.orbit ? 420 * root.orbit-unit
         : root.classic ? min(root.list-width, root.room-width)
-        : root.cards ? min(max(500px * Measures.grow, root.list-width, root.ask-need), root.room-width)
+        : root.cards ? min(max(500px * Measures.grow, root.list-width, root.ask-need, min(root.names-need, 640px * Measures.grow)), root.room-width)
         : root.compact-width;
     property <length> head-room: root.cards ? HeadRoom.ask : HeadRoom.address;
     property <length> body-room:
@@ -535,7 +545,6 @@ export component Picker inherits Window {
                     height: root.cards-room;
                     room: root.cards-room;
                     grouped: root.grouped;
-                    tall: root.tall;
                     empty: root.count > 0 && root.count < root.columns ? root.columns - root.count : 0;
                     add: root.add;
                     add-more: root.add-more;
@@ -549,7 +558,8 @@ export component Picker inherits Window {
                 if root.look == Look.tiles: TilesLook {
                     height: root.tiles-room;
                     room: root.tiles-room;
-                    grouped: root.tall;
+                    grouped: root.grouped;
+                    columns: root.columns;
                     rows: root.rows;
                     private-on: root.private-on;
                     chosen-at: root.chosen-at;
