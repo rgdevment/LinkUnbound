@@ -1,5 +1,5 @@
 import { Destination } from "../contract.slint";
-import { Palette, Measures } from "../tokens.slint";
+import { Palette, Measures, Words } from "../tokens.slint";
 import { KeyCap, Badge, Grip } from "../parts.slint";
 import { Tools } from "../head.slint";
 
@@ -153,7 +153,7 @@ export component OrbitDisk inherits Rectangle {
             border-color: self.lit ? Palette.brand : Palette.row-edge;
             opacity: self.greyed ? 0.42 : 1.0;
             accessible-role: button;
-            accessible-label: spot.more > 0 ? self.item.short + " +" + spot.more : (self.own.profile != "" ? self.own.name + " · " + self.own.profile : self.own.name);
+            accessible-label: spot.more > 0 ? self.item.short + " +" + spot.more + " " + Words.more-profiles : (self.own.profile != "" ? self.own.name + " · " + self.own.profile : self.own.name);
             accessible-action-default => {
                 if (self.greyed) {
                     return;
