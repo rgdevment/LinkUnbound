@@ -111,6 +111,8 @@ describe("the news keeps the keyboard", () => {
       </>,
     );
     await screen.findByRole("dialog");
+    // findBy returns once the node exists, before the effect that focuses it and listens for keys.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Entendido" })).toHaveFocus());
     screen.getByRole("button", { name: "behind" }).focus();
     await userEvent.keyboard("{Escape}");
     expect(invoke).toHaveBeenCalledWith("news_seen");
@@ -124,7 +126,7 @@ describe("the news keeps the keyboard", () => {
       </>,
     );
     const ok = await screen.findByRole("button", { name: "Entendido" });
-    expect(ok).toHaveFocus();
+    await waitFor(() => expect(ok).toHaveFocus());
     await userEvent.tab();
     expect(screen.getByRole("button", { name: "Ver todas las versiones" })).toHaveFocus();
     await userEvent.tab({ shift: true });
