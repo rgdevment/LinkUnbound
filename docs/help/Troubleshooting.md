@@ -4,7 +4,7 @@
 
 tabear isn't the default browser yet, or something took the role back.
 
-1. Open **Settings › Links**. If it says *Windows (macOS) is not sending links here yet* (on Linux, *The system is not sending links here yet*), follow [[First steps|First-Steps]].
+1. Open **Settings › Defaults**. If it doesn't say *tabear receives all your links*, the *What opens each type today* list shows which app kept each one; follow [[First steps|First-Steps]].
 2. If it says **tabear is not receiving links**, the reason and the button that fixes it are right there (usually **Repair**). See [[Settings|Settings#when-links-arent-arriving]].
 3. Some browsers ask to become the default again after an update. If you said yes, choose tabear again.
 
@@ -33,15 +33,15 @@ Closing the settings window never stops tabear; only **Exit** in the tray menu d
 
 ## A browser isn't in the picker
 
-1. **Settings › Browsers › Look for browsers again.** Useful if you installed it after tabear.
-2. Check it isn't **hidden** (it says *hidden from the picker*).
+1. **Settings › Browsers › Search again.** Useful if you installed it after tabear.
+2. Check it isn't **hidden**, or use **Show all** to bring back to the picker everything you hid.
 3. If the system doesn't register it (portable browsers, development builds), **Add a browser** by hand. See [[Browsers and profiles|Browsers-and-Profiles]].
 
 If a well-known browser isn't detected, [open an issue](https://github.com/rgdevment/LinkUnbound/issues/new) with its name and version.
 
 ## A profile is missing, or wrong
 
-Only Chromium-based browsers' profiles are detected. If you renamed or created one, **Look for browsers again**. For Firefox profiles, duplicate Firefox and add `-P "Profile name"` as its argument.
+Profiles are detected for Chromium-based browsers and for Firefox and its relatives. A new profile shows up the next time the picker opens; if not, open the browser under **Settings › Browsers** and check the profile isn't hidden, or use **Search again**. To create one, use **New profile**, which opens the browser's own profile manager. Safari always shows as a single destination. See [[Browsers and profiles|Browsers-and-Profiles#creating-a-profile]].
 
 ## A rule isn't doing what I expected
 
@@ -56,7 +56,7 @@ So if `docs.google.com` opens in Brave when you expected Chrome, check whether y
 
 ## A browser won't open in private
 
-Either it has no private mode, or tabear doesn't know its switch. For a custom browser, set the **Private window argument** under **Settings › Browsers › Edit**.
+Either it has no private mode, or tabear doesn't know its switch. For a custom browser, set the **Private window argument** under **Settings › Browsers**: open the browser and choose **Edit**.
 
 ## Messages you might see
 
@@ -64,7 +64,7 @@ Either it has no private mode, or tabear doesn't know its switch. For a custom b
 | :-- | :-- |
 | *The browser would not start* | The program failed to launch. Check its path in **Settings › Browsers** |
 | *That browser is no longer configured* | A rule points to a browser that was removed. Change the rule |
-| *The profile … is no longer there* | The Chromium profile was deleted or renamed. Look for browsers again, and fix the rule |
+| *The profile … is no longer there* | The profile was deleted in its browser. Fix the rule in **Settings › Rules**, which flags it |
 | *Your rules could not be read* | `rules.json` is damaged. Links will ask until it's fixed; see below |
 | *The rule could not be saved* | The data folder couldn't be written. Check the disk isn't full and the folder is yours |
 | *No browser to offer. Add one in Settings.* | Every browser is hidden or none was detected |
@@ -115,7 +115,7 @@ tabear works on both, but Wayland lets an app know less about the rest of the sc
 
 | | Wayland | X11 |
 | :-- | :-- | :-- |
-| Where the picker opens | In the middle of the screen | Next to the cursor |
+| Where the picker opens | In the middle of the screen | Next to the pointer, or in the middle if you choose so |
 | The global shortcut | Through the desktop's portal, which asks you to confirm it | Straight away, without asking |
 | Bringing the settings to the front | Sometimes through a notification (see above) | Straight away |
 

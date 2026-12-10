@@ -2,10 +2,26 @@
   {
     "version": "2.19.0",
     "headline": {
-      "es": "Tabear llega a Linux, en beta",
-      "en": "Tabear comes to Linux, in beta"
+      "es": "Tabear llega a Linux y conoce tus perfiles",
+      "en": "Tabear comes to Linux and knows your profiles"
     },
     "es": [
+      {
+        "title": "Tus perfiles, en todos lados",
+        "said": "tabear lee los perfiles de Chrome, Edge, Brave y los demás navegadores Chromium, y ahora también los de Firefox y sus parientes, en Windows, macOS y Linux. Trae su nombre, su color y, en Chrome, la foto de la cuenta; el correo nunca se lee. Un perfil que acabas de crear aparece la próxima vez que abres un enlace."
+      },
+      {
+        "title": "Perfiles agrupados",
+        "said": "si quieres, cada navegador ocupa un solo lugar en el selector: abre su perfil predeterminado y ofrece los demás a su lado, cada uno con su tecla. Cuando no caben, «+N» muestra el resto. Se elige en Ajustes › Navegadores."
+      },
+      {
+        "title": "Siete estilos para el selector",
+        "said": "a Tabear, Clásico, Mosaico y Compacto se suman Teclas, para no soltar el teclado; Órbita, un disco alrededor del puntero, para el ratón; y Texto, sin íconos. «Vista previa» te deja probarlos antes de elegir."
+      },
+      {
+        "title": "Ajustes a la medida de tus perfiles",
+        "said": "cada navegador tiene su pantalla, con sus perfiles, sus colores, el predeterminado y sus teclas. «Nuevo perfil» abre el gestor del propio navegador y, al volver, tabear marca el perfil nuevo. La página Predeterminadas muestra, tipo por tipo, qué app abre hoy tus enlaces."
+      },
       {
         "title": "Ahora también en Linux (beta)",
         "said": "tabear funciona en GNOME y KDE Plasma, en Wayland y en X11, con las mismas reglas, el mismo selector y los mismos ajustes que en Windows y macOS. Se instala con un paquete .deb o .rpm desde GitHub Releases, para x86_64 y aarch64, y por ahora solo se ha probado en máquinas virtuales con Ubuntu 24.04 y 26.04, Debian 13 y Fedora. Si en tu equipo algo no anda bien, cuéntanoslo en un issue en GitHub."
@@ -20,6 +36,22 @@
       }
     ],
     "en": [
+      {
+        "title": "Your profiles, everywhere",
+        "said": "tabear reads the profiles of Chrome, Edge, Brave and the other Chromium browsers, and now Firefox's and its relatives' too, on Windows, macOS and Linux. It brings their name, their color and, in Chrome, the account picture; the email is never read. A profile you just created shows up the next time you open a link."
+      },
+      {
+        "title": "Grouped profiles",
+        "said": "If you like, each browser takes a single spot in the picker: it opens its default profile and offers the others beside it, each with its key. When they don't fit, «+N» shows the rest. You choose it in Settings › Browsers."
+      },
+      {
+        "title": "Seven looks for the picker",
+        "said": "Tabear, Classic, Tiles and Compact are joined by Keys, to keep your hands on the keyboard; Orbit, a disk around the pointer, for the mouse; and Text, with no icons. Preview lets you try them before you choose."
+      },
+      {
+        "title": "Settings shaped around your profiles",
+        "said": "Each browser has its own screen, with its profiles, their colors, the default and their keys. New profile opens the browser's own manager and, when you come back, tabear marks the new profile. The Defaults page shows, type by type, which app opens your links today."
+      },
       {
         "title": "Now on Linux too (beta)",
         "said": "tabear runs on GNOME and KDE Plasma, on Wayland and X11, with the same rules, picker and settings as on Windows and macOS. It installs from a .deb or .rpm package on GitHub Releases, for x86_64 and aarch64, and so far it has only been tested in virtual machines with Ubuntu 24.04 and 26.04, Debian 13 and Fedora. If something is off on your machine, tell us in an issue on GitHub."

@@ -4,7 +4,7 @@
 
 tabear todavía no es el navegador predeterminado, o algo le quitó ese rol.
 
-1. Abre **Ajustes › Enlaces**. Si dice *Windows (macOS) todavía no envía los enlaces aquí* (en Linux, *El sistema todavía no envía los enlaces aquí*), sigue [[Primeros pasos|Primeros-pasos]].
+1. Abre **Ajustes › Predeterminadas**. Si no dice *tabear recibe todos tus enlaces*, la lista *Qué abre cada tipo hoy* muestra qué app se quedó con cada uno; sigue [[Primeros pasos|Primeros-pasos]].
 2. Si dice **tabear no está recibiendo los enlaces**, el motivo y el botón que lo arregla están ahí mismo (normalmente **Reparar**). Consulta [[Ajustes|Ajustes#cuando-los-enlaces-no-llegan]].
 3. Algunos navegadores piden volver a ser predeterminados después de una actualización. Si dijiste que sí, vuelve a elegir tabear.
 
@@ -33,15 +33,15 @@ Cerrar la ventana de ajustes nunca detiene tabear; solo **Salir** en el menú de
 
 ## Un navegador no aparece en el selector
 
-1. **Ajustes › Navegadores › Volver a buscar navegadores.** Útil si lo instalaste después de tabear.
-2. Revisa que no esté **oculto** (dice *oculto del selector*).
+1. **Ajustes › Navegadores › Volver a buscar.** Útil si lo instalaste después de tabear.
+2. Revisa que no esté **oculto**, o usa **Mostrar todo** para devolver al selector todo lo que ocultaste.
 3. Si el sistema no lo registra (navegadores portables, versiones de desarrollo), **añádelo a mano**. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
 
 Si un navegador conocido no se detecta, [abre un reporte](https://github.com/rgdevment/LinkUnbound/issues/new) con su nombre y versión.
 
 ## Falta un perfil, o está mal
 
-Solo se detectan los perfiles de los navegadores basados en Chromium. Si renombraste o creaste uno, **vuelve a buscar navegadores**. Para los perfiles de Firefox, duplica Firefox y agrega `-P "Nombre del perfil"` como argumento.
+Se detectan los perfiles de los navegadores basados en Chromium y de Firefox y sus parientes. Un perfil nuevo aparece la próxima vez que se abre el selector; si no, abre el navegador en **Ajustes › Navegadores** y revisa que el perfil no esté oculto, o usa **Volver a buscar**. Para crear uno, usa **Nuevo perfil**, que abre el gestor de perfiles del propio navegador. Safari siempre aparece como un solo destino. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles#crear-un-perfil]].
 
 ## Una regla no hace lo que esperaba
 
@@ -56,7 +56,7 @@ Así que si `docs.google.com` se abre en Brave cuando esperabas Chrome, revisa s
 
 ## Un navegador no abre en privado
 
-O no tiene modo privado, o tabear no conoce su argumento. En un navegador personalizado, completa el **Argumento de ventana privada** en **Ajustes › Navegadores › Editar**.
+O no tiene modo privado, o tabear no conoce su argumento. En un navegador personalizado, completa el **Argumento de ventana privada** en **Ajustes › Navegadores**: abre el navegador y elige **Editar**.
 
 ## Mensajes que puedes ver
 
@@ -64,7 +64,7 @@ O no tiene modo privado, o tabear no conoce su argumento. En un navegador person
 | :-- | :-- |
 | *El navegador no arrancó* | El programa no se pudo iniciar. Revisa su ruta en **Ajustes › Navegadores** |
 | *Ese navegador ya no está configurado* | Una regla apunta a un navegador que se eliminó. Cambia la regla |
-| *El perfil … ya no existe* | El perfil de Chromium se borró o se renombró. Vuelve a buscar navegadores y corrige la regla |
+| *El perfil … ya no existe* | El perfil se borró en su navegador. Corrige la regla en **Ajustes › Reglas**, que la marca |
 | *No se pudieron leer tus reglas* | `rules.json` está dañado. Los enlaces preguntarán hasta que se arregle; mira más abajo |
 | *No se pudo guardar la regla* | No se pudo escribir en la carpeta de datos. Revisa que el disco no esté lleno y que la carpeta sea tuya |
 | *Ningún navegador que ofrecer. Agrega uno en Ajustes.* | Todos los navegadores están ocultos o no se detectó ninguno |
@@ -115,7 +115,7 @@ tabear funciona en los dos, pero Wayland le deja saber a una app menos del resto
 
 | | Wayland | X11 |
 | :-- | :-- | :-- |
-| Dónde se abre el selector | En el centro de la pantalla | Junto al cursor |
+| Dónde se abre el selector | En el centro de la pantalla | Junto al puntero, o al centro si lo eliges |
 | El atajo global | Por el portal del escritorio, que te pide confirmarlo | De inmediato, sin preguntar |
 | Traer los ajustes al frente | A veces con una notificación (mira arriba) | De inmediato |
 

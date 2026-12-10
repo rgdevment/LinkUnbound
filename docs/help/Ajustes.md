@@ -1,19 +1,33 @@
 # Ajustes
 
-Abre la ventana de ajustes con doble clic en el ícono de la bandeja (o de la barra de menús), con **clic derecho › Ajustes**, o con el atajo global **`Alt+Shift+L`**. En Linux basta un clic en el ícono de la bandeja, y abrir tabear desde la lista de apps hace lo mismo. Tiene seis páginas.
+Abre la ventana de ajustes con doble clic en el ícono de la bandeja (o de la barra de menús), con **clic derecho › Ajustes**, o con el atajo global **`Alt+Shift+L`**. En Linux basta un clic en el ícono de la bandeja, y abrir tabear desde la lista de apps hace lo mismo. Tiene seis páginas y **Acerca de**, al pie de la barra lateral, y abre en **Navegadores**.
 
-![La ventana de ajustes de tabear](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-es.png)
+![La ventana de ajustes en la página Navegadores](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
 
 Cerrar la ventana no detiene tabear: el residente sigue recibiendo los enlaces.
 
-## Enlaces
+## Navegadores
 
-Si el sistema le está enviando los enlaces a tabear, y los botones para lograrlo.
+Los navegadores detectados y los que agregaste, en el orden del selector; la organización del selector (perfiles agrupados o por separado, nombres cortos), una pantalla por navegador con sus perfiles, colores, predeterminado y teclas, **Nuevo perfil**, **Agregar un navegador**, **Apps para archivos**, **Mostrar todo** y **Volver a buscar**. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
 
-- **Navegador predeterminado**: *tabear recibe los enlaces de este equipo*, o *Windows (macOS) todavía no envía los enlaces aquí* (en Linux, *El sistema todavía no envía los enlaces aquí*). En Windows también cuenta las asociaciones que tiene (*7 de 9 asociaciones*: `http`, `https`, `.html`, `.pdf`…).
-- **Ofrecerse como navegador** (Windows): si tabear aparece en la lista de navegadores de Windows entre los que puedes elegir. En Linux, donde tabear siempre está en esa lista, el mismo interruptor lo deja como predeterminado de tu cuenta, y al apagarlo los enlaces vuelven al navegador que los tenía.
-- **Elegir tabear en Windows › Abrir Configuración** (Windows), **Establecer como navegador predeterminado › Establecer** (Mac) o **Elígelo en la configuración del sistema › Abrir Configuración** (Linux). En Linux, tabear toma el puesto para tu cuenta con `xdg-settings` y `xdg-mime` (`http`, `https`, `.html`, `.xhtml`), recuerda el navegador que lo tenía y abre las Aplicaciones predeterminadas de tu escritorio para que lo compruebes. Consulta [[Primeros pasos|Primeros-pasos]].
-- **Por qué Teams y Outlook abren Edge**: una explicación que aparece en Windows y que puedes descartar. Consulta [[Solución de problemas|Solución-de-problemas#teams-u-outlook-abren-edge]].
+## Reglas
+
+Todas las reglas, el navegador que abre cada una y **Agregar regla**. Todo sobre ellas está en [[Reglas]].
+
+## Predeterminadas
+
+Si el sistema le está enviando los enlaces a tabear, tipo por tipo, y los botones para lograrlo.
+
+- **Arriba, el estado**: *tabear recibe todos tus enlaces*, o cuántos tipos recibe y cuántos faltan. Cuentan los enlaces (`http`, `https`) y las páginas web (`.html`, `.xhtml` y, en Windows, también `.htm`).
+- **El botón para elegir tabear**, con sus tres pasos:
+    - **Windows**: **Abrir tabear en Configuración de Windows** abre la página de tabear en Configuración › Aplicaciones › Aplicaciones predeterminadas, no la lista general. Ahí presionas *Establecer predeterminado*, que es un botón de Windows, y al volver tabear comprueba cada tipo.
+    - **Mac**: **Usar tabear para todo**. macOS pregunta una sola vez si cambias el navegador: elige *Usar tabear*. Los archivos `.html` y `.xhtml` se fijan sin preguntar.
+    - **Linux**: **Fijar todo ahora** lo deja al instante en tus aplicaciones predeterminadas (`mimeapps.list`), sin diálogos.
+- **Comprobar ahora**, cuando ya recibe todo, vuelve a mirar cada tipo.
+- **Qué abre cada tipo hoy**: una fila por tipo (`http`, `.html`, `.svg`, `.pdf`…) con la app que lo abre hoy, o *tabear te pregunta*. Los que no cuentan para recibir los enlaces van marcados como *opcional*. **Cambiar en Windows** lleva a tabear ese tipo; en Mac y Linux, **Fijar** aparece junto a los enlaces y las páginas web, y los opcionales se eligen en el sistema. En Linux cada tipo también se puede devolver por separado, y si otro programa lo cambia después, aquí aparece quién lo tiene.
+- El correo (`mailto`) queda fuera: tabear elige navegador, no cliente de correo.
+- **Teams y Outlook** (Windows): algunas apps de Microsoft abren Edge sin pasar por el predeterminado. Se cambia en la propia app: Configuración › Archivos y vínculos › Navegador predeterminado. **Cómo** explica el porqué. Consulta [[Solución de problemas|Solución-de-problemas#teams-u-outlook-abren-edge]].
+- **Dejar de ser el navegador predeterminado** (Mac y Linux, cuando tabear tiene algún tipo): los enlaces vuelven al navegador que los tenía.
 
 ### Cuando los enlaces no llegan
 
@@ -30,24 +44,29 @@ Si algo anda mal con el registro, la página empieza con **tabear no está recib
 
 En Mac, si LinkUnbound 1.x sigue instalado, esta página también ofrece **Quitar la versión anterior**. Consulta [[Si vienes de la 1.x|Si-vienes-de-la-1.x]].
 
-## Reglas
+## Apariencia
 
-Todas las reglas, el navegador que abre cada una y **Agregar regla**. Todo sobre ellas está en [[Reglas]].
+| Sección | Ajuste | Opciones |
+| :-- | :-- | :-- |
+| Tema | **Tema** | Automático (sigue al sistema), Claro, Oscuro |
+| | **Contraste alto** | Texto más marcado, bordes visibles y el selector siempre opaco |
+| Texto | **Tamaño del texto** | Pequeño, Normal o Grande, en el selector y en los ajustes |
+| | **Fuente** | La del sistema o cualquiera instalada en el equipo |
+| Selector | **Estilo** | Tabear, Clásico, Mosaico, Compacto, Teclas, Órbita o Texto, con Vista previa. Consulta [[El selector|El-selector#siete-estilos]] |
+| | **Densidad** | Compacta, Normal o Amplia: cuánto mide cada fila o tarjeta. Compacto no la usa |
+| | **Dónde aparece** | Junto al puntero o Al centro, en la pantalla donde está el puntero |
 
-## Navegadores
-
-Los navegadores detectados y los que agregaste; ordenar, ocultar, duplicar, editar, agregar y **Volver a buscar navegadores**. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
+**Restablecer la apariencia** vuelve todo a lo predeterminado.
 
 ## Aplicación
 
 | Sección | Ajuste | Opciones |
 | :-- | :-- | :-- |
-| Apariencia | **Tema** | Automático (sigue al sistema), Claro, Oscuro |
-| | **Idioma** | Automático, Español, Inglés |
-| | **Selector** | tabear, Clásico, Mosaico o Compacto, con Vista previa. Consulta [[El selector|El-selector#cuatro-estilos]] |
+| Idioma | **Idioma de la aplicación** | Automático, Español, Inglés |
 | Inicio | **Iniciar con el sistema** | El primer enlace de cada sesión se abre al instante. En Windows también se puede desactivar en Configuración › Aplicaciones › Inicio; en Mac, en Ajustes del Sistema › General › Ítems de inicio. En Linux pasa por el portal Background de tu escritorio donde lo ofrece, que puede pedirte confirmarlo, o si no por una entrada en `~/.config/autostart/`; las aplicaciones de inicio de tu escritorio lo muestran |
 | Acceso rápido | **Atajo para abrir los ajustes** | Presiona el botón y luego la combinación que quieras. *Desactivado* lo quita. Si otra aplicación ya la usa, te avisa. En Linux con Wayland lo guarda tu escritorio y te pide confirmarlo, y la página muestra la combinación que dejó. Consulta [Solución de problemas](Solución-de-problemas#linux) |
 | Actualizaciones | **Buscar versiones nuevas en segundo plano** | Cada seis horas, sin abrir esta ventana. Consulta [[Actualizaciones]] |
+| | **Instalar las actualizaciones solas** | En una copia que se actualiza a sí misma: cuando el selector no está a la vista; tabear se reinicia solo. Necesita la búsqueda en segundo plano |
 | Cuando una regla decide | **Avisar cuando una regla abre sin preguntar** | El aviso breve con *Deshacer*. Consulta [[Reglas|Reglas#cuando-una-regla-decide]] |
 
 El idioma automático es español si tu sistema está en cualquier variante de español, e inglés en los demás casos.
