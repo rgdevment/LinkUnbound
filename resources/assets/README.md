@@ -11,8 +11,8 @@ code that reads them, in `app/src-tauri/icons/` and `app/src/assets/`.
 | `promo/` | Box art, hero and poster | The Store listing and press |
 | `social/` | The repository's social preview, in two colours | GitHub settings and the top of the README |
 | `sources/ui/` | The real app panels the drawn images frame | `render.py` |
-| `templates/` | The style and the English and Spanish copy of the drawn images | `render.py` |
-| `screenshots/` | Real captures: the picker in motion, and the picker looks and Settings pages taken on Windows with real browsers | The README and the help in `docs/help` |
+| `templates/` | The style and the English and Spanish copy of the drawn images, and `hero.html`, the cover's scene | `render.py`, `hero.mjs` |
+| `screenshots/` | The drawn cover in motion, `picker-hero-<lang>.webp`, and real captures of the picker looks and Settings pages taken on Windows with real browsers | The README and the help in `docs/help` |
 
 ## Drawing them
 
@@ -37,3 +37,13 @@ updating the wiki in the same change.
 tabear's sources are in `resources/mascot/`: `tabear-head.svg` in
 colour and `tabear-head-mono.svg` in one ink. `app/src/assets/tabear.svg`
 is the copy the window shows in About.
+
+## Cover
+
+`screenshots/picker-hero-en.webp` and `picker-hero-es.webp` are drawn, not captured: `templates/hero.html` lays out the chat, the picker in the Tabear look and the bear, and `hero.mjs` steps it through its six-second loop in headless Chrome and packs it as a lossless animated WebP with ffmpeg:
+
+```sh
+node resources/assets/hero.mjs [en|es]
+```
+
+Add `--still=<ms>` for a single PNG of one moment, written to the system temp folder unless `--out=<dir>` says otherwise. The browser icons in it are simplified drawings, not the browsers' own logos.

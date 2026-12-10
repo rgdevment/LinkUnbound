@@ -16,7 +16,7 @@ tabear makes itself the default browser and then asks **you**. If you already ha
 
 It runs on **Windows**, **macOS** and **Linux**, it's free and open source, and the links you open never leave your computer.
 
-![The picker next to a link, listing Chrome, Firefox and Vivaldi with their profiles](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker.gif)
+![A link clicked in a chat opens the picker, with Chrome, Edge and Firefox and their profiles, Brave and Zen, and the work profile gets chosen](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-hero-en.webp)
 
 ## In 30 seconds
 

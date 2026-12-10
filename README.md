@@ -30,7 +30,7 @@
 </p>
 
 <p>
-  <img src="resources/assets/screenshots/picker.gif" alt="A link clicked inside a desktop app opens the tabear picker beside the cursor, naming the address and source app before launching the chosen browser" width="700"/>
+  <img src="resources/assets/screenshots/picker-hero-en.webp" alt="A link clicked in a Slack chat opens the tabear picker with the bear peeking over it: Chrome, Edge and Firefox with their profiles, Brave and Zen, and the work profile in Edge gets chosen" width="700"/>
 </p>
 
 <p align="center">
