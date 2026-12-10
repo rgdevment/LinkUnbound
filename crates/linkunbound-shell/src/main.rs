@@ -9,7 +9,7 @@ use linkunbound_core::{Language, Origin, Strings, normalise};
 use linkunbound_platform::Launching as _;
 use linkunbound_shell::handed::Handed;
 use linkunbound_shell::platform::{
-    Appearance, Arrival as _, Current, Event, Focus, Icons, Keyboard, LinkSource,
+    Appearance, Arrival as _, Current, Event, Focus, Keyboard, LinkSource,
 };
 use linkunbound_shell::shortcut::{Holding, let_go};
 use linkunbound_shell::tray::{Asked, Tray, TrayHost as _};
@@ -26,6 +26,7 @@ mod held;
 mod kept;
 mod lent;
 mod life;
+mod listing;
 mod look;
 mod mascot;
 mod notice;
@@ -36,6 +37,7 @@ use by_rule::{ByRule, Fired, answered_by_rule, fire};
 use detected::catalogue;
 use folders::store;
 use handle::{asked_about, front_is_ours, native_handle};
+use listing::{physical_icon_side, rows, rows_for};
 
 /// Every separator inside the single argument the shell passes is part of the link.
 fn link_from(args: &[String]) -> Option<String> {
@@ -43,42 +45,6 @@ fn link_from(args: &[String]) -> Option<String> {
         return None;
     }
     normalise(&args[1..].join(" ")).or_else(|| args.iter().skip(1).find_map(|a| normalise(a)))
-}
-
-fn with_icons(
-    mut listed: Vec<Listed>,
-    browsers: &[linkunbound_core::Browser],
-    icon: impl Fn(&linkunbound_core::Browser) -> Option<String>,
-) -> Vec<Listed> {
-    for row in &mut listed {
-        if let Some(found) = browsers.iter().find(|b| b.id == row.browser_id) {
-            row.icon = icon(found);
-        }
-    }
-    listed
-}
-
-/// The side the icon is drawn at, in the pixels of the screen it is drawn on: what the look
-/// draws it at, times the scale. Extracted at that and drawn one to one, it has edges; extracted
-/// at anything else and scaled, it has none.
-fn physical_icon_side(picker: &Picker) -> u32 {
-    let scale = f64::from(picker.window().scale_factor()).max(1.0);
-    (f64::from(picker.get_drawn_icon_side()) * scale).round() as u32
-}
-
-fn rows(icon_side: u32, url: &str) -> Vec<Listed> {
-    let browsers = catalogue();
-    let data = folders::data_dir();
-    let icons = data.join("icons");
-    with_icons(
-        opener::listed(&browsers, url, icon_side, &data),
-        &browsers,
-        |browser| {
-            Current
-                .icon(browser.icon_source(), &browser.id, &icons, icon_side)
-                .map(|p| p.to_string_lossy().into_owned())
-        },
-    )
 }
 
 const TICKS_BETWEEN_LOOKS: u32 = 8;
@@ -124,7 +90,7 @@ struct Shown {
     /// would lose a click they already made. Each keeps the app it came from: read when
     /// it is finally shown, the front is whatever the previous answer just opened.
     waiting: std::collections::VecDeque<Arrival>,
-    icon_side: u32,
+    icon_side: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -178,9 +144,9 @@ fn present(picker: &Picker, words: &Strings, shown: &Rc<RefCell<Shown>>, arrival
     else {
         return false;
     };
-    look::settle(picker);
+    look::settle_chosen(picker);
     let label = source.as_ref().map(|origin| origin.label.as_str());
-    let listed = rows(physical_icon_side(picker), &url);
+    let listed = rows_for(picker, &url);
     if listed.is_empty() {
         // Opening settings and dropping the link loses the click: the address is
         // still on screen here, and settings is one press away.
@@ -862,9 +828,9 @@ fn main() -> Result<(), slint::PlatformError> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Arrival, Current, FRONT_SETTLES_WITHIN, Focus, INPUT_SETTLES_WITHIN, Listed, Shown, UI, Ui,
+        Arrival, Current, FRONT_SETTLES_WITHIN, Focus, INPUT_SETTLES_WITHIN, Shown, UI, Ui,
         WAITING_ROOM, claims_the_window, link_from, next_in_line, physical, present,
-        still_settling, too_soon, wants_no_window, with_icons,
+        still_settling, too_soon, wants_no_window,
     };
     use linkunbound_core::{Language, normalise};
     use linkunbound_shell::{Notice, Picker, Reaches};
@@ -1006,51 +972,6 @@ mod tests {
         assert_eq!(physical(100.5, 1.0), 101);
     }
 
-    /// Each row carries the icon of the browser it opens. Paired by anything else, every row
-    /// shows somebody else's icon and the picker becomes a guess.
-    #[test]
-    fn every_row_carries_the_icon_of_its_own_browser() {
-        let browsers = ["chrome", "firefox", "edge"].map(browser_named).to_vec();
-        let listed: Vec<Listed> = browsers.iter().rev().map(|b| row_for(&b.id)).collect();
-
-        let dressed = with_icons(listed, &browsers, |b| Some(format!("{}.png", b.id)));
-
-        for row in &dressed {
-            assert_eq!(
-                row.icon.as_deref(),
-                Some(format!("{}.png", row.browser_id).as_str()),
-                "{} was handed another browser's icon",
-                row.browser_id
-            );
-        }
-    }
-
-    /// A row naming a browser that is no longer installed keeps whatever it had rather than
-    /// taking the first icon that comes along.
-    #[test]
-    fn a_row_with_no_browser_behind_it_is_left_as_it_was() {
-        let dressed = with_icons(vec![row_for("gone")], &[browser_named("chrome")], |_| {
-            Some("chrome.png".to_owned())
-        });
-
-        assert_eq!(dressed[0].icon, None);
-    }
-
-    fn row_for(browser_id: &str) -> Listed {
-        Listed {
-            browser_id: browser_id.to_owned(),
-            name: browser_id.to_owned(),
-            ..Default::default()
-        }
-    }
-    fn browser_named(id: &str) -> linkunbound_core::Browser {
-        linkunbound_core::Browser {
-            id: id.to_owned(),
-            name: id.to_owned(),
-            exe: "x.exe".to_owned(),
-            ..Default::default()
-        }
-    }
     fn args(rest: &[&str]) -> Vec<String> {
         std::iter::once("linkunbound.exe")
             .chain(rest.iter().copied())

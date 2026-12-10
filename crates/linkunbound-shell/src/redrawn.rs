@@ -29,7 +29,7 @@ fn icons_only(picker: &Picker, shown: &RefCell<Shown>) {
     }
 }
 
-fn at_the_side_now(picker: &Picker, shown: &RefCell<Shown>) -> Option<(u32, Vec<Listed>)> {
+fn at_the_side_now(picker: &Picker, shown: &RefCell<Shown>) -> Option<(Option<u32>, Vec<Listed>)> {
     let side = physical_icon_side(picker);
     let held = shown.borrow();
     if held.rows.is_empty() || held.icon_side == side {
@@ -38,7 +38,7 @@ fn at_the_side_now(picker: &Picker, shown: &RefCell<Shown>) -> Option<(u32, Vec<
     Some((side, rows(side, held.url.as_deref().unwrap_or_default())))
 }
 
-fn kept(shown: &RefCell<Shown>, side: u32, redrawn: Vec<Listed>) {
+fn kept(shown: &RefCell<Shown>, side: Option<u32>, redrawn: Vec<Listed>) {
     let mut held = shown.borrow_mut();
     held.rows = redrawn;
     held.icon_side = side;
@@ -95,12 +95,12 @@ mod tests {
         icons_only(&picker, &shown);
         assert_eq!(shown.borrow().rows[0].browser_id, "chrome");
         let none = RefCell::new(Shown {
-            icon_side: side + 1,
+            icon_side: side.map(|s| s + 1),
             ..Shown::default()
         });
         just_shown(&picker, &words, &none);
         icons_only(&picker, &none);
-        assert_eq!(none.borrow().icon_side, side + 1);
+        assert_eq!(none.borrow().icon_side, side.map(|s| s + 1));
         after_the_listener();
     }
 }

@@ -2,7 +2,9 @@
 
 use linkunbound_core::{PickerPosition, PickerStyle, Preferences};
 use linkunbound_shell::platform::{Appearance, Current, Dressing, Focus, Keyboard, Placing, Shape};
-use linkunbound_shell::{HALO, Look, Measures, Notice, Palette, Picker, font, measure, place};
+use linkunbound_shell::{
+    HALO, Listed, Look, Measures, Notice, Palette, Picker, drawn_look, font, measure, place,
+};
 use slint::ComponentHandle;
 use slint::winit_030::WinitWindowAccessor;
 use std::cell::Cell;
@@ -22,6 +24,7 @@ pub fn obey(picker: &Picker, notice: &Notice, prefs: &Preferences) {
 thread_local! {
     /// The contrast the person chose, once the preferences were read.
     static CHOSEN_CONTRAST: Cell<Option<bool>> = const { Cell::new(None) };
+    static CHOSEN_STYLE: Cell<Option<PickerStyle>> = const { Cell::new(None) };
 }
 
 /// The person asks for contrast in settings, and some systems ask every window for it.
@@ -30,8 +33,29 @@ fn contrast_for(chosen: bool, system: &impl Appearance) -> bool {
 }
 
 pub fn style(picker: &Picker, chosen: PickerStyle) {
+    CHOSEN_STYLE.set(Some(chosen));
     picker.set_look(look_of(chosen));
     settle(picker);
+}
+
+/// Each link starts from the style the person chose, whatever the last one was drawn as.
+pub fn settle_chosen(picker: &Picker) {
+    if let Some(chosen) = CHOSEN_STYLE.get() {
+        picker.set_look(look_of(chosen));
+    }
+    settle(picker);
+}
+
+/// Returns whether the look changed for these rows, which then need icons at its side.
+pub fn fit_the_rows(picker: &Picker, rows: &[Listed]) -> bool {
+    let drawn = picker.get_look();
+    let wanted = drawn_look(drawn, rows, picker.get_group_profiles());
+    if wanted == drawn {
+        return false;
+    }
+    picker.set_look(wanted);
+    settle(picker);
+    true
 }
 
 const fn look_of(chosen: PickerStyle) -> Look {
@@ -46,8 +70,8 @@ const fn look_of(chosen: PickerStyle) -> Look {
     }
 }
 
-/// The looks `shell.slint` draws as a list: a narrow sheet with the list's corner and no shadow.
-const fn drawn_as_a_list(look: Look) -> bool {
+/// The narrow list sheets, and Orbit's disk, which a square shadow would not fit.
+const fn casts_no_shadow(look: Look) -> bool {
     matches!(look, Look::List | Look::Keys | Look::Orbit | Look::Text)
 }
 
@@ -72,7 +96,8 @@ fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool)
     let look = picker.get_look();
     let palette = picker.global::<Palette>();
     let contrast = palette.get_contrast();
-    let clear = !solid && !contrast && system.native_glass();
+    // The material is cut to a rounded square, never to a disk with its capsule.
+    let clear = !solid && !contrast && system.native_glass() && look != Look::Orbit;
     wear_shape(&picker.global::<Measures>(), system.shape());
     palette.set_solid(solid);
     palette.set_clear(clear);
@@ -86,7 +111,7 @@ fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool)
         DWM_CORNER
     });
     palette.set_see_through(!solid && !contrast && system.see_through());
-    picker.set_halo(if drawn_as_a_list(look) || clear || solid {
+    picker.set_halo(if casts_no_shadow(look) || clear || solid {
         0.0
     } else {
         HALO
@@ -126,7 +151,7 @@ pub fn wear_backdrop(picker: &Picker, system: &impl Dressing, handle: isize) -> 
         return false;
     }
     palette.set_clear(false);
-    if drawn_as_a_list(picker.get_look()) {
+    if casts_no_shadow(picker.get_look()) {
         return false;
     }
     picker.set_halo(HALO);
@@ -230,7 +255,18 @@ fn place_for(
         size(picker.get_wanted_width()),
         size(picker.get_wanted_height()),
     );
-    let (at_x, at_y) = if picker.get_centered() {
+    let (at_x, at_y) = if picker.get_look() == Look::Orbit {
+        let middle = (
+            size(picker.get_wanted_width() / 2.0 - picker.get_halo()),
+            size(picker.get_orbit_middle()),
+        );
+        place::around(
+            (cx, cy),
+            middle,
+            (window.0 - 2 * halo, window.1 - 2 * halo),
+            screen,
+        )
+    } else if picker.get_centered() {
         place::centered((window.0 - 2 * halo, window.1 - 2 * halo), screen)
     } else {
         place::beside((cx, cy), window, screen)
@@ -368,6 +404,9 @@ mod accent;
 
 #[cfg(test)]
 mod host_baselines;
+
+#[cfg(test)]
+mod orbit;
 
 #[cfg(test)]
 mod tests {

@@ -75,6 +75,17 @@ pub fn room(screen: Bounds, scale: f64) -> (f32, f32) {
     (fit(screen.width), fit(screen.height))
 }
 
+/// The window put so the point `middle` inside it lands on the cursor, kept on the screen.
+#[must_use]
+pub fn around(
+    cursor: (i32, i32),
+    middle: (i32, i32),
+    window: (i32, i32),
+    screen: Bounds,
+) -> (i32, i32) {
+    inside((cursor.0 - middle.0, cursor.1 - middle.1), window, screen)
+}
+
 fn inside((x, y): (i32, i32), (w, h): (i32, i32), screen: Bounds) -> (i32, i32) {
     let max_x = (screen.x + screen.width - w).max(screen.x);
     let max_y = (screen.y + screen.height - h).max(screen.y);
@@ -253,5 +264,22 @@ mod tests {
             height: 0,
         };
         assert_eq!(room(tiny, 1.0), (1.0, 1.0));
+    }
+
+    #[test]
+    fn around_puts_the_middle_of_the_window_on_the_cursor() {
+        assert_eq!(
+            around((800, 500), (210, 210), (420, 472), SCREEN),
+            (590, 290)
+        );
+    }
+
+    #[test]
+    fn around_keeps_the_window_on_the_screen_near_an_edge() {
+        assert_eq!(around((10, 10), (210, 210), (420, 472), SCREEN), (0, 0));
+        assert_eq!(
+            around((1915, 1075), (210, 210), (420, 472), SCREEN),
+            (1500, 608)
+        );
     }
 }

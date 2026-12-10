@@ -26,6 +26,7 @@ pub mod window_events;
 use std::rc::Rc;
 
 pub use groups::{Spot, browsers, grouped, next_row, places, spots, steer};
+pub use orbit::drawn_look;
 pub use reach::{IN_THE_ROW, Reaches, Said, in_the_row, next_live, reaches};
 pub use row::{Listed, destinations, short_name};
 
@@ -221,8 +222,14 @@ fn color_of(hex: &str) -> slint::Color {
     }
 }
 
+#[must_use]
+pub fn draws_icons(look: Look) -> bool {
+    look != Look::Text
+}
+
 /// The rows alone, leaving what the person already chose in the picker as it is.
 pub fn show_rows(window: &Picker, rows: &[Listed]) {
+    orbit::show(window, rows);
     let keys = keys_for(rows);
     let look = window.get_look();
     let together = grouped(rows, look, window.get_group_profiles());

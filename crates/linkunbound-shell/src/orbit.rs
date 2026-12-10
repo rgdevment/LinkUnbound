@@ -1,8 +1,9 @@
 //! Where Orbit puts each destination and profile on its disk, in logical pixels at normal size.
 
 use std::ops::Range;
+use std::rc::Rc;
 
-use crate::Listed;
+use crate::{Listed, Look, OrbitSpot, Picker};
 
 pub const MOST: usize = 9;
 pub const DISK: f32 = 420.0;
@@ -125,6 +126,59 @@ pub fn layout(firsts: &[bool]) -> Vec<Spot> {
         }
     }
     out
+}
+
+/// For each row, the destination whose «+N» hides it.
+#[must_use]
+pub fn behind(firsts: &[bool]) -> Vec<Option<usize>> {
+    let spots = layout(firsts);
+    let mut out = vec![None; firsts.len()];
+    for group in groups(firsts) {
+        if let Some(more) = spots.iter().find(|s| s.lead == group.start && s.more > 0) {
+            out[group.end - more.more..group.end].fill(Some(group.start));
+        }
+    }
+    out
+}
+
+/// Past nine destinations Orbit is drawn as Tabear; the style the person chose stays Orbit.
+#[must_use]
+pub fn drawn_look(chosen: Look, rows: &[Listed], group_profiles: bool) -> Look {
+    let crowded = destinations(&firsts(rows, group_profiles)) > MOST;
+    if chosen == Look::Orbit && crowded {
+        Look::Bear
+    } else {
+        chosen
+    }
+}
+
+fn index(at: usize) -> i32 {
+    i32::try_from(at).unwrap_or(i32::MAX)
+}
+
+pub(crate) fn show(window: &Picker, rows: &[Listed]) {
+    let firsts = if window.get_look() == Look::Orbit {
+        firsts(rows, window.get_group_profiles())
+    } else {
+        Vec::new()
+    };
+    let spots: Vec<OrbitSpot> = layout(&firsts)
+        .into_iter()
+        .map(|spot| OrbitSpot {
+            row: index(spot.row),
+            lead: index(spot.lead),
+            x: spot.x,
+            y: spot.y,
+            more: index(spot.more),
+        })
+        .collect();
+    let behind: Vec<i32> = behind(&firsts)
+        .into_iter()
+        .map(|lead| lead.map_or(-1, index))
+        .collect();
+    window.set_orbit_spots(Rc::new(slint::VecModel::from(spots)).into());
+    window.set_orbit_behind(Rc::new(slint::VecModel::from(behind)).into());
+    window.set_orbit_listing(-1);
 }
 
 #[cfg(test)]
@@ -378,5 +432,120 @@ mod tests {
         let rows: Vec<Listed> = (0..12).map(|at| listed(at == 0, true)).collect();
         assert_eq!(destinations(&firsts(&rows, true)), 12);
         assert!(!fits(&firsts(&rows, true)));
+    }
+
+    #[test]
+    fn nothing_hides_behind_a_more_when_everything_fits() {
+        assert_eq!(behind(&shape(&[1; 4])), vec![None; 4]);
+        assert!(behind(&[]).is_empty());
+    }
+
+    #[test]
+    fn the_last_rows_of_a_crowded_group_hide_behind_its_destination() {
+        let hidden = behind(&shape(&[6, 1, 1, 1, 1, 1, 1, 1, 1]));
+        let mut want = vec![None; 14];
+        want[2..6].fill(Some(0));
+        assert_eq!(hidden, want);
+    }
+
+    fn crowd(sizes: &[usize]) -> Vec<Listed> {
+        sizes
+            .iter()
+            .flat_map(|&size| {
+                (0..size).map(move |at| Listed {
+                    first_of_group: at == 0,
+                    only_browser: sizes.len() == 1,
+                    ..Listed::default()
+                })
+            })
+            .collect()
+    }
+
+    #[test]
+    fn ten_destinations_draw_orbit_as_tabear_and_nine_keep_it() {
+        use crate::{Look, drawn_look};
+        assert_eq!(drawn_look(Look::Orbit, &crowd(&[1; 10]), true), Look::Bear);
+        assert_eq!(drawn_look(Look::Orbit, &crowd(&[1; 9]), true), Look::Orbit);
+    }
+
+    #[test]
+    fn grouped_profiles_count_as_one_destination_and_ungrouped_ones_as_each() {
+        use crate::{Look, drawn_look};
+        let rows = crowd(&[4, 4, 4]);
+        assert_eq!(drawn_look(Look::Orbit, &rows, true), Look::Orbit);
+        assert_eq!(drawn_look(Look::Orbit, &rows, false), Look::Bear);
+    }
+
+    #[test]
+    fn a_lone_browser_with_twelve_profiles_draws_orbit_as_tabear() {
+        use crate::{Look, drawn_look};
+        assert_eq!(drawn_look(Look::Orbit, &crowd(&[12]), true), Look::Bear);
+    }
+
+    #[test]
+    fn every_look_but_orbit_is_drawn_as_chosen_however_many_destinations() {
+        use crate::{Look, drawn_look};
+        let rows = crowd(&[1; 10]);
+        for look in [
+            Look::List,
+            Look::Keys,
+            Look::Text,
+            Look::Bear,
+            Look::Compact,
+        ] {
+            assert_eq!(drawn_look(look, &rows, true), look);
+        }
+    }
+
+    #[test]
+    fn only_text_draws_no_icons() {
+        use crate::{Look, draws_icons};
+        assert!(!draws_icons(Look::Text));
+        for look in [
+            Look::List,
+            Look::Keys,
+            Look::Orbit,
+            Look::Bear,
+            Look::Compact,
+        ] {
+            assert!(draws_icons(look), "{look:?}");
+        }
+    }
+
+    #[test]
+    fn orbit_fills_its_spots_and_what_hides_behind_them_and_the_list_leaves_them_empty() {
+        use slint::Model;
+
+        i_slint_backend_testing::init_no_event_loop();
+        let window = crate::Picker::new().expect("a window");
+        let rows = crowd(&[6, 1, 1, 1, 1, 1, 1, 1, 1]);
+
+        window.set_look(crate::Look::Orbit);
+        window.set_orbit_listing(3);
+        crate::show_rows(&window, &rows);
+        assert!(window.get_orbit_spots().row_count() > 0);
+        assert_eq!(window.get_orbit_behind().row_count(), rows.len());
+        assert_eq!(window.get_orbit_listing(), -1);
+
+        window.set_look(crate::Look::List);
+        crate::show_rows(&window, &rows);
+        assert_eq!(window.get_orbit_spots().row_count(), 0);
+        assert_eq!(window.get_orbit_behind().row_count(), 0);
+    }
+
+    #[test]
+    fn the_arrows_open_the_more_list_that_hides_the_row_they_chose() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = crate::Picker::new().expect("a window");
+        window.set_look(crate::Look::Orbit);
+        crate::show_rows(&window, &crowd(&[6, 1, 1, 1, 1, 1, 1, 1, 1]));
+        slint::ComponentHandle::show(&window).expect("shown");
+
+        window.set_chosen_at(5);
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
+        assert_eq!(window.get_orbit_listing(), 0);
+        window.set_chosen_at(1);
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1));
+        assert_eq!(window.get_orbit_listing(), -1);
     }
 }
