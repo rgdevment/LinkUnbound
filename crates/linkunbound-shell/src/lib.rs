@@ -271,10 +271,7 @@ pub fn show_rows(window: &Picker, rows: &[Listed]) {
             .filter(|(_, spot)| spot.slot == 0)
             .map(|(row, _)| row.title())
             .collect::<Vec<_>>()
-            .join(
-                "
-",
-            )
+            .join("\n")
             .into(),
     );
     window.set_browsers(i32::try_from(browsers(rows)).unwrap_or(i32::MAX));

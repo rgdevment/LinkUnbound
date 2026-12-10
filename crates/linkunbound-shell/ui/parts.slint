@@ -183,7 +183,6 @@ export component Hair inherits Rectangle {
     }
 }
 
-// A key on a keyboard: lit from above, pressed into the sheet.
 // A profile chip with its mark and key, a little over its least so a wider key still fits.
 export global ChipsRoom {
     out property <length> wide: 46px;
@@ -196,6 +195,7 @@ export global ChipsRoom {
     }
 }
 
+// A key on a keyboard: lit from above, pressed into the sheet.
 export component KeyCap inherits Rectangle {
     in property <string> key;
     in property <bool> lit;
