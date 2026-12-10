@@ -4,8 +4,7 @@
 
 Al iniciar, tabear le pregunta al sistema qué navegadores hay instalados: el registro en Windows, Launch Services en Mac y las aplicaciones de escritorio en Linux. Cualquier navegador que el sistema conozca aparece, con su ícono. No hay que configurar nada.
 
-<!-- CAPTURA: navegadores-lista — Ajustes › Navegadores con Chrome, Firefox y Edge, sus perfiles y la organización del selector (reemplaza 04-navegadores.png) -->
-![La página Navegadores: Chrome, Firefox y Vivaldi detectados con sus perfiles](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/es/04-navegadores.png)
+![Ajustes › Navegadores: Chrome, Edge y Firefox con sus perfiles, la organización del selector y las apps para archivos](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
 
 También lee los **perfiles** de cada navegador, con los nombres que les diste, en Windows, Mac y Linux:
 
@@ -30,7 +29,7 @@ Arriba está la **Organización del selector**:
 
 **Mostrar todo** devuelve al selector todo lo que ocultaste, y **Volver a buscar** relee el sistema (más abajo).
 
-<!-- CAPTURA: navegadores-detalle — la pantalla de un navegador (Chrome) con sus perfiles, colores, el predeterminado y las teclas -->
+![La pantalla de Google Chrome: sus cuatro perfiles, con el predeterminado, las teclas, el orden y «Nuevo perfil»](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-es.png)
 
 ## La pantalla de un navegador
 

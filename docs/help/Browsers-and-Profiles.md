@@ -4,8 +4,7 @@
 
 On start, tabear asks the system which browsers are installed: the registry on Windows, Launch Services on a Mac and the desktop applications on Linux. Any browser the system knows about shows up, with its icon. Nothing has to be configured.
 
-<!-- SCREENSHOT: browsers-list — Settings › Browsers with Chrome, Firefox and Edge, their profiles and the picker layout (replaces 04-browsers.png) -->
-![The Browsers page: Chrome, Firefox and Vivaldi detected with their profiles](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/en/04-browsers.png)
+![Settings › Browsers: Chrome, Edge and Firefox with their profiles, the picker layout and the apps for files](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
 
 It also reads each browser's **profiles**, with the names you gave them, on Windows, Mac and Linux:
 
@@ -30,7 +29,7 @@ At the top is the **Picker layout**:
 
 **Show all** brings back to the picker everything you hid, and **Search again** reads the system again (below).
 
-<!-- SCREENSHOT: browsers-detail — a browser's screen (Chrome) with its profiles, colors, the default and the keys -->
+![Google Chrome's screen: its four profiles, with the default, the keys, the order and «New profile»](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-es.png)
 
 ## A browser's screen
 

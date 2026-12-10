@@ -2,9 +2,8 @@
 
 El selector es la ventanita que aparece cuando un enlace no tiene [[regla|Reglas]]: junto al puntero, o al centro de la pantalla si lo prefieres (en Wayland siempre al centro). Está pensado para responderse con una tecla y luego quitarse del camino.
 
-<!-- CAPTURA: selector-tabear — el selector en el estilo Tabear, con perfiles agrupados y «+N», para un enlace que llegó desde Slack (reemplaza 02-mosaicos.png) -->
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/es/02-mosaicos.png" alt="El selector para un enlace de GitHub que llegó desde Slack"/>
+  <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es.png" alt="El selector en el estilo Tabear, con los perfiles de Chrome y Firefox agrupados bajo su navegador y «+2»"/>
 </p>
 
 ## Qué muestra
@@ -57,8 +56,6 @@ Con **Ajustes › Navegadores › Perfiles de un mismo navegador › Agrupados**
 
 Teclas y Compacto siempre muestran cada perfil por separado, porque en ellos cada perfil es una tecla o un ícono propio. Un navegador con un solo perfil muestra solo su nombre.
 
-<!-- CAPTURA: selector-agrupado — el mismo enlace con los perfiles agrupados y por separado, lado a lado -->
-
 ## Siete estilos
 
 En **Ajustes › Apariencia › Selector › Estilo**:
@@ -77,7 +74,7 @@ Todos responden a las mismas teclas.
 
 **Órbita** muestra hasta nueve destinos. Con más, ese enlace se dibuja como Tabear y el siguiente vuelve a Órbita: el estilo que elegiste se conserva. Órbita siempre aparece sobre el puntero, aunque elijas *Al centro*.
 
-<!-- CAPTURA: estilos — los siete estilos con el mismo enlace: Tabear, Clásico, Mosaico, Compacto, Teclas, Órbita y Texto -->
+![Los siete estilos con el mismo enlace: Tabear, Clásico, Mosaico y Compacto arriba; Teclas, Órbita y Texto abajo](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-looks-es.png)
 
 **Vista previa**, junto a los estilos, muestra el selector con un enlace de ejemplo para que pruebes un estilo antes de quedártelo; no abre nada. Con uno o dos navegadores, los huecos te invitan a agregar otro navegador o un perfil.
 

@@ -2,9 +2,8 @@
 
 The picker is the small window that appears when a link has no [[rule|Rules]]: next to your pointer, or in the middle of the screen if you prefer (always in the middle on Wayland). It's built to be answered in one keystroke and then get out of the way.
 
-<!-- SCREENSHOT: picker-tabear — the picker in the Tabear look, with grouped profiles and «+N», for a link that came from Slack (replaces 02-tiles.png) -->
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/en/02-tiles.png" alt="The picker for a GitHub link that came from Slack"/>
+  <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es.png" alt="The picker in the Tabear look, with the Chrome and Firefox profiles grouped under their browser and «+2»"/>
 </p>
 
 ## What it shows
@@ -57,8 +56,6 @@ With **Settings › Browsers › Profiles of the same browser › Grouped**, eac
 
 Keys and Compact always show each profile on its own, because in them each profile is a key or an icon of its own. A browser with a single profile shows just its name.
 
-<!-- SCREENSHOT: picker-grouped — the same link with profiles grouped and separate, side by side -->
-
 ## Seven looks
 
 Under **Settings › Appearance › Picker › Look**:
@@ -77,7 +74,7 @@ All of them answer to the same keys.
 
 **Orbit** shows up to nine destinations. With more, that link is drawn as Tabear and the next one goes back to Orbit: the look you chose stays. Orbit always opens over the pointer, even if you chose *Centered*.
 
-<!-- SCREENSHOT: looks — the seven looks with the same link: Tabear, Classic, Tiles, Compact, Keys, Orbit and Text -->
+![The seven looks with the same link: Tabear, Classic, Tiles and Compact on top; Keys, Orbit and Text below](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-looks-es.png)
 
 **Preview**, next to the looks, shows the picker over a sample link so you can try a look before keeping it; it opens nothing. With one or two browsers, the empty spaces offer to add a browser or a profile.
 

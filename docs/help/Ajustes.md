@@ -2,8 +2,7 @@
 
 Abre la ventana de ajustes con doble clic en el ícono de la bandeja (o de la barra de menús), con **clic derecho › Ajustes**, o con el atajo global **`Alt+Shift+L`**. En Linux basta un clic en el ícono de la bandeja, y abrir tabear desde la lista de apps hace lo mismo. Tiene seis páginas y **Acerca de**, al pie de la barra lateral, y abre en **Navegadores**.
 
-<!-- CAPTURA: ajustes — la ventana de ajustes en la página Navegadores, con la barra lateral nueva (reemplaza settings-es.png) -->
-![La ventana de ajustes de tabear](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-es.png)
+![La ventana de ajustes en la página Navegadores](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
 
 Cerrar la ventana no detiene tabear: el residente sigue recibiendo los enlaces.
 
@@ -18,8 +17,6 @@ Todas las reglas, el navegador que abre cada una y **Agregar regla**. Todo sobre
 ## Predeterminadas
 
 Si el sistema le está enviando los enlaces a tabear, tipo por tipo, y los botones para lograrlo.
-
-<!-- CAPTURA: predeterminadas — la página Predeterminadas con todos los tipos en tabear y la lista «Qué abre cada tipo hoy» -->
 
 - **Arriba, el estado**: *tabear recibe todos tus enlaces*, o cuántos tipos recibe y cuántos faltan. Cuentan los enlaces (`http`, `https`) y las páginas web (`.html`, `.xhtml` y, en Windows, también `.htm`).
 - **El botón para elegir tabear**, con sus tres pasos:

@@ -2,8 +2,7 @@
 
 Open the settings window by double-clicking the tray (or menu bar) icon, with **right-click › Settings**, or with the global shortcut **`Alt+Shift+L`**. On Linux, a click on the tray icon is enough, and opening tabear from the app list does the same. It has six pages plus **About**, at the foot of the sidebar, and it opens on **Browsers**.
 
-<!-- SCREENSHOT: settings — the settings window on the Browsers page, with the new sidebar (replaces settings-en.png) -->
-![The tabear settings window](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-en.png)
+![The settings window on the Browsers page](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
 
 Closing the window doesn't stop tabear: the resident keeps receiving links.
 
@@ -18,8 +17,6 @@ Every rule, the browser it opens, and **Add a rule**. Everything about them is i
 ## Defaults
 
 Whether the system is sending links to tabear, type by type, and the buttons to make it so.
-
-<!-- SCREENSHOT: defaults — the Defaults page with every type on tabear and the «What opens each type today» list -->
 
 - **At the top, the state**: *tabear receives all your links*, or how many types it receives and how many are missing. Links (`http`, `https`) and web pages (`.html`, `.xhtml` and, on Windows, `.htm` too) are what counts.
 - **The button to choose tabear**, with its three steps:
