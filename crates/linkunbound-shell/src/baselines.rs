@@ -1,7 +1,7 @@
 //! The picker's measures and rows as they stand today, so the per-system refactor can be
 //! checked against them.
 
-use crate::{destinations, dress};
+use crate::{Listed, destinations, dress};
 use linkunbound_core::{Browser, Density, Language, Profile, Strings, TextSize};
 use slint::ComponentHandle;
 
@@ -163,13 +163,18 @@ fn sized(look: crate::Look, zoom: f32) -> crate::Picker {
     window
 }
 
-/// The body of the Tiles sheet written out: four tiles to a line, one to three lines, each line
-/// a tile and a gap tall, the tile taller by its badges when tall, and ten for the margins.
-pub(crate) fn tiles_body(zoom: f32, card: f32, count: usize, tall: bool) -> f32 {
-    let face = 16.0 * card / 52.0 + 40.0 + 8.0 + (13.0 + 12.0) * zoom * 1.4 + 9.0;
-    let pitch = face + if tall { 33.0 } else { 0.0 } + 6.0;
-    let lines = count.div_ceil(4).clamp(1, 3) as f32;
-    lines * pitch + 10.0
+/// The height of one tile written out: the icon from the top, the name, the profile line and the
+/// foot, all times the zoom where the text is.
+fn tile_face(zoom: f32, card: f32) -> f32 {
+    16.0 * card / 52.0 + 40.0 + 8.0 + (13.0 + 12.0) * zoom * 1.4 + 9.0
+}
+
+/// The body of the Tiles sheet written out: as many columns as places up to four, one to three
+/// lines on screen, each a tile and a gap tall and a badges room more when it is one of the
+/// `tall` lines, and ten for the margins.
+pub(crate) fn tiles_body(zoom: f32, card: f32, places: usize, tall: usize) -> f32 {
+    let lines = places.div_ceil(places.clamp(1, 4)).clamp(1, 3) as f32;
+    lines * (tile_face(zoom, card) + 6.0) + tall as f32 * 33.0 + 10.0
 }
 
 fn near(got: f32, want: f32, what: &str) {
@@ -207,7 +212,7 @@ fn the_sheet_is_as_tall_as_its_header_body_and_footer_at_every_zoom() {
         let tiles = sized(crate::Look::Tiles, zoom);
         near(
             tiles.get_wanted_height(),
-            104.0 * grow + 1.0 + tiles_body(zoom, card, 5, false) + 1.0 + 74.0 * grow,
+            104.0 * grow + 1.0 + tiles_body(zoom, card, 5, 0) + 1.0 + 74.0 * grow,
             &format!("Tiles at zoom {zoom}, five tiles in two lines of four"),
         );
         near(
@@ -375,6 +380,11 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                     } else {
                         rows.len()
                     };
+                    let tall_places: Vec<bool> = if together {
+                        (0..cards).map(|n| n % 3 == 0).collect()
+                    } else {
+                        Vec::new()
+                    };
                     let list_like = 56.0 + 1.0 + cards.min(9) as f32 * row + 11.0 + 1.0 + 74.0;
                     match drawn {
                         crate::Look::List | crate::Look::Text => {
@@ -409,10 +419,16 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                         }
                         crate::Look::Bear => {
                             let lines = cards.div_ceil(3).clamp(1, 4) as f32;
-                            let pitch = card + 6.0 + if picker.get_grouped() { 34.0 } else { 0.0 };
+                            let tall = tall_shown(&tall_places, 3, 4) as f32;
                             near(
                                 picker.get_wanted_height(),
-                                104.0 + 1.0 + lines * pitch + 10.0 + 1.0 + 74.0,
+                                104.0
+                                    + 1.0
+                                    + lines * (card + 6.0)
+                                    + tall * 34.0
+                                    + 10.0
+                                    + 1.0
+                                    + 74.0,
                                 &what,
                             );
                             sheet_widths.push((
@@ -424,7 +440,8 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                             near(picker.get_drawn_icon_side(), 32.0, &what);
                         }
                         crate::Look::Tiles => {
-                            let body = tiles_body(zoom, card, cards, picker.get_grouped());
+                            let tall = tall_shown(&tall_places, cards.clamp(1, 4), 3);
+                            let body = tiles_body(zoom, card, cards, tall);
                             near(
                                 picker.get_wanted_height(),
                                 104.0 + 1.0 + body + 1.0 + 74.0,
@@ -462,6 +479,15 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
     assert!(off.is_empty(), "{off:#?}");
 }
 
+/// How many of the first `most` lines of `columns` places hold one with profiles beside it.
+fn tall_shown(tall_places: &[bool], columns: usize, most: usize) -> usize {
+    tall_places
+        .chunks(columns)
+        .take(most)
+        .filter(|line| line.contains(&true))
+        .count()
+}
+
 fn icon_of(density: Density) -> f32 {
     crate::measure::stands(density).1
 }
@@ -480,5 +506,210 @@ fn only_the_looks_with_cards_group_the_profiles() {
         assert_eq!(picker.get_grouped(), groups, "{look:?}");
         let apart = measured(look, Density::Normal, false, &some);
         assert!(!apart.get_grouped(), "{look:?} apart");
+    }
+}
+
+/// The browsers of each fixture as the number of profiles each has, in order.
+const FIXTURES: [(&str, &[usize]); 7] = [
+    ("no browser has profiles", &[0, 0, 0, 0, 0]),
+    ("only the first of five has profiles", &[3, 0, 0, 0, 0]),
+    ("only two browsers", &[2, 0]),
+    ("the top three have profiles", &[2, 2, 2, 0, 0, 0]),
+    ("the bottom three have profiles", &[0, 0, 0, 2, 2, 2]),
+    ("many profiles in one", &[6, 4, 0]),
+    ("a profile in the middle of a line", &[0, 2, 0, 0]),
+];
+
+const FIXTURE_LOOKS: [crate::Look; 6] = [
+    crate::Look::Bear,
+    crate::Look::List,
+    crate::Look::Tiles,
+    crate::Look::Compact,
+    crate::Look::Keys,
+    crate::Look::Text,
+];
+
+fn fixture(profiles: &[usize]) -> Vec<Listed> {
+    let all: Vec<Browser> = profiles
+        .iter()
+        .enumerate()
+        .map(|(at, &count)| {
+            let names: Vec<String> = (0..count).map(|n| format!("p{n}")).collect();
+            let names: Vec<&str> = names.iter().map(String::as_str).collect();
+            browser(&format!("b{at}"), &names, true)
+        })
+        .collect();
+    destinations(&all)
+}
+
+/// Whether each place of a fixture has profiles beside it, gathered, or none apart.
+fn tall_places(profiles: &[usize], together: bool) -> Vec<bool> {
+    if together {
+        profiles.iter().map(|&count| count > 1).collect()
+    } else {
+        Vec::new()
+    }
+}
+
+/// The sheet of every fixture in every look and density, gathered and apart: its body follows
+/// the lines it really has, and only those holding a card with profiles are taller.
+#[test]
+fn every_fixture_measures_the_lines_it_has_in_every_look_and_density() {
+    let mut off: Vec<String> = Vec::new();
+    for (name, profiles) in FIXTURES {
+        let rows = fixture(profiles);
+        for look in FIXTURE_LOOKS {
+            for density in DENSITIES {
+                let (row, _, card) = crate::measure::stands(density);
+                for grouped in [false, true] {
+                    let picker = measured(look, density, grouped, &rows);
+                    let what = format!("{name}, {look:?}, {density:?}, grouped {grouped}");
+                    let together = grouped
+                        && profiles.len() > 1
+                        && !matches!(look, crate::Look::Keys | crate::Look::Compact);
+                    assert_eq!(picker.get_grouped(), together, "{what}");
+                    let places = if together { profiles.len() } else { rows.len() };
+                    assert_eq!(picker.get_places() as usize, places, "{what}");
+                    let tall = tall_places(profiles, together);
+                    let (header, body, least) = match look {
+                        crate::Look::Bear => {
+                            let lines = places.div_ceil(3).clamp(1, 4) as f32;
+                            let tall = tall_shown(&tall, 3, 4) as f32;
+                            (104.0, lines * (card + 6.0) + tall * 34.0 + 10.0, 500.0)
+                        }
+                        crate::Look::Tiles => {
+                            let tall = tall_shown(&tall, places.clamp(1, 4), 3);
+                            (104.0, tiles_body(1.0, card, places, tall), 500.0)
+                        }
+                        crate::Look::Keys => (56.0, rows.len().min(9) as f32 * row + 11.0, 380.0),
+                        crate::Look::Compact => (56.0, 186.0 - 56.0 - 2.0 - 74.0, 0.0),
+                        _ => (56.0, places.min(9) as f32 * row + 11.0, 380.0),
+                    };
+                    let wanted = header + 1.0 + body + 1.0 + 74.0;
+                    if (picker.get_wanted_height() - wanted).abs() >= 0.05 {
+                        off.push(format!(
+                            "{what}: {} is not {wanted}",
+                            picker.get_wanted_height()
+                        ));
+                    }
+                    let width = picker.get_wanted_width();
+                    if least > 0.0 && !(least..=560.0).contains(&width) {
+                        off.push(format!("{what}: width {width} is not in {least}..=560"));
+                    }
+                }
+            }
+        }
+    }
+    assert!(off.is_empty(), "{off:#?}");
+}
+
+/// Where each drawn cell stands, as x, y, width and height, those with no size left out.
+fn drawn(picker: &crate::Picker, id: &str) -> Vec<(f32, f32, f32, f32)> {
+    i_slint_backend_testing::ElementHandle::find_by_element_id(picker, id)
+        .filter_map(|cell| {
+            let (at, size) = (cell.absolute_position(), cell.size());
+            (size.width > 0.0 && size.height > 0.0).then_some((at.x, at.y, size.width, size.height))
+        })
+        .collect()
+}
+
+/// Every line of cards up to the last holds cells, every one but the last as many as there are
+/// columns, and the cells of a line share a height that is the tall one only where a card of
+/// that line has profiles beside it.
+#[test]
+fn no_line_and_no_column_of_cards_or_tiles_is_left_empty() {
+    let mut off: Vec<String> = Vec::new();
+    for (name, profiles) in FIXTURES {
+        let rows = fixture(profiles);
+        for look in [crate::Look::Bear, crate::Look::Tiles] {
+            for density in DENSITIES {
+                let (_, _, card) = crate::measure::stands(density);
+                for grouped in [false, true] {
+                    let picker = measured(look, density, grouped, &rows);
+                    let what = format!("{name}, {look:?}, {density:?}, grouped {grouped}");
+                    picker.window().set_size(slint::LogicalSize::new(
+                        picker.get_wanted_width(),
+                        picker.get_wanted_height(),
+                    ));
+                    let together = picker.get_grouped();
+                    let places = if together { profiles.len() } else { rows.len() };
+                    let (id, columns, short, extra) = if look == crate::Look::Bear {
+                        ("CardsLook::cell", 3, card + 6.0, 34.0)
+                    } else {
+                        (
+                            "TilesLook::place",
+                            places.clamp(1, 4),
+                            tile_face(1.0, card) + 6.0,
+                            33.0,
+                        )
+                    };
+                    let tall = tall_places(profiles, together);
+                    let mut cells = drawn(&picker, id);
+                    cells.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.total_cmp(&b.0)));
+                    let mut lines: Vec<Vec<(f32, f32, f32, f32)>> = Vec::new();
+                    for cell in cells {
+                        match lines.last_mut() {
+                            Some(line) if (line[0].1 - cell.1).abs() < 0.5 => line.push(cell),
+                            _ => lines.push(vec![cell]),
+                        }
+                    }
+                    if lines.len() != places.div_ceil(columns) {
+                        off.push(format!("{what}: {} lines for {places} places", lines.len()));
+                        continue;
+                    }
+                    for (at, line) in lines.iter().enumerate() {
+                        let want = if at + 1 == lines.len() {
+                            places - at * columns
+                        } else {
+                            columns
+                        };
+                        if line.len() != want {
+                            off.push(format!("{what}: line {at} holds {} of {want}", line.len()));
+                        }
+                        let holds = tall
+                            .chunks(columns)
+                            .nth(at)
+                            .is_some_and(|l| l.contains(&true));
+                        let height = short + if holds { extra } else { 0.0 };
+                        if line.iter().any(|cell| (cell.3 - height).abs() >= 0.05) {
+                            let found: Vec<f32> = line.iter().map(|cell| cell.3).collect();
+                            off.push(format!("{what}: line {at} is {found:?}, not {height}"));
+                        }
+                        if let Some(next) = lines.get(at + 1)
+                            && (next[0].1 - (line[0].1 + line[0].3)).abs() >= 1.0
+                        {
+                            off.push(format!(
+                                "{what}: a gap under line {at}: {} vs {}",
+                                next[0].1,
+                                line[0].1 + line[0].3
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(off.is_empty(), "{off:#?}");
+}
+
+/// A browser with more profiles than its card has chips for says «+N» on it, only when gathered.
+#[test]
+fn a_card_or_tile_with_many_profiles_draws_a_plus_badge_only_when_gathered() {
+    let rows = fixture(&[6, 4, 0]);
+    for (look, id) in [
+        (crate::Look::Bear, "CardsLook::plus"),
+        (crate::Look::Tiles, "Tile::plus"),
+    ] {
+        for density in DENSITIES {
+            let said = |grouped| {
+                let picker = measured(look, density, grouped, &rows);
+                i_slint_backend_testing::ElementHandle::find_by_element_id(&picker, id)
+                    .filter_map(|badge| badge.accessible_label())
+                    .filter(|label| label.starts_with('+'))
+                    .count()
+            };
+            assert!(said(true) >= 1, "{look:?}, {density:?}");
+            assert_eq!(said(false), 0, "{look:?}, {density:?} apart");
+        }
     }
 }

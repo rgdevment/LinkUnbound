@@ -64,6 +64,50 @@ pub fn places(spots: &[Spot]) -> usize {
     spots.last().map_or(0, |spot| spot.card + 1)
 }
 
+/// Only a line holding a card with profiles beside it grows, never the whole sheet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Lines {
+    pub columns: usize,
+    pub tall: Vec<bool>,
+    pub shown: usize,
+}
+
+impl Lines {
+    #[must_use]
+    pub fn of(spots: &[Spot], look: Look) -> Self {
+        let places = places(spots);
+        let (columns, most) = match look {
+            Look::Tiles => (places.clamp(1, TILE_COLUMNS), TILE_LINES),
+            _ => (CARD_COLUMNS, CARD_LINES),
+        };
+        let mut tall = vec![false; places.div_ceil(columns).max(1)];
+        for spot in spots.iter().filter(|spot| spot.slot > 0) {
+            tall[spot.card / columns] = true;
+        }
+        let shown = tall.len().min(most);
+        Self {
+            columns,
+            tall,
+            shown,
+        }
+    }
+
+    #[must_use]
+    pub fn tall_shown(&self) -> usize {
+        self.tall[..self.shown].iter().filter(|&&tall| tall).count()
+    }
+
+    #[must_use]
+    pub fn holds_tall(&self, spot: Spot) -> bool {
+        self.tall[spot.card / self.columns]
+    }
+}
+
+const CARD_COLUMNS: usize = 3;
+const CARD_LINES: usize = 4;
+const TILE_COLUMNS: usize = 4;
+const TILE_LINES: usize = 3;
+
 /// The row the arrows land on, `by` rows along the flat order, profiles included, or `by` cards
 /// with `by_card`, onto the card's first row. Both wrap, and with nothing chosen yet the first
 /// step forwards lands on the first row and the first one back on the last.
@@ -132,7 +176,7 @@ pub fn steer(picker: &Picker) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Spot, browsers, grouped, next_row, places, spots, steer};
+    use super::{Lines, Spot, browsers, grouped, next_row, places, spots, steer};
     use crate::{Listed, Look, Picker, destinations, dress, show_rows};
     use linkunbound_core::{Browser, Language, Profile, Strings};
     use slint::Model;
@@ -429,23 +473,45 @@ mod tests {
         assert!((got - want).abs() < 0.05, "{what}: {got} is not {want}");
     }
 
+    /// One browser with the given profiles followed by this many without any.
+    fn plain_and(profiles: &[&str], plain: usize) -> Vec<Listed> {
+        let mut all = vec![browser("chrome", profiles)];
+        all.extend((0..plain).map(|at| browser(&format!("plain{at}"), &[])));
+        destinations(&all)
+    }
+
     #[test]
-    fn tabear_cards_with_profiles_beside_them_are_all_taller() {
-        let together = sheet(Look::Bear, true, &catalogue());
+    fn tabear_makes_taller_only_the_line_holding_a_card_with_profiles() {
+        let rows = plain_and(&["a", "b"], 5);
+        let together = sheet(Look::Bear, true, &rows);
         assert!(together.get_tall());
+        assert_eq!((together.get_columns(), together.get_lines_shown()), (3, 2));
+        assert_eq!(together.get_tall_shown(), 1);
         near(
             together.get_wanted_height(),
-            104.0 + 1.0 + (52.0 + 34.0 + 6.0 + 10.0) + 1.0 + 74.0,
-            "three cards in one line, each with room for the chips",
+            104.0 + 1.0 + (2.0 * (52.0 + 6.0) + 34.0 + 10.0) + 1.0 + 74.0,
+            "two lines, the first with room for the chips",
         );
 
-        let apart = sheet(Look::Bear, false, &catalogue());
+        let apart = sheet(Look::Bear, false, &rows);
         assert!(!apart.get_tall());
+        assert_eq!(apart.get_tall_shown(), 0);
         near(
             apart.get_wanted_height(),
-            104.0 + 1.0 + (2.0 * (52.0 + 6.0) + 10.0) + 1.0 + 74.0,
-            "six cards in two lines of three",
+            104.0 + 1.0 + (3.0 * (52.0 + 6.0) + 10.0) + 1.0 + 74.0,
+            "seven cards in three lines of three",
         );
+
+        let below = destinations(&[
+            browser("a", &[]),
+            browser("b", &[]),
+            browser("c", &[]),
+            browser("chrome", &["x", "y"]),
+        ]);
+        let low = sheet(Look::Bear, true, &below);
+        assert_eq!(low.get_tall_shown(), 1);
+        let heights: Vec<bool> = low.get_rows().iter().map(|row| row.line_tall).collect();
+        assert_eq!(heights, [false, false, false, true, true]);
     }
 
     #[test]
@@ -519,21 +585,28 @@ mod tests {
     }
 
     #[test]
-    fn tiles_with_their_profiles_gathered_ask_a_badges_room_more() {
+    fn tiles_with_their_profiles_gathered_ask_a_badges_room_only_on_their_line() {
         let rows = destinations(&[browser("chrome", &["a", "b"]), browser("edge", &[])]);
         let together = sheet(Look::Tiles, true, &rows);
         let apart = sheet(Look::Tiles, false, &rows);
         assert!(together.get_tall());
         assert!(!apart.get_tall());
+        assert_eq!((together.get_columns(), apart.get_columns()), (2, 3));
         near(
-            together.get_wanted_height() - apart.get_wanted_height(),
+            together.get_wanted_height()
+                - sheet(Look::Tiles, true, &plain_and(&[], 1)).get_wanted_height(),
             33.0,
-            "the badges room",
+            "the badges room of the one line",
         );
         near(
             apart.get_wanted_height(),
-            104.0 + 1.0 + crate::baselines::tiles_body(1.0, 52.0, 3, false) + 1.0 + 74.0,
+            104.0 + 1.0 + crate::baselines::tiles_body(1.0, 52.0, 3, 0) + 1.0 + 74.0,
             "one line of tiles",
+        );
+        near(
+            together.get_wanted_height(),
+            104.0 + 1.0 + crate::baselines::tiles_body(1.0, 52.0, 2, 1) + 1.0 + 74.0,
+            "one line of two tiles, the first with badges",
         );
     }
 
@@ -549,5 +622,73 @@ mod tests {
             apart.get_wanted_height(),
             "no badges room without profiles",
         );
+    }
+
+    fn flat(places: usize) -> Vec<Spot> {
+        (0..places).map(|card| Spot { card, slot: 0 }).collect()
+    }
+
+    /// The places, one spot each, and these places with a profile after them.
+    fn with_profiles_at(places: usize, at: &[usize]) -> Vec<Spot> {
+        let mut found = flat(places);
+        found.extend(at.iter().map(|&card| Spot { card, slot: 1 }));
+        found.sort_by_key(|spot| (spot.card, spot.slot));
+        found
+    }
+
+    #[test]
+    fn tabear_always_has_three_columns() {
+        for places in [0, 1, 2, 3, 7] {
+            assert_eq!(Lines::of(&flat(places), Look::Bear).columns, 3, "{places}");
+        }
+    }
+
+    #[test]
+    fn tiles_have_as_many_columns_as_places_up_to_four() {
+        let columns = |places| Lines::of(&flat(places), Look::Tiles).columns;
+        assert_eq!([0, 1, 2, 3, 4, 7].map(columns), [1, 1, 2, 3, 4, 4]);
+    }
+
+    #[test]
+    fn a_line_without_profiles_stays_short() {
+        for look in [Look::Bear, Look::Tiles] {
+            let lines = Lines::of(&flat(7), look);
+            assert!(lines.tall.iter().all(|&tall| !tall), "{look:?}");
+            assert_eq!(lines.tall_shown(), 0);
+        }
+    }
+
+    #[test]
+    fn only_the_lines_holding_a_card_with_profiles_are_tall() {
+        let bear = Lines::of(&with_profiles_at(8, &[1, 7]), Look::Bear);
+        assert_eq!(bear.tall, [true, false, true]);
+        assert!(bear.holds_tall(Spot { card: 2, slot: 0 }));
+        assert!(!bear.holds_tall(Spot { card: 4, slot: 0 }));
+        assert!(bear.holds_tall(Spot { card: 6, slot: 0 }));
+
+        let tiles = Lines::of(&with_profiles_at(7, &[5]), Look::Tiles);
+        assert_eq!(tiles.tall, [false, true]);
+        assert!(!tiles.holds_tall(Spot { card: 3, slot: 0 }));
+        assert!(tiles.holds_tall(Spot { card: 4, slot: 0 }));
+    }
+
+    #[test]
+    fn a_sheet_shows_at_most_four_lines_of_cards_and_three_of_tiles() {
+        let bear = |places| Lines::of(&flat(places), Look::Bear).shown;
+        assert_eq!([0, 1, 3, 4, 12, 13, 40].map(bear), [1, 1, 1, 2, 4, 4, 4]);
+        let tiles = |places| Lines::of(&flat(places), Look::Tiles).shown;
+        assert_eq!([0, 1, 4, 5, 12, 13, 40].map(tiles), [1, 1, 1, 2, 3, 3, 3]);
+    }
+
+    #[test]
+    fn only_the_tall_lines_on_screen_are_counted() {
+        let bear = Lines::of(&with_profiles_at(18, &[0, 4, 9, 15, 17]), Look::Bear);
+        assert_eq!(bear.tall.len(), 6);
+        assert_eq!(bear.shown, 4);
+        assert_eq!(bear.tall_shown(), 3);
+
+        let tiles = Lines::of(&with_profiles_at(16, &[0, 14]), Look::Tiles);
+        assert_eq!(tiles.shown, 3);
+        assert_eq!(tiles.tall_shown(), 1);
     }
 }

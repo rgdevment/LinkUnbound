@@ -8,16 +8,16 @@ export global TilesRoom {
     // The density sets how far the icon stands from the top, as it sets a card's height.
     out property <length> pad-top: 16px * Measures.card / 52px;
     out property <length> face: self.pad-top + 40px + 8px + (Measures.text-body + Measures.text-small) * 1.4 + 9px;
-    // Every tile is as tall as any other: grouped, each keeps room for the badges.
-    public pure function tile(grouped: bool) -> length {
-        self.face + (grouped ? 26px + 7px : 0px)
+    out property <length> badges: 26px + 7px;
+    // The tiles of a line measure the same; a line keeps room for badges only where it has them.
+    public pure function tile(tall: bool) -> length {
+        self.face + (tall ? self.badges : 0px)
     }
-    public pure function pitch(grouped: bool) -> length {
-        self.tile(grouped) + self.gap
+    public pure function pitch(tall: bool) -> length {
+        self.tile(tall) + self.gap
     }
-    // Four to a line, three lines at most on screen and the rest scroll.
-    public pure function wanted(tiles: int, grouped: bool) -> length {
-        min(3, max(1, Math.ceil(tiles / 4))) * self.pitch(grouped) + 10px
+    public pure function wanted(lines: int, tall-lines: int) -> length {
+        lines * self.pitch(false) + tall-lines * self.badges + 10px
     }
 }
 
@@ -99,6 +99,8 @@ component Tile inherits Rectangle {
     in property <int> chosen-at;
     in property <length> pad-top;
     in property <length> face;
+    // A tile without badges on a line with them sits that much lower, so it holds no hole.
+    in property <length> sink;
     callback open(int);
     callback hovered(int);
     // The tile holds the chosen row, its own or a badge's: the sheet scrolls it into view.
@@ -151,7 +153,7 @@ component Tile inherits Rectangle {
 
     Rectangle {
         x: (parent.width - self.width) / 2;
-        y: root.pad-top;
+        y: root.pad-top + root.sink;
         width: 40px;
         height: 40px;
         Image {
@@ -189,7 +191,7 @@ component Tile inherits Rectangle {
 
     VerticalLayout {
         x: 8px;
-        y: root.pad-top + 40px + 8px;
+        y: root.pad-top + root.sink + 40px + 8px;
         width: parent.width - 16px;
         height: root.face - self.y - 9px;
         alignment: start;
@@ -317,8 +319,8 @@ component Tile inherits Rectangle {
     }
 }
 
-// Tiles: four columns of tiles of one size, the icon at 40, the name centred under it and, when
-// profiles are grouped, the browser's other profiles as badges at the foot of its tile.
+// Tiles: up to four columns, as many as there are tiles, the icon at 40, the name centred under it
+// and, when profiles are grouped, the browser's other profiles as badges at the foot of its tile.
 export component TilesLook inherits Rectangle {
     in property <[Destination]> rows;
     in property <bool> private-on;
@@ -334,16 +336,12 @@ export component TilesLook inherits Rectangle {
     callback hovered(int);
     callback adding();
 
-    property <int> columns: 4;
+    in property <int> columns: 4;
     property <length> gap: TilesRoom.gap;
     // Each tile sits in a cell a gap wider, so a row drawn on a tile of its browser takes no room.
     property <length> cell: (self.width - 20px + root.gap) / root.columns - 0.01px;
     property <length> pad-top: TilesRoom.pad-top;
     property <length> face: TilesRoom.face;
-    property <length> tile-height: TilesRoom.tile(root.grouped);
-    property <length> pitch: TilesRoom.pitch(root.grouped);
-    // The height the tiles ask for: three lines at most on screen and the rest scroll.
-    out property <length> wanted: min(3 * root.pitch, max(root.pitch, tiles.preferred-height)) + 10px;
 
     changed rows => {
         sheet.content-y = 0;
@@ -360,17 +358,20 @@ export component TilesLook inherits Rectangle {
             x: 10px;
             y: 8px;
             width: root.width - 20px + root.gap;
+            height: self.preferred-height;
             spacing: 0px;
             padding: 0px;
-            for item[i] in root.rows: Rectangle {
+            for item[i] in root.rows: place := Rectangle {
                 property <bool> own: !root.grouped || item.first;
+                property <length> tall: TilesRoom.tile(item.line-tall);
                 width: self.own ? root.cell : 0px;
-                height: self.own ? root.pitch : 0px;
+                height: self.own ? self.tall + root.gap : 0px;
                 Tile {
                     x: 0px;
                     y: 0px;
                     width: root.cell - root.gap;
-                    height: root.tile-height;
+                    height: parent.tall;
+                    sink: item.line-tall && (!root.grouped || item.siblings == 0) ? TilesRoom.badges / 2 : 0px;
                     visible: parent.own;
                     rows: root.rows;
                     at: i;

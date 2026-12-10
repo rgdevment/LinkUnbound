@@ -2,8 +2,8 @@ import { Destination } from "../contract.slint";
 import { Palette, Measures, Words } from "../tokens.slint";
 import { KeyCap, Badge, Dashes } from "../parts.slint";
 
-// How tall the bear's cards stand. Every card measures the same: once one browser offers its
-// other profiles under it, all of them grow by the row of chips, as the design has it.
+// How tall the bear's cards stand: the cards of a line measure the same, and a line grows by the
+// row of chips only when one of its browsers offers its other profiles there.
 export global CardsRoom {
     out property <length> gap: 6px;
     out property <length> chip: 26px;
@@ -115,15 +115,14 @@ export component CardsLook inherits Rectangle {
     in property <string> add-more;
     // One card per browser, the rest of its profiles as chips; else one card per row.
     in property <bool> grouped;
-    // Whether any card carries chips, which makes all of them taller (see CardsRoom).
-    in property <bool> tall;
     callback open(int);
     callback hovered(int);
     callback adding();
 
     property <length> pitch-x: (self.width - 2 * 10px + CardsRoom.gap) / 3;
     property <length> card-width: self.pitch-x - CardsRoom.gap;
-    property <length> card-height: CardsRoom.card(root.tall);
+    // The slots to add a browser share the first line, the only one they appear on.
+    property <length> card-height: CardsRoom.card(root.rows.length > 0 && root.rows[0].line-tall);
     // What the words of a card have: its width less the padding, the icon, the key and the gaps.
     property <length> words-room: self.card-width - 2 * 10px - 32px - 20px - 2 * 10px;
     // The row whose «+N» list is open, or -1.
@@ -178,8 +177,7 @@ export component CardsLook inherits Rectangle {
                 property <int> more: self.chips - self.drawn;
                 visible: self.shown;
                 width: self.shown ? root.pitch-x : 0px;
-                // A card with chips never stands shorter than them, even if `tall` was not said.
-                property <length> stands: CardsRoom.card(root.tall || self.chips > 0);
+                property <length> stands: CardsRoom.card(item.line-tall || self.chips > 0);
                 height: self.shown ? self.stands + CardsRoom.gap : 0px;
                 changed holds => {
                     if self.holds && self.shown {
@@ -203,9 +201,10 @@ export component CardsLook inherits Rectangle {
                         font-size: Measures.text-body;
                         font-weight: Measures.weight-strong;
                     }
+                    // Beside a card with chips, a card without them takes the whole card and centres in it.
                     face := Rectangle {
                         y: 0;
-                        height: Measures.card;
+                        height: cell.chips > 0 ? Measures.card : cell.stands;
                         accessible-role: button;
                         accessible-label: item.profile != "" ? item.short + " · " + item.profile : item.short;
                         accessible-action-default => { root.open(i); }
