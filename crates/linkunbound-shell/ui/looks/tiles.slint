@@ -1,6 +1,6 @@
 import { Destination } from "../contract.slint";
 import { Palette, Measures, Words } from "../tokens.slint";
-import { KeyCap } from "../parts.slint";
+import { KeyCap, ChipsRoom } from "../parts.slint";
 
 // The measure of a tile, for the sheet to know how tall the tiles are before they are drawn.
 export global TilesRoom {
@@ -64,7 +64,7 @@ component Chip inherits Rectangle {
     in property <bool> lit;
     callback open();
     callback hovered(bool);
-    width: 4px + 18px + 4px + cap.width + 4px;
+    width: 3px + 16px + 3px + cap.width + 3px;
     height: 26px;
     border-radius: max(2px, Measures.r-card - 3px);
     background: self.lit || touch.has-hover ? Palette.brand-soft : Palette.fill;
@@ -76,13 +76,13 @@ component Chip inherits Rectangle {
         changed has-hover => { root.hovered(self.has-hover); }
     }
     Avatar {
-        x: 4px;
+        x: 3px;
         y: (parent.height - self.height) / 2;
         who: root.who;
-        side: 18px;
+        side: 16px;
     }
     cap := KeyCap {
-        x: 4px + 18px + 4px;
+        x: 3px + 16px + 3px;
         y: (parent.height - self.height) / 2;
         key: root.who.key;
         lit: root.lit;
@@ -110,9 +110,7 @@ component Tile inherits Rectangle {
     in property <bool> grouped;
     // Grouped, the browser's other profiles follow its first one in the rows.
     property <int> others: root.grouped && root.item.first ? root.item.siblings : 0;
-    // As many chips as the tile is wide for; with more profiles the last place says «+N».
-    property <int> fit: max(1, Math.floor((root.width - 6px) / 52px));
-    property <int> shown: root.others <= root.fit ? root.others : root.fit - 1;
+    property <int> shown: ChipsRoom.drawn(root.others, root.width - 6px);
     property <int> rest: root.others - root.shown;
     property <int> peek: -1;
     property <bool> greyed: root.private-on && !root.item.can-private;
@@ -226,7 +224,7 @@ component Tile inherits Rectangle {
         width: parent.width;
         height: 26px;
         alignment: center;
-        spacing: 2px;
+        spacing: ChipsRoom.gap;
         for k in root.shown: Chip {
             who: root.rows[root.at + 1 + k];
             lit: root.chosen-at == root.at + 1 + k && !root.greyed;

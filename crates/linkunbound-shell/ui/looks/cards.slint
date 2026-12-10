@@ -1,6 +1,6 @@
 import { Destination } from "../contract.slint";
 import { Palette, Measures, Words } from "../tokens.slint";
-import { KeyCap, Badge, Dashes } from "../parts.slint";
+import { KeyCap, Badge, Dashes, ChipsRoom } from "../parts.slint";
 
 // How tall the bear's cards stand: the cards of a line measure the same, and a line grows by the
 // row of chips only when one of its browsers offers its other profiles there.
@@ -77,12 +77,13 @@ component Chip inherits Rectangle {
         clicked => { root.pressed(); }
     }
     HorizontalLayout {
-        padding-left: root.named ? 5px : 4px;
-        padding-right: 4px;
-        spacing: root.named ? 6px : 4px;
+        padding-left: root.named ? 5px : 3px;
+        padding-right: root.named ? 4px : 3px;
+        spacing: root.named ? 6px : 3px;
         alignment: root.named ? stretch : start;
         Avatar {
             y: (parent.height - self.height) / 2;
+            side: root.named ? 18px : 16px;
             initial: root.dest.initial;
             tone: root.dest.color;
             picture: root.dest.picture;
@@ -173,9 +174,7 @@ export component CardsLook inherits Rectangle {
                 property <string> peek: "";
                 // The keys and arrows may aim at a profile kept behind «+N»: the card names it.
                 property <bool> aims-sibling: root.chosen-at > i && root.chosen-at <= i + self.chips;
-                // As many chips as fit; when not all do, the last place says how many more.
-                property <int> fit: Math.min(3, Math.max(1, Math.floor((root.card-width - 16px + 3px) / (18px + 20px + 12px + 3px))));
-                property <int> drawn: self.chips <= self.fit ? self.chips : self.fit - 1;
+                property <int> drawn: ChipsRoom.drawn(self.chips, root.card-width - 12px);
                 property <int> more: self.chips - self.drawn;
                 visible: self.shown;
                 width: self.shown ? root.pitch-x : 0px;
@@ -276,15 +275,15 @@ export component CardsLook inherits Rectangle {
                     if cell.chips > 0: HorizontalLayout {
                         y: Measures.card - 2px;
                         height: CardsRoom.chip;
-                        padding-left: 8px;
-                        padding-right: 8px;
-                        spacing: 3px;
+                        padding-left: 6px;
+                        padding-right: 6px;
+                        spacing: ChipsRoom.gap;
                         alignment: start;
                         for k in cell.drawn: Chip {
                             property <int> at: i + 1 + k;
                             dest: root.rows[self.at];
                             named: cell.chips == 1;
-                            width: self.named ? root.card-width - 16px : self.preferred-width;
+                            width: self.named ? root.card-width - 12px : self.preferred-width;
                             greyed: cell.greyed;
                             lit: root.chosen-at == self.at;
                             pressed => { root.open(self.at); }
