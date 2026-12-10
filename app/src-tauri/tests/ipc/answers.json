@@ -8,6 +8,7 @@
     "repository": "https://example.test/repo",
     "version": "1.2.3"
   },
+  "appearance_desktop": "kde",
   "appearance_get": {
     "density": "normal",
     "font": null,

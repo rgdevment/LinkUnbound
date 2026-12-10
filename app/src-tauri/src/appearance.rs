@@ -1,4 +1,5 @@
 use linkunbound_core::{Density, PickerPosition, PickerStyle, Preferences, TextSize, Theme};
+use linkunbound_shell::platform::Shape;
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
@@ -60,6 +61,33 @@ pub fn appearance_set(app: AppHandle, appearance: Appearance) -> Result<Appearan
     Ok(appearance)
 }
 
+/// The desktop whose corners and letters the page wears on Linux, as the picker tells them apart:
+/// KDE squares its corners, any other desktop takes GNOME's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Desktop {
+    Gnome,
+    Kde,
+}
+
+impl Desktop {
+    /// `desktops` is `XDG_CURRENT_DESKTOP`, names joined by colons.
+    #[must_use]
+    pub fn of(desktops: &str) -> Self {
+        if Shape::of_desktop(desktops) == Shape::KDE {
+            Self::Kde
+        } else {
+            Self::Gnome
+        }
+    }
+}
+
+/// The page cannot read the environment, so it asks; outside Linux the answer goes unused.
+#[tauri::command]
+pub fn appearance_desktop() -> Desktop {
+    Desktop::of(&std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default())
+}
+
 /// Back to what a fresh install draws.
 #[tauri::command]
 pub fn appearance_reset(app: AppHandle) -> Result<Appearance, String> {
@@ -70,7 +98,7 @@ pub fn appearance_reset(app: AppHandle) -> Result<Appearance, String> {
 mod tests {
     use linkunbound_core::{Density, PickerPosition, PickerStyle, Preferences, TextSize, Theme};
 
-    use super::Appearance;
+    use super::{Appearance, Desktop};
 
     #[test]
     fn it_changes_only_what_the_page_shows() {
@@ -193,5 +221,28 @@ mod tests {
         };
         got.onto(&mut prefs);
         assert_eq!(prefs.chosen_font(), None);
+    }
+
+    /// KDE in any spelling, alone or among other names, is KDE.
+    #[test]
+    fn it_knows_kde_among_the_names_of_the_desktop() {
+        for desktops in ["KDE", "kde", "ubuntu:KDE", "KDE:Plasma", " KDE "] {
+            assert_eq!(Desktop::of(desktops), Desktop::Kde, "{desktops:?}");
+        }
+    }
+
+    /// Anything that is not KDE takes GNOME's corners, even a name that only starts like it.
+    #[test]
+    fn it_takes_any_other_desktop_for_gnome() {
+        for desktops in ["GNOME", "ubuntu:GNOME", "X-Cinnamon", "", "KDEnot"] {
+            assert_eq!(Desktop::of(desktops), Desktop::Gnome, "{desktops:?}");
+        }
+    }
+
+    /// The page reads the answer in lowercase.
+    #[test]
+    fn it_tells_the_page_the_desktop_in_lowercase() {
+        assert_eq!(serde_json::to_string(&Desktop::Kde).unwrap(), "\"kde\"");
+        assert_eq!(serde_json::to_string(&Desktop::Gnome).unwrap(), "\"gnome\"");
     }
 }
