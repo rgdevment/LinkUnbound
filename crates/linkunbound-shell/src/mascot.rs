@@ -21,12 +21,6 @@ const BEAR: Pose = Pose {
     paw: 30.0,
     gap: 70.0,
 };
-const COMPACT: Pose = Pose {
-    head: 66.0,
-    rise: 34.0,
-    paw: 20.0,
-    gap: 46.0,
-};
 
 /// The pose the look calls for, if the bear shows at all. Its head sits under the picker, so on
 /// glass the hidden half shows blurred and on a painted sheet it is simply behind it.
@@ -34,11 +28,7 @@ fn pose(picker: &Picker) -> Option<&'static Pose> {
     if picker.global::<Palette>().get_solid() || !Current.shows_the_bear() {
         return None;
     }
-    match picker.get_look() {
-        Look::Bear => Some(&BEAR),
-        Look::Compact => Some(&COMPACT),
-        _ => None,
-    }
+    (picker.get_look() == Look::Bear).then_some(&BEAR)
 }
 
 /// How far above the picker the bear reaches, in logical pixels.
@@ -234,7 +224,7 @@ fn stack(head: &BearHead, paws: &BearPaws, picker: &Picker) {
 
 #[cfg(test)]
 mod tests {
-    use super::{BEAR, COMPACT, Mascot, bear_follows, listen, rise, spots};
+    use super::{BEAR, Mascot, bear_follows, listen, rise, spots};
     use linkunbound_shell::platform::{Current, Dressing};
     use linkunbound_shell::{Look, Palette, Picker};
     use slint::ComponentHandle;
@@ -248,7 +238,7 @@ mod tests {
         picker
     }
 
-    /// The bear rises over the glass only, and only in the two looks drawn for it.
+    /// The bear rises over Tabear alone, the look drawn for it.
     #[test]
     fn the_bear_needs_room_only_where_it_shows() {
         if !Current.shows_the_bear() {
@@ -256,7 +246,7 @@ mod tests {
         }
         i_slint_backend_testing::init_no_event_loop();
         assert_eq!(rise(&picker(Look::Bear, true)), BEAR.rise);
-        assert_eq!(rise(&picker(Look::Compact, true)), COMPACT.rise);
+        assert_eq!(rise(&picker(Look::Compact, true)), 0.0);
         assert_eq!(rise(&picker(Look::List, true)), 0.0);
         assert_eq!(
             rise(&picker(Look::Bear, false)),
