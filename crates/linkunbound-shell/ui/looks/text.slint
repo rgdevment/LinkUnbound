@@ -63,7 +63,7 @@ component Word inherits Rectangle {
 }
 
 // Text: no icons, a line per browser. Its name in bold, the profile it opens with beside it, and
-// its other profiles as words with their keys; past three of them, two and «+N», which spreads
+// its other profiles as words with their keys; past three profiles on a line, two words and «+N», which spreads
 // the rest on the lines below. Every row stays where Rust put it: the arrows and the keys count
 // them flat, and a row the line folds away is brought out when the arrows reach it.
 export component TextLook inherits Rectangle {
@@ -111,13 +111,23 @@ export component TextLook inherits Rectangle {
                 property <int> own: root.grouped && item.first && i + 1 < root.rows.length && !root.rows[i + 1].first ? item.siblings : 0;
                 property <int> last: i + self.own;
                 property <bool> holds-chosen: self.opens && root.chosen-at >= i && root.chosen-at <= self.last;
-                // Three profiles fit as words; past that, two and «+N».
-                property <int> worded: self.own <= 3 ? self.own : 2;
-                property <bool> spread: self.own > 3 && (root.spread-at == i || (root.chosen-at > i + 2 && root.chosen-at <= self.last));
+                // Three profiles at most on a line, and only the words that fit; the rest go behind «+N».
+                property <length> head-wide: 16px + clamp(name-said.preferred-width, 74px * Measures.grow, 180px * Measures.grow) + 10px
+                    + (item.under != "" ? min(under-said.preferred-width, 140px * Measures.grow) + 10px : 0px) + 20px;
+                property <length> first-wide: self.own >= 1 ? min(first-said.preferred-width, 160px * Measures.grow) + 45px : 0px;
+                property <length> second-wide: self.own >= 2 ? min(second-said.preferred-width, 160px * Measures.grow) + 45px : 0px;
+                property <length> more-wide: 48px * Measures.grow;
+                property <length> line-wide: root.width - 16px;
+                property <int> worded: self.own == 0 ? 0
+                    : self.own <= 2 && self.head-wide + self.first-wide + self.second-wide <= self.line-wide ? self.own
+                    : self.own >= 2 && self.head-wide + self.first-wide + self.second-wide + self.more-wide <= self.line-wide ? 2
+                    : self.head-wide + self.first-wide + self.more-wide <= self.line-wide ? 1 : 0;
+                property <int> kept: self.own - self.worded;
+                property <bool> spread: self.kept > 0 && (root.spread-at == i || (root.chosen-at > i + self.worded && root.chosen-at <= self.last));
                 property <bool> greyed: root.private-on && !item.can-private;
                 // Where the chosen row sits in the line: on the line itself, or on a spread one.
-                property <bool> chosen-below: root.chosen-at > i + 2 && root.chosen-at <= self.last;
-                property <length> chosen-top: self.chosen-below ? root.line + (root.chosen-at - i - 3) * root.fold-line : 0px;
+                property <bool> chosen-below: root.chosen-at > i + self.worded && root.chosen-at <= self.last;
+                property <length> chosen-top: self.chosen-below ? root.line + (root.chosen-at - i - self.worded - 1) * root.fold-line : 0px;
                 property <length> chosen-tall: self.chosen-below ? root.fold-line : root.line;
                 changed holds-chosen => {
                     if self.holds-chosen {
@@ -127,6 +137,31 @@ export component TextLook inherits Rectangle {
                 changed chosen-top => {
                     if self.holds-chosen {
                         root.bring(self.y + self.chosen-top, self.chosen-tall);
+                    }
+                }
+                Rectangle {
+                    width: 0px;
+                    height: 0px;
+                    name-said := Text {
+                        visible: false;
+                        text: item.title;
+                        font-size: Measures.text-name;
+                        font-weight: Measures.weight-heavy;
+                    }
+                    under-said := Text {
+                        visible: false;
+                        text: item.under;
+                        font-size: Measures.text-body;
+                    }
+                    first-said := Text {
+                        visible: false;
+                        text: own >= 1 ? root.rows[i + 1].profile : "";
+                        font-size: Measures.text-body;
+                    }
+                    second-said := Text {
+                        visible: false;
+                        text: own >= 2 ? root.rows[i + 2].profile : "";
+                        font-size: Measures.text-body;
                     }
                 }
                 if opens: Rectangle {
@@ -193,14 +228,14 @@ export component TextLook inherits Rectangle {
                             open => { root.open(i + 1 + j); }
                             hovered(on) => { root.hovered(on ? i + 1 + j : -1); }
                         }
-                        if own > 3: Rectangle {
+                        if kept > 0: Rectangle {
                             y: (parent.height - self.height) / 2;
                             width: more.preferred-width + 16px;
                             height: 30px * Measures.grow;
                             border-radius: Measures.r-ctl;
                             background: more-touch.has-hover && !greyed ? Palette.brand-soft : transparent;
                             accessible-role: button;
-                            accessible-label: (item.short != "" ? item.short : item.name) + " +" + (own - 2) + " " + Words.more-profiles;
+                            accessible-label: (item.short != "" ? item.short : item.name) + " +" + kept + " " + Words.more-profiles;
                             accessible-action-default => {
                                 if !greyed {
                                     root.spread-at = spread ? -1 : i;
@@ -211,7 +246,7 @@ export component TextLook inherits Rectangle {
                                 clicked => { root.spread-at = spread ? -1 : i; }
                             }
                             more := Text {
-                                text: spread ? "−" : "+" + (own - 2);
+                                text: spread ? "−" : "+" + kept;
                                 font-size: Measures.text-body;
                                 font-weight: Measures.weight-strong;
                                 color: Palette.dim;
@@ -230,17 +265,17 @@ export component TextLook inherits Rectangle {
                 if opens && spread: VerticalLayout {
                     padding-left: 8px + 74px * Measures.grow + 10px;
                     padding-bottom: 4px;
-                    for j in own - 2: HorizontalLayout {
+                    for j in kept: HorizontalLayout {
                         height: root.fold-line;
                         Word {
                             opacity: greyed ? 0.45 : 1.0;
-                            word: root.rows[i + 3 + j].profile;
-                            key: root.rows[i + 3 + j].key;
-                            said: root.rows[i + 3 + j].under != "" ? root.rows[i + 3 + j].title + " · " + root.rows[i + 3 + j].under : root.rows[i + 3 + j].title;
-                            chosen: root.chosen-at == i + 3 + j;
+                            word: root.rows[i + 1 + worded + j].profile;
+                            key: root.rows[i + 1 + worded + j].key;
+                            said: root.rows[i + 1 + worded + j].under != "" ? root.rows[i + 1 + worded + j].title + " · " + root.rows[i + 1 + worded + j].under : root.rows[i + 1 + worded + j].title;
+                            chosen: root.chosen-at == i + 1 + worded + j;
                             greyed: greyed;
-                            open => { root.open(i + 3 + j); }
-                            hovered(on) => { root.hovered(on ? i + 3 + j : -1); }
+                            open => { root.open(i + 1 + worded + j); }
+                            hovered(on) => { root.hovered(on ? i + 1 + worded + j : -1); }
                         }
                         Rectangle {
                             horizontal-stretch: 1;
