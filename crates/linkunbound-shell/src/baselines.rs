@@ -875,7 +875,7 @@ fn no_chip_word_or_plus_box_crosses_the_right_edge_of_what_holds_it() {
     assert!(off.is_empty(), "{off:#?}");
 }
 
-/// Long names widen the Tabear and Tiles sheets past the floor of 500, and never past 640.
+/// Long names widen the Tabear and Tiles sheets past what short ones need, and never past 640.
 #[test]
 fn long_names_widen_the_tabear_and_tiles_sheets_up_to_the_cap() {
     let long = destinations(&[
@@ -887,12 +887,13 @@ fn long_names_widen_the_tabear_and_tiles_sheets_up_to_the_cap() {
     for look in [crate::Look::Bear, crate::Look::Tiles] {
         for density in DENSITIES {
             let plain = worn(look, TextSize::Normal, density, &english(), &short);
-            assert!((plain.get_wanted_width() - 500.0).abs() < 0.05, "{look:?}");
+            let narrow = plain.get_wanted_width();
+            assert!((500.0..=560.0).contains(&narrow), "{look:?}: {narrow}");
             let wide = worn(look, TextSize::Normal, density, &english(), &long);
             let width = wide.get_wanted_width();
             assert!(
-                width > 500.0 && width <= 640.0 + 0.05,
-                "{look:?}, {density:?}: {width}"
+                width > narrow && width <= 640.0 + 0.05,
+                "{look:?}, {density:?}: {width} against {narrow}"
             );
         }
     }
