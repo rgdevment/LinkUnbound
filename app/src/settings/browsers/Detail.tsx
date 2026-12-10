@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
 import Confirm from "../Confirm";
 import { Button, Card, Section, Switch, Tag } from "../parts";
 import { openProfileManager } from "../profiles";
 import Form from "./Form";
+import NewProfile from "./NewProfile";
 import { PALETTE } from "./palette";
 import { GHOST, Icon } from "./parts";
 import { type BrowserView, type ProfileView, rowsOf } from "./types";
@@ -58,6 +59,9 @@ export default function Detail({
   const [manager, setManager] = useState<{ said: string; failed: boolean } | null>(null);
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [creating, setCreating] = useState(false);
+  /// The profiles there were when «New profile» opened: any other one is marked new.
+  const [before, setBefore] = useState<string[] | null>(null);
   const saving = useRef(false);
   const pressed = useRef<{ id: string; step: number } | null>(null);
   const arrows = useRef(new Map<string, HTMLButtonElement>());
@@ -66,8 +70,19 @@ export default function Detail({
     setManager(null);
     setAsking(false);
     setEditing(false);
+    setCreating(false);
+    setBefore(null);
     saving.current = false;
   }, [browser.id]);
+
+  const reread = useCallback(() => run("browsers_list"), [run]);
+
+  // The browser may write its profiles after the dialog closed, so coming back still looks again.
+  useEffect(() => {
+    if (!before || creating) return;
+    window.addEventListener("focus", reread);
+    return () => window.removeEventListener("focus", reread);
+  }, [before, creating, reread]);
 
   useEffect(() => {
     if (saving.current) {
@@ -92,6 +107,7 @@ export default function Detail({
   const profiles: ProfileView[] = Array.isArray(browser.profiles) ? browser.profiles : [];
   const source = sourceOf(browser, profiles);
   const ids = profiles.map((p) => p.id);
+  const fresh = before ? ids.filter((id) => !before.includes(id)) : [];
   const move = (at: number, step: number) => {
     const order = [...ids];
     pressed.current = { id: order[at], step };
@@ -244,7 +260,10 @@ export default function Detail({
                       <Badge profile={p} />
                     </button>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-md font-medium">{p.name}</p>
+                      <p className="flex items-center gap-2 text-md font-medium">
+                        <span className="min-w-0 truncate">{p.name}</span>
+                        {fresh.includes(p.id) && <Tag tone="good">{t("profilesTagNew")}</Tag>}
+                      </p>
                       <p className="mt-px truncate text-sm text-mut">{meta(p)}</p>
                     </div>
                     {p.is_default ? (
@@ -318,14 +337,38 @@ export default function Detail({
                     {manager.said}
                   </span>
                 )}
+                {fresh.length > 0 && !creating && (
+                  <span role="status" className="mt-1 block text-ink-2">
+                    {t("profilesFound", { count: fresh.length })}. {t("profilesFoundNote")}
+                  </span>
+                )}
               </p>
               <Button small onClick={manage}>
                 {t("profilesManage", { browser: browser.name })}
+              </Button>
+              <Button
+                small
+                kind="primary"
+                onClick={() => {
+                  setBefore(ids);
+                  setCreating(true);
+                }}
+              >
+                {t("profilesNew")}
               </Button>
             </div>
           )}
         </Card>
       </Section>
+
+      {creating && (
+        <NewProfile
+          browser={browser}
+          found={fresh.length}
+          reread={reread}
+          onClose={() => setCreating(false)}
+        />
+      )}
     </div>
   );
 }

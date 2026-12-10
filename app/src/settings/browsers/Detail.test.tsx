@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Detail, { nextColor, sourceOf } from "./Detail";
@@ -367,6 +367,162 @@ describe("browser detail", () => {
       await userEvent.click(screen.getByRole("button", { name: "Bajar Ana" }));
       rerender(<Detail browser={browser({ profiles: [B, A, C] })} run={run} onBack={onBack} />);
       expect(screen.getByRole("button", { name: "Bajar Ana" })).toHaveFocus();
+    });
+  });
+
+  describe("new profile", () => {
+    const EXTRA = profile({ id: "Profile 2", name: "Estudio", initial: "E" });
+    const entry = () => screen.getByRole("button", { name: "Nuevo perfil" });
+    const waitForIt = async () => {
+      invoke.mockResolvedValue(true);
+      await userEvent.click(entry());
+      await userEvent.click(
+        screen.getByRole("button", { name: "Abrir el gestor de Google Chrome" }),
+      );
+      await screen.findByRole("button", { name: "Ya lo creé, volver" });
+    };
+
+    it("offers the button next to manage for Chromium and Gecko browsers", () => {
+      open(TWO);
+      expect(entry()).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Administrar en Google Chrome" }),
+      ).toBeInTheDocument();
+    });
+
+    it("offers the button for a Gecko browser", () => {
+      open(
+        browser({
+          id: "firefox",
+          name: "Firefox",
+          profiles: [profile({ id: "Profiles/abcd.default-release", name: "Principal" })],
+        }),
+      );
+      expect(entry()).toBeInTheDocument();
+    });
+
+    it("leaves the button out for webkit and single profile browsers", () => {
+      const { unmount } = render(
+        <Detail
+          browser={browser({ id: "safari", name: "Safari", exe: "/Applications/Safari.app" })}
+          run={vi.fn()}
+          onBack={vi.fn()}
+        />,
+      );
+      expect(screen.queryByRole("button", { name: "Nuevo perfil" })).not.toBeInTheDocument();
+      unmount();
+      open(browser({ id: "odd", name: "Raro", exe: "C:/raro.exe" }));
+      expect(screen.queryByRole("button", { name: "Nuevo perfil" })).not.toBeInTheDocument();
+    });
+
+    it("opens the dialog from the button", async () => {
+      open(TWO);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await userEvent.click(entry());
+      expect(
+        screen.getByRole("dialog", { name: "Nuevo perfil de Google Chrome" }),
+      ).toBeInTheDocument();
+    });
+
+    it("reads the browsers again when the window regains focus while waiting", async () => {
+      const { run } = open(TWO);
+      await waitForIt();
+      run.mockClear();
+      fireEvent.focus(window);
+      expect(run).toHaveBeenCalledWith("browsers_list");
+    });
+
+    it("still reads the browsers again on focus after the dialog closed, once per focus", async () => {
+      const { run } = open(TWO);
+      await waitForIt();
+      await userEvent.click(screen.getByRole("button", { name: "Ya lo creé, volver" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      run.mockClear();
+      fireEvent.focus(window);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(run).toHaveBeenCalledWith("browsers_list");
+    });
+
+    it("does not read again on focus before the dialog was ever opened", () => {
+      const { run } = open(TWO);
+      fireEvent.focus(window);
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it("closes the dialog, marks the new profile and says so when one appears", async () => {
+      const run = vi.fn();
+      const onBack = vi.fn();
+      const { rerender } = render(<Detail browser={TWO} run={run} onBack={onBack} />);
+      await waitForIt();
+      rerender(
+        <Detail
+          browser={browser({ profiles: [PERSONAL, WORK, EXTRA] })}
+          run={run}
+          onBack={onBack}
+        />,
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      const rows = screen.getAllByRole("listitem");
+      expect(within(rows[2]).getByText("Nuevo")).toBeInTheDocument();
+      expect(within(rows[0]).queryByText("Nuevo")).not.toBeInTheDocument();
+      expect(within(rows[1]).queryByText("Nuevo")).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "1 perfil nuevo detectado. Los nuevos ya están en el selector.",
+      );
+    });
+
+    it("counts several new profiles in the plural", async () => {
+      const run = vi.fn();
+      const onBack = vi.fn();
+      const { rerender } = render(<Detail browser={TWO} run={run} onBack={onBack} />);
+      await waitForIt();
+      const more = profile({ id: "Profile 3", name: "Otro", initial: "O" });
+      rerender(
+        <Detail
+          browser={browser({ profiles: [PERSONAL, WORK, EXTRA, more] })}
+          run={run}
+          onBack={onBack}
+        />,
+      );
+      expect(screen.getByRole("status")).toHaveTextContent("2 perfiles nuevos detectados");
+      expect(screen.getAllByText("Nuevo")).toHaveLength(2);
+    });
+
+    it("clears the dialog and the marks when another browser opens", async () => {
+      const run = vi.fn();
+      const onBack = vi.fn();
+      const { rerender } = render(<Detail browser={TWO} run={run} onBack={onBack} />);
+      await waitForIt();
+      rerender(
+        <Detail
+          browser={browser({ profiles: [PERSONAL, WORK, EXTRA] })}
+          run={run}
+          onBack={onBack}
+        />,
+      );
+      expect(screen.getByText("Nuevo")).toBeInTheDocument();
+      rerender(
+        <Detail
+          browser={browser({ id: "brave", name: "Brave", profiles: [PERSONAL, WORK, EXTRA] })}
+          run={run}
+          onBack={onBack}
+        />,
+      );
+      expect(screen.queryByText("Nuevo")).not.toBeInTheDocument();
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("drops an open dialog when another browser opens", async () => {
+      const run = vi.fn();
+      const onBack = vi.fn();
+      const { rerender } = render(<Detail browser={TWO} run={run} onBack={onBack} />);
+      await userEvent.click(entry());
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      rerender(
+        <Detail browser={{ ...TWO, id: "brave", name: "Brave" }} run={run} onBack={onBack} />,
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 });
