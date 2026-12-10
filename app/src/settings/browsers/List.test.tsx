@@ -301,6 +301,39 @@ describe("browsers", () => {
     expect(screen.queryByText("P")).toBeNull();
   });
 
+  it("stacks the avatars: each one overlaps by 4px and sits over the next", async () => {
+    answers([
+      {
+        ...CHROME_ALL,
+        profiles: [
+          ...CHROME_ALL.profiles,
+          { ...CHROME_ALL.profiles[1], id: "Profile 2", name: "Estudio", initial: "E" },
+          {
+            ...CHROME_ALL.profiles[1],
+            id: "Profile 3",
+            name: "Otro",
+            initial: "O",
+            picture: "data:image/png;base64,AAAA",
+          },
+        ],
+      },
+    ]);
+    render(<Browsers />);
+    const row = (await screen.findByText("Google Chrome", { selector: "p" })).closest(
+      "[draggable]",
+    ) as HTMLElement;
+    const stack = row.querySelector(".isolate") as HTMLElement;
+    expect(stack).not.toBeNull();
+    const avatars = Array.from(stack.children) as HTMLElement[];
+    expect(avatars).toHaveLength(4);
+    expect(avatars.map((a) => a.style.zIndex)).toEqual(["4", "3", "2", "1"]);
+    for (const a of avatars) {
+      expect(a.className).toContain("-ml-1 ");
+      expect(a.className).toContain("first:ml-0");
+      expect(a.className).toContain("relative");
+    }
+  });
+
   it("dims the avatar of a hidden profile and not the others", async () => {
     answers([CHROME_ALL, { ...CHROME, id: "two", name: "Dos", profiles: CHROME.profiles }]);
     render(<Browsers />);

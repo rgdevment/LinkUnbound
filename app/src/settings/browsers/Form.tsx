@@ -3,7 +3,7 @@ import { type Key, useWords, type Words } from "../../i18n";
 import { type BrowserView, type Edit, rowsOf } from "./types";
 
 /// Examples for the advanced options: what to say, and what to type.
-const HELP: [Key, Key][] = [
+export const HELP: [Key, Key][] = [
   ["helpProfile", "helpProfileCode"],
   ["helpSeparate", "helpSeparateCode"],
   ["helpFirefox", "helpFirefoxCode"],
@@ -24,14 +24,14 @@ function holderOf(key: string, others: BrowserView[]): string | null {
 
 /// The one key typed, wherever the caret was: the box already holds one, so the new one is
 /// whatever is not it.
-function typedKey(value: string, was: string): string {
+export function typedKey(value: string, was: string): string {
   const upper = value.toUpperCase();
   const fresh = was && upper.length > 1 ? upper.replace(was, "") : upper;
   return fresh.slice(-1).trim();
 }
 
 /// What is wrong with the key typed for one row, said before saving rather than after.
-function keyProblem(
+export function keyProblem(
   key: string,
   row: string,
   typed: Record<string, string>,
@@ -49,7 +49,7 @@ function keyProblem(
   return holder ? t("keyTaken", { browser: holder }) : null;
 }
 
-const FIELD =
+export const FIELD =
   "rounded-md border border-black/[0.12] bg-transparent px-2.5 py-1.5 text-sm dark:border-white/[0.12]";
 
 export default function Form({
