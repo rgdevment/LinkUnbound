@@ -31,6 +31,9 @@ fn pose(picker: &Picker) -> Option<&'static Pose> {
     (picker.get_look() == Look::Bear).then_some(&BEAR)
 }
 
+/// How far the bear rises over the sheet where the picker draws it inside its own window.
+pub const RISE_INSIDE: f32 = BEAR.rise;
+
 /// How far above the picker the bear reaches, in logical pixels.
 pub fn rise(picker: &Picker) -> f32 {
     pose(picker).map_or(0.0, |pose| pose.rise)

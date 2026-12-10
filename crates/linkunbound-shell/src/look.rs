@@ -111,6 +111,14 @@ fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool)
         DWM_CORNER
     });
     palette.set_see_through(!solid && !contrast && system.see_through());
+    // Where its own windows cannot be placed beside the picker, the bear is drawn inside it.
+    picker.set_bear_room(
+        if look == Look::Bear && !solid && !system.shows_the_bear() {
+            crate::mascot::RISE_INSIDE
+        } else {
+            0.0
+        },
+    );
     picker.set_halo(if casts_no_shadow(look) || clear || solid {
         0.0
     } else {

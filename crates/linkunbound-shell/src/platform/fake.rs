@@ -132,6 +132,7 @@ pub struct System<P = OtherLike> {
     contrast: bool,
     native_glass: bool,
     system_rounds: bool,
+    bear_windows: bool,
     worn: RefCell<Vec<(isize, Worn)>>,
     stacked: RefCell<Vec<(isize, isize, isize)>>,
     shift: bool,
@@ -189,6 +190,7 @@ impl<P> Default for System<P> {
             contrast: false,
             native_glass: false,
             system_rounds: false,
+            bear_windows: true,
             worn: RefCell::new(Vec::new()),
             stacked: RefCell::new(Vec::new()),
             shift: false,
@@ -302,6 +304,13 @@ impl<P> System<P> {
     #[must_use]
     pub fn with_shape(mut self, shape: Shape) -> Self {
         self.shape = Some(shape);
+        self
+    }
+
+    /// A session where no window can be put beside another, as under Wayland.
+    #[must_use]
+    pub fn without_bear_windows(mut self) -> Self {
+        self.bear_windows = false;
         self
     }
 
@@ -659,6 +668,10 @@ impl<P: Profile> Dressing for System<P> {
 
     fn stack(&self, head: isize, paws: isize, picker: isize) {
         self.stacked.borrow_mut().push((head, paws, picker));
+    }
+
+    fn shows_the_bear(&self) -> bool {
+        self.bear_windows
     }
 }
 
