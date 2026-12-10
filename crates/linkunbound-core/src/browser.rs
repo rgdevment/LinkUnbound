@@ -166,10 +166,12 @@ pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
     let mut out: Vec<Browser> = Vec::with_capacity(detected.len() + saved.len());
     for kept in saved {
         if kept.custom {
-            out.push(Browser {
+            let mut mine = Browser {
                 renamed: true,
                 ..kept.clone()
-            });
+            };
+            mine.read_hand_added_profiles();
+            out.push(mine);
         } else if let Some(found) = detected.iter().find(|d| d.id == kept.id) {
             let (name, detected_name) = chosen_name(kept, found);
             // What the user edited wins; what detection owns is the path, the
@@ -296,6 +298,28 @@ impl Browser {
             let placed = order.iter().position(|id| *id == p.id);
             (placed.unwrap_or(usize::MAX), !p.is_default)
         });
+    }
+
+    /// No registry speaks for a browser added by hand, so its own data folder is read on every load.
+    pub fn read_hand_added_profiles(&mut self) {
+        match crate::detect::hand_added_chromium_profiles(&self.exe, &self.extra_args) {
+            Some(found) => {
+                self.profiles = found.profiles;
+                self.profile_sources = found.sources;
+            }
+            None => self.forget_profiles_read_beside_the_program(),
+        }
+        self.settle_profile_order();
+        self.hand_the_browser_key_to_its_default_profile();
+        self.forget_gone_keys();
+    }
+
+    /// Profiles saved by hand stay; the ones a folder beside the program gave go with it.
+    fn forget_profiles_read_beside_the_program(&mut self) {
+        let inferred = |arg: &String| arg.starts_with("--user-data-dir=");
+        self.profiles
+            .retain(|p| !p.args.first().is_some_and(inferred));
+        self.profile_sources.clear();
     }
 
     /// Detection seeds the order once; later scans only add their new profiles at the end.
@@ -514,6 +538,9 @@ mod tests {
         assert_eq!(args, ["https://example.test"]);
     }
 }
+
+#[cfg(test)]
+mod hand_added;
 
 #[cfg(test)]
 mod merging {

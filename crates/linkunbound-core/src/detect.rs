@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use crate::browser::Profile;
 use crate::gecko::{is_plain_file_name, read_capped};
+use crate::hostile::is_remote;
 
 /// The 1.x identifier scheme, kept byte for byte: rules migrated from it store
 /// this string, and an id that does not match points a rule at nothing.
@@ -149,6 +150,65 @@ pub fn chromium_profiles_at(user_data: &Path) -> ChromiumProfiles {
     });
     found.profiles = profiles;
     found
+}
+
+const SWITCH_PREFIXES: [&str; 3] = ["--", "-", "/"];
+
+/// Chromium takes a switch's value only after `=`: a word after it is a URL.
+fn last_switch_value(args: &[String], name: &str) -> Option<Option<String>> {
+    let mut found = None;
+    for arg in args {
+        let Some(bare) = SWITCH_PREFIXES
+            .iter()
+            .find_map(|prefix| arg.strip_prefix(prefix))
+        else {
+            continue;
+        };
+        let (named, value) = match bare.split_once('=') {
+            Some((named, value)) => (named, Some(value.to_owned())),
+            None => (bare, None),
+        };
+        if named.eq_ignore_ascii_case(name) {
+            found = Some(value);
+        }
+    }
+    found
+}
+
+const USER_DATA_DIR: &str = "user-data-dir";
+
+/// A typed `--user-data-dir` is the only place looked at, since launching goes there.
+#[must_use]
+pub fn hand_added_chromium_profiles(exe: &str, extra_args: &[String]) -> Option<ChromiumProfiles> {
+    if is_remote(exe) || last_switch_value(extra_args, "profile-directory").is_some() {
+        return None;
+    }
+    if let Some(typed) = last_switch_value(extra_args, USER_DATA_DIR) {
+        let typed = typed?;
+        let typed = typed.trim().trim_matches('"');
+        if typed.is_empty() || is_remote(typed) || !Path::new(typed).is_absolute() {
+            return None;
+        }
+        let found = chromium_profiles_at(Path::new(typed));
+        return (!found.profiles.is_empty()).then_some(found);
+    }
+    let folder = Path::new(exe).parent()?;
+    let mut candidates = vec![folder.join("User Data")];
+    if folder
+        .file_name()
+        .is_some_and(|name| name.eq_ignore_ascii_case("application"))
+    {
+        candidates.extend(folder.parent().map(|above| above.join("User Data")));
+    }
+    let user_data = candidates
+        .into_iter()
+        .find(|dir| dir.join("Local State").is_file())?;
+    let flag = format!("--{USER_DATA_DIR}={}", user_data.to_str()?);
+    let mut found = chromium_profiles_at(&user_data);
+    for profile in &mut found.profiles {
+        profile.args.insert(0, flag.clone());
+    }
+    (!found.profiles.is_empty()).then_some(found)
 }
 
 fn is_a_person_s(dir: &str, info: &serde_json::Value) -> bool {
@@ -359,7 +419,7 @@ mod tests {
     use super::{
         argb_to_hex, chromium_exception_on_windows, chromium_home_for_bundle_id,
         chromium_home_on_linux, chromium_home_on_mac, chromium_home_on_windows,
-        chromium_profiles_at, id_for, profiles_in,
+        chromium_profiles_at, hand_added_chromium_profiles, id_for, profiles_in,
     };
 
     fn user_data_with(state: &serde_json::Value) -> tempfile::TempDir {
@@ -867,5 +927,183 @@ mod tests {
         ] {
             assert_eq!(chromium_home_on_linux(words), home, "{words:?}");
         }
+    }
+
+    fn two_profiles() -> serde_json::Value {
+        json!({"profile": {"info_cache": {
+            "Default": {"name": "Main"},
+            "Profile 1": {"name": "Work"}
+        }}})
+    }
+
+    fn data_at(dir: &Path) {
+        fs::create_dir_all(dir).unwrap();
+        fs::write(dir.join("Local State"), two_profiles().to_string()).unwrap();
+    }
+
+    fn typed(args: &[&str]) -> Vec<String> {
+        args.iter().map(|a| (*a).to_owned()).collect()
+    }
+
+    fn exe_in(dir: &Path) -> String {
+        dir.join("chrome.exe").to_str().unwrap().to_owned()
+    }
+
+    #[test]
+    fn a_data_folder_beside_the_exe_gives_its_profiles_with_the_folder_in_their_arguments() {
+        let tmp = tempfile::tempdir().unwrap();
+        let folder = tmp.path().join("Chrome");
+        let data = folder.join("User Data");
+        data_at(&data);
+
+        let found = hand_added_chromium_profiles(&exe_in(&folder), &[]).expect("found");
+
+        assert_eq!(ids(&found), ["Default", "Profile 1"]);
+        let dir_flag = format!("--user-data-dir={}", data.to_str().unwrap());
+        for profile in &found.profiles {
+            assert_eq!(
+                profile.args,
+                [
+                    dir_flag.clone(),
+                    format!("--profile-directory={}", profile.id),
+                    "--ignore-profile-directory-if-not-exists".to_owned(),
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn the_application_layout_finds_the_data_folder_one_level_up() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("X");
+        data_at(&root.join("User Data"));
+
+        let found = hand_added_chromium_profiles(&exe_in(&root.join("Application")), &[]);
+
+        let found = found.expect("found");
+        assert_eq!(ids(&found), ["Default", "Profile 1"]);
+        assert!(found.profiles[0].args[0].starts_with("--user-data-dir="));
+        assert!(
+            found.profiles[0]
+                .args
+                .contains(&"--ignore-profile-directory-if-not-exists".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_folder_called_application_in_any_case_counts_for_the_layout() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("X");
+        data_at(&root.join("User Data"));
+
+        let found = hand_added_chromium_profiles(&exe_in(&root.join("APPLICATION")), &[]);
+
+        assert!(found.is_some());
+    }
+
+    #[test]
+    fn a_data_folder_above_a_folder_not_called_application_is_not_looked_at() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("X");
+        data_at(&root.join("User Data"));
+
+        assert!(hand_added_chromium_profiles(&exe_in(&root.join("bin")), &[]).is_none());
+    }
+
+    #[test]
+    fn a_typed_user_data_dir_is_read_without_adding_another() {
+        let tmp = tempfile::tempdir().unwrap();
+        let elsewhere = tmp.path().join("elsewhere");
+        data_at(&elsewhere);
+        let exe = exe_in(&tmp.path().join("Chrome"));
+
+        let one = typed(&[&format!("--user-data-dir={}", elsewhere.to_str().unwrap())]);
+        let found = hand_added_chromium_profiles(&exe, &one).expect("found");
+        assert_eq!(ids(&found), ["Default", "Profile 1"]);
+        assert_eq!(found.profiles[0].args[0], "--profile-directory=Default");
+    }
+
+    #[test]
+    fn a_user_data_dir_given_apart_from_its_value_is_not_read() {
+        let tmp = tempfile::tempdir().unwrap();
+        let folder = tmp.path().join("Chrome");
+        data_at(&folder.join("User Data"));
+        let elsewhere = tmp.path().join("elsewhere");
+        data_at(&elsewhere);
+
+        let apart = typed(&["--user-data-dir", elsewhere.to_str().unwrap()]);
+        assert!(hand_added_chromium_profiles(&exe_in(&folder), &apart).is_none());
+    }
+
+    #[test]
+    fn the_last_typed_user_data_dir_wins_whatever_its_prefix_or_case() {
+        let tmp = tempfile::tempdir().unwrap();
+        let elsewhere = tmp.path().join("elsewhere");
+        data_at(&elsewhere);
+        let exe = exe_in(&tmp.path().join("Chrome"));
+        let args = typed(&[
+            "--user-data-dir=relative",
+            &format!("-USER-DATA-DIR={}", elsewhere.to_str().unwrap()),
+        ]);
+
+        assert!(hand_added_chromium_profiles(&exe, &args).is_some());
+    }
+
+    #[test]
+    fn a_typed_user_data_dir_without_local_state_does_not_fall_back_to_the_exe_folder() {
+        let tmp = tempfile::tempdir().unwrap();
+        let folder = tmp.path().join("Chrome");
+        data_at(&folder.join("User Data"));
+        let empty = tmp.path().join("empty");
+        fs::create_dir_all(&empty).unwrap();
+        let args = typed(&[&format!("--user-data-dir={}", empty.to_str().unwrap())]);
+
+        assert!(hand_added_chromium_profiles(&exe_in(&folder), &args).is_none());
+    }
+
+    #[test]
+    fn a_hand_added_browser_that_already_picks_a_profile_gets_none() {
+        let tmp = tempfile::tempdir().unwrap();
+        let folder = tmp.path().join("Chrome");
+        data_at(&folder.join("User Data"));
+
+        let args = typed(&["--profile-directory=Default"]);
+
+        assert!(hand_added_chromium_profiles(&exe_in(&folder), &args).is_none());
+    }
+
+    #[test]
+    fn a_relative_or_blank_user_data_dir_gets_no_profiles() {
+        let tmp = tempfile::tempdir().unwrap();
+        let folder = tmp.path().join("Chrome");
+        data_at(&folder.join("User Data"));
+        let exe = exe_in(&folder);
+
+        for args in [
+            typed(&["--user-data-dir=User Data"]),
+            typed(&["--user-data-dir="]),
+            typed(&["--user-data-dir"]),
+        ] {
+            assert!(
+                hand_added_chromium_profiles(&exe, &args).is_none(),
+                "{args:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_network_exe_or_a_network_user_data_dir_is_never_read() {
+        let tmp = tempfile::tempdir().unwrap();
+        let args = typed(&[r"--user-data-dir=\\srv\share\data"]);
+
+        assert!(hand_added_chromium_profiles(r"\\srv\share\chrome.exe", &[]).is_none());
+        assert!(hand_added_chromium_profiles(&exe_in(tmp.path()), &args).is_none());
+    }
+
+    #[test]
+    fn no_data_folder_anywhere_gives_no_profiles() {
+        let tmp = tempfile::tempdir().unwrap();
+
+        assert!(hand_added_chromium_profiles(&exe_in(tmp.path()), &[]).is_none());
     }
 }

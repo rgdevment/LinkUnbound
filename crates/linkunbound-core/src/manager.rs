@@ -64,6 +64,7 @@ fn profile_manager_on(browser: &Browser, bundle: bool) -> ProfileManager {
         Opens::Browser
     };
     let mut args = browser.extra_args.clone();
+    args.extend(inferred_user_data_dir(browser));
     args.extend(way_in.map(str::to_owned));
 
     if bundle && opens == Opens::Manager {
@@ -86,6 +87,21 @@ fn profile_manager_on(browser: &Browser, bundle: bool) -> ProfileManager {
         args,
         opens,
     }
+}
+
+/// A browser added by hand carries the data folder found beside it on its profiles, not in its own arguments.
+fn inferred_user_data_dir(browser: &Browser) -> Option<String> {
+    let typed = |arg: &String| arg.starts_with("--user-data-dir=");
+    if browser.extra_args.iter().any(typed) {
+        return None;
+    }
+    browser
+        .profiles
+        .first()?
+        .args
+        .iter()
+        .find(|arg| typed(arg))
+        .cloned()
 }
 
 /// Only macOS has app bundles, and they are folders: the same test its launcher makes.
@@ -449,5 +465,27 @@ mod tests {
         assert!(!is_bundle(&named(&file)));
         assert!(!is_bundle(&named(dir.path())));
         assert!(!is_bundle("/Applications/X.app"));
+    }
+
+    #[test]
+    fn a_hand_added_chromium_opens_the_picker_of_the_folder_its_profiles_came_from() {
+        let beside = "--user-data-dir=/apps/chrome/User Data";
+        let mut b = browser("/apps/chrome/chrome", 2, &[]);
+        for p in &mut b.profiles {
+            p.args = strings(&[beside, "--profile-directory=x"]);
+        }
+        assert_eq!(
+            answer(&b),
+            (
+                Opens::Manager,
+                strings(&[beside, "chrome://profile-picker"])
+            )
+        );
+
+        b.extra_args = strings(&["--user-data-dir=/mine"]);
+        assert_eq!(
+            answer(&b).1,
+            strings(&["--user-data-dir=/mine", "chrome://profile-picker"])
+        );
     }
 }
