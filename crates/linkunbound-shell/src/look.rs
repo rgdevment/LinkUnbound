@@ -111,6 +111,14 @@ fn dress_for<S: Appearance + Dressing>(picker: &Picker, system: &S, solid: bool)
         DWM_CORNER
     });
     palette.set_see_through(!solid && !contrast && system.see_through());
+    // Where its own windows cannot be placed beside the picker, the bear is drawn inside it.
+    picker.set_bear_room(
+        if look == Look::Bear && !solid && !system.shows_the_bear() {
+            crate::mascot::RISE_INSIDE
+        } else {
+            0.0
+        },
+    );
     picker.set_halo(if casts_no_shadow(look) || clear || solid {
         0.0
     } else {
@@ -1035,6 +1043,79 @@ mod tests {
             style(&picker, chosen);
             assert!(picker.get_look() == look, "{chosen:?}");
             assert!(super::look_of(chosen) == look, "{chosen:?}");
+        }
+    }
+
+    /// Dresses the picker in a look for a system that may or may not place the bear's windows.
+    fn dressed_in(picker: &Picker, bear_windows: bool, chosen: PickerStyle, solid: bool) {
+        let system = if bear_windows {
+            System::<OtherLike>::new()
+        } else {
+            System::<OtherLike>::new().without_bear_windows()
+        };
+        style(picker, chosen);
+        dress_for(picker, &system, solid);
+        picker.window().set_size(slint::LogicalSize::new(
+            picker.get_wanted_width(),
+            picker.get_wanted_height(),
+        ));
+    }
+
+    fn drawn_at(picker: &Picker, id: &str) -> Vec<f32> {
+        i_slint_backend_testing::ElementHandle::find_by_element_id(picker, id)
+            .map(|cell| cell.absolute_position().y)
+            .collect()
+    }
+
+    /// Without windows of its own the bear gets 52 more logical pixels inside the picker.
+    #[test]
+    fn the_bear_gets_room_inside_the_picker_only_where_its_windows_cannot_be_placed() {
+        let picker = picker();
+        dressed_in(&picker, true, PickerStyle::Bear, false);
+        let (room, height) = (picker.get_bear_room(), picker.get_wanted_height());
+        assert_eq!(room, 0.0);
+        dressed_in(&picker, false, PickerStyle::Bear, false);
+        assert_eq!(picker.get_bear_room(), 52.0);
+        assert_eq!(picker.get_wanted_height() - height, 52.0);
+        dressed_in(&picker, false, PickerStyle::Bear, true);
+        assert_eq!(picker.get_bear_room(), 0.0);
+    }
+
+    /// Every other look draws nothing inside, with or without the bear's windows.
+    #[test]
+    fn no_other_look_gets_room_for_the_bear() {
+        let picker = picker();
+        for chosen in [
+            PickerStyle::Classic,
+            PickerStyle::Sheet,
+            PickerStyle::Compact,
+            PickerStyle::Keys,
+            PickerStyle::Orbit,
+            PickerStyle::Text,
+        ] {
+            dressed_in(&picker, false, chosen, false);
+            assert_eq!(picker.get_bear_room(), 0.0, "{chosen:?}");
+        }
+    }
+
+    /// The sheet starts 52 lower, and the head and both paws are drawn, only with the bear inside.
+    #[test]
+    fn the_sheet_starts_lower_and_the_head_and_paws_are_drawn_only_with_the_bear_inside() {
+        let picker = picker();
+        dressed_in(&picker, true, PickerStyle::Bear, false);
+        let outside = drawn_at(&picker, "Picker::sheet");
+        assert_eq!(outside.len(), 1);
+        for id in ["inside-head", "left-paw", "right-paw"] {
+            assert!(
+                drawn_at(&picker, &format!("Picker::{id}")).is_empty(),
+                "{id}"
+            );
+        }
+        dressed_in(&picker, false, PickerStyle::Bear, false);
+        let inside = drawn_at(&picker, "Picker::sheet");
+        assert_eq!(inside[0] - outside[0], 52.0);
+        for id in ["inside-head", "left-paw", "right-paw"] {
+            assert_eq!(drawn_at(&picker, &format!("Picker::{id}")).len(), 1, "{id}");
         }
     }
 

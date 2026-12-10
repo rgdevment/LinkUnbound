@@ -1,6 +1,6 @@
 import { Destination, Reach, Look } from "contract.slint";
 import { Palette, Measures } from "tokens.slint";
-import { UpdateStrip, Hair, ReachMenu } from "parts.slint";
+import { UpdateStrip, Hair, ReachMenu, Grip } from "parts.slint";
 import { AddressHead, AskHead, RememberFoot, HeadRoom } from "head.slint";
 import { ListLook } from "looks/list.slint";
 import { CardsLook, CardsRoom } from "looks/cards.slint";
@@ -8,6 +8,7 @@ import { TilesLook, TilesRoom } from "looks/tiles.slint";
 import { CompactLook, CompactRoom } from "looks/compact.slint";
 import { KeysLook, KeysFoot } from "looks/keys.slint";
 import { OrbitDisk, OrbitSpot } from "looks/orbit.slint";
+import { Head as BearFace, Paw as BearPaw } from "bear.slint";
 import { TextLook } from "looks/text.slint";
 
 export { Palette, Measures, Words } from "tokens.slint";
@@ -74,6 +75,9 @@ export component Picker inherits Window {
     in property <bool> centered: false;
     // Room around the sheet for the shadow it draws itself. Zero where the system draws one.
     in property <length> halo: 0px;
+    // Room over the sheet for the bear drawn inside the window, where its own windows cannot go.
+    in property <length> bear-room: 0px;
+    property <length> sheet-top: root.halo + root.bear-room;
 
     // True while the chosen reach is one the row does not show, which is when the opener has to
     // say which one rather than «More»: otherwise the choice is made and nothing on screen says
@@ -156,7 +160,7 @@ export component Picker inherits Window {
     in property <length> room-width: 100000px;
     in property <length> room-height: 100000px;
     // What the rows or cards may take once the head, the foot and the strip have theirs.
-    property <length> body-most: root.room-height - root.strip-room - root.head-room - 2px - root.foot-room;
+    property <length> body-most: root.room-height - root.strip-room - root.head-room - 2px - root.foot-room - root.bear-room;
 
     // Nine rows at most on screen and the rest scroll under them, fewer where the screen is short.
     // A Classic group unfolded scrolls inside its lines: grown on screen, the sheet would leave it.
@@ -240,7 +244,7 @@ export component Picker inherits Window {
         : root.head-room + 1px + root.body-room + 1px + root.foot-room);
 
     out property <length> wanted-width: root.sheet-width + 2 * root.halo;
-    out property <length> wanted-height: root.sheet-height + 2 * root.halo;
+    out property <length> wanted-height: root.sheet-height + 2 * root.halo + root.bear-room;
     // The side the icons are drawn at, for the resident to extract them at in screen pixels.
     out property <float> drawn-icon-side:
         root.orbit ? 38 * Measures.grow * root.orbit-fit
@@ -362,7 +366,7 @@ export component Picker inherits Window {
         if root.halo > 0px: Rectangle {
             for step in [1, 2, 3, 4, 5, 6]: Rectangle {
                 x: root.halo - step * 3px;
-                y: root.halo - step * 2px + step * 1.5px;
+                y: root.sheet-top - step * 2px + step * 1.5px;
                 width: root.sheet-width + step * 6px;
                 height: root.sheet-height + step * 6px;
                 border-radius: Measures.r-win + step * 3px;
@@ -437,9 +441,27 @@ export component Picker inherits Window {
             turn-reach => { root.reach-index = root.step-reach(1); }
         }
 
+        // Behind the sheet, so its top edge cuts the head as the bear's own window does.
+        if root.bear-room > 0px: inside-head := BearFace {
+            x: root.halo + root.sheet-width / 2 - 46px;
+            y: root.sheet-top - root.bear-room;
+            width: 92px;
+            height: 92px * 256 / 312;
+            masked: root.private-on;
+            look: root.aim;
+        }
+        // The head carries the picker along, as the bear's own window does.
+        if root.bear-room > 0px: Grip {
+            x: root.halo + root.sheet-width / 2 - 46px;
+            y: root.sheet-top - root.bear-room;
+            width: 92px;
+            height: root.bear-room;
+            grabbed => { root.grabbed(); }
+        }
+
         if !root.orbit: sheet := Rectangle {
             x: root.halo;
-            y: root.halo;
+            y: root.sheet-top;
             width: root.sheet-width;
             height: root.sheet-height;
             border-radius: Palette.clear || Palette.solid ? Palette.glass-corner : Measures.r-win;
@@ -624,9 +646,22 @@ export component Picker inherits Window {
             }
         }
 
+        if root.bear-room > 0px: left-paw := BearPaw {
+            x: root.halo + root.sheet-width / 2 - 35px - 30px;
+            y: root.sheet-top - 9px;
+            width: 30px;
+            height: 30px * 31 / 40;
+        }
+        if root.bear-room > 0px: right-paw := BearPaw {
+            x: root.halo + root.sheet-width / 2 + 35px;
+            y: root.sheet-top - 9px;
+            width: 30px;
+            height: 30px * 31 / 40;
+        }
+
         if root.more-open && root.look != Look.compact && !root.orbit: ReachMenu {
             x: root.halo + root.sheet-width - 12px - self.width;
-            y: root.halo + root.sheet-height - 12px - HeadRoom.track - 6px - self.height;
+            y: root.sheet-top + root.sheet-height - 12px - HeadRoom.track - 6px - self.height;
             reaches: root.reaches-more;
             reach-index: root.reach-index;
             picked(i) => {

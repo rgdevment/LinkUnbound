@@ -8,7 +8,7 @@ component Shape inherits Path {
     viewbox-height: 256;
 }
 
-component Head inherits Rectangle {
+export component Head inherits Rectangle {
     in property <bool> masked;
     in property <float> look;
     property <float> k: self.width / 312px;
@@ -77,7 +77,7 @@ component PawShape inherits Path {
 }
 
 // The renderer blurs nothing, so the shadow is the paw itself, offset twice and fading.
-component Paw inherits Rectangle {
+export component Paw inherits Rectangle {
     property <float> k: self.width / 40px;
     PawShape {
         y: 3px * root.k;
