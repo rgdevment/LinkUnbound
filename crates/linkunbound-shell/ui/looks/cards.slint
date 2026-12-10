@@ -1,5 +1,5 @@
 import { Destination } from "../contract.slint";
-import { Palette, Measures } from "../tokens.slint";
+import { Palette, Measures, Words } from "../tokens.slint";
 import { KeyCap, Badge, Dashes } from "../parts.slint";
 
 // How tall the bear's cards stand. Every card measures the same: once one browser offers its
@@ -299,7 +299,7 @@ export component CardsLook inherits Rectangle {
                             border-radius: max(0px, Measures.r-card - 3px);
                             background: more-touch.has-hover || self.open ? Palette.brand-soft : Palette.fill;
                             accessible-role: button;
-                            accessible-label: item.short + " +" + cell.more;
+                            accessible-label: item.short + " +" + cell.more + " " + Words.more-profiles;
                             accessible-action-default => { root.listing = self.open ? -1 : i; }
                             plus := Text {
                                 text: "+" + cell.more;

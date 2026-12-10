@@ -1,5 +1,5 @@
 import { Destination } from "../contract.slint";
-import { Palette, Measures } from "../tokens.slint";
+import { Palette, Measures, Words } from "../tokens.slint";
 import { KeyCap, Badge } from "../parts.slint";
 
 // A profile's mark: its picture when there is one, else its initial on its color, ringed in the
@@ -244,7 +244,7 @@ export component ListLook inherits Rectangle {
                                 border-radius: Measures.r-card - 3px;
                                 background: self.lit ? Palette.brand-soft : Palette.chip;
                                 accessible-role: button;
-                                accessible-label: "+" + row.more;
+                                accessible-label: "+" + row.more + " " + Words.more-profiles;
                                 accessible-action-default => { root.unfolded = i; }
                                 unfold := TouchArea {
                                     clicked => { root.unfolded = i; }

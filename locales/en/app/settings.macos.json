@@ -7,12 +7,9 @@
   "healthBuildTree": "You are running a copy outside an application bundle. macOS only trusts links to a bundled application, so this copy does not register.",
   "healthPointsAt": "Registered as: ",
   "defaultNo": "macOS is not sending links here yet",
-  "chooseTitle": "Pick it in System Settings",
-  "chooseNote": "Under Desktop & Dock > Default web browser",
   "chooseGo": "Open System Settings",
   "browsersNone": "macOS reports no installed browser.",
   "startupWindows": "Turned off in System Settings > General > Login Items",
-  "rescanBody": "The system is asked again and the detected browsers you hid will show up again. The names, arguments, icons and order you gave them are kept, and so are the browsers you added by hand.",
   "unregisterTitle": "Stop being the default browser",
   "unregisterNote": "Links go back to the browser that opened them before",
   "unregisterBody": "macOS will ask you to confirm. You can pick tabear again from the Links tab.",
@@ -29,6 +26,5 @@
   "defaultsChange": "Set",
   "defaultsStep1": "Press «Use tabear for everything».",
   "defaultsStep2": "macOS asks only once whether you change the browser: choose «Use tabear».",
-  "defaultsStep3": "The .html and .xhtml files are set without asking.",
-  "defaultsSystemDone": "macOS now sends links to tabear"
+  "defaultsStep3": "The .html and .xhtml files are set without asking."
 }

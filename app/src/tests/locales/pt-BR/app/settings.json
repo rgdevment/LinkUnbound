@@ -1,5 +1,5 @@
 {
-  "navLinks": "Links",
+  "navAbout": "Links",
   "navRules": "Regras",
   "rules_one": "{{count}} regra",
   "rules_other": "{{count}} regras",

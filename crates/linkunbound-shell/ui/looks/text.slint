@@ -1,5 +1,5 @@
 import { Destination } from "../contract.slint";
-import { Palette, Measures } from "../tokens.slint";
+import { Palette, Measures, Words } from "../tokens.slint";
 import { KeyCap } from "../parts.slint";
 
 // A key centred on its line, so it sits by its word whatever the line measures.
@@ -200,7 +200,7 @@ export component TextLook inherits Rectangle {
                             border-radius: Measures.r-ctl;
                             background: more-touch.has-hover && !greyed ? Palette.brand-soft : transparent;
                             accessible-role: button;
-                            accessible-label: (item.short != "" ? item.short : item.name) + " +" + (own - 2);
+                            accessible-label: (item.short != "" ? item.short : item.name) + " +" + (own - 2) + " " + Words.more-profiles;
                             accessible-action-default => {
                                 if !greyed {
                                     root.spread-at = spread ? -1 : i;

@@ -24,7 +24,7 @@ const HALF_TRANSLATED: Catalogues = {
   en: {
     meta: { name: "English" },
     settings: {
-      navLinks: "Links",
+      navAbout: "Links",
       navRules: "Rules",
       rules_one: "{{count}} rule",
       rules_other: "{{count}} rules",
@@ -35,7 +35,7 @@ const HALF_TRANSLATED: Catalogues = {
   xx: {
     meta: { name: "Xx" },
     settings: {
-      navLinks: "Liens",
+      navAbout: "Liens",
       navRules: "",
       rules_other: "{{count}} règles",
       defaultNo: "Windows dit non",
@@ -54,9 +54,9 @@ describe("catalogue", () => {
   afterEach(() => onMac(false));
 
   it("falls back to English key by key", () => {
-    expect(said("xx", "navLinks", undefined, HALF_TRANSLATED)).toBe("Liens");
+    expect(said("xx", "navAbout", undefined, HALF_TRANSLATED)).toBe("Liens");
     expect(said("xx", "navRules", undefined, HALF_TRANSLATED)).toBe("Rules");
-    expect(said("zz", "navLinks", undefined, HALF_TRANSLATED)).toBe("Links");
+    expect(said("zz", "navAbout", undefined, HALF_TRANSLATED)).toBe("Links");
   });
 
   it("fills named variables in any order, and leaves a missing one blank", () => {
@@ -86,7 +86,7 @@ describe("catalogue", () => {
     onMac(true);
     expect(said("es", "defaultNo")).toContain("macOS");
     expect(said("en", "chooseGo")).toBe("Open System Settings");
-    expect(said("es", "navLinks")).toBe("Enlaces");
+    expect(said("es", "navAbout")).toBe("Acerca de");
   });
 
   it("prefers the English directions for a Mac to another language's for Windows", () => {
@@ -97,7 +97,7 @@ describe("catalogue", () => {
   });
 
   it("knows only the reference's keys", () => {
-    expect(known("navLinks")).toBe(true);
+    expect(known("navAbout")).toBe(true);
     expect(known("noSuchKey")).toBe(false);
     expect(known("rules_one")).toBe(false);
     expect(known("toString")).toBe(false);
@@ -119,15 +119,15 @@ describe("a language added as a file", () => {
   it("is found by its file name", () => {
     const found = cataloguesFrom({
       "../../locales/en/meta.json": { name: "English" },
-      "../../locales/en/app/settings.json": { navLinks: "Links" },
-      "../../locales/en/app/settings.macos.json": { navLinks: "Links (Mac)" },
+      "../../locales/en/app/settings.json": { navAbout: "Links" },
+      "../../locales/en/app/settings.macos.json": { navAbout: "Links (Mac)" },
       "../../locales/pt-BR/meta.json": { name: "Português" },
-      "../../locales/pt-BR/app/settings.json": { navLinks: "Links" },
-      "../../locales/nometa/app/settings.json": { navLinks: "Links" },
+      "../../locales/pt-BR/app/settings.json": { navAbout: "Links" },
+      "../../locales/nometa/app/settings.json": { navAbout: "Links" },
       "../../locales/pt-BR/app/meta.json": { navRules: "Regras" },
     });
     expect(Object.keys(found).sort()).toEqual(["en", "pt-BR"]);
-    expect(found.en?.platforms?.macos).toEqual({ navLinks: "Links (Mac)" });
+    expect(found.en?.platforms?.macos).toEqual({ navAbout: "Links (Mac)" });
     expect(found["pt-BR"]?.meta).toEqual({ name: "Português" });
     expect(found["pt-BR"]?.settings.navRules).toBe("Regras");
     expect(Object.keys(CATALOGUES)).toEqual(expect.arrayContaining(["en", "es"]));
@@ -141,7 +141,7 @@ describe("a language added as a file", () => {
   });
 
   it("reads es-CL, then es, then en, key by key", () => {
-    expect(said("es-CL", "navLinks", undefined, WITH_PORTUGUESE)).toBe("Enlaces");
+    expect(said("es-CL", "navAbout", undefined, WITH_PORTUGUESE)).toBe("Enlaces");
     expect(said("es-CL", "appLanguage", undefined, WITH_PORTUGUESE)).toBe("Idioma de la app");
     expect(said("es-CL", "navRules", undefined, WITH_PORTUGUESE)).toBe(
       said("es", "navRules", undefined, WITH_PORTUGUESE),
@@ -150,7 +150,7 @@ describe("a language added as a file", () => {
   });
 
   it("falls to English when the primary language has no folder", () => {
-    expect(said("fr-CA", "navLinks", undefined, WITH_PORTUGUESE)).toBe(en.navLinks);
+    expect(said("fr-CA", "navAbout", undefined, WITH_PORTUGUESE)).toBe(en.navAbout);
   });
 
   it("is listed by the name it gives itself", () => {

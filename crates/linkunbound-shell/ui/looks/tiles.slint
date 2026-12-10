@@ -1,5 +1,5 @@
 import { Destination } from "../contract.slint";
-import { Palette, Measures } from "../tokens.slint";
+import { Palette, Measures, Words } from "../tokens.slint";
 import { KeyCap } from "../parts.slint";
 
 // The measure of a tile, for the sheet to know how tall the tiles are before they are drawn.
@@ -244,7 +244,7 @@ component Tile inherits Rectangle {
             border-radius: max(2px, Measures.r-card - 3px);
             background: root.chosen-in-rest || more-touch.has-hover ? Palette.brand-soft : Palette.fill;
             accessible-role: button;
-            accessible-label: "+" + root.rest;
+            accessible-label: "+" + root.rest + " " + Words.more-profiles;
             accessible-action-default => { more.show(); }
             plus := Text {
                 text: "+" + root.rest;

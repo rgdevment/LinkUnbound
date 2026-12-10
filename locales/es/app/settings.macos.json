@@ -7,12 +7,9 @@
   "healthBuildTree": "Estás ejecutando una copia fuera de un paquete de aplicación. macOS solo confía los enlaces a una aplicación empaquetada, así que esta copia no se registra.",
   "healthPointsAt": "Registrada como: ",
   "defaultNo": "macOS todavía no envía los enlaces aquí",
-  "chooseTitle": "Elegirlo en Ajustes del Sistema",
-  "chooseNote": "En Escritorio y Dock > Navegador web por omisión",
   "chooseGo": "Abrir Ajustes del Sistema",
   "browsersNone": "macOS no reporta ningún navegador instalado.",
   "startupWindows": "Desactivado desde Ajustes del Sistema > General > Ítems de inicio",
-  "rescanBody": "Se vuelve a preguntar al sistema y los navegadores detectados que hayas ocultado se mostrarán de nuevo. Se conservan los nombres, argumentos, iconos y el orden que les diste, y los navegadores que agregaste a mano.",
   "unregisterTitle": "Dejar de ser el navegador predeterminado",
   "unregisterNote": "Los enlaces vuelven al navegador que los abría antes",
   "unregisterBody": "macOS te pedirá confirmación. Podrás volver a elegir tabear desde la pestaña Enlaces.",
@@ -29,6 +26,5 @@
   "defaultsChange": "Fijar",
   "defaultsStep1": "Pulsa «Usar tabear para todo».",
   "defaultsStep2": "macOS pregunta una sola vez si cambias el navegador: elige «Usar tabear».",
-  "defaultsStep3": "Los archivos .html y .xhtml se fijan sin preguntar.",
-  "defaultsSystemDone": "macOS ya envía los enlaces a tabear"
+  "defaultsStep3": "Los archivos .html y .xhtml se fijan sin preguntar."
 }
