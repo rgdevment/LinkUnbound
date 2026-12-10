@@ -105,6 +105,9 @@ fn build_settings<R: Runtime>(app: &AppHandle<R>, theme: Theme, page: Option<&st
         .disable_drag_drop_handler();
     if let Ok(window) = builder.build() {
         dressed(&window, theme);
+        if let Some(welcome) = app.get_webview_window(WELCOME) {
+            Current.keep_over(&welcome, &window);
+        }
     }
 }
 
@@ -132,6 +135,9 @@ pub fn open_welcome<R: Runtime>(app: &AppHandle<R>, theme: Theme) {
         .center();
     if let Ok(window) = builder.build() {
         dressed(&window, theme);
+        if let Some(settings) = app.get_webview_window(SETTINGS) {
+            Current.keep_over(&window, &settings);
+        }
     }
 }
 
