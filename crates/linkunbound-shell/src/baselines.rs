@@ -929,26 +929,89 @@ fn a_card_shows_two_or_three_chips_and_otherwise_two_and_the_rest() {
     assert_eq!(chips_and_plus(crate::Look::Tiles, 3), (3, vec![]));
 }
 
-/// With four tiles in four columns, the chips and the «+N» account for all three.
-#[test]
-fn tiles_in_four_columns_show_what_fits_of_three_other_profiles() {
-    let mut all = vec![browser("Chromium", &["a", "b", "c", "d"], true)];
+/// Four columns at the floor: a tile with `others` other profiles, drawn and measured.
+fn four_tiles(others: usize) -> crate::Picker {
+    let names: Vec<String> = (0..=others).map(|n| format!("p{n}")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let mut all = vec![browser("Chromium", &names, true)];
     all.extend(["x", "y", "z"].map(|n| browser(n, &[], true)));
-    let rows = destinations(&all);
-    let picker = worn(
+    worn(
         crate::Look::Tiles,
         TextSize::Normal,
         Density::Normal,
         &english(),
-        &rows,
+        &destinations(&all),
+    )
+}
+
+/// With four tiles in four columns at the floor, three other profiles are three avatars.
+#[test]
+fn tiles_in_four_columns_show_three_avatars_for_three_other_profiles() {
+    let picker = four_tiles(3);
+    let width = picker.get_wanted_width();
+    assert!((500.0..=560.0).contains(&width), "{width}");
+    assert_eq!(drawn(&picker, "Tile::chip").len(), 3);
+    assert!(plus_said(&picker, "Tile::plus").is_empty());
+}
+
+/// Five other profiles are two avatars and «+3», all inside their tile.
+#[test]
+fn tiles_in_four_columns_show_two_avatars_and_plus_three_for_five_others() {
+    let picker = four_tiles(5);
+    assert_eq!(drawn(&picker, "Tile::chip").len(), 2);
+    assert_eq!(plus_said(&picker, "Tile::plus"), vec![3]);
+    assert_eq!(drawn(&picker, "Tile::more-box").len(), 1);
+}
+
+/// Avatars and the «+N» box stay inside the tile that holds them.
+#[test]
+fn tile_avatars_stay_inside_their_tile() {
+    for others in [1, 3, 5] {
+        let picker = four_tiles(others);
+        let tiles: Vec<_> =
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&picker, "Tile")
+                .map(|tile| (tile.absolute_position(), tile.size()))
+                .collect();
+        assert_eq!(tiles.len(), 4, "{others}");
+        for (x, y, w, h) in drawn(&picker, "Tile::chip")
+            .into_iter()
+            .chain(drawn(&picker, "Tile::more-box"))
+        {
+            assert!(
+                tiles.iter().any(|(at, size)| x >= at.x
+                    && y >= at.y
+                    && x + w <= at.x + size.width
+                    && y + h <= at.y + size.height),
+                "{others}: {x} {y} {w} {h} in {tiles:?}"
+            );
+        }
+    }
+}
+
+/// No key is drawn over an avatar until it is chosen, then only its own.
+#[test]
+fn a_tile_avatar_shows_its_key_only_once_chosen() {
+    let picker = four_tiles(3);
+    assert!(drawn(&picker, "Chip::cap").is_empty());
+    picker.set_chosen_at(2);
+    let caps = drawn(&picker, "Chip::cap");
+    assert_eq!(caps.len(), 1, "{caps:?}");
+    let chips = drawn(&picker, "Tile::chip");
+    let (cx, _, cw, _) = caps[0];
+    assert!(
+        chips
+            .iter()
+            .any(|&(x, _, w, _)| cx + cw / 2.0 >= x && cx + cw / 2.0 <= x + w)
     );
-    let found = (
-        picker.get_wanted_width(),
-        drawn(&picker, "Tile::chip").len(),
-        plus_said(&picker, "Tile::plus"),
+    let under = |picker: &crate::Picker| {
+        i_slint_backend_testing::ElementHandle::find_by_element_type_name(picker, "Text")
+            .filter_map(|text| text.accessible_label())
+            .any(|label| label == "p2")
+    };
+    assert!(
+        under(&picker),
+        "the line under the name says the chosen profile"
     );
-    assert!((500.0..=560.0).contains(&found.0), "{found:?}");
-    assert_eq!(found.1 + found.2.iter().sum::<usize>(), 3, "{found:?}");
 }
 
 /// Four other profiles show two words and «+2», inside the line at the narrowest sheet.

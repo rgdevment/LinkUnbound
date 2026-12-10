@@ -442,7 +442,7 @@ export component Picker inherits Window {
         }
 
         // Behind the sheet, so its top edge cuts the head as the bear's own window does.
-        if root.bear-room > 0px: BearFace {
+        if root.bear-room > 0px: inside-head := BearFace {
             x: root.halo + root.sheet-width / 2 - 46px;
             y: root.sheet-top - root.bear-room;
             width: 92px;
@@ -638,13 +638,13 @@ export component Picker inherits Window {
             }
         }
 
-        if root.bear-room > 0px: BearPaw {
+        if root.bear-room > 0px: left-paw := BearPaw {
             x: root.halo + root.sheet-width / 2 - 35px - 30px;
             y: root.sheet-top - 9px;
             width: 30px;
             height: 30px * 31 / 40;
         }
-        if root.bear-room > 0px: BearPaw {
+        if root.bear-room > 0px: right-paw := BearPaw {
             x: root.halo + root.sheet-width / 2 + 35px;
             y: root.sheet-top - 9px;
             width: 30px;
