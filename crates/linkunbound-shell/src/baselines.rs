@@ -1014,6 +1014,25 @@ fn a_tile_avatar_shows_its_key_only_once_chosen() {
     );
 }
 
+/// Pointing at a tile avatar shows its key over it, and leaving it takes the key away.
+#[test]
+fn a_tile_avatar_shows_its_key_while_pointed_at() {
+    use slint::platform::WindowEvent;
+    let picker = four_tiles(3);
+    let (x, y, w, h) = drawn(&picker, "Tile::chip")[1];
+    let over = slint::LogicalPosition::new(x + w / 2.0, y + h / 2.0);
+    picker
+        .window()
+        .dispatch_event(WindowEvent::PointerMoved { position: over });
+    let caps = drawn(&picker, "Chip::cap");
+    assert_eq!(caps.len(), 1, "{caps:?}");
+    assert!(caps[0].0 + caps[0].2 / 2.0 >= x && caps[0].0 + caps[0].2 / 2.0 <= x + w);
+    picker.window().dispatch_event(WindowEvent::PointerMoved {
+        position: slint::LogicalPosition::new(1.0, 1.0),
+    });
+    assert!(drawn(&picker, "Chip::cap").is_empty());
+}
+
 /// Four other profiles show two words and «+2», inside the line at the narrowest sheet.
 #[test]
 fn a_text_line_with_four_profiles_shows_two_words_and_plus_two_inside_the_sheet() {

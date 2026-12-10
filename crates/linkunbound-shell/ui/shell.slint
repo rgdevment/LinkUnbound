@@ -1,6 +1,6 @@
 import { Destination, Reach, Look } from "contract.slint";
 import { Palette, Measures } from "tokens.slint";
-import { UpdateStrip, Hair, ReachMenu } from "parts.slint";
+import { UpdateStrip, Hair, ReachMenu, Grip } from "parts.slint";
 import { AddressHead, AskHead, RememberFoot, HeadRoom } from "head.slint";
 import { ListLook } from "looks/list.slint";
 import { CardsLook, CardsRoom } from "looks/cards.slint";
@@ -449,6 +449,14 @@ export component Picker inherits Window {
             height: 92px * 256 / 312;
             masked: root.private-on;
             look: root.aim;
+        }
+        // The head carries the picker along, as the bear's own window does.
+        if root.bear-room > 0px: Grip {
+            x: root.halo + root.sheet-width / 2 - 46px;
+            y: root.sheet-top - root.bear-room;
+            width: 92px;
+            height: root.bear-room;
+            grabbed => { root.grabbed(); }
         }
 
         if !root.orbit: sheet := Rectangle {
