@@ -4,7 +4,12 @@
 
 Al iniciar, tabear le pregunta al sistema qué navegadores hay instalados: el registro en Windows, Launch Services en Mac y las aplicaciones de escritorio en Linux. Cualquier navegador que el sistema conozca aparece, con su ícono. No hay que configurar nada.
 
-![Ajustes › Navegadores: Chrome, Edge y Firefox con sus perfiles y la organización del selector](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es-light.png" alt="Ajustes › Navegadores: Chrome, Edge y Firefox con sus perfiles y la organización del selector"/>
+  </picture>
+</p>
 
 También lee los **perfiles** de cada navegador, con los nombres que les diste, en Windows, Mac y Linux:
 
@@ -29,7 +34,12 @@ Arriba está la **Organización del selector**:
 
 **Mostrar todo** devuelve al selector todo lo que ocultaste, y **Volver a buscar** relee el sistema (más abajo).
 
-![La pantalla de Google Chrome: sus cuatro perfiles, con el predeterminado, las teclas, el orden y «Nuevo perfil»](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-es.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-es-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-es-light.png" alt="La pantalla de Google Chrome: su nombre en el selector, sus cuatro perfiles con el predeterminado, las teclas y el orden, y «Nuevo perfil»"/>
+  </picture>
+</p>
 
 ## La pantalla de un navegador
 

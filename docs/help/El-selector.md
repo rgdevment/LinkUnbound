@@ -3,7 +3,10 @@
 El selector es la ventanita que aparece cuando un enlace no tiene [[regla|Reglas]]: junto al puntero, o al centro de la pantalla si lo prefieres (en Wayland, donde lo ubique tu escritorio). Está pensado para responderse con una tecla y luego quitarse del camino.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es.png" alt="El selector en el estilo Tabear, con los perfiles de Chrome y Firefox agrupados bajo su navegador y «+2»"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es-light.png" alt="El selector en el estilo Tabear, con los perfiles de Chrome y Firefox agrupados bajo su navegador"/>
+  </picture>
 </p>
 
 ## Qué muestra
@@ -59,6 +62,13 @@ Teclas y Compacto siempre muestran cada perfil por separado, porque en ellos cad
 ## Seis estilos
 
 En **Ajustes › Apariencia › Selector › Estilo**:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-look-es-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-look-es-light.png" alt="Ajustes › Apariencia: los seis estilos del selector en tres columnas por dos filas"/>
+  </picture>
+</p>
 
 | Estilo | Para qué | Cómo se ve |
 | :-- | :-- | :-- |

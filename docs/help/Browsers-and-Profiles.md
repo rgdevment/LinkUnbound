@@ -4,7 +4,12 @@
 
 On start, tabear asks the system which browsers are installed: the registry on Windows, Launch Services on a Mac and the desktop applications on Linux. Any browser the system knows about shows up, with its icon. Nothing has to be configured.
 
-![Settings › Browsers: Chrome, Edge and Firefox with their profiles and the picker layout](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-light.png" alt="Settings › Browsers: Chrome, Edge and Firefox with their profiles and the picker layout"/>
+  </picture>
+</p>
 
 It also reads each browser's **profiles**, with the names you gave them, on Windows, Mac and Linux:
 
@@ -29,7 +34,12 @@ At the top is the **Picker layout**:
 
 **Show all** brings back to the picker everything you hid, and **Search again** reads the system again (below).
 
-![Google Chrome's screen: its four profiles, with the default, the keys, the order and «New profile»](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-es.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-en-light.png" alt="Google Chrome's screen: its name in the picker, its four profiles with the default, the keys and the order, and «New profile»"/>
+  </picture>
+</p>
 
 ## A browser's screen
 

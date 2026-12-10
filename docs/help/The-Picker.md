@@ -3,7 +3,10 @@
 The picker is the small window that appears when a link has no [[rule|Rules]]: next to your pointer, or in the middle of the screen if you prefer (on Wayland, wherever your desktop places it). It's built to be answered in one keystroke and then get out of the way.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es.png" alt="The picker in the Tabear look, with the Chrome and Firefox profiles grouped under their browser and «+2»"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-en-light.png" alt="The picker in the Tabear look, with the Chrome and Firefox profiles grouped under their browser"/>
+  </picture>
 </p>
 
 ## What it shows
@@ -59,6 +62,13 @@ Keys and Compact always show each profile on its own, because in them each profi
 ## Six looks
 
 Under **Settings › Appearance › Picker › Look**:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-look-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-look-en-light.png" alt="Settings › Appearance: the six picker looks in three columns by two rows"/>
+  </picture>
+</p>
 
 | Look | For | What it looks like |
 | :-- | :-- | :-- |
