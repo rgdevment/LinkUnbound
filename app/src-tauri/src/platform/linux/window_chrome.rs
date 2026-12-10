@@ -5,6 +5,7 @@ use std::time::Duration;
 use crate::platform::{Current, WindowChrome};
 use gtk::glib::{self, ControlFlow};
 use gtk::prelude::*;
+use linkunbound_linux::session::{self, Backend};
 use tauri::{Runtime, WebviewWindow};
 
 /// tao is built without D-Bus here, so under «System» GTK's dark preference follows the portal.
@@ -34,6 +35,10 @@ impl WindowChrome for Current {
                 come_forward(&window, leave.as_deref());
             }
         });
+    }
+
+    fn places_the_picker(&self) -> bool {
+        session::current().backend != Backend::Wayland
     }
 }
 

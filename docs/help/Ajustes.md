@@ -55,7 +55,7 @@ En Mac, si LinkUnbound 1.x sigue instalado, esta página también ofrece **Quita
 | | **Fuente** | La del sistema o cualquiera instalada en el equipo |
 | Selector | **Estilo** | Tabear, Clásico, Mosaico, Compacto, Teclas o Texto, con Vista previa. Consulta [[El selector|El-selector#seis-estilos]] |
 | | **Densidad** | Compacta, Normal o Amplia: cuánto mide cada fila o tarjeta. Compacto no la usa |
-| | **Dónde aparece** | Junto al puntero o Al centro, en la pantalla donde está el puntero |
+| | **Dónde aparece** | Junto al puntero o Al centro, en la pantalla donde está el puntero. En Wayland decide el escritorio, así que la opción queda desactivada |
 
 **Restablecer la apariencia** vuelve todo a lo predeterminado.
 

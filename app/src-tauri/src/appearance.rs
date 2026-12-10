@@ -3,6 +3,7 @@ use linkunbound_shell::platform::Shape;
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
+use crate::platform::{Current, WindowChrome};
 use crate::{shell, store};
 
 /// Only these fields, so a stale copy here never undoes what another page saved.
@@ -86,6 +87,12 @@ impl Desktop {
 #[tauri::command]
 pub fn appearance_desktop() -> Desktop {
     Desktop::of(&std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default())
+}
+
+/// False on Wayland, where the desktop decides where the picker opens and the choice does nothing.
+#[tauri::command]
+pub fn appearance_picker_placed() -> bool {
+    Current.places_the_picker()
 }
 
 /// Back to what a fresh install draws.

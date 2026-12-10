@@ -860,6 +860,7 @@ pub fn run() {
             appearance::appearance_set,
             appearance::appearance_reset,
             appearance::appearance_desktop,
+            appearance::appearance_picker_placed,
             shell::picker_preview,
             system::system_state,
             system::system_is_default,

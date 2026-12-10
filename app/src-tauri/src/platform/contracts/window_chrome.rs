@@ -9,4 +9,9 @@ pub trait WindowChrome {
     /// Brings an open window over whatever covers it, beyond what `set_focus` gets past the
     /// window manager, with the leave the input asking for it carried when there is one.
     fn bring_forward<R: Runtime>(&self, window: &WebviewWindow<R>, leave: Option<&str>);
+
+    /// Whether the picker can be put where the person chose; a Wayland compositor places it.
+    fn places_the_picker(&self) -> bool {
+        true
+    }
 }

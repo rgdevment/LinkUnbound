@@ -133,9 +133,13 @@ export default function Appearance() {
   const [problem, setProblem] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [fonts, setFonts] = useState<Fonts | null>(null);
+  const [placed, setPlaced] = useState(true);
 
   useEffect(() => {
     void invoke<Look>("appearance_get").then(setLook).catch(noop);
+    void invoke<boolean>("appearance_picker_placed")
+      .then((said) => setPlaced(said !== false))
+      .catch(noop);
   }, []);
 
   // Read again on coming back, so a font installed meanwhile is offered without leaving the page.
@@ -238,11 +242,15 @@ export default function Appearance() {
               onPick={(density) => change({ density })}
             />
           </Line>
-          <Line title={t("appPickerPosition")} note={t("appPickerPositionNote")}>
+          <Line
+            title={t("appPickerPosition")}
+            note={t(placed ? "appPickerPositionNote" : "appPickerPositionWayland")}
+          >
             <Choice
               options={POSITIONS}
               value={look.picker_position}
               label={t("appPickerPosition")}
+              disabled={!placed}
               onPick={(picker_position) => change({ picker_position })}
             />
           </Line>

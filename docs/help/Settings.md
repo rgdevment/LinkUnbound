@@ -55,7 +55,7 @@ On a Mac, if LinkUnbound 1.x is still installed, this page offers **Remove the o
 | | **Font** | The system's or any installed on this computer |
 | Picker | **Look** | Tabear, Classic, Tiles, Compact, Keys or Text, with a Preview. See [[The picker|The-Picker#six-looks]] |
 | | **Density** | Compact, Normal or Comfortable: how tall each row or card is. Compact doesn't use it |
-| | **Where it opens** | By the pointer or Centered, on the screen the pointer is on |
+| | **Where it opens** | By the pointer or Centered, on the screen the pointer is on. On Wayland the desktop decides, so the choice is turned off |
 
 **Reset the appearance** puts everything back to the defaults.
 
