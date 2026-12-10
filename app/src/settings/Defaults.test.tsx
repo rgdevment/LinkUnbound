@@ -55,6 +55,7 @@ function answers(overrides: Record<string, () => Promise<unknown>> = {}) {
     if (cmd in overrides) return overrides[cmd]();
     if (cmd === "prefs_get" || cmd === "prefs_set") return Promise.resolve(PREFS);
     if (cmd === "system_legacy") return Promise.resolve(null);
+    if (cmd === "apps_list") return Promise.resolve([]);
     return Promise.resolve(BASE);
   });
 }
@@ -600,5 +601,68 @@ describe("what 1.x left behind", () => {
     answers({ system_legacy: () => Promise.resolve(OLD) });
     view(BASE);
     expect(invoke).not.toHaveBeenCalledWith("system_legacy");
+  });
+});
+
+describe("apps offered in the picker", () => {
+  const photos = (chosen: boolean) => ({ key: "Photos", name: "Photos", icon: null, chosen });
+  const PAINT = { key: "paintapp/mspaint.exe", name: "Paint", icon: null, chosen: false };
+  const FILES: SystemState = {
+    ...BASE,
+    associations: [
+      { scheme: "http", ...HELD },
+      { scheme: ".webp", held: false, owner: null, optional: true },
+      { scheme: ".pdf", held: false, owner: null, optional: true },
+    ],
+  };
+  const LISTED = [
+    { kind: "webp", apps: [photos(true), PAINT] },
+    { kind: "pdf", apps: [photos(false)] },
+  ];
+  const ALSO = "En el selector, también:";
+
+  it("shows each type's apps under its own row, marked by what is chosen", async () => {
+    answers({ apps_list: () => Promise.resolve(LISTED) });
+    view(FILES);
+    const webp = await screen.findByRole("group", { name: `${ALSO} · .webp` });
+    const pdf = screen.getByRole("group", { name: `${ALSO} · .pdf` });
+    expect(within(webp).getByRole("button", { name: /Photos/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(webp).getByRole("button", { name: /Paint/ })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(within(pdf).getByRole("button", { name: /Photos/ })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(webp.closest("div")?.parentElement?.contains(screen.getByText(".webp"))).toBe(true);
+    expect(screen.getByText(/Las apps que marques debajo/)).toBeInTheDocument();
+  });
+
+  it("chooses an app for that type alone, with the kind sin punto", async () => {
+    answers({
+      apps_list: () => Promise.resolve(LISTED),
+      apps_set_chosen: () => Promise.resolve(LISTED),
+    });
+    view(FILES);
+    const webp = await screen.findByRole("group", { name: `${ALSO} · .webp` });
+    await userEvent.click(within(webp).getByRole("button", { name: /Paint/ }));
+    expect(invoke).toHaveBeenCalledWith("apps_set_chosen", {
+      kind: "webp",
+      key: "paintapp/mspaint.exe",
+      chosen: true,
+    });
+  });
+
+  it("shows neither the apps nor their note where the system offers none", async () => {
+    answers();
+    view(FILES);
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("apps_list", {}));
+    expect(screen.queryByText(ALSO)).toBeNull();
+    expect(screen.queryByRole("group", { name: new RegExp(ALSO) })).toBeNull();
+    expect(screen.queryByText(/Las apps que marques debajo/)).toBeNull();
   });
 });

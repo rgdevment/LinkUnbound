@@ -15,12 +15,12 @@
         "said": "si quieres, cada navegador ocupa un solo lugar en el selector: abre su perfil predeterminado y ofrece los demás a su lado, cada uno con su tecla. Cuando no caben, «+N» muestra el resto. Se elige en Ajustes › Navegadores."
       },
       {
-        "title": "Siete estilos para el selector",
-        "said": "a Tabear, Clásico, Mosaico y Compacto se suman Teclas, para no soltar el teclado; Órbita, un disco alrededor del puntero, para el ratón; y Texto, sin íconos. «Vista previa» te deja probarlos antes de elegir."
+        "title": "Seis estilos para el selector",
+        "said": "a Tabear, Clásico, Mosaico y Compacto se suman Teclas, para no soltar el teclado, y Texto, sin íconos. «Vista previa» te deja probarlos antes de elegir."
       },
       {
         "title": "Ajustes a la medida de tus perfiles",
-        "said": "cada navegador tiene su pantalla, con sus perfiles, sus colores, el predeterminado y sus teclas. «Nuevo perfil» abre el gestor del propio navegador y, al volver, tabear marca el perfil nuevo. La página Predeterminadas muestra, tipo por tipo, qué app abre hoy tus enlaces."
+        "said": "cada navegador tiene su pantalla, con sus perfiles, sus colores, el predeterminado y sus teclas. «Nuevo perfil» abre el gestor del propio navegador y, al volver, tabear marca el perfil nuevo. La página Predeterminadas muestra, tipo por tipo, qué app abre hoy tus enlaces y, en Windows, qué apps ofrece además el selector para cada tipo de archivo."
       },
       {
         "title": "Ahora también en Linux (beta)",
@@ -45,12 +45,12 @@
         "said": "If you like, each browser takes a single spot in the picker: it opens its default profile and offers the others beside it, each with its key. When they don't fit, «+N» shows the rest. You choose it in Settings › Browsers."
       },
       {
-        "title": "Seven looks for the picker",
-        "said": "Tabear, Classic, Tiles and Compact are joined by Keys, to keep your hands on the keyboard; Orbit, a disk around the pointer, for the mouse; and Text, with no icons. Preview lets you try them before you choose."
+        "title": "Six looks for the picker",
+        "said": "Tabear, Classic, Tiles and Compact are joined by Keys, to keep your hands on the keyboard, and Text, with no icons. Preview lets you try them before you choose."
       },
       {
         "title": "Settings shaped around your profiles",
-        "said": "Each browser has its own screen, with its profiles, their colors, the default and their keys. New profile opens the browser's own manager and, when you come back, tabear marks the new profile. The Defaults page shows, type by type, which app opens your links today."
+        "said": "Each browser has its own screen, with its profiles, their colors, the default and their keys. New profile opens the browser's own manager and, when you come back, tabear marks the new profile. The Defaults page shows, type by type, which app opens your links today and, on Windows, which apps the picker also offers for each file type."
       },
       {
         "title": "Now on Linux too (beta)",

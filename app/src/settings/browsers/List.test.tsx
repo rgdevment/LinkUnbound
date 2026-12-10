@@ -696,4 +696,14 @@ describe("browsers", () => {
       expect(await screen.findByText("No hay ningún programa en esa ruta")).toBeInTheDocument();
     });
   });
+
+  describe("file apps", () => {
+    it("no longer shows the apps-for-files section nor asks for it", async () => {
+      render(<Browsers />);
+      await screen.findByText(CHROME.name);
+      expect(screen.queryByText(/Apps para archivos/)).toBeNull();
+      expect(invoke).not.toHaveBeenCalledWith("apps_list", expect.anything());
+      expect(invoke).not.toHaveBeenCalledWith("apps_list");
+    });
+  });
 });

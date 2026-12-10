@@ -56,7 +56,7 @@ Con **Ajustes › Navegadores › Perfiles de un mismo navegador › Agrupados**
 
 Teclas y Compacto siempre muestran cada perfil por separado, porque en ellos cada perfil es una tecla o un ícono propio. Un navegador con un solo perfil muestra solo su nombre.
 
-## Siete estilos
+## Seis estilos
 
 En **Ajustes › Apariencia › Selector › Estilo**:
 
@@ -67,14 +67,9 @@ En **Ajustes › Apariencia › Selector › Estilo**:
 | **Mosaico** | Cuadrícula | Una hoja de tarjetas que muestra todos los perfiles de un vistazo. Útil cuando tienes muchos |
 | **Compacto** | Solo íconos | Los íconos en fila, con el perfil en una insignia y tabear asomado detrás; `←` `→` los recorren |
 | **Teclas** | Para el teclado | Una fila por destino con su tecla grande delante; abajo dice qué hace cada tecla |
-| **Órbita** | Para el ratón | Un disco centrado en el puntero, con los navegadores en el anillo y sus perfiles alrededor |
 | **Texto** | Sin íconos | Una línea por navegador, su nombre en negrita y sus perfiles como palabras con su tecla |
 
 Todos responden a las mismas teclas.
-
-**Órbita** muestra hasta nueve destinos. Con más, ese enlace se dibuja como Tabear y el siguiente vuelve a Órbita: el estilo que elegiste se conserva. Órbita siempre aparece sobre el puntero, aunque elijas *Al centro*.
-
-![Los siete estilos con el mismo enlace: Tabear, Clásico, Mosaico y Compacto arriba; Teclas, Órbita y Texto abajo](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-looks-es.png)
 
 **Vista previa**, junto a los estilos, muestra el selector con un enlace de ejemplo para que pruebes un estilo antes de quedártelo; no abre nada. Con uno o dos navegadores, los huecos te invitan a agregar otro navegador o un perfil.
 

@@ -4,11 +4,7 @@ import type { ProfileView } from "../settings/browsers/types";
 
 export const invoke = vi.fn();
 
-// The apps section below the browsers asks for its own list; these tests are about the browsers.
-export const core = {
-  invoke: (command: string, ...a: unknown[]) =>
-    command === "apps_list" ? Promise.resolve([]) : invoke(command, ...a),
-};
+export const core = { invoke };
 
 function profile(id: string, name: string, extra: Partial<ProfileView> = {}): ProfileView {
   return {

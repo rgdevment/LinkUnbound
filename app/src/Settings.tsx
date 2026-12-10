@@ -318,21 +318,27 @@ function Tab({
           : "text-muted hover:bg-black/[0.04] hover:text-inherit dark:hover:bg-white/[0.06]"
       }`}
     >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        className="h-[15px] w-[15px] shrink-0"
-        aria-hidden="true"
-      >
-        {tab.icon}
-      </svg>
-      <span className="flex-1">{t(tab.label)}</span>
-      {flagged && (
-        <span aria-hidden="true" className="size-[7px] shrink-0 rounded-full bg-caution" />
-      )}
+      {/* The flag sits on the icon's corner: beside a long name it pushed past the edge on macOS. */}
+      <span className="relative shrink-0">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          className="block h-[15px] w-[15px]"
+          aria-hidden="true"
+        >
+          {tab.icon}
+        </svg>
+        {flagged && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-0.5 -right-0.5 size-[7px] rounded-full bg-caution"
+          />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">{t(tab.label)}</span>
     </button>
   );
 }

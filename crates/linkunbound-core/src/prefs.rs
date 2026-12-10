@@ -106,6 +106,8 @@ pub enum PickerStyle {
     Sheet,
     Compact,
     Keys,
+    /// Out of Settings for now: a saved `orbit` reads as the bear. The shell can still draw it.
+    #[serde(skip_deserializing)]
     Orbit,
     Text,
     /// Last for serde: a style from a newer release reads as the bear instead of resetting the file.
@@ -762,15 +764,19 @@ mod tests {
 
     #[test]
     fn the_newer_picker_styles_round_trip_by_name() {
-        for (style, name) in [
-            (PickerStyle::Keys, "keys"),
-            (PickerStyle::Orbit, "orbit"),
-            (PickerStyle::Text, "text"),
-        ] {
+        for (style, name) in [(PickerStyle::Keys, "keys"), (PickerStyle::Text, "text")] {
             let json = serde_json::to_string(&style).unwrap();
             assert_eq!(json, format!("\"{name}\""));
             assert_eq!(serde_json::from_str::<PickerStyle>(&json).unwrap(), style);
         }
+    }
+
+    #[test]
+    fn a_saved_orbit_reads_as_the_bear_and_keeps_the_rest() {
+        let read: Preferences =
+            serde_json::from_str(r#"{"picker_style": "orbit", "notify_on_rule": false}"#).unwrap();
+        assert_eq!(read.picker_style, PickerStyle::Bear);
+        assert!(!read.notify_on_rule);
     }
 
     #[test]

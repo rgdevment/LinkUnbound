@@ -35,7 +35,7 @@ It runs on **Windows**, **macOS** and **Linux**, it's free and open source, and 
 
 | | |
 | :-- | :-- |
-| [The picker](The-Picker) | Choosing a browser, private windows, the seven looks, grouped profiles and every key |
+| [The picker](The-Picker) | Choosing a browser, private windows, the six looks, grouped profiles and every key |
 | [Rules](Rules) | The four reaches, which rule wins, and the notice with *Undo* |
 | [Browsers and profiles](Browsers-and-Profiles) | What it detects, Chromium profiles, and adding a browser by hand |
 | [Settings](Settings) | The six pages of the settings window |

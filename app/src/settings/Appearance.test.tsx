@@ -271,7 +271,6 @@ describe("appearance settings", () => {
       ["sheet", "comfortable", "Cada tarjeta mide 60 px"],
       ["keys", "compact", "Cada fila mide 36 px"],
       ["keys", "normal", "Cada fila mide 45 px"],
-      ["orbit", "comfortable", "Cada fila mide 54 px"],
       ["text", "normal", "Cada fila mide 45 px"],
     ] as const)("says the size of %s at %s", async (picker_style, density, note) => {
       answers({ ...LOOK, picker_style, density });
@@ -280,16 +279,13 @@ describe("appearance settings", () => {
       expect(group("Densidad").getByRole("radio", { name: "Normal" })).toBeEnabled();
     });
 
-    it.each(["keys", "orbit", "text"] as const)(
-      "keeps the density enabled for %s",
-      async (picker_style) => {
-        answers({ ...LOOK, picker_style });
-        await mount();
-        for (const name of ["Compacta", "Normal", "Amplia"]) {
-          expect(group("Densidad").getByRole("radio", { name })).toBeEnabled();
-        }
-      },
-    );
+    it.each(["keys", "text"] as const)("keeps the density enabled for %s", async (picker_style) => {
+      answers({ ...LOOK, picker_style });
+      await mount();
+      for (const name of ["Compacta", "Normal", "Amplia"]) {
+        expect(group("Densidad").getByRole("radio", { name })).toBeEnabled();
+      }
+    });
 
     it("is switched off for the compact look, which has no use for it", async () => {
       answers({ ...LOOK, picker_style: "compact" });
@@ -378,17 +374,29 @@ describe("appearance settings", () => {
       ["sheet", "Mosaico", "Cuadrícula"],
       ["compact", "Compacto", "Solo iconos"],
       ["keys", "Teclas", "Para el teclado"],
-      ["orbit", "Órbita", "Para el ratón"],
       ["text", "Texto", "Sin iconos"],
     ] as const;
-    const ORBIT_NOTE = /Órbita muestra hasta 9 destinos/;
 
-    it("offers exactly seven radios in order", async () => {
+    it("offers exactly six radios in order", async () => {
       await mount();
       const names = group("Estilo")
         .getAllByRole("radio")
         .map((r) => r.getAttribute("aria-label"));
       expect(names).toEqual(STYLE_CARDS.map(([, name]) => name));
+      expect(names).toHaveLength(6);
+    });
+
+    it("lays the six styles out in three columns", async () => {
+      await mount();
+      expect(group("Estilo").getAllByRole("radio")[0].closest(".grid-cols-3")).not.toBeNull();
+    });
+
+    it("no longer offers a style called Órbita", async () => {
+      const { container } = await mount();
+      expect(group("Estilo").getAllByRole("radio")).toHaveLength(6);
+      expect(group("Estilo").queryByRole("radio", { name: "Órbita" })).toBeNull();
+      expect(container.querySelector('[data-thumb="orbit"]')).toBeNull();
+      expect(screen.queryByText(/Órbita/)).toBeNull();
     });
 
     it.each(STYLE_CARDS)("describes %s by its note", async (_id, name, note) => {
@@ -421,15 +429,6 @@ describe("appearance settings", () => {
       expect(thumb).toBeInTheDocument();
       expect(thumb).toHaveAttribute("aria-hidden", "true");
     });
-
-    it("mentions the Orbit limit only when Orbit is chosen", async () => {
-      await mount();
-      expect(screen.queryByText(ORBIT_NOTE)).toBeNull();
-      await userEvent.click(group("Estilo").getByRole("radio", { name: "Órbita" }));
-      expect(await screen.findByText(ORBIT_NOTE)).toBeInTheDocument();
-      await userEvent.click(group("Estilo").getByRole("radio", { name: "Texto" }));
-      await waitFor(() => expect(screen.queryByText(ORBIT_NOTE)).toBeNull());
-    });
   });
 
   describe("the miniature", () => {
@@ -439,7 +438,6 @@ describe("appearance settings", () => {
       ["sheet", "tiles"],
       ["compact", "icons"],
       ["keys", "keys"],
-      ["orbit", "orbit"],
       ["text", "text"],
     ] as const)("draws %s as %s", async (picker_style, shape) => {
       answers({ ...LOOK, picker_style });
@@ -489,7 +487,7 @@ describe("appearance settings", () => {
       expect(style.getPropertyValue("--icon")).toBe("20px");
     });
 
-    it.each(["classic", "bear", "sheet", "compact", "keys", "orbit", "text"] as const)(
+    it.each(["classic", "bear", "sheet", "compact", "keys", "text"] as const)(
       "names the sample host and browser in the %s shape",
       async (picker_style) => {
         answers({ ...LOOK, picker_style });

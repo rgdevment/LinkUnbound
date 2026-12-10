@@ -4,7 +4,7 @@
 
 Al iniciar, tabear le pregunta al sistema qué navegadores hay instalados: el registro en Windows, Launch Services en Mac y las aplicaciones de escritorio en Linux. Cualquier navegador que el sistema conozca aparece, con su ícono. No hay que configurar nada.
 
-![Ajustes › Navegadores: Chrome, Edge y Firefox con sus perfiles, la organización del selector y las apps para archivos](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
+![Ajustes › Navegadores: Chrome, Edge y Firefox con sus perfiles y la organización del selector](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
 
 También lee los **perfiles** de cada navegador, con los nombres que les diste, en Windows, Mac y Linux:
 
@@ -85,10 +85,6 @@ Un navegador que no reconoce se queda **sin** ventana privada en vez de recibir 
 | **Tecla en el selector** | Opcional; vacía, usa la que le toca |
 
 Útil para navegadores portables, versiones de desarrollo o un navegador que el sistema no registra. El formulario incluye ejemplos de argumentos: `--profile-directory="Profile 1"` para un perfil de Chromium, `--user-data-dir=…` para un navegador aparte con su propio historial, o `-P "Trabajo"` para un perfil de Firefox.
-
-## Apps para archivos
-
-Al final de la página, **Apps para archivos** te deja elegir, para cada tipo de archivo, qué apps aparecen en el selector debajo de los navegadores. Ninguna aparece hasta que la elijas.
 
 ## ¿Instalaste un navegador nuevo?
 

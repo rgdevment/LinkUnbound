@@ -56,7 +56,7 @@ With **Settings › Browsers › Profiles of the same browser › Grouped**, eac
 
 Keys and Compact always show each profile on its own, because in them each profile is a key or an icon of its own. A browser with a single profile shows just its name.
 
-## Seven looks
+## Six looks
 
 Under **Settings › Appearance › Picker › Look**:
 
@@ -67,14 +67,9 @@ Under **Settings › Appearance › Picker › Look**:
 | **Tiles** | Mosaic | A sheet of tiles that shows every profile at a glance. Handy when you have many |
 | **Compact** | Icons only | The icons in a row, with the profile in a badge and tabear peeking from behind; `←` `→` move between them |
 | **Keys** | For the keyboard | One row per destination with its key drawn large in front; the foot says what each key does |
-| **Orbit** | For the mouse | A disk centered on the pointer, with the browsers on the ring and their profiles around them |
 | **Text** | No icons | A line per browser, its name in bold and its profiles as words with their keys |
 
 All of them answer to the same keys.
-
-**Orbit** shows up to nine destinations. With more, that link is drawn as Tabear and the next one goes back to Orbit: the look you chose stays. Orbit always opens over the pointer, even if you chose *Centered*.
-
-![The seven looks with the same link: Tabear, Classic, Tiles and Compact on top; Keys, Orbit and Text below](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-looks-es.png)
 
 **Preview**, next to the looks, shows the picker over a sample link so you can try a look before keeping it; it opens nothing. With one or two browsers, the empty spaces offer to add a browser or a profile.
 
