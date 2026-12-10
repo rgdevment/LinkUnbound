@@ -271,6 +271,7 @@ fn answers() -> BTreeMap<&'static str, Value> {
         ("fonts_list", to(Fonts::sample())),
         ("appearance_get", look()),
         ("appearance_desktop", to(Desktop::Kde)),
+        ("appearance_picker_placed", json!(true)),
         ("appearance_set", look()),
         ("appearance_reset", look()),
         ("picker_preview", nothing.clone()),

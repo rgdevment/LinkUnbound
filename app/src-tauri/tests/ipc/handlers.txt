@@ -1,6 +1,7 @@
 about
 appearance_desktop
 appearance_get
+appearance_picker_placed
 appearance_reset
 appearance_set
 apps_list

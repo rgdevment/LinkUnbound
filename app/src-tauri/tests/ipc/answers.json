@@ -18,6 +18,7 @@
     "text_size": "normal",
     "theme": "system"
   },
+  "appearance_picker_placed": true,
   "appearance_reset": {
     "density": "normal",
     "font": null,

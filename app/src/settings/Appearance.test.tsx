@@ -28,7 +28,7 @@ const FONTS = {
 
 const REFUSAL = "the file could not be written";
 
-function answers(start: Look = LOOK, fail?: string) {
+function answers(start: Look = LOOK, fail?: string, placed = true) {
   let held = start;
   invoke.mockImplementation((cmd: string, args?: { appearance?: Look }) => {
     if (cmd === "appearance_get") return Promise.resolve(held);
@@ -43,6 +43,7 @@ function answers(start: Look = LOOK, fail?: string) {
     }
     if (cmd === "prefs_get") return Promise.resolve({ prefs: { ...held } });
     if (cmd === "fonts_list") return Promise.resolve(FONTS);
+    if (cmd === "appearance_picker_placed") return Promise.resolve(placed);
     return Promise.resolve(null);
   });
 }
@@ -496,6 +497,30 @@ describe("appearance settings", () => {
         expect(miniature(container)).toHaveTextContent("Chrome");
       },
     );
+  });
+
+  describe("where the picker opens", () => {
+    const POSITION = "Dónde aparece";
+
+    it("is switched off, with the Wayland note, where the desktop places the picker", async () => {
+      answers(LOOK, undefined, false);
+      await mount();
+      await waitFor(() =>
+        expect(
+          screen.getByText("En Wayland, tu escritorio decide dónde se abre el selector."),
+        ).toBeInTheDocument(),
+      );
+      for (const radio of group(POSITION).getAllByRole("radio")) expect(radio).toBeDisabled();
+    });
+
+    it("stays on, with its usual note, where tabear places the picker", async () => {
+      answers(LOOK, undefined, true);
+      await mount();
+      expect(invoke).toHaveBeenCalledWith("appearance_picker_placed");
+      expect(screen.getByText("En la pantalla donde está el puntero")).toBeInTheDocument();
+      expect(screen.queryByText(/En Wayland/)).toBeNull();
+      for (const radio of group(POSITION).getAllByRole("radio")) expect(radio).toBeEnabled();
+    });
   });
 
   describe("the font", () => {

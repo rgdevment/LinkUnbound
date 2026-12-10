@@ -1,6 +1,7 @@
 about() -> Build
 appearance_desktop() -> Desktop
 appearance_get() -> Appearance
+appearance_picker_placed() -> bool
 appearance_reset(app: AppHandle) -> Result<Appearance, String>
 appearance_set(app: AppHandle, appearance: Appearance) -> Result<Appearance, String>
 apps_list() -> Result<Vec<KindView>, String>

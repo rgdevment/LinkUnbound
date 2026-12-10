@@ -205,6 +205,7 @@
   "pickerPreview": "Vista previa",
   "appPickerPosition": "Dónde aparece",
   "appPickerPositionNote": "En la pantalla donde está el puntero",
+  "appPickerPositionWayland": "En Wayland, tu escritorio decide dónde se abre el selector.",
   "pickerByPointer": "Junto al puntero",
   "pickerCentered": "Al centro",
   "themeAuto": "Automático",
