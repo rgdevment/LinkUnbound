@@ -25,7 +25,7 @@ No se nota. La parte que recibe los enlaces es pequeña, está escrita en Rust y
 Cualquiera que el sistema conozca: Chrome, Edge, Firefox, Brave, Vivaldi, Opera, Arc, Safari, LibreWolf, Zen y el resto. También puedes agregar cualquier programa a mano, con sus propios argumentos. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
 
 **¿Maneja perfiles?**
-Sí, los perfiles de los navegadores basados en Chromium se detectan y aparecen cada uno por separado. Los perfiles de Firefox se pueden agregar a mano.
+Sí. Se detectan los perfiles de los navegadores basados en Chromium y de Firefox y sus parientes, con su nombre y su color, en Windows, Mac y Linux. Puedes mostrarlos cada uno por separado o agrupados bajo su navegador. Safari aparece como un solo destino. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
 
 **¿Una regla puede depender de la aplicación donde hice clic?**
 Sí: *«todo lo de Slack en Brave»*. Ese tipo de regla gana sobre cualquier regla de dirección. Consulta [[Reglas]].
@@ -40,7 +40,7 @@ Normalmente por un ajuste de esas aplicaciones; a veces por un canal hacia Edge 
 Documentos web, sí, si eliges tabear para ellos: `.html`, `.pdf` y otros en Windows; `.html` y `.xhtml` en Mac y en Linux.
 
 **¿Tiene atajos de teclado?**
-En el selector: `1`–`9` para elegir, `Shift` para privado, `Ctrl+P` para fijar el modo privado, flechas o `Tab` para el alcance, `Ctrl+C` para copiar, `Esc` para cerrar (`⌘` en vez de `Ctrl` en Mac). En cualquier lugar: `Alt+Shift+L` abre los ajustes (en Linux con Wayland, tu escritorio te pide confirmarlo primero). Consulta [[El selector|El-selector]].
+En el selector: `1`–`9` y luego letras para elegir, `Shift` para privado, `Ctrl+P` para fijar el modo privado, flechas o `Tab` para el alcance, `Ctrl+C` para copiar, `Esc` para cerrar (`⌘` en vez de `Ctrl` en Mac). En cualquier lugar: `Alt+Shift+L` abre los ajustes (en Linux con Wayland, tu escritorio te pide confirmarlo primero). Consulta [[El selector|El-selector]].
 
 **¿Puedo sincronizar las reglas entre equipos?**
 No viene incluido, a propósito: no hay nube. Las reglas son un archivo de texto (`rules.json`); puedes copiarlo a otro equipo con tabear cerrado. En otro sistema, las reglas de aplicación pueden no coincidir, porque las aplicaciones se nombran distinto en Windows, macOS y Linux.

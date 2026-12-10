@@ -16,7 +16,7 @@ A Store copy of 1.x kept its files inside its package, and those aren't read: yo
 
 2.0 has a new bundle identifier (`dev.rgdevment.linkunbound`; 1.x was `com.rgdevment.linkunbound`), so macOS sees them as **two different applications**. Nothing from 1.x is read.
 
-1. Quit 1.x and remove it. If 2.0 notices that 1.x is still installed, **Settings › Links** offers **Remove the older version**, which moves it to the Trash.
+1. Quit 1.x and remove it. If 2.0 notices that 1.x is still installed, **Settings › Defaults** offers **Remove the older version**, which moves it to the Trash.
 2. Open 2.0's settings and set tabear as the default browser again (**Links › Set**).
 3. If an old entry is left in System Settings › General › Login Items, remove it.
 

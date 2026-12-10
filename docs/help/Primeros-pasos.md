@@ -1,6 +1,6 @@
 # Primeros pasos
 
-tabear solo ve un enlace cuando el sistema se lo envía, así que lo único que hay que hacer después de instalarlo es convertirlo en el **navegador predeterminado**. Al abrir tabear a mano, desde el menú Inicio o desde Aplicaciones, aparece su ventana de ajustes; la página **Enlaces** es donde se hace.
+tabear solo ve un enlace cuando el sistema se lo envía, así que lo único que hay que hacer después de instalarlo es convertirlo en el **navegador predeterminado**. Al abrir tabear a mano, desde el menú Inicio o desde Aplicaciones, aparece su ventana de ajustes; la página **Predeterminadas** es donde se hace. Ahí ves, tipo por tipo, qué app abre hoy los enlaces y las páginas web.
 
 ## Hazlo navegador predeterminado
 
@@ -8,18 +8,18 @@ tabear solo ve un enlace cuando el sistema se lo envía, así que lo único que 
 
 Windows no deja que ninguna aplicación se haga predeterminada por sí misma: la eliges tú en la Configuración de Windows.
 
-1. En los ajustes de tabear, página **Enlaces**, presiona **Abrir Configuración** junto a *Elegir tabear en Windows*.
-2. La Configuración de Windows se abre en tabear. Establécelo como predeterminado.
-3. En esa misma página de Windows también puedes elegirlo para `.html`, `.pdf` y otros documentos web, si quieres que pasen por el selector.
+1. En los ajustes de tabear, página **Predeterminadas**, presiona **Abrir tabear en Configuración de Windows**.
+2. Windows se abre en la página de tabear en Configuración › Aplicaciones › Aplicaciones predeterminadas, no en la lista general. Presiona **Establecer predeterminado**.
+3. En esa misma página de Windows también puedes elegirlo para `.pdf`, `.svg` y otros tipos opcionales, si quieres que pasen por el selector. En tabear, **Cambiar en Windows** junto a cada tipo te lleva ahí.
 
-De vuelta en tabear, **Enlaces** ahora dice *tabear recibe los enlaces de este equipo*, con cuántas asociaciones tiene (por ejemplo *7 de 9 asociaciones*).
+De vuelta en tabear, la página comprueba cada tipo y dice *tabear recibe todos tus enlaces*, o cuántos tipos faltan.
 
 Una copia de Microsoft Store la registra su paquete, así que se elige en **Configuración › Aplicaciones › Aplicaciones predeterminadas** de Windows.
 
 ### macOS
 
-1. En los ajustes de tabear, página **Enlaces**, presiona **Establecer** bajo *Establecer como navegador predeterminado*.
-2. macOS te pide confirmación: elige **Usar «tabear»**.
+1. En los ajustes de tabear, página **Predeterminadas**, presiona **Usar tabear para todo**.
+2. macOS te pide confirmación una sola vez: elige **Usar «tabear»**.
 
 Listo. Los archivos `.html` y `.xhtml` locales también pasan por tabear; los `.svg`, solo si lo eliges para ellos en el Finder.
 
@@ -27,17 +27,17 @@ Si el botón no funciona, puedes hacer lo mismo desde **Ajustes del Sistema › 
 
 ### Linux
 
-1. En los ajustes de tabear, página **Enlaces**, presiona **Abrir Configuración** junto a *Elígelo en la configuración del sistema*.
-2. tabear toma el puesto de navegador web de tu cuenta, para `http`, `https`, `.html` y `.xhtml`, y recuerda el navegador que lo tenía.
-3. Se abren las Aplicaciones predeterminadas de tu escritorio (Configuración de GNOME o Preferencias del sistema de KDE), con tabear como navegador web. Si ahí aparece otro, elige tabear.
+1. En los ajustes de tabear, página **Predeterminadas**, presiona **Fijar todo ahora**.
+2. tabear toma al instante el puesto de navegador web de tu cuenta en tus aplicaciones predeterminadas (`mimeapps.list`), para `http`, `https`, `.html` y `.xhtml`, sin diálogos, y recuerda el navegador que lo tenía.
+3. Cada tipo se puede fijar o devolver por separado con **Fijar**. Si otro programa lo cambia después, la página muestra quién lo tiene.
 
 No hay contraseña ni permiso de por medio: es un ajuste de tu propia cuenta. **Dejar de ser el navegador predeterminado** les devuelve los enlaces al navegador que los tenía.
 
 ## Tu primer enlace
 
-Haz clic en un enlace en cualquier parte: un correo, un chat, un documento, una terminal. El [[selector|El-selector]] aparece junto al cursor y muestra la dirección, la aplicación de donde vino el enlace y tus navegadores con sus perfiles.
+Haz clic en un enlace en cualquier parte: un correo, un chat, un documento, una terminal. El [[selector|El-selector]] aparece junto al puntero y muestra la dirección, la aplicación de donde vino el enlace y tus navegadores con sus perfiles.
 
-- Presiona **`1`–`9`** o haz clic en un navegador para abrir el enlace ahí.
+- Presiona la tecla de un navegador o perfil (`1`–`9`, y luego letras) o haz clic en él para abrir el enlace ahí.
 - Mantén **Shift** para abrirlo en una ventana privada.
 - Presiona **`Esc`** para cerrar el selector sin abrir nada.
 

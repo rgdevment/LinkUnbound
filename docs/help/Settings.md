@@ -1,19 +1,36 @@
 # Settings
 
-Open the settings window by double-clicking the tray (or menu bar) icon, with **right-click › Settings**, or with the global shortcut **`Alt+Shift+L`**. On Linux, a click on the tray icon is enough, and opening tabear from the app list does the same. It has six pages.
+Open the settings window by double-clicking the tray (or menu bar) icon, with **right-click › Settings**, or with the global shortcut **`Alt+Shift+L`**. On Linux, a click on the tray icon is enough, and opening tabear from the app list does the same. It has six pages plus **About**, at the foot of the sidebar, and it opens on **Browsers**.
 
+<!-- SCREENSHOT: settings — the settings window on the Browsers page, with the new sidebar (replaces settings-en.png) -->
 ![The tabear settings window](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-en.png)
 
 Closing the window doesn't stop tabear: the resident keeps receiving links.
 
-## Links
+## Browsers
 
-Whether the system is sending links to tabear, and the buttons to make it so.
+Detected browsers and the ones you added, in the picker's order; the picker layout (profiles grouped or separate, short names), a screen per browser with its profiles, colors, default and keys, **New profile**, **Add a browser**, **Apps for files**, **Show all** and **Search again**. See [[Browsers and profiles|Browsers-and-Profiles]].
 
-- **Default browser**: *tabear receives the links of this computer*, or *Windows (macOS) is not sending links here yet* (on Linux, *The system is not sending links here yet*). On Windows it also counts the associations it holds (*7 of 9 associations*: `http`, `https`, `.html`, `.pdf`…).
-- **Offer itself as a browser** (Windows): whether tabear appears in the Windows list of browsers you can choose from. On Linux, where tabear is always in that list, the same switch makes it the default for your account, and turning it off gives the links back to the browser that had them.
-- **Choose tabear in Windows › Open Settings** (Windows), **Set as the default browser › Set** (Mac) or **Pick it in your system settings › Open Settings** (Linux). On Linux tabear takes the role for your account with `xdg-settings` and `xdg-mime` (`http`, `https`, `.html`, `.xhtml`), remembers the browser that had it, and opens the desktop's Default Applications so you can check it. See [[First steps|First-Steps]].
-- **Why Teams and Outlook open Edge**: an explanation that appears on Windows, which you can dismiss. See [[Troubleshooting|Troubleshooting#teams-or-outlook-open-edge]].
+## Rules
+
+Every rule, the browser it opens, and **Add a rule**. Everything about them is in [[Rules]].
+
+## Defaults
+
+Whether the system is sending links to tabear, type by type, and the buttons to make it so.
+
+<!-- SCREENSHOT: defaults — the Defaults page with every type on tabear and the «What opens each type today» list -->
+
+- **At the top, the state**: *tabear receives all your links*, or how many types it receives and how many are missing. Links (`http`, `https`) and web pages (`.html`, `.xhtml` and, on Windows, `.htm` too) are what counts.
+- **The button to choose tabear**, with its three steps:
+    - **Windows**: **Open tabear in Windows Settings** opens tabear's page under Settings › Apps › Default apps, not the general list. There you press *Set default*, a Windows button, and when you come back tabear checks each type.
+    - **Mac**: **Use tabear for everything**. macOS asks only once whether you change the browser: choose *Use tabear*. The `.html` and `.xhtml` files are set without asking.
+    - **Linux**: **Set everything now** sets it at once in your default applications (`mimeapps.list`), with no dialogs.
+- **Check now**, once it receives everything, looks at each type again.
+- **What opens each type today**: a row per type (`http`, `.html`, `.svg`, `.pdf`…) with the app that opens it today, or *tabear asks you*. The ones that don't count for receiving links are marked *optional*. **Change in Windows** brings that type to tabear; on Mac and Linux, **Set** sits next to links and web pages, and the optional ones are chosen in the system. On Linux each type can also be given back on its own, and if another program changes it later, here you see who has it.
+- Mail (`mailto`) stays out: tabear chooses a browser, not a mail client.
+- **Teams and Outlook** (Windows): some Microsoft apps open Edge without going through the default. It is changed in the app itself: Settings › Files and links › Default browser. **How** explains why. See [[Troubleshooting|Troubleshooting#teams-or-outlook-open-edge]].
+- **Stop being the default browser** (Mac and Linux, when tabear holds any type): links go back to the browser that had them.
 
 ### When links aren't arriving
 
@@ -30,24 +47,29 @@ If something is wrong with the registration, the page opens with **tabear is not
 
 On a Mac, if LinkUnbound 1.x is still installed, this page offers **Remove the older version** too. See [[Coming from 1.x|Coming-From-1.x]].
 
-## Rules
+## Appearance
 
-Every rule, the browser it opens, and **Add a rule**. Everything about them is in [[Rules]].
+| Section | Setting | Options |
+| :-- | :-- | :-- |
+| Theme | **Theme** | Automatic (follows the system), Light, Dark |
+| | **High contrast** | Bolder text, visible edges and an always opaque picker |
+| Text | **Text size** | Small, Normal or Large, in the picker and in Settings |
+| | **Font** | The system's or any installed on this computer |
+| Picker | **Look** | Tabear, Classic, Tiles, Compact, Keys, Orbit or Text, with a Preview. See [[The picker|The-Picker#seven-looks]] |
+| | **Density** | Compact, Normal or Comfortable: how tall each row or card is. Compact doesn't use it |
+| | **Where it opens** | By the pointer or Centered, on the screen the pointer is on |
 
-## Browsers
-
-Detected browsers and the ones you added; order, hide, duplicate, edit, add, and **Look for browsers again**. See [[Browsers and profiles|Browsers-and-Profiles]].
+**Reset the appearance** puts everything back to the defaults.
 
 ## Application
 
 | Section | Setting | Options |
 | :-- | :-- | :-- |
-| Appearance | **Theme** | Automatic (follows the system), Light, Dark |
-| | **Language** | Automatic, English, Spanish |
-| | **Picker** | tabear, Classic, Tiles or Compact, with a Preview. See [[The picker|The-Picker#four-looks]] |
+| Language | **App language** | Automatic, English, Spanish |
 | Startup | **Launch at system startup** | The first link of each session opens instantly. On Windows it can also be turned off in Windows Settings › Apps › Startup; on a Mac, in System Settings › General › Login Items. On Linux it goes through your desktop's Background portal where it offers one, which may ask you to confirm, or else through an entry in `~/.config/autostart/`; your desktop's startup applications list it |
 | Quick access | **Shortcut to open settings** | Press the button, then the combination you want. *Disabled* removes it. If another app already uses it, it says so. On Linux with Wayland your desktop holds it and asks you to confirm it, and the page shows the combination it kept. See [Troubleshooting](Troubleshooting#linux) |
 | Updates | **Look for new versions in the background** | Every six hours, without opening this window. See [[Updates]] |
+| | **Install updates on their own** | On a copy that updates itself: while the picker is out of sight; tabear restarts on its own. Needs the background check |
 | When a rule decides | **Warn when a rule opens without asking** | The brief notice with *Undo*. See [[Rules|Rules#when-a-rule-decides]] |
 
 The automatic language is Spanish if your system is in any Spanish, and English otherwise.

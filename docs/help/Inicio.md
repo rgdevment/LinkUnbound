@@ -12,7 +12,7 @@
 
 Haces clic en un enlace en Teams, en Slack, en un correo o en un PDF, y se abre en el navegador que decidió el sistema, en el perfil que quedó abierto la última vez. Lo del trabajo termina en tu navegador personal, lo personal en el del trabajo, y cambiar el navegador predeterminado cada semana no es una solución.
 
-tabear se convierte en el navegador predeterminado y luego **te pregunta a ti**. Si ya tienes una regla para ese enlace, se abre al instante el navegador correcto. Si no, aparece un pequeño selector junto al cursor (en el centro de la pantalla en Wayland) y eliges con un clic o una tecla, en ventana normal o privada, en el perfil que quieras.
+tabear se convierte en el navegador predeterminado y luego **te pregunta a ti**. Si ya tienes una regla para ese enlace, se abre al instante el navegador correcto. Si no, aparece un pequeño selector junto al puntero (en el centro de la pantalla en Wayland) y eliges con un clic o una tecla, en ventana normal o privada, en el perfil que quieras.
 
 Funciona en **Windows**, **macOS** y **Linux**, es gratuito y de código abierto, y los enlaces que abres nunca salen de tu equipo.
 
@@ -22,7 +22,7 @@ Funciona en **Windows**, **macOS** y **Linux**, es gratuito y de código abierto
 
 1. [[Instálalo|Instalación]] desde Microsoft Store, con winget, con Homebrew o desde un paquete `.deb` o `.rpm`.
 2. Hazlo navegador predeterminado: la ventana de ajustes te guía ([[Primeros pasos|Primeros-pasos]]).
-3. Haz clic en cualquier enlace. Aparece el selector; presiona `1`–`9` o haz clic en un navegador.
+3. Haz clic en cualquier enlace. Aparece el selector; presiona la tecla de un navegador o haz clic en él.
 4. ¿Quieres que no vuelva a preguntar por ese sitio? Elige un alcance (*Todo el sitio*, *Desde Slack*…) antes de elegir el navegador. Eso es una regla.
 
 ## Para empezar
@@ -35,7 +35,7 @@ Funciona en **Windows**, **macOS** y **Linux**, es gratuito y de código abierto
 
 | | |
 | :-- | :-- |
-| [El selector](El-selector) | Elegir navegador, ventanas privadas, los cuatro estilos y todas las teclas |
+| [El selector](El-selector) | Elegir navegador, ventanas privadas, los siete estilos, los perfiles agrupados y todas las teclas |
 | [Reglas](Reglas) | Los cuatro alcances, qué regla gana y el aviso con *Deshacer* |
 | [Navegadores y perfiles](Navegadores-y-perfiles) | Qué detecta, los perfiles de Chromium y agregar un navegador a mano |
 | [Ajustes](Ajustes) | Las seis páginas de la ventana de ajustes |
