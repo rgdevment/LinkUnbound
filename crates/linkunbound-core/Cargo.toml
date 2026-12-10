@@ -24,6 +24,7 @@ rusqlite.workspace = true
 tempfile.workspace = true
 url.workspace = true
 percent-encoding.workspace = true
+png.workspace = true
 linkunbound-platform.workspace = true
 
 [dev-dependencies]

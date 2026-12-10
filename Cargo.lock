@@ -3818,6 +3818,7 @@ dependencies = [
  "linkunbound-platform",
  "log",
  "percent-encoding",
+ "png 0.18.1",
  "psl",
  "rusqlite",
  "semver",
