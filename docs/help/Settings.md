@@ -2,7 +2,12 @@
 
 Open the settings window by double-clicking the tray (or menu bar) icon, with **right-click › Settings**, or with the global shortcut **`Alt+Shift+L`**. On Linux, a click on the tray icon is enough, and opening tabear from the app list does the same. It has six pages plus **About**, at the foot of the sidebar, and it opens on **Browsers**.
 
-![The settings window on the Browsers page](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-light.png" alt="The settings window on the Browsers page"/>
+  </picture>
+</p>
 
 Closing the window doesn't stop tabear: the resident keeps receiving links.
 
@@ -17,6 +22,13 @@ Every rule, the browser it opens, and **Add a rule**. Everything about them is i
 ## Defaults
 
 Whether the system is sending links to tabear, type by type, and the buttons to make it so.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-defaults-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-defaults-en-light.png" alt="Settings › Defaults on Windows: the status on top, the three steps and what opens each type today"/>
+  </picture>
+</p>
 
 - **At the top, the state**: *tabear receives all your links*, or how many types it receives and how many are missing. Links (`http`, `https`) and web pages (`.html`, `.xhtml` and, on Windows, `.htm` too) are what counts.
 - **The button to choose tabear**, with its three steps:
