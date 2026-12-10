@@ -713,3 +713,268 @@ fn a_card_or_tile_with_many_profiles_draws_a_plus_badge_only_when_gathered() {
         }
     }
 }
+
+/// A picker worn at a text size and density, with the strings of a language, drawn at its wanted size.
+fn worn(
+    look: crate::Look,
+    size: TextSize,
+    density: Density,
+    strings: &Strings,
+    rows: &[Listed],
+) -> crate::Picker {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(headless);
+    let window = crate::Picker::new().expect("a window");
+    crate::measure::wear(&window, size, density, false);
+    window.set_look(look);
+    window.set_halo(0.0);
+    window.set_group_profiles(true);
+    dress(&window, strings, "https://a.test/x", None, rows);
+    window.window().set_size(slint::LogicalSize::new(
+        window.get_wanted_width(),
+        window.get_wanted_height(),
+    ));
+    window
+}
+
+const SIZES: [TextSize; 3] = [TextSize::Small, TextSize::Normal, TextSize::Large];
+
+fn spanish() -> Strings {
+    Language::of_code("es").expect("es is embedded").strings()
+}
+
+/// Browsers with long names and several profiles.
+fn long_names() -> Vec<Listed> {
+    let all = [
+        browser(
+            "Google Chrome",
+            &[
+                "Personal account",
+                "Work at the office",
+                "Side projects",
+                "University",
+                "Family",
+            ],
+            true,
+        ),
+        browser(
+            "Firefox Developer Edition",
+            &["Default release", "Testing"],
+            true,
+        ),
+        browser("Chromium", &[], true),
+        browser("Brave Browser", &["Only one"], true),
+    ];
+    destinations(&all)
+}
+
+/// The labels of the «+N» texts drawn, as the numbers they say.
+fn plus_said(picker: &crate::Picker, id: &str) -> Vec<usize> {
+    i_slint_backend_testing::ElementHandle::find_by_element_id(picker, id)
+        .filter_map(|text| text.accessible_label())
+        .filter_map(|label| label.strip_prefix('+')?.parse().ok())
+        .collect()
+}
+
+/// Notes each piece that ends past the right edge of the container it starts in.
+fn past_edge(
+    what: &str,
+    pieces: &[(f32, f32, f32, f32)],
+    containers: &[(f32, f32, f32, f32)],
+    off: &mut Vec<String>,
+) {
+    for piece in pieces {
+        let holder = containers.iter().find(|c| {
+            piece.0 >= c.0 - 0.5
+                && piece.0 < c.0 + c.2
+                && piece.1 + piece.3 / 2.0 >= c.1
+                && piece.1 + piece.3 / 2.0 <= c.1 + c.3
+        });
+        match holder {
+            Some(c) if piece.0 + piece.2 > c.0 + c.2 + 0.5 => off.push(format!(
+                "{what}: a piece ends at {} past its container's {}",
+                piece.0 + piece.2,
+                c.0 + c.2
+            )),
+            None => off.push(format!("{what}: a piece at {piece:?} has no container")),
+            _ => {}
+        }
+    }
+}
+
+/// No chip, word or «+N» box crosses its container's right edge, in two languages, at every density and size.
+#[test]
+fn no_chip_word_or_plus_box_crosses_the_right_edge_of_what_holds_it() {
+    let rows = long_names();
+    let mut off: Vec<String> = Vec::new();
+    let mut seen = [0_usize; 3];
+    for (language, strings) in [("en", english()), ("es", spanish())] {
+        for look in [crate::Look::Text, crate::Look::Bear, crate::Look::Tiles] {
+            for density in DENSITIES {
+                for size in SIZES {
+                    let picker = worn(look, size, density, &strings, &rows);
+                    let what = format!("{language}, {look:?}, {density:?}, {size:?}");
+                    match look {
+                        crate::Look::Text => {
+                            let narrow = 380.0 * size.zoom();
+                            for width in [picker.get_wanted_width(), narrow] {
+                                let height = picker.get_wanted_height();
+                                picker
+                                    .window()
+                                    .set_size(slint::LogicalSize::new(width, height));
+                                let lines = drawn(&picker, "TextLook::line-box");
+                                assert!(!lines.is_empty(), "{what}: no line drawn");
+                                let right = lines.iter().map(|l| l.0 + l.2).fold(0.0, f32::max);
+                                for (at, id) in [
+                                    "TextLook::word",
+                                    "TextLook::kept-box",
+                                    "TextLook::spread-word",
+                                ]
+                                .into_iter()
+                                .enumerate()
+                                {
+                                    for piece in drawn(&picker, id) {
+                                        seen[at.min(1)] += 1;
+                                        if piece.0 + piece.2 > right + 0.5 {
+                                            off.push(format!(
+                                                "{what} at {width}: {id} ends at {} past {right}",
+                                                piece.0 + piece.2
+                                            ));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        crate::Look::Bear | crate::Look::Tiles => {
+                            let (holders, chips, boxes) = if look == crate::Look::Bear {
+                                ("CardsLook::cell", "CardsLook::chip", "CardsLook::more-box")
+                            } else {
+                                ("TilesLook::place", "Tile::chip", "Tile::more-box")
+                            };
+                            let gap = 6.0;
+                            let cells: Vec<_> = drawn(&picker, holders)
+                                .into_iter()
+                                .map(|c| (c.0, c.1, c.2 - gap, c.3))
+                                .collect();
+                            assert!(!cells.is_empty(), "{what}: nothing drawn");
+                            let (chips, boxes) = (drawn(&picker, chips), drawn(&picker, boxes));
+                            seen[2] += chips.len() + boxes.len();
+                            past_edge(&what, &chips, &cells, &mut off);
+                            past_edge(&what, &boxes, &cells, &mut off);
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        seen.iter().all(|&n| n > 0),
+        "something was never drawn: {seen:?}"
+    );
+    assert!(off.is_empty(), "{off:#?}");
+}
+
+/// Long names widen the Tabear and Tiles sheets past the floor of 500, and never past 640.
+#[test]
+fn long_names_widen_the_tabear_and_tiles_sheets_up_to_the_cap() {
+    let long = destinations(&[
+        browser("Google Chrome Canary Edition", &[], true),
+        browser("Firefox Developer Edition", &[], true),
+        browser("Microsoft Edge Beta Channel", &[], true),
+    ]);
+    let short = destinations(&[browser("A", &[], true), browser("B", &[], true)]);
+    for look in [crate::Look::Bear, crate::Look::Tiles] {
+        for density in DENSITIES {
+            let plain = worn(look, TextSize::Normal, density, &english(), &short);
+            assert!((plain.get_wanted_width() - 500.0).abs() < 0.05, "{look:?}");
+            let wide = worn(look, TextSize::Normal, density, &english(), &long);
+            let width = wide.get_wanted_width();
+            assert!(
+                width > 500.0 && width <= 640.0 + 0.05,
+                "{look:?}, {density:?}: {width}"
+            );
+        }
+    }
+}
+
+/// How many chips and which «+N» a browser with this many other profiles shows.
+fn chips_and_plus(look: crate::Look, others: usize) -> (usize, Vec<usize>) {
+    let names: Vec<String> = (0..=others).map(|n| format!("p{n}")).collect();
+    let names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let rows = destinations(&[
+        browser("Chromium", &names, true),
+        browser("x", &[], true),
+        browser("y", &[], true),
+    ]);
+    let picker = worn(look, TextSize::Normal, Density::Normal, &english(), &rows);
+    let (chips, plus) = if look == crate::Look::Bear {
+        ("CardsLook::chip", "CardsLook::plus")
+    } else {
+        ("Tile::chip", "Tile::plus")
+    };
+    (drawn(&picker, chips).len(), plus_said(&picker, plus))
+}
+
+/// Two others show two chips, three show three where they fit, five show two and «+3».
+#[test]
+fn a_card_shows_two_or_three_chips_and_otherwise_two_and_the_rest() {
+    for look in [crate::Look::Bear, crate::Look::Tiles] {
+        assert_eq!(chips_and_plus(look, 2), (2, vec![]), "{look:?} with 2");
+        assert_eq!(chips_and_plus(look, 5), (2, vec![3]), "{look:?} with 5");
+    }
+    assert_eq!(chips_and_plus(crate::Look::Bear, 3), (3, vec![]));
+    assert_eq!(chips_and_plus(crate::Look::Tiles, 3), (3, vec![]));
+}
+
+/// With four tiles in four columns at the floor, the chips and the «+N» account for all three.
+#[test]
+fn tiles_in_four_columns_show_what_fits_of_three_other_profiles() {
+    let mut all = vec![browser("Chromium", &["a", "b", "c", "d"], true)];
+    all.extend(["x", "y", "z"].map(|n| browser(n, &[], true)));
+    let rows = destinations(&all);
+    let picker = worn(
+        crate::Look::Tiles,
+        TextSize::Normal,
+        Density::Normal,
+        &english(),
+        &rows,
+    );
+    let found = (
+        picker.get_wanted_width(),
+        drawn(&picker, "Tile::chip").len(),
+        plus_said(&picker, "Tile::plus"),
+    );
+    assert_eq!(found.0, 500.0, "{found:?}");
+    assert_eq!(found.1 + found.2.iter().sum::<usize>(), 3, "{found:?}");
+}
+
+/// Four other profiles show two words and «+2», inside the line at the narrowest sheet.
+#[test]
+fn a_text_line_with_four_profiles_shows_two_words_and_plus_two_inside_the_sheet() {
+    let rows = destinations(&[
+        browser("Chromium", &["a", "b", "c", "d", "e"], true),
+        browser("x", &[], true),
+    ]);
+    let picker = worn(
+        crate::Look::Text,
+        TextSize::Normal,
+        Density::Normal,
+        &english(),
+        &rows,
+    );
+    picker
+        .window()
+        .set_size(slint::LogicalSize::new(380.0, picker.get_wanted_height()));
+    assert_eq!(drawn(&picker, "TextLook::word").len(), 2);
+    assert_eq!(plus_said(&picker, "TextLook::more"), vec![2]);
+    let line = drawn(&picker, "TextLook::line-box")[0];
+    for id in ["TextLook::word", "TextLook::kept-box"] {
+        for piece in drawn(&picker, id) {
+            assert!(
+                piece.0 + piece.2 <= line.0 + line.2 + 0.5,
+                "{id}: {piece:?} past {line:?}"
+            );
+        }
+    }
+}

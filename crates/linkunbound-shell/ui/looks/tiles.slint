@@ -225,7 +225,7 @@ component Tile inherits Rectangle {
         height: 26px;
         alignment: center;
         spacing: ChipsRoom.gap;
-        for k in root.shown: Chip {
+        for k in root.shown: chip := Chip {
             who: root.rows[root.at + 1 + k];
             lit: root.chosen-at == root.at + 1 + k && !root.greyed;
             open => {
@@ -238,7 +238,7 @@ component Tile inherits Rectangle {
                 root.hovered(on ? root.at + 1 + k : -1);
             }
         }
-        if root.rest > 0: Rectangle {
+        if root.rest > 0: more-box := Rectangle {
             width: plus.preferred-width + 16px;
             height: 26px;
             border-radius: max(2px, Measures.r-card - 3px);

@@ -164,7 +164,7 @@ export component TextLook inherits Rectangle {
                         font-size: Measures.text-body;
                     }
                 }
-                if opens: Rectangle {
+                if opens: line-box := Rectangle {
                     property <bool> lit: touch.has-hover || i == root.chosen-at;
                     property <bool> marked: self.lit && !greyed && Palette.contrast;
                     height: root.line;
@@ -218,7 +218,7 @@ export component TextLook inherits Rectangle {
                                 }
                             }
                         }
-                        for j in worded: Word {
+                        for j in worded: word := Word {
                             y: (parent.height - self.height) / 2;
                             word: root.rows[i + 1 + j].profile;
                             key: root.rows[i + 1 + j].key;
@@ -228,7 +228,7 @@ export component TextLook inherits Rectangle {
                             open => { root.open(i + 1 + j); }
                             hovered(on) => { root.hovered(on ? i + 1 + j : -1); }
                         }
-                        if kept > 0: Rectangle {
+                        if kept > 0: kept-box := Rectangle {
                             y: (parent.height - self.height) / 2;
                             width: more.preferred-width + 16px;
                             height: 30px * Measures.grow;
@@ -267,7 +267,7 @@ export component TextLook inherits Rectangle {
                     padding-bottom: 4px;
                     for j in kept: HorizontalLayout {
                         height: root.fold-line;
-                        Word {
+                        spread-word := Word {
                             opacity: greyed ? 0.45 : 1.0;
                             word: root.rows[i + 1 + worded + j].profile;
                             key: root.rows[i + 1 + worded + j].key;

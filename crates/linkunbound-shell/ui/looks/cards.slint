@@ -279,7 +279,7 @@ export component CardsLook inherits Rectangle {
                         padding-right: 6px;
                         spacing: ChipsRoom.gap;
                         alignment: start;
-                        for k in cell.drawn: Chip {
+                        for k in cell.drawn: chip := Chip {
                             property <int> at: i + 1 + k;
                             dest: root.rows[self.at];
                             named: cell.chips == 1;
@@ -292,7 +292,7 @@ export component CardsLook inherits Rectangle {
                                 root.hovered(self.hovering ? self.at : (face-touch.has-hover ? i : -1));
                             }
                         }
-                        if cell.more > 0: Rectangle {
+                        if cell.more > 0: more-box := Rectangle {
                             property <bool> open: root.listing == i;
                             height: CardsRoom.chip;
                             width: max(30px, plus.preferred-width + 16px);
