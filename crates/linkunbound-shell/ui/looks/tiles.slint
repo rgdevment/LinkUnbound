@@ -1,6 +1,6 @@
 import { Destination } from "../contract.slint";
 import { Palette, Measures, Words } from "../tokens.slint";
-import { KeyCap, ChipsRoom } from "../parts.slint";
+import { KeyCap } from "../parts.slint";
 
 // The measure of a tile, for the sheet to know how tall the tiles are before they are drawn.
 export global TilesRoom {
@@ -58,32 +58,33 @@ component Avatar inherits Rectangle {
     }
 }
 
-// One of a browser's other profiles under its name: the badge and its key.
+// One of a browser's other profiles under its name: its avatar, and its key over it while it is
+// pointed at or chosen.
 component Chip inherits Rectangle {
     in property <Destination> who;
     in property <bool> lit;
     callback open();
     callback hovered(bool);
-    width: 3px + 16px + 3px + cap.width + 3px;
+    width: 26px;
     height: 26px;
-    border-radius: max(2px, Measures.r-card - 3px);
-    background: self.lit || touch.has-hover ? Palette.brand-soft : Palette.fill;
+    border-radius: self.width / 2;
+    background: self.lit || touch.has-hover ? Palette.brand-soft : transparent;
     accessible-role: button;
-    accessible-label: root.who.short + " · " + root.who.profile;
+    accessible-label: root.who.short + " · " + root.who.profile + " · " + root.who.key;
     accessible-action-default => { root.open(); }
     touch := TouchArea {
         clicked => { root.open(); }
         changed has-hover => { root.hovered(self.has-hover); }
     }
     Avatar {
-        x: 3px;
+        x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         who: root.who;
-        side: 16px;
+        side: 18px;
     }
-    cap := KeyCap {
-        x: 3px + 16px + 3px;
-        y: (parent.height - self.height) / 2;
+    if root.lit || touch.has-hover: cap := KeyCap {
+        x: (parent.width - self.width) / 2;
+        y: -self.height - 2px;
         key: root.who.key;
         lit: root.lit;
     }
@@ -110,7 +111,8 @@ component Tile inherits Rectangle {
     in property <bool> grouped;
     // Grouped, the browser's other profiles follow its first one in the rows.
     property <int> others: root.grouped && root.item.first ? root.item.siblings : 0;
-    property <int> shown: ChipsRoom.drawn(root.others, root.width - 6px);
+    // Three avatars fit any tile; past three, two and «+N».
+    property <int> shown: root.others <= 3 ? root.others : 2;
     property <int> rest: root.others - root.shown;
     property <int> peek: -1;
     property <bool> greyed: root.private-on && !root.item.can-private;
@@ -203,7 +205,7 @@ component Tile inherits Rectangle {
             overflow: elide;
         }
         Text {
-            text: root.peek >= 0 ? root.rows[root.peek].profile : root.item.under;
+            text: root.peek >= 0 ? root.rows[root.peek].profile : root.chosen-inside && root.chosen-at > root.at ? root.rows[root.chosen-at].profile : root.item.under;
             font-size: Measures.text-small;
             color: Palette.dim;
             horizontal-alignment: center;
@@ -224,7 +226,7 @@ component Tile inherits Rectangle {
         width: parent.width;
         height: 26px;
         alignment: center;
-        spacing: ChipsRoom.gap;
+        spacing: 4px;
         for k in root.shown: chip := Chip {
             who: root.rows[root.at + 1 + k];
             lit: root.chosen-at == root.at + 1 + k && !root.greyed;
