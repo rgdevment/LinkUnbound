@@ -26,6 +26,8 @@ export const CHROME = {
   name: "Google Chrome",
   short: "Chrome",
   exe: "C:/Program Files/Google/Chrome/chrome.exe",
+  profiles_from: "detection" as "detection" | "file" | "saved",
+  profiles_file: null as string | null,
   profiles: [
     profile("Default", "Personal", { is_default: true, key: "1" }),
     profile("Profile 1", "Trabajo", { hidden: true, key: "W" }),
@@ -79,6 +81,8 @@ export const MINE = {
   short: "Chrome sin extensiones",
   exe: "C:/Program Files/Google/Chrome/chrome.exe",
   profiles: [] as ProfileView[],
+  profiles_from: "saved" as "detection" | "file" | "saved",
+  profiles_file: null as string | null,
   private: false,
   custom: true,
   hidden: false,

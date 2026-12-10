@@ -13,6 +13,18 @@ pub enum ColorFrom {
     Tabear,
 }
 
+/// Where a browser's profiles were read, so the screen names the place it really read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProfilesFrom {
+    /// The browser's own files, found by detection.
+    Detection,
+    /// The Local State of the folder a browser added by hand opens, named in `profiles_file`.
+    File,
+    /// tabear's own list: a browser added by hand whose profiles no file gave.
+    Saved,
+}
+
 #[derive(Debug, serde::Serialize)]
 pub struct ProfileView {
     pub id: String,
@@ -35,6 +47,9 @@ pub struct BrowserView {
     pub short: String,
     pub exe: String,
     pub profiles: Vec<ProfileView>,
+    pub profiles_from: ProfilesFrom,
+    /// The file the profiles of a browser added by hand were read from, when one gave them.
+    pub profiles_file: Option<String>,
     /// Named, not just counted: a rule can point at one profile of a browser,
     /// so the screen has to be able to offer them apart.
     pub profile_names: Vec<(String, String)>,
@@ -71,8 +86,20 @@ pub fn seen_with(
         .iter()
         .map(|p| profile_view(browser, p, default, &shown_keys, &picture))
         .collect();
+    let profiles_file = browser
+        .custom
+        .then(|| browser.profile_sources.first())
+        .flatten()
+        .map(|path| path.to_string_lossy().into_owned());
+    let profiles_from = match (browser.custom, &profiles_file) {
+        (false, _) => ProfilesFrom::Detection,
+        (true, Some(_)) => ProfilesFrom::File,
+        (true, None) => ProfilesFrom::Saved,
+    };
     BrowserView {
         profiles,
+        profiles_from,
+        profiles_file,
         profile_names: browser
             .profiles
             .iter()
@@ -467,7 +494,7 @@ fn holder_of(all: &[Browser], id: &str, key: char) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        ColorFrom, Edit, added, all_shown, edited, hidden_in, keyed, picture_data,
+        ColorFrom, Edit, ProfilesFrom, added, all_shown, edited, hidden_in, keyed, picture_data,
         profile_colored_in, profile_hidden_in, profile_made_default_in, profiles_ordered_in, seen,
         seen_with,
     };
@@ -854,6 +881,29 @@ mod tests {
         let view = seen(&colored[0], Default::default());
         assert_eq!(view.profiles[0].color, "#aabbcc");
         assert_eq!(view.profiles[0].color_from, ColorFrom::Person);
+    }
+
+    #[test]
+    fn names_where_the_profiles_were_read() {
+        let detected = browser("chrome", &[("Default", "Work")]);
+        let view = seen(&detected, Default::default());
+        assert_eq!(view.profiles_from, ProfilesFrom::Detection);
+        assert_eq!(view.profiles_file, None);
+
+        let mut saved = browser("custom-1", &[("Default", "Work")]);
+        saved.custom = true;
+        let view = seen(&saved, Default::default());
+        assert_eq!(view.profiles_from, ProfilesFrom::Saved);
+        assert_eq!(view.profiles_file, None);
+
+        let mut read = saved.clone();
+        read.profile_sources = vec!["C:/Apps/Thorium/User Data/Local State".into()];
+        let view = seen(&read, Default::default());
+        assert_eq!(view.profiles_from, ProfilesFrom::File);
+        assert_eq!(
+            view.profiles_file.as_deref(),
+            Some("C:/Apps/Thorium/User Data/Local State")
+        );
     }
 
     #[test]

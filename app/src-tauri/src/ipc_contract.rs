@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::about::Build;
 use crate::appearance::{Appearance, Desktop};
 use crate::apps::KindView;
-use crate::editing::{BrowserView, ColorFrom, ProfileView};
+use crate::editing::{BrowserView, ColorFrom, ProfileView, ProfilesFrom};
 use crate::fonts::Fonts;
 use crate::rules::{AppChoice, Probe, RuleView, SeenAppView};
 use crate::system::{Association, Health, Legacy, Owner, SystemState};
@@ -156,6 +156,8 @@ fn browser() -> BrowserView {
                 key: None,
             },
         ],
+        profiles_from: ProfilesFrom::Detection,
+        profiles_file: None,
         profile_names: vec![
             ("Default".to_owned(), "Personal".to_owned()),
             ("Other".to_owned(), "Other".to_owned()),

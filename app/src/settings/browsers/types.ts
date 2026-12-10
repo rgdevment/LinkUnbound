@@ -22,6 +22,10 @@ export type BrowserView = {
   short: string;
   exe: string;
   profiles: ProfileView[];
+  /// Where the profiles were read: the browser's own files, the Local State a browser added by
+  /// hand opens (`profiles_file`), or tabear's own list.
+  profiles_from: "detection" | "file" | "saved";
+  profiles_file: string | null;
   private: boolean;
   custom: boolean;
   hidden: boolean;

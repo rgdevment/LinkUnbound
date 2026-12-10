@@ -13,6 +13,8 @@ const CHROME = {
   short: "Chrome",
   exe: "C:/Program Files/Google/Chrome/chrome.exe",
   profiles: [],
+  profiles_from: "detection",
+  profiles_file: null,
   private: true,
   custom: false,
   hidden: false,

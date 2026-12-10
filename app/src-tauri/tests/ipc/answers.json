@@ -124,6 +124,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -183,6 +185,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -242,6 +246,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -301,6 +307,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -361,6 +369,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -420,6 +430,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -479,6 +491,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -538,6 +552,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -619,6 +635,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -678,6 +696,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -737,6 +757,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -796,6 +818,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -855,6 +879,8 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
       "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
@@ -926,6 +952,8 @@
             "picture": null
           }
         ],
+        "profiles_file": null,
+        "profiles_from": "detection",
         "profiles_guarded": "refused",
         "short": "Browser",
         "shown_keys": {
