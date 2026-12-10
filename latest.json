@@ -1,18 +1,34 @@
 {
-  "version": "2.18.0",
-  "notes": "https://github.com/rgdevment/LinkUnbound/releases/tag/v2.18.0",
+  "version": "2.19.0",
+  "notes": "https://github.com/rgdevment/LinkUnbound/releases/tag/v2.19.0",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.18.0/tabear-installer-2.18.0-windows-x86_64.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVNVck1ZcmcwN3JFcUR2WUZLdnp2TTB4WTdFaWVCNHhaMjEzb1FnS2RlcDdoMGYwekNJSVIrbnppV1dOZlNwK29Ud0lHQ3BmL0FVRndxSGo4Mi9LblFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzA2Mzc0CWZpbGU6dGFiZWFyLWluc3RhbGxlci0yLjE4LjAtd2luZG93cy14ODZfNjQuZXhlCXZlcnNpb246Mi4xOC4wClJqM2tML2d1THQxV3JGbGNDeENCWTg0NTc3YzZCQ1JBMFJjZkdZT2l0VUJWOWZpa2t1bkpjN0hOUFBDOU1DU01Wb3FzcnNxcXlnMmp3M2FscXpjS0FBPT0K"
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0/tabear-installer-2.19.0-windows-x86_64.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVdpaTBNZHJLRVpxb3FGSllzODVtU2FxcFBUWFA1bzZsaHRtbVFJakVBbVZzVUxnN0pMZEJxKzhqWFJqTERQQ3NuRTlEVjFEOFFMNFd3cXFpOGtFQVFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA2OTQ2CWZpbGU6dGFiZWFyLWluc3RhbGxlci0yLjE5LjAtd2luZG93cy14ODZfNjQuZXhlCXZlcnNpb246Mi4xOS4wCmxYdmk2RFo5bWZVWE92RmU5ekRUWjVVaXdneHg3V3NJSzIvRk4vNlNpOWxZWWtpUUZLSzc5Wmxtem82ZExjWnVCa0VmSGIzaUVUNWhTUjNZdityQ0N3PT0K"
     },
     "darwin-aarch64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.18.0/tabear-2.18.0-macos-aarch64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVdGVEF4ZEdRbGk5SktGWUcvM3BRak1YV2VvL2tjNXpUelA4SVJPdXlXckM4Si9oZ1drN2o5bFU3MTVJS294RWN3ZkxyVkNIdi95V3V3OHRZaFBIUkE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzA2Mzc1CWZpbGU6dGFiZWFyLTIuMTguMC1tYWNvcy1hYXJjaDY0LmFwcC50YXIuZ3oJdmVyc2lvbjoyLjE4LjAKYjdHcDdLR1dSUEh4bWpITEo1T1c1UGg5NkJvSmIralZLRDVmNjFlNk53MHVLUnMwOThJK2Z3TjMxVWl0UVJKTHo4bC9LSitVbGJHOUJjOVZHRWRFRFE9PQo="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0/tabear-2.19.0-macos-aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVWZLaXJIUkVwR0NoVGFMWXMyaWxTYmRFbjd6OVdoQXpjc0NISGZQTXIwemFrTGFuajJlVFV5dlBqSk11b1NnLy9Ud1dsT0ZBc2NTcXdSVnlWWFJWc1FJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA2OTQ2CWZpbGU6dGFiZWFyLTIuMTkuMC1tYWNvcy1hYXJjaDY0LmFwcC50YXIuZ3oJdmVyc2lvbjoyLjE5LjAKQ2VzRldQa3NaMDBzcDBRaUk2YVZwMkVSMDJvUjBWMmN6cTlraHpQRjJwNkcvK1FVTGZUaS94NFlxR2FtN2FjeElacS94TDBDQUVVbmhpOEVFSEdxREE9PQo="
     },
     "darwin-x86_64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.18.0/tabear-2.18.0-macos-x86_64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVg5SlRpM0FtRk5YS1lOeXY3ZFZhTVh2U2lSOHIra3RySWVSaFlUcE1vODhXU0MyelFYY0RDaWFHSE9DQTB4c0hIbjd0ckUyeHFsQW9LQytLNkxteFFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzA2Mzc1CWZpbGU6dGFiZWFyLTIuMTguMC1tYWNvcy14ODZfNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMTguMApzbldqTDhHcWd4NlBJZ2ZOMSs3TDVzNUpvQXc2ZEgzZ1pLWks2ZnM1c3A4SE1YTW1HaEJOVy8xTC9mQnJaU0hvL1JvNEZTdW8rR3VNZXJKUmZqb0NEUT09Cg=="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0/tabear-2.19.0-macos-x86_64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVWI5YzdTYjFlSnp3RHlLbmJKUmZ1eGdkK3VaVVZnQStpL3F6QlFCZHZ1L2M1TVVLSHNxL0lpL1ZkOVJXUFUwUDJDdENObFN6ZTljYlFvY09tWXJ4UUFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA2OTQ3CWZpbGU6dGFiZWFyLTIuMTkuMC1tYWNvcy14ODZfNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMTkuMAppcnJXZ3VzTXBwbmFlWmVsRTYzM3lCZ1VMOVNQdUR4eXJMUUcvTXlESmZSVjl0VGxYVk5lNFF6YjEwN3JCTGl4aUpxeU9zMHNZeTZRakNOZVQwdXhEZz09Cg=="
+    },
+    "linux-x86_64-deb": {
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0/tabear-2.19.0-linux-x86_64.deb",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVVzY3hnVHZ5TVJhZllDRUdCUUlwZ1ZRVWtWTyt0SXExRHpxaE12ajhkTkg4cWwwY0F5eERMOE1PbEh0QVRJc0ZkU084S3MyRS8yaCs1aXM5KzRielFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA2OTQ3CWZpbGU6dGFiZWFyLTIuMTkuMC1saW51eC14ODZfNjQuZGViCXZlcnNpb246Mi4xOS4wCk10UnUwTHdEVWhPUGxoQm1OeDRPSnMvRE1ZdVZsRWlaS0pKdHNGdnlmR3c3dEVzcHI0Wjk4cFZWOTNqckVhclpEbEJBN1I2YWIvVi9uUEpmQ1dncEFBPT0K"
+    },
+    "linux-x86_64-rpm": {
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0/tabear-2.19.0-linux-x86_64.rpm",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVpQc2E3MGJxTnhDS0NBd2svSUd4TFVqbzJ1QW5TOXdkTUJhZmhnZ2ZYQkZBWHUrT3JCVGF0NVU4NlNqdDI2M2JwZHZzdit2RG9LQjVLMjJhRmpsckFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA2OTQ3CWZpbGU6dGFiZWFyLTIuMTkuMC1saW51eC14ODZfNjQucnBtCXZlcnNpb246Mi4xOS4wCmRsUVE1SW4vZHIzcHloZWRVb3ZWN2R0YlBYN3ljWkVNVnA2VFF2dlZIK2JyZ2x1NVRVRjYrRVBVR0RabGhrUTh1bXh1ZVZzbEVrNnhoaCt2ck1lV0FnPT0K"
+    },
+    "linux-aarch64-deb": {
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0/tabear-2.19.0-linux-aarch64.deb",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVRtQ0xzbWlVaDhPRVAvRndIYXBOa2JYQkcrbEErNkZVd25aa25FK2hJV3B0enljTXpmUHhoK0N2TzBqbUN0R09lOC8vc2trcDZNdlY5M0huSUY0Vnc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA2OTQ3CWZpbGU6dGFiZWFyLTIuMTkuMC1saW51eC1hYXJjaDY0LmRlYgl2ZXJzaW9uOjIuMTkuMApMcGpLR0JyY1I2VkZMQTRNVTd1MWFQbHJpbWp5amY5Qi9Bb2ZrckZldVdTSCtjU1VwZC84V0FtcEp3aGRnWVJUWEdwcnkzeDJpUXI0VWRSZjd5V0hCdz09Cg=="
+    },
+    "linux-aarch64-rpm": {
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0/tabear-2.19.0-linux-aarch64.rpm",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVNJVUZMTmpUZTIwSU1UK0MyRVBBUmg2emxSWjlkY1lGS1NLQVl1eWYvNGlZSDlqSUR0VElBZFJ2YXArSk1jYnkxNW41ajlyblYrTGpYTUVNWUNxMHdRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA2OTQ3CWZpbGU6dGFiZWFyLTIuMTkuMC1saW51eC1hYXJjaDY0LnJwbQl2ZXJzaW9uOjIuMTkuMAoyMEVxTGN5WHdhMllWQjAvOUhhTDMvS2xrNi83MUpWZ1ZaRVdtMWtVNmNJYVRWRnFCblNLK1p5TWdQcnNkcEEvYVpNMy9TV1FwNmFaVlFKMEwzbGRCUT09Cg=="
     }
   }
 }
