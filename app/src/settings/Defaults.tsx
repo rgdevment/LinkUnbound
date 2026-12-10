@@ -11,6 +11,7 @@ import {
   type SystemState,
   useChooseUs,
 } from "../system";
+import { type AppChoice, OfferedApps, useFileApps } from "./Apps";
 import Confirm from "./Confirm";
 import { Button, Card, Line, Section, Tag } from "./parts";
 import { RELEASES } from "./update";
@@ -183,7 +184,17 @@ function Steps() {
   );
 }
 
-function Row({ association, onChoose }: { association: Association; onChoose: () => void }) {
+function Row({
+  association,
+  onChoose,
+  offered,
+  onOffer,
+}: {
+  association: Association;
+  onChoose: () => void;
+  offered?: AppChoice[];
+  onOffer: (app: AppChoice) => void;
+}) {
   const t = useWords();
   const { scheme, held, owner, optional } = association;
   const kind = KIND[scheme];
@@ -192,36 +203,43 @@ function Row({ association, onChoose }: { association: Association; onChoose: ()
   // its own panel, so there every row it does not hold can be sent there.
   const choosable = !held && (platform().choosing === "in-system-settings" || !optional);
   return (
-    <div className="flex min-h-[52px] items-center gap-3 border-hair px-3.5 py-2.5 not-first:border-t">
-      <div className="w-[150px] shrink-0">
-        <p className="font-mono text-md font-semibold">{scheme}</p>
-        {under && <p className="text-xs text-faint">{under}</p>}
-      </div>
-      <div className="flex min-w-0 flex-1 items-center gap-2 text-ink2">
+    <div className="border-hair px-3.5 py-2.5 not-first:border-t">
+      <div className="flex min-h-8 items-center gap-3">
+        <div className="w-[150px] shrink-0">
+          <p className="font-mono text-md font-semibold">{scheme}</p>
+          {under && <p className="text-xs text-faint">{under}</p>}
+        </div>
+        <div className="flex min-w-0 flex-1 items-center gap-2 text-ink2">
+          {held ? (
+            <>
+              <img src={bear} alt="" className="h-5 w-5 shrink-0" />
+              <span className="truncate">{t("defaultsByTabear")}</span>
+            </>
+          ) : owner ? (
+            <>
+              {owner.icon ? (
+                <img src={owner.icon} alt="" className="h-5 w-5 shrink-0" />
+              ) : (
+                <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-[5px] bg-fill-h" />
+              )}
+              <span className="truncate">{t("defaultsOpenedBy", { app: owner.name })}</span>
+            </>
+          ) : null}
+        </div>
         {held ? (
-          <>
-            <img src={bear} alt="" className="h-5 w-5 shrink-0" />
-            <span className="truncate">{t("defaultsByTabear")}</span>
-          </>
-        ) : owner ? (
-          <>
-            {owner.icon ? (
-              <img src={owner.icon} alt="" className="h-5 w-5 shrink-0" />
-            ) : (
-              <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-[5px] bg-fill-h" />
-            )}
-            <span className="truncate">{t("defaultsOpenedBy", { app: owner.name })}</span>
-          </>
-        ) : null}
+          <Tag tone="good">tabear</Tag>
+        ) : (
+          choosable && (
+            <Button small onClick={onChoose} aria-label={`${t("defaultsChange")} · ${scheme}`}>
+              {t("defaultsChange")}
+            </Button>
+          )
+        )}
       </div>
-      {held ? (
-        <Tag tone="good">tabear</Tag>
-      ) : (
-        choosable && (
-          <Button small onClick={onChoose} aria-label={`${t("defaultsChange")} · ${scheme}`}>
-            {t("defaultsChange")}
-          </Button>
-        )
+      {offered && (
+        <div className="mt-1.5 pl-[162px]">
+          <OfferedApps kind={scheme.slice(1)} apps={offered} onToggle={onOffer} />
+        </div>
       )}
     </div>
   );
@@ -314,6 +332,7 @@ function Known({
   const [leaving, setLeaving] = useState(false);
   const [checked, setChecked] = useState<string | null>(null);
   const chosen = useChooseUs(onState);
+  const fileApps = useFileApps();
   const choose = () => {
     setChecked(null);
     chosen.choose(state);
@@ -432,9 +451,25 @@ function Known({
 
       {state.associations.length > 0 && (
         <Section title={t("defaultsTypesTitle")}>
+          {fileApps.problem && (
+            <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
+              {fileApps.problem}
+            </p>
+          )}
           <Card>
+            {fileApps.byKind.size > 0 && (
+              <p className="border-hair px-3.5 py-2.5 text-sm text-mut">{t("defaultsAppsNote")}</p>
+            )}
             {state.associations.map((a) => (
-              <Row key={a.scheme} association={a} onChoose={choose} />
+              <Row
+                key={a.scheme}
+                association={a}
+                onChoose={choose}
+                offered={
+                  a.scheme.startsWith(".") ? fileApps.byKind.get(a.scheme.slice(1)) : undefined
+                }
+                onOffer={(app) => fileApps.toggle(a.scheme.slice(1), app)}
+              />
             ))}
             <p className="border-t border-hair px-3.5 py-2.5 text-sm text-mut">
               {t("defaultsMailNote")}

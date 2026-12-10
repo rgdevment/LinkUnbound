@@ -10,7 +10,6 @@ import {
   type Density,
   type Fonts,
   type Look,
-  ORBIT_MOST,
   type PickerPosition,
   type PickerStyle,
   ROW,
@@ -38,7 +37,6 @@ const PICKERS: Record<PickerStyle, { label: Key; note: Key }> = {
   sheet: { label: "pickerSheet", note: "pickerSheetNote" },
   compact: { label: "pickerCompact", note: "pickerCompactNote" },
   keys: { label: "pickerKeys", note: "pickerKeysNote" },
-  orbit: { label: "pickerOrbit", note: "pickerOrbitNote" },
   text: { label: "pickerText", note: "pickerTextNote" },
 };
 
@@ -55,14 +53,13 @@ const POSITIONS: { id: PickerPosition; label: Key }[] = [
 
 type Measured = "none" | "rows" | "cards";
 
-// Keys, Orbit and Text are drawn as rows until the shell gives them their own look.
+// Keys and Text are drawn as rows until the shell gives them their own look.
 const MEASURED: Record<PickerStyle, Measured> = {
   bear: "cards",
   classic: "rows",
   sheet: "cards",
   compact: "none",
   keys: "rows",
-  orbit: "rows",
   text: "rows",
 };
 
@@ -85,7 +82,8 @@ function StyleCards({
   return (
     <fieldset className="border-hair px-3.5 py-[11px]">
       <legend className="float-left mb-2.5 w-full text-md font-medium">{label}</legend>
-      <div className="clear-left grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-2">
+      {/* Three across at every width the window allows, so the six looks make two even rows. */}
+      <div className="clear-left grid grid-cols-3 gap-2">
         {STYLES.map((style) => {
           const chosen = style === value;
           const { label: name, note } = PICKERS[style];
@@ -124,9 +122,6 @@ function StyleCards({
           );
         })}
       </div>
-      {value === "orbit" && (
-        <p className="mt-2.5 text-sm text-mut">{t("pickerOrbitMore", { count: ORBIT_MOST })}</p>
-      )}
     </fieldset>
   );
 }

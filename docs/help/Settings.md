@@ -8,7 +8,7 @@ Closing the window doesn't stop tabear: the resident keeps receiving links.
 
 ## Browsers
 
-Detected browsers and the ones you added, in the picker's order; the picker layout (profiles grouped or separate, short names), a screen per browser with its profiles, colors, default and keys, **New profile**, **Add a browser**, **Apps for files**, **Show all** and **Search again**. See [[Browsers and profiles|Browsers-and-Profiles]].
+Detected browsers and the ones you added, in the picker's order; the picker layout (profiles grouped or separate, short names), a screen per browser with its profiles, colors, default and keys, **New profile**, **Add a browser**, **Show all** and **Search again**. See [[Browsers and profiles|Browsers-and-Profiles]].
 
 ## Rules
 
@@ -25,6 +25,7 @@ Whether the system is sending links to tabear, type by type, and the buttons to 
     - **Linux**: **Set everything now** sets it at once in your default applications (`mimeapps.list`), with no dialogs.
 - **Check now**, once it receives everything, looks at each type again.
 - **What opens each type today**: a row per type (`http`, `.html`, `.svg`, `.pdf`…) with the app that opens it today, or *tabear asks you*. The ones that don't count for receiving links are marked *optional*. **Change in Windows** brings that type to tabear; on Mac and Linux, **Set** sits next to links and web pages, and the optional ones are chosen in the system. On Linux each type can also be given back on its own, and if another program changes it later, here you see who has it.
+- **In the picker, also** (Windows): under each file type, the apps Windows offers for it. The ones you mark show up in tabear's picker next to your browsers when you open a file of that type; the row above still says what the system opens it with. None show up until you mark them.
 - Mail (`mailto`) stays out: tabear chooses a browser, not a mail client.
 - **Teams and Outlook** (Windows): some Microsoft apps open Edge without going through the default. It is changed in the app itself: Settings › Files and links › Default browser. **How** explains why. See [[Troubleshooting|Troubleshooting#teams-or-outlook-open-edge]].
 - **Stop being the default browser** (Mac and Linux, when tabear holds any type): links go back to the browser that had them.
@@ -52,7 +53,7 @@ On a Mac, if LinkUnbound 1.x is still installed, this page offers **Remove the o
 | | **High contrast** | Bolder text, visible edges and an always opaque picker |
 | Text | **Text size** | Small, Normal or Large, in the picker and in Settings |
 | | **Font** | The system's or any installed on this computer |
-| Picker | **Look** | Tabear, Classic, Tiles, Compact, Keys, Orbit or Text, with a Preview. See [[The picker|The-Picker#seven-looks]] |
+| Picker | **Look** | Tabear, Classic, Tiles, Compact, Keys or Text, with a Preview. See [[The picker|The-Picker#six-looks]] |
 | | **Density** | Compact, Normal or Comfortable: how tall each row or card is. Compact doesn't use it |
 | | **Where it opens** | By the pointer or Centered, on the screen the pointer is on |
 

@@ -2,7 +2,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useState } from "react";
 import { useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
-import { Card, Section } from "./parts";
 
 export type AppChoice = {
   key: string;
@@ -13,19 +12,23 @@ export type AppChoice = {
 
 export type KindView = { kind: string; apps: AppChoice[] };
 
-/// For each type of document tabear is sent, the apps Windows offers for it, each one a
-/// button that puts it in the picker for that type alone. None is there until it is chosen.
-export default function Apps() {
-  const t = useWords();
+export type FileApps = {
+  byKind: ReadonlyMap<string, AppChoice[]>;
+  problem: string | null;
+  toggle: (kind: string, app: AppChoice) => void;
+};
+
+/// The apps the system offers per type, by extension without the dot; empty where it offers none.
+export function useFileApps(): FileApps {
   const language = useSpoken();
-  const [list, setList] = useState<KindView[] | null>(null);
+  const [list, setList] = useState<KindView[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
 
   const run = useCallback(
     (command: string, params: Record<string, unknown> = {}) => {
       void invoke<KindView[]>(command, params)
         .then((next) => {
-          setList(next ?? []);
+          setList(Array.isArray(next) ? next : []);
           setProblem(null);
         })
         .catch((e: unknown) => setProblem(saidPlainly(language, e)));
@@ -35,53 +38,57 @@ export default function Apps() {
 
   useEffect(() => run("apps_list"), [run]);
 
-  if (!list?.length && !problem) return null;
+  return {
+    byKind: new Map(list.filter((k) => k.apps.length > 0).map((k) => [k.kind, k.apps])),
+    problem,
+    toggle: (kind, app) => run("apps_set_chosen", { kind, key: app.key, chosen: !app.chosen }),
+  };
+}
 
+export function OfferedApps({
+  kind,
+  apps,
+  onToggle,
+}: {
+  kind: string;
+  apps: AppChoice[];
+  onToggle: (app: AppChoice) => void;
+}) {
+  const t = useWords();
+  const label = t("defaultsAlsoOffer");
   return (
-    <Section title={t("appsForFiles")}>
-      {problem && (
-        <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{problem}</p>
-      )}
-      <Card>
-        <p className="px-3.5 pt-3 pb-2.5 text-sm text-muted">{t("appsForFilesNote")}</p>
-        {list?.map(({ kind, apps }) => (
-          <fieldset
-            key={kind}
-            aria-label={`.${kind}`}
-            className="flex min-w-0 items-start gap-3 border-black/[0.08] px-3.5 py-3 not-first:border-t dark:border-white/[0.08]"
-          >
-            <span className="w-12 shrink-0 pt-1 font-mono text-sm text-ink-2">.{kind}</span>
-            <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-              {apps.map((app) => (
-                <button
-                  key={app.key}
-                  type="button"
-                  aria-pressed={app.chosen}
-                  title={t(app.chosen ? "appsForFilesOff" : "appsForFilesOn", {
-                    app: app.name,
-                    extension: `.${kind}`,
-                  })}
-                  onClick={() =>
-                    run("apps_set_chosen", { kind, key: app.key, chosen: !app.chosen })
-                  }
-                  className={`flex max-w-full items-center gap-1.5 rounded-md border px-2 py-1 text-sm transition ${
-                    app.chosen
-                      ? "border-accent bg-accent/10 text-accent dark:bg-accent/15"
-                      : "border-black/[0.12] text-ink-2 hover:bg-black/[0.04] dark:border-white/[0.24] dark:hover:bg-white/[0.06]"
-                  }`}
-                >
-                  {app.icon ? (
-                    <img src={app.icon} alt="" className="h-3.5 w-3.5 shrink-0" />
-                  ) : (
-                    <span className="h-3.5 w-3.5 shrink-0" />
-                  )}
-                  <span className="truncate">{app.name}</span>
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        ))}
-      </Card>
-    </Section>
+    <fieldset
+      aria-label={`${label} · .${kind}`}
+      className="flex min-w-0 flex-wrap items-center gap-1.5"
+    >
+      <span className="text-xs text-mut">{label}</span>
+      {apps.map((app) => (
+        <button
+          key={app.key}
+          type="button"
+          aria-pressed={app.chosen}
+          title={t(app.chosen ? "appsForFilesOff" : "appsForFilesOn", {
+            app: app.name,
+            extension: `.${kind}`,
+          })}
+          onClick={() => onToggle(app)}
+          className={`flex max-w-full items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-1.5 text-xs transition ${
+            app.chosen
+              ? "border-brand bg-brand-soft font-medium text-brand"
+              : "border-hair text-ink2 hover:bg-fill-h contrast:border-edge"
+          }`}
+        >
+          <span aria-hidden="true" className="w-3 shrink-0 text-center">
+            {app.chosen ? "✓" : "+"}
+          </span>
+          {app.icon ? (
+            <img src={app.icon} alt="" className="h-3.5 w-3.5 shrink-0" />
+          ) : (
+            <span className="h-3.5 w-3.5 shrink-0" />
+          )}
+          <span className="truncate">{app.name}</span>
+        </button>
+      ))}
+    </fieldset>
   );
 }

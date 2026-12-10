@@ -8,7 +8,7 @@ Cerrar la ventana no detiene tabear: el residente sigue recibiendo los enlaces.
 
 ## Navegadores
 
-Los navegadores detectados y los que agregaste, en el orden del selector; la organización del selector (perfiles agrupados o por separado, nombres cortos), una pantalla por navegador con sus perfiles, colores, predeterminado y teclas, **Nuevo perfil**, **Agregar un navegador**, **Apps para archivos**, **Mostrar todo** y **Volver a buscar**. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
+Los navegadores detectados y los que agregaste, en el orden del selector; la organización del selector (perfiles agrupados o por separado, nombres cortos), una pantalla por navegador con sus perfiles, colores, predeterminado y teclas, **Nuevo perfil**, **Agregar un navegador**, **Mostrar todo** y **Volver a buscar**. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
 
 ## Reglas
 
@@ -25,6 +25,7 @@ Si el sistema le está enviando los enlaces a tabear, tipo por tipo, y los boton
     - **Linux**: **Fijar todo ahora** lo deja al instante en tus aplicaciones predeterminadas (`mimeapps.list`), sin diálogos.
 - **Comprobar ahora**, cuando ya recibe todo, vuelve a mirar cada tipo.
 - **Qué abre cada tipo hoy**: una fila por tipo (`http`, `.html`, `.svg`, `.pdf`…) con la app que lo abre hoy, o *tabear te pregunta*. Los que no cuentan para recibir los enlaces van marcados como *opcional*. **Cambiar en Windows** lleva a tabear ese tipo; en Mac y Linux, **Fijar** aparece junto a los enlaces y las páginas web, y los opcionales se eligen en el sistema. En Linux cada tipo también se puede devolver por separado, y si otro programa lo cambia después, aquí aparece quién lo tiene.
+- **En el selector, también** (Windows): bajo cada tipo de archivo, las apps que Windows ofrece para él. Las que marques aparecen en el selector de tabear junto a tus navegadores cuando abres un archivo de ese tipo; la fila de arriba sigue diciendo con qué lo abre el sistema. Ninguna aparece hasta que la marques.
 - El correo (`mailto`) queda fuera: tabear elige navegador, no cliente de correo.
 - **Teams y Outlook** (Windows): algunas apps de Microsoft abren Edge sin pasar por el predeterminado. Se cambia en la propia app: Configuración › Archivos y vínculos › Navegador predeterminado. **Cómo** explica el porqué. Consulta [[Solución de problemas|Solución-de-problemas#teams-u-outlook-abren-edge]].
 - **Dejar de ser el navegador predeterminado** (Mac y Linux, cuando tabear tiene algún tipo): los enlaces vuelven al navegador que los tenía.
@@ -52,7 +53,7 @@ En Mac, si LinkUnbound 1.x sigue instalado, esta página también ofrece **Quita
 | | **Contraste alto** | Texto más marcado, bordes visibles y el selector siempre opaco |
 | Texto | **Tamaño del texto** | Pequeño, Normal o Grande, en el selector y en los ajustes |
 | | **Fuente** | La del sistema o cualquiera instalada en el equipo |
-| Selector | **Estilo** | Tabear, Clásico, Mosaico, Compacto, Teclas, Órbita o Texto, con Vista previa. Consulta [[El selector|El-selector#siete-estilos]] |
+| Selector | **Estilo** | Tabear, Clásico, Mosaico, Compacto, Teclas o Texto, con Vista previa. Consulta [[El selector|El-selector#seis-estilos]] |
 | | **Densidad** | Compacta, Normal o Amplia: cuánto mide cada fila o tarjeta. Compacto no la usa |
 | | **Dónde aparece** | Junto al puntero o Al centro, en la pantalla donde está el puntero |
 

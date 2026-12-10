@@ -4,7 +4,7 @@
 
 On start, tabear asks the system which browsers are installed: the registry on Windows, Launch Services on a Mac and the desktop applications on Linux. Any browser the system knows about shows up, with its icon. Nothing has to be configured.
 
-![Settings › Browsers: Chrome, Edge and Firefox with their profiles, the picker layout and the apps for files](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
+![Settings › Browsers: Chrome, Edge and Firefox with their profiles and the picker layout](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es.png)
 
 It also reads each browser's **profiles**, with the names you gave them, on Windows, Mac and Linux:
 
@@ -85,10 +85,6 @@ A browser it doesn't recognise gets **no** private window rather than a guessed 
 | **Key in the picker** | Optional; left empty, it uses the next one in line |
 
 Useful for portable browsers, development builds or a browser the system doesn't register. The form includes sample arguments: `--profile-directory="Profile 1"` for a Chromium profile, `--user-data-dir=…` for a separate browser with its own history, or `-P "Work"` for a Firefox profile.
-
-## Apps for files
-
-At the end of the page, **Apps for files** lets you choose, for each type of file, which apps appear in the picker below the browsers. None appear until you choose them.
 
 ## Installed a new browser?
 

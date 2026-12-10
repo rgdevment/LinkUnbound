@@ -1,6 +1,7 @@
 export type Theme = "system" | "light" | "dark";
 /// The serde names of `PickerStyle` in `crates/linkunbound-core/src/prefs.rs`; Tiles is `sheet`.
-export type PickerStyle = "bear" | "classic" | "sheet" | "compact" | "keys" | "orbit" | "text";
+/// Orbit is left out for now: the core reads a saved `orbit` as the bear.
+export type PickerStyle = "bear" | "classic" | "sheet" | "compact" | "keys" | "text";
 
 /// Every style, in the order Appearance offers them.
 export const STYLES: readonly PickerStyle[] = [
@@ -9,12 +10,8 @@ export const STYLES: readonly PickerStyle[] = [
   "sheet",
   "compact",
   "keys",
-  "orbit",
   "text",
 ];
-
-/// The most destinations Orbit puts on its ring; with more, the picker is drawn as Tabear.
-export const ORBIT_MOST = 9;
 export type PickerPosition = "pointer" | "center";
 export type TextSize = "small" | "normal" | "large";
 export type Density = "compact" | "normal" | "comfortable";
