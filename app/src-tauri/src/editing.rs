@@ -138,9 +138,6 @@ fn hex(raw: &str) -> Option<String> {
         .then(|| format!("#{}", digits.to_ascii_lowercase()))
 }
 
-/// Read on every list; an account photo is a few kilobytes.
-const PICTURE_MOST: u64 = 1024 * 1024;
-
 fn picture_data(path: &str) -> Option<String> {
     use base64::Engine;
     let path = std::path::Path::new(path);
@@ -151,10 +148,7 @@ fn picture_data(path: &str) -> Option<String> {
     {
         return None;
     }
-    if std::fs::metadata(path).ok()?.len() > PICTURE_MOST {
-        return None;
-    }
-    let bytes = std::fs::read(path).ok()?;
+    let bytes = linkunbound_core::readable_png(path)?;
     Some(format!(
         "data:image/png;base64,{}",
         base64::engine::general_purpose::STANDARD.encode(bytes)
@@ -968,16 +962,28 @@ mod tests {
         assert_eq!(view.profiles[1].key, None);
     }
 
+    const ONE_RED_PIXEL: [u8; 70] = [
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f,
+        0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8,
+        0xcf, 0xc0, 0xf0, 0x1f, 0x00, 0x05, 0x00, 0x01, 0xff, 0x89, 0x99, 0x3d, 0x1d, 0x00, 0x00,
+        0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ];
+
     #[test]
     fn a_picture_is_read_only_from_a_local_png() {
         let dir = tempfile::tempdir().expect("a temp dir");
         let png = dir.path().join("a.png");
         let txt = dir.path().join("a.txt");
-        std::fs::write(&png, [1u8, 2, 3]).expect("write png");
-        std::fs::write(&txt, [1u8, 2, 3]).expect("write txt");
+        std::fs::write(&png, ONE_RED_PIXEL).expect("write png");
+        std::fs::write(&txt, ONE_RED_PIXEL).expect("write txt");
 
         let data = picture_data(&png.to_string_lossy()).expect("a data url");
-        assert!(data.starts_with("data:image/png;base64,"));
+        assert!(data.starts_with("data:image/png;base64,iVBORw0KGgo"));
+        for broken in [&[][..], &[1u8, 2, 3][..], &ONE_RED_PIXEL[..40]] {
+            std::fs::write(&png, broken).expect("write a broken png");
+            assert_eq!(picture_data(&png.to_string_lossy()), None);
+        }
         assert_eq!(picture_data(&txt.to_string_lossy()), None);
         assert_eq!(
             picture_data(&dir.path().join("missing.png").to_string_lossy()),

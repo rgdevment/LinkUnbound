@@ -15,6 +15,7 @@ pub mod journal;
 mod launch;
 pub mod manager;
 mod news;
+mod picture;
 mod prefs;
 mod private;
 mod report;
@@ -76,6 +77,7 @@ pub use icons::{cached_icon, prune as prune_icons};
 pub use journal::{JOURNAL, journal, note, routine, scrubbed, warn};
 pub use launch::{Destination, LaunchError, open as launch, spawn_and_forget, where_ours_opens};
 pub use news::{behind as news_behind, untold as untold_news};
+pub use picture::readable_png;
 pub use prefs::{Density, Locale, PickerPosition, PickerStyle, Preferences, TextSize, Theme};
 pub use private::private_flag_for;
 pub use report::{

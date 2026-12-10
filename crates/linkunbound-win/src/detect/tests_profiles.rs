@@ -13,6 +13,15 @@ fn write(path: &Path, text: &str) {
     std::fs::write(path, text).unwrap();
 }
 
+fn a_photo(path: &Path) {
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let mut encoder = png::Encoder::new(std::fs::File::create(path).unwrap(), 1, 1);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(&[255, 0, 0, 255]).unwrap();
+}
+
 fn folders(root: &Path, names: &[&str]) {
     for name in names {
         std::fs::create_dir_all(root.join(name)).unwrap();
@@ -205,7 +214,7 @@ fn chromium_of_a_vendor_the_table_lacks_is_found_by_the_generic_rule() {
         &data.join("Local State"),
         r#"{"profile":{"last_used":"Profile 1","info_cache":{"Default":{"name":"One","profile_color_seed":-16776961,"use_gaia_picture":true},"Profile 1":{"name":"Two"}}}}"#,
     );
-    write(&data.join(r"Default\Google Profile Picture.png"), "png");
+    a_photo(&data.join(r"Default\Google Profile Picture.png"));
 
     let found = machine.detected_with_roaming(None);
 

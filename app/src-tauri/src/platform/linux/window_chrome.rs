@@ -40,6 +40,17 @@ impl WindowChrome for Current {
     fn places_the_picker(&self) -> bool {
         session::current().backend != Backend::Wayland
     }
+
+    /// Mutter puts a window that did not get the focus below the one that has it, and only a
+    /// transient one stays over its parent; GTK lets go of it when the parent goes.
+    fn keep_over<R: Runtime>(&self, window: &WebviewWindow<R>, under: &WebviewWindow<R>) {
+        let (child, parent) = (window.clone(), under.clone());
+        let _ = window.run_on_main_thread(move || {
+            if let (Ok(child), Ok(parent)) = (child.gtk_window(), parent.gtk_window()) {
+                child.set_transient_for(Some(&parent));
+            }
+        });
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]

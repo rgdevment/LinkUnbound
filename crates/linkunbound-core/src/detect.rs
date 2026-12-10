@@ -247,11 +247,8 @@ fn account_picture(profile_dir: &Path, info: &serde_json::Value) -> Option<Strin
         return None;
     }
     let path = profile_dir.join(file);
-    if path.is_file() {
-        path.to_str().map(str::to_owned)
-    } else {
-        None
-    }
+    crate::readable_png(&path)?;
+    path.to_str().map(str::to_owned)
 }
 
 #[must_use]
@@ -434,7 +431,7 @@ mod tests {
 
     fn touch(path: &Path) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, b"png").unwrap();
+        fs::write(path, crate::picture::ONE_RED_PIXEL).unwrap();
     }
 
     #[rustfmt::skip]
@@ -653,6 +650,52 @@ mod tests {
     }
 
     #[test]
+    fn a_red_seed_on_a_profile_found_later_is_the_browser_s_own_color() {
+        let dir = user_data_with(&json!({"profile": {"info_cache": {
+            "Default": {"name": "Personal", "profile_color_seed": -14310915}
+        }}}));
+        let first = chromium_profiles_at(dir.path());
+        assert_eq!(first.profiles.len(), 1);
+
+        fs::write(
+            dir.path().join("Local State"),
+            json!({"profile": {"info_cache": {
+                "Default": {"name": "Personal", "profile_color_seed": -14310915},
+                "Profile 2": {"name": "Recien-creado", "profile_color_seed": -65536}
+            }}})
+            .to_string(),
+        )
+        .unwrap();
+        let again = chromium_profiles_at(dir.path());
+
+        let red = again.profiles.iter().find(|p| p.id == "Profile 2").unwrap();
+        assert_eq!(red.color.as_deref(), Some("#ff0000"));
+    }
+
+    #[test]
+    fn an_account_picture_that_does_not_decode_is_no_picture() {
+        let dir = user_data_with(&json!({"profile": {"info_cache": {
+            "Default": {"name": "A", "use_gaia_picture": true, "profile_color_seed": -65536},
+            "Profile 1": {"name": "B", "use_gaia_picture": true},
+            "Profile 2": {"name": "C", "use_gaia_picture": true}
+        }}}));
+        let photo = |id: &str| dir.path().join(id).join("Google Profile Picture.png");
+        for id in ["Default", "Profile 1", "Profile 2"] {
+            fs::create_dir_all(dir.path().join(id)).unwrap();
+        }
+        fs::write(photo("Default"), b"").unwrap();
+        fs::write(photo("Profile 1"), &crate::picture::ONE_RED_PIXEL[..40]).unwrap();
+        fs::write(photo("Profile 2"), crate::picture::ONE_RED_PIXEL).unwrap();
+        let found = chromium_profiles_at(dir.path());
+        let of = |id: &str| found.profiles.iter().find(|p| p.id == id).unwrap();
+
+        assert_eq!(of("Default").picture, None);
+        assert_eq!(of("Default").color.as_deref(), Some("#ff0000"));
+        assert_eq!(of("Profile 1").picture, None);
+        assert!(of("Profile 2").picture.is_some());
+    }
+
+    #[test]
     fn a_custom_picture_name_is_used_and_a_hostile_one_is_not() {
         let dir = user_data_with(&json!({"profile": {"info_cache": {
             "Default": {"use_gaia_picture": true, "gaia_picture_file_name": "me.png"},
@@ -787,6 +830,13 @@ mod tests {
         let hex = |v: serde_json::Value| argb_to_hex(&v);
 
         assert_eq!(hex(json!(-5715974)).as_deref(), Some("#a8c7fa"));
+        assert_eq!(hex(json!(-65536)).as_deref(), Some("#ff0000"));
+        assert_eq!(hex(json!(4294901760u32)).as_deref(), Some("#ff0000"));
+        assert_eq!(hex(json!(-16711936)).as_deref(), Some("#00ff00"));
+        assert_eq!(hex(json!(-16776961)).as_deref(), Some("#0000ff"));
+        assert_eq!(hex(json!(-1)).as_deref(), Some("#ffffff"));
+        assert_eq!(hex(json!(-2147483648i64)).as_deref(), Some("#000000"));
+        assert_eq!(hex(json!(16711680)), None);
         assert_eq!(hex(json!(4279312947u32)).as_deref(), Some("#112233"));
         assert_eq!(hex(json!(0)), None);
         assert_eq!(hex(json!(1122867)), None);
