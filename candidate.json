@@ -1,34 +1,34 @@
 {
-  "version": "2.19.0-rc.1",
-  "notes": "https://github.com/rgdevment/LinkUnbound/releases/tag/v2.19.0-rc.1",
+  "version": "2.19.0-rc.2",
+  "notes": "https://github.com/rgdevment/LinkUnbound/releases/tag/v2.19.0-rc.2",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.1/tabear-installer-2.19.0-rc.1-windows-x86_64.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVE3eUpjRUdtMGhGYWVrdkhiRGNkQUhvZnBnSEc1bWY3eExxekxqbCs1eDB6T2oyNVJxNXBMN3N3YlFZeEFWNXdiMm5TRDlIdlkzN3ZRei9WbWtlUHdnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODc0MzI5CWZpbGU6dGFiZWFyLWluc3RhbGxlci0yLjE5LjAtcmMuMS13aW5kb3dzLXg4Nl82NC5leGUJdmVyc2lvbjoyLjE5LjAtcmMuMQptSjJpcHRuR2duUlNqQjF6M0l0b1pWbXYxY1RjVDJOaXM3NVlXK3RjQlY1VTg5TDUwUEwxcnYwemFhNTFvcm9xNk5UVmtRZXgyRzdBNWZJK09qc3hDZz09Cg=="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.2/tabear-installer-2.19.0-rc.2-windows-x86_64.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVFMa2U3WFVYRm5aeUF3aTVreDJtK1g5N1BwWmwvY1FMV2J4Q1FLSUxLYW9NZWk4MjNMMjhVRmFRb3lGTnlTL0dkdzFxT3kzMFJmSnRRMmFRVmJRN1EwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA0Mzc3CWZpbGU6dGFiZWFyLWluc3RhbGxlci0yLjE5LjAtcmMuMi13aW5kb3dzLXg4Nl82NC5leGUJdmVyc2lvbjoyLjE5LjAtcmMuMgo2MnBkVWxNcGxMQjF2TVdJK2ZjRVhCTUhaR2RieVphajhnWHRnbTFFTTFDcVUvZmo3d09iVzFad1hMaitqUkRyTlh1MnBiZElCVzBaSTNTOTdJMUFBUT09Cg=="
     },
     "darwin-aarch64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.1/tabear-2.19.0-rc.1-macos-aarch64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVp0d21SbjNJUTBJRUUwRmJLSXJpMXFjZVAxZmdUUDh3dUFwY3BnVUNTK0hKb0ZYd3BoVzJhcnpUR0Vna2FGSVA5dE0ra0h2eDRrRGxVVFZFV3lGTmdnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODc0MzI5CWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4xLW1hY29zLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMTkuMC1yYy4xCmUwRFVxM1Nuc0hteEVZVXdQcWp6VnFoRHNsVXpvS28xSUkyM292Rmd6SWpGUTREQVBiUGN2WEFTOW5pY05Ed0pYRUdGVTRIcytJZ2JYVXdla1hrdURnPT0K"
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.2/tabear-2.19.0-rc.2-macos-aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVFsOWhVNWdObUlQMGp0eGhoeFJYaEx5MFlTTUNGQkUwTXJIazFHcTUyeVJGbFRscjExdDMyck1mM0srMnhVMDVmVzkzOUlRVExUR3ZzNkI2SFdRdFFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA0Mzc3CWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4yLW1hY29zLWFhcmNoNjQuYXBwLnRhci5negl2ZXJzaW9uOjIuMTkuMC1yYy4yCjVUT0RHZVE3eFB0azZkVjdxT1lFV1Bqb2NBOEFQbW14SkNjNzU1eUpadGNtV3hJSkptZEVMRGYvRk1YMGlHMmtkbi91MjZVY202UjgvaFh4WDVjU0FBPT0K"
     },
     "darwin-x86_64": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.1/tabear-2.19.0-rc.1-macos-x86_64.app.tar.gz",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVpsck90ZG04MkFFSUNaa2xKT0tWZStldmFWblkzaXZ2ZGtIZ21yTkl4S2R5ckN6N25yQVZLbndqeW5hd29ad3RyQ1VBUEcwcUxFcEwwNDg2dTkzdHdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODc0MzMwCWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4xLW1hY29zLXg4Nl82NC5hcHAudGFyLmd6CXZlcnNpb246Mi4xOS4wLXJjLjEKSlNwVkRhenBCUFJKSlJkdnUyWDB5RldIcGdmRE9HSlpoQ2RlUjZDUWNabFlnYWhnZTZaS00zeGZuQmhHc2NLdnJOSnJMVFlQdmtLS1Bkc3I3QlZmRFE9PQo="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.2/tabear-2.19.0-rc.2-macos-x86_64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVJXV1NabktINXVaYklsMDlLUlpia2NDaDdxQUtCd0VJZ1RubURPWXo0U0VNM3Y1OW5GUXRzSGhLODRwMzAwbUJrRHh4bmRFTXhsQ3E0bk5JS29GQUFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA0Mzc3CWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4yLW1hY29zLXg4Nl82NC5hcHAudGFyLmd6CXZlcnNpb246Mi4xOS4wLXJjLjIKR2s0Q25LdE11dlVlUS9SUXFZd1hyTDBIdWVrZE1BRzFXbmtXNHJZdFVXYVJvenZvOTJoWFpmYmRWakRyVmpnR05udkJsTHlHTTFUaEFscWpqV0dxQmc9PQo="
     },
     "linux-x86_64-deb": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.1/tabear-2.19.0-rc.1-linux-x86_64.deb",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVWVKQ0dkZ0g2SkRBeVRYbmpaOTBpUDhCczZndWtmQjNyZURjbU9yUzFCbHV2NXhWVGErQ0YzTEpTdGZCMkhjN2huRDJIZll3QTR1QzVqaC96U0YvcFFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODc0MzMwCWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4xLWxpbnV4LXg4Nl82NC5kZWIJdmVyc2lvbjoyLjE5LjAtcmMuMQpmTmpwZ21yaDk4UXl6ZzhuYVlXbHpYak1oQTN4TkkrdjVrWlpxOWtwSXpUakNoWkY3bUcrMEdXTlNadWtiV3oyci9lK2I4R0o2NENuZHRsSHdjOG1Bdz09Cg=="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.2/tabear-2.19.0-rc.2-linux-x86_64.deb",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVWJ1UFRPcWZUZVV1QUJsdGR3bUZkNGZvTC9Ma1NsMnZITG84aXBBU3NBc0phdVdpZXNkOUNoVnd1MXpkUUJwelJQZ1ljR2MwbWZWR2VvQ0Rwd2RZRlFRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA0Mzc3CWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4yLWxpbnV4LXg4Nl82NC5kZWIJdmVyc2lvbjoyLjE5LjAtcmMuMgo5MVduQnh6cTh6Y2JrNng0RGpNSG4xc0hzQjJIZUxZOFd5eGVBUzJXVE1lWlkrd1kvQWhxbWRranRzSlZCRFowVnBkc0l3TVRwR3czVmp1Ty9QQy9DQT09Cg=="
     },
     "linux-x86_64-rpm": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.1/tabear-2.19.0-rc.1-linux-x86_64.rpm",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVWFNaW5CTW83K1g2WW5icHBNdVJrdGFDcXd6Y2k5aGpXemhYbG01V0hXZkh0ZlU3UjhjeWpwQ3FsUkxPRWVmb2JWMTFoK0lGb25NdXRQUWk3TlYxZndBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODc0MzMwCWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4xLWxpbnV4LXg4Nl82NC5ycG0JdmVyc2lvbjoyLjE5LjAtcmMuMQplYXAzMVFLeXJpbGZOdFhJdHVCZDhyRFhsSmNxNjhWc3FleG9PcFJoVHRZNGRIbHcvemlLNEVtMGtzNHZ5TEpFQ1BtemVUc0V2M3k5LzEvUXZUYUJDUT09Cg=="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.2/tabear-2.19.0-rc.2-linux-x86_64.rpm",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVF3bjFVTlNmY29RUThhS1Z6SVl5YkpUL0JWY3Vaa1hqb3hRTkJVNUI0ekZNK0NnZG9zd2c5bVJKdnFCWGRWSnloM29ic2dOVHFBaDNOYU5tcGdZb3d3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA0Mzc4CWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4yLWxpbnV4LXg4Nl82NC5ycG0JdmVyc2lvbjoyLjE5LjAtcmMuMgpNSDV3eDFBeHJsSCs2bXY4OHhxS1plUmxFeWtMenFkSzJvbFZvTUIrcjFVM1dGdDJmYXJIY1RweFBWUkhUSjNHU1k1alJnd3QvRnVJaDk5aW8zbkJEQT09Cg=="
     },
     "linux-aarch64-deb": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.1/tabear-2.19.0-rc.1-linux-aarch64.deb",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVhOa3I5NExuYnNOUDBtUW1tT3JRV2FzWXpUd2Z6Mnh1ZkVTeTFnckJpWlhZOGNybjkxakp3SjZKZlVFLzQ2TWpUMzFmK0VaeWFTaWFEYkJIWU03NWdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODc0MzMwCWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4xLWxpbnV4LWFhcmNoNjQuZGViCXZlcnNpb246Mi4xOS4wLXJjLjEKZmE3VEdSUGZZb3lBMzVBc0Y0T3c0QVRJNFhjL2ErRktGUTNHWm40QTY3K0Zid3J3N3l0amV1Q0lkTkVlenV1QTRUNGxVNVhENFNVRHFzQWx2RTkxQnc9PQo="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.2/tabear-2.19.0-rc.2-linux-aarch64.deb",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVpNRXBxMHoxWExWNXVsbXhyeWNSMEUrU1J6bjZIVGpDQTQwbEVqRE5xYmJPNm9sdXlqMFFoQ0lDV2FZaTJvVDVYL2tNdlM2OHd2a1A2SC8xZTRhV0FzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA0Mzc4CWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4yLWxpbnV4LWFhcmNoNjQuZGViCXZlcnNpb246Mi4xOS4wLXJjLjIKc2FzVzQyT1hCNUxjeXlEQUJrZnp6UHhvQ2Y0bmp2WmxNazQ1aUVMclhXeGhMOUZUbnBGZk0wcW0ybTVmN1Q2N1dneXpCSWduSnQyTmF1WUFmTndsREE9PQo="
     },
     "linux-aarch64-rpm": {
-      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.1/tabear-2.19.0-rc.1-linux-aarch64.rpm",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVRPRkl2TXNON3JSRlZRTisrOEpiQzJrdnNTaFpRSUZrRHdHMnIycks0aUU1Q0Zzc3lJbmdZU2dwYi9MbFdCZVR5L3F5SVFFSjFiK3EwYWNOTXIrZUFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2ODc0MzMwCWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4xLWxpbnV4LWFhcmNoNjQucnBtCXZlcnNpb246Mi4xOS4wLXJjLjEKWDUvNEczL3Q0d3VNQlFaOXcvRHhPMFFuRXp0L2V6ZkxrZTNsRXA0RGpjc3h2Rm9valZJdWNaakMvdmlWc0h6a0xJUGJ5a3o4VnZNdDhLTHZvaklwQmc9PQo="
+      "url": "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.2/tabear-2.19.0-rc.2-linux-aarch64.rpm",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTYVNycXJWS2ZlVVRVWS9ERVU4OFN0ZzRiYmxvMzFyMFpqbzZWY0ZTK2pIWU5lNnNkR0tVVVJyNG5Vcm5HU3NDa3RPOGcyZlJnNy90dFd0UkFKSlhwTXhNVkdrM21zbmdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTA0Mzc4CWZpbGU6dGFiZWFyLTIuMTkuMC1yYy4yLWxpbnV4LWFhcmNoNjQucnBtCXZlcnNpb246Mi4xOS4wLXJjLjIKbGZHTEJUVHhsU0VMVnJpdlBkR3FvM3YrM3d1alZmNGZvV3BGMWRQWGdXOWpveG1CaVVBVWJLamllVFFPQzhuZ1JOc2RGVjEyQ1JCM2U2eUdYZUdNQ3c9PQo="
     }
   }
 }
