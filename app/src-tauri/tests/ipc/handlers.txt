@@ -1,4 +1,5 @@
 about
+appearance_desktop
 appearance_get
 appearance_reset
 appearance_set

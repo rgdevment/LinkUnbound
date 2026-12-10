@@ -1,9 +1,18 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { current } from "./current";
-import { type Platform, platform, wear } from "./index";
-import { linux } from "./linux";
+import { type Platform, platform, wear, wearDesktop } from "./index";
+import { linux, linuxOnKde } from "./linux";
 import { macos } from "./macos";
 import { windows } from "./windows";
+
+const asked = vi.fn();
+let answer: () => Promise<unknown> = () => Promise.resolve("gnome");
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (...a: unknown[]) => {
+    asked(...a);
+    return answer();
+  },
+}));
 
 const modules = import.meta.glob<Record<string, unknown>>(["./*.ts", "!./*.test.ts"], {
   eager: true,
@@ -31,7 +40,7 @@ const KEYS = [
 
 describe("every system file", () => {
   it("covers windows, macos and linux", () => {
-    expect(systems.map((s) => s.file).sort()).toEqual(["linux", "macos", "windows"]);
+    expect([...new Set(systems.map((s) => s.file))].sort()).toEqual(["linux", "macos", "windows"]);
   });
 
   it.each(systems)("$file answers every field with an allowed value", ({ file, value }) => {
@@ -68,6 +77,21 @@ it("linux is windows apart from its name, its words, how it is chosen, the blur,
   expect(linux.font).toContain("Adwaita Sans");
 });
 
+it("linux on KDE is linux apart from the corners and the font, which are KDE's", () => {
+  expect(linuxOnKde).toEqual({
+    ...linux,
+    corners: { win: 6, card: 5, ctl: 4, key: 3, button: 4 },
+    font: linuxOnKde.font,
+  });
+  expect(linuxOnKde.font.startsWith('"Noto Sans"')).toBe(true);
+});
+
+it.each([linux, linuxOnKde])("the corners of $name nest from window down to key", ({ corners }) => {
+  expect(corners.win).toBeGreaterThanOrEqual(corners.card);
+  expect(corners.card).toBeGreaterThanOrEqual(corners.ctl);
+  expect(corners.ctl).toBeGreaterThanOrEqual(corners.key);
+});
+
 it("every system takes its releases from tabear's own feed", () => {
   const without = systems.filter((s) => !s.value.offersUpdates).map((s) => s.file);
   expect(without).toEqual([]);
@@ -75,7 +99,7 @@ it("every system takes its releases from tabear's own feed", () => {
 
 it("only linux does without the blur behind the page", () => {
   const without = systems.filter((s) => !s.value.blursBehind).map((s) => s.file);
-  expect(without).toEqual(["linux"]);
+  expect([...new Set(without)]).toEqual(["linux"]);
 });
 
 describe("the system the window runs on", () => {
@@ -131,5 +155,51 @@ describe("wear", () => {
     const root = document.createElement("div");
     wear(root);
     expect(root.style.getPropertyValue("--font")).toBe(platform().font);
+  });
+});
+
+describe("wearDesktop", () => {
+  const worn = (root: HTMLElement) => ({
+    win: root.style.getPropertyValue("--r-win"),
+    font: root.style.getPropertyValue("--font"),
+  });
+  const gnome = { win: `${linux.corners.win}px`, font: linux.font };
+  const kde = { win: `${linuxOnKde.corners.win}px`, font: linuxOnKde.font };
+
+  beforeEach(() => asked.mockReset());
+
+  it("keeps GNOME's corners and letters when Rust says gnome", async () => {
+    answer = () => Promise.resolve("gnome");
+    const root = document.createElement("div");
+    wear(root, linux);
+    await wearDesktop(root, linux);
+    expect(asked).toHaveBeenCalledWith("appearance_desktop");
+    expect(worn(root)).toEqual(gnome);
+  });
+
+  it("puts on KDE's corners and letters when Rust says kde", async () => {
+    answer = () => Promise.resolve("kde");
+    const root = document.createElement("div");
+    wear(root, linux);
+    await wearDesktop(root, linux);
+    expect(worn(root)).toEqual(kde);
+    expect(root.classList.contains("no-blur")).toBe(true);
+  });
+
+  it("stays on GNOME when Rust cannot answer", async () => {
+    answer = () => Promise.reject(new Error("no such command"));
+    const root = document.createElement("div");
+    wear(root, linux);
+    await wearDesktop(root, linux);
+    expect(worn(root)).toEqual(gnome);
+  });
+
+  it.each([windows, macos])("does not ask Rust on $name", async (system) => {
+    const root = document.createElement("div");
+    wear(root, system);
+    const before = worn(root);
+    await wearDesktop(root, system);
+    expect(asked).not.toHaveBeenCalled();
+    expect(worn(root)).toEqual(before);
   });
 });

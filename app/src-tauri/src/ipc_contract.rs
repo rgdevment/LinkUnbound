@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 use crate::about::Build;
-use crate::appearance::Appearance;
+use crate::appearance::{Appearance, Desktop};
 use crate::apps::KindView;
 use crate::editing::{BrowserView, ColorFrom, ProfileView};
 use crate::fonts::Fonts;
@@ -270,6 +270,7 @@ fn answers() -> BTreeMap<&'static str, Value> {
         ("updates_automatically_set", to(settings())),
         ("fonts_list", to(Fonts::sample())),
         ("appearance_get", look()),
+        ("appearance_desktop", to(Desktop::Kde)),
         ("appearance_set", look()),
         ("appearance_reset", look()),
         ("picker_preview", nothing.clone()),

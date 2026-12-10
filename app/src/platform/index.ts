@@ -1,4 +1,6 @@
+import { invoke } from "@tauri-apps/api/core";
 import { current } from "./current";
+import { linux, linuxOnKde } from "./linux";
 
 /// What the settings window does differently on each system. Every system answers every
 /// field; nothing outside this folder asks which system it is.
@@ -51,4 +53,12 @@ export function wear(root: HTMLElement, system: Platform = platform()) {
     root.style.setProperty(name, `${px}px`);
   }
   root.style.setProperty("--font", system.font);
+}
+
+/// Linux wears the corners and letters of its desktop, which only Rust can read. Until it
+/// answers, or if it cannot, the page keeps GNOME's; no other system asks.
+export async function wearDesktop(root: HTMLElement, system: Platform = platform()) {
+  if (system !== linux) return;
+  const desktop = await invoke<"gnome" | "kde">("appearance_desktop").catch(() => "gnome");
+  if (desktop === "kde") wear(root, linuxOnKde);
 }

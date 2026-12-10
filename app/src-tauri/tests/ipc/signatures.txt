@@ -1,4 +1,5 @@
 about() -> Build
+appearance_desktop() -> Desktop
 appearance_get() -> Appearance
 appearance_reset(app: AppHandle) -> Result<Appearance, String>
 appearance_set(app: AppHandle, appearance: Appearance) -> Result<Appearance, String>
