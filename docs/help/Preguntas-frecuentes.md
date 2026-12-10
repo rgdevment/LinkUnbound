@@ -46,7 +46,7 @@ En el selector: `1`–`9` y luego letras para elegir, `Shift` para privado, `Ctr
 No viene incluido, a propósito: no hay nube. Las reglas son un archivo de texto (`rules.json`); puedes copiarlo a otro equipo con tabear cerrado. En otro sistema, las reglas de aplicación pueden no coincidir, porque las aplicaciones se nombran distinto en Windows, macOS y Linux.
 
 **¿Funciona en Linux?**
-Sí, en beta: con GNOME o KDE Plasma, en Wayland o X11, desde un paquete `.deb` o `.rpm`. Por ahora solo se ha probado en máquinas virtuales (Ubuntu 24.04 y 26.04, Debian 13 y Fedora con KDE Plasma), así que en hardware real algo todavía puede sorprenderte; si pasa, [cuéntanos](https://github.com/rgdevment/LinkUnbound/issues/new?template=bug_report.yml). En Wayland el selector se abre en el centro de la pantalla, porque Wayland no les dice a las apps dónde está el puntero. Consulta [[Instalación|Instalación#linux-beta]].
+Sí, en beta: con GNOME o KDE Plasma, en Wayland o X11, desde un paquete `.deb` o `.rpm`. Por ahora solo se ha probado en máquinas virtuales (Ubuntu 24.04 y 26.04, Debian 13 y Fedora con KDE Plasma), así que en hardware real algo todavía puede sorprenderte; si pasa, [cuéntanos](https://github.com/rgdevment/LinkUnbound/issues/new?template=bug_report.yml). En Wayland tu escritorio decide dónde se abre el selector, porque Wayland no les deja a las apps ubicar sus ventanas. Consulta [[Instalación|Instalación#linux-beta]].
 
 **¿En qué idiomas está?**
 Inglés y español, elegido automáticamente según tu sistema o en **Ajustes › Aplicación**. ¿Quieres agregar el tuyo? Consulta [[Cómo ayudar|Cómo-ayudar]].

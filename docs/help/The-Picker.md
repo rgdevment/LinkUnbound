@@ -1,6 +1,6 @@
 # The picker
 
-The picker is the small window that appears when a link has no [[rule|Rules]]: next to your pointer, or in the middle of the screen if you prefer (always in the middle on Wayland). It's built to be answered in one keystroke and then get out of the way.
+The picker is the small window that appears when a link has no [[rule|Rules]]: next to your pointer, or in the middle of the screen if you prefer (on Wayland, wherever your desktop places it). It's built to be answered in one keystroke and then get out of the way.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es.png" alt="The picker in the Tabear look, with the Chrome and Firefox profiles grouped under their browser and «+2»"/>

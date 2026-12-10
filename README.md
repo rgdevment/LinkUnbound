@@ -98,7 +98,7 @@ Linux support is new and has only been tested in virtual machines (Ubuntu 24.04 
 - **Rules by source app, site or file type** — send everything from Teams or Slack to your work profile, or every `.pdf` to Firefox; when a rule runs, a quiet corner notice gives you 6 seconds to **Undo**.
 - **Microsoft SafeLinks unwrapped** — stripped before any rule is evaluated, so routing matches the real destination and the picker shows where you are actually headed.
 - **Chromium profiles auto-detected** — Chrome, Edge, Brave, Vivaldi and friends appear with each profile as its own choice, every browser opens a private window with `Shift`, and you can add any custom browser by hand.
-- **Keyboard-first picker** — opens beside your cursor (in the middle of the screen on Wayland) as a list or a tile mosaic (`1`–`9` to pick, `Shift` for private, `Ctrl+C` to copy, `Esc` to dismiss).
+- **Keyboard-first picker** — opens beside your cursor (on Wayland, where your desktop places it) as a list or a tile mosaic (`1`–`9` to pick, `Shift` for private, `Ctrl+C` to copy, `Esc` to dismiss).
 - **Accepts links from other apps** — send any `http`/`https` link through `linkunbound://open?url=…` even when tabear is not the system default ([integration guide](https://www.tabear.app/docs/links-from-other-apps/)).
 
 ![Browser rules in tabear: Teams, Slack, Atlassian and Figma routed to Vivaldi Work, GitHub and Google Sheets to Chrome Personal, Proton Mail and YouTube to Firefox](resources/assets/store/screenshots/en/03-rules.png)
