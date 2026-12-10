@@ -39,6 +39,8 @@ export component Picker inherits Window {
     in property <int> columns: 3;
     in property <int> lines-shown: 1;
     in property <int> tall-shown: 0;
+    // The name of each card or tile, one to a line, for the sheet to fit the widest.
+    in property <string> card-titles;
     in property <int> browsers: 0;
     // Orbit's marks and, per row, the destination whose «+N» hides it; empty in other looks.
     in property <[OrbitSpot]> orbit-spots;
@@ -170,6 +172,16 @@ export component Picker inherits Window {
         visible: false;
     }
 
+    names-ruler := Text {
+        text: root.card-titles;
+        font-size: Measures.text-body;
+        font-weight: Measures.weight-strong;
+        visible: false;
+    }
+    property <length> names-need: root.look == Look.tiles
+        ? root.columns * (names-ruler.preferred-width + 16px + TilesRoom.gap) + 20px - TilesRoom.gap
+        : 3 * (names-ruler.preferred-width + CardsRoom.beside-name + CardsRoom.gap) + 20px - CardsRoom.gap;
+
     property <length> ask-margin: max(72px, Measures.tools-width + 8px);
     // Rounding at fractional scales can shave the exact width and elide the last letter.
     property <length> ask-slack: 4px;
@@ -214,7 +226,7 @@ export component Picker inherits Window {
     property <length> sheet-width:
         root.orbit ? 420 * root.orbit-unit
         : root.classic ? min(root.list-width, root.room-width)
-        : root.cards ? min(max(500px * Measures.grow, root.list-width, root.ask-need), root.room-width)
+        : root.cards ? min(max(500px * Measures.grow, root.list-width, root.ask-need, min(root.names-need, 640px * Measures.grow)), root.room-width)
         : root.compact-width;
     property <length> head-room: root.cards ? HeadRoom.ask : HeadRoom.address;
     property <length> body-room:

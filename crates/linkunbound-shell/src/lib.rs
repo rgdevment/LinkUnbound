@@ -265,6 +265,18 @@ pub fn show_rows(window: &Picker, rows: &[Listed]) {
     window.set_lines_shown(i32::try_from(lines.shown).unwrap_or(1));
     window.set_tall_shown(i32::try_from(lines.tall_shown()).unwrap_or(0));
     window.set_places(i32::try_from(places(&spots)).unwrap_or(i32::MAX));
+    window.set_card_titles(
+        rows.iter()
+            .zip(&spots)
+            .filter(|(_, spot)| spot.slot == 0)
+            .map(|(row, _)| row.title())
+            .collect::<Vec<_>>()
+            .join(
+                "
+",
+            )
+            .into(),
+    );
     window.set_browsers(i32::try_from(browsers(rows)).unwrap_or(i32::MAX));
     window.set_rows(Rc::new(slint::VecModel::from(listed)).into());
 }

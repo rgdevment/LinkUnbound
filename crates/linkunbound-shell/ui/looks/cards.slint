@@ -8,6 +8,8 @@ export global CardsRoom {
     out property <length> gap: 6px;
     out property <length> chip: 26px;
     out property <length> chips: self.chip + 8px;
+    // The room a card keeps around its name: padding, icon, key and the gaps between them.
+    out property <length> beside-name: 2 * 10px + 32px + 20px + 2 * 10px;
     public pure function card(tall: bool) -> length {
         Measures.card + (tall ? self.chips : 0px)
     }
@@ -124,7 +126,7 @@ export component CardsLook inherits Rectangle {
     // The slots to add a browser share the first line, the only one they appear on.
     property <length> card-height: CardsRoom.card(root.rows.length > 0 && root.rows[0].line-tall);
     // What the words of a card have: its width less the padding, the icon, the key and the gaps.
-    property <length> words-room: self.card-width - 2 * 10px - 32px - 20px - 2 * 10px;
+    property <length> words-room: self.card-width - CardsRoom.beside-name;
     // The row whose «+N» list is open, or -1.
     property <int> listing: -1;
     property <length> list-x;
