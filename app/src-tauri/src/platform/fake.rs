@@ -337,6 +337,10 @@ impl<P> WindowChrome for System<P> {
     fn bring_forward<R: Runtime>(&self, window: &WebviewWindow<R>, leave: Option<&str>) {
         self.note(format!("bring_forward {} {leave:?}", window.label()));
     }
+
+    fn keep_over<R: Runtime>(&self, window: &WebviewWindow<R>, under: &WebviewWindow<R>) {
+        self.note(format!("keep_over {} {}", window.label(), under.label()));
+    }
 }
 
 impl<P> AppLifecycle for System<P> {

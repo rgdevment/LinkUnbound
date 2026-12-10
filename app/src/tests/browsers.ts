@@ -26,6 +26,8 @@ export const CHROME = {
   name: "Google Chrome",
   short: "Chrome",
   exe: "C:/Program Files/Google/Chrome/chrome.exe",
+  profiles_from: "detection" as "detection" | "file" | "saved",
+  profiles_file: null as string | null,
   profiles: [
     profile("Default", "Personal", { is_default: true, key: "1" }),
     profile("Profile 1", "Trabajo", { hidden: true, key: "W" }),
@@ -44,6 +46,7 @@ export const CHROME = {
   keys: { "Profile 1": "W" } as Record<string, string>,
   shown_keys: { Default: "1", "Profile 1": "W" } as Record<string, string>,
   hidden_profiles: ["Profile 1"] as string[],
+  profiles_guarded: null as "unasked" | "refused" | null,
 };
 
 export const EDGE = {
@@ -78,6 +81,8 @@ export const MINE = {
   short: "Chrome sin extensiones",
   exe: "C:/Program Files/Google/Chrome/chrome.exe",
   profiles: [] as ProfileView[],
+  profiles_from: "saved" as "detection" | "file" | "saved",
+  profiles_file: null as string | null,
   private: false,
   custom: true,
   hidden: false,
@@ -89,6 +94,7 @@ export const MINE = {
   keys: {} as Record<string, string>,
   shown_keys: { "": "3" } as Record<string, string>,
   hidden_profiles: [] as string[],
+  profiles_guarded: null as "unasked" | "refused" | null,
 };
 
 export const MINE2 = {

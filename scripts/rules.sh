@@ -142,11 +142,12 @@ unsafe_stays_where_it_was_audited() {
   # native.rs is the Win32 surface the picker needs; fonts.rs asks DirectWrite and CoreText for
   # the installed families; platform/windows/shop.rs talks to the Store and reaches unsafe only to hand it a window
   # handle and to join the process apartment. The Mac crate reaches it for framework statics,
-  # blocks, a class of its own and the window behind a raw handle; its own audit test lists the
+  # blocks, a class of its own, the window behind a raw handle, the OS version and a default it keeps; its own audit test lists the
   # same files. platform/linux/webkit.rs sets WebKit's variables before any thread starts.
   local audited found
   audited="app/src-tauri/src/platform/linux/webkit.rs
 app/src-tauri/src/platform/windows/shop.rs
+crates/linkunbound-mac/src/access.rs
 crates/linkunbound-mac/src/events.rs
 crates/linkunbound-mac/src/fonts.rs
 crates/linkunbound-mac/src/glass.rs

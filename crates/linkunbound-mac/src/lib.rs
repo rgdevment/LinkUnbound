@@ -1,5 +1,6 @@
 #![cfg(target_os = "macos")]
 
+mod access;
 mod detect;
 mod events;
 mod files;
@@ -21,6 +22,7 @@ pub(crate) fn is_one_of_ours(bundle_id: &str) -> bool {
         .any(|ours| bundle_id.eq_ignore_ascii_case(ours))
 }
 
+pub use access::ask_to_read_profiles;
 pub use detect::{app_named, app_path, bundle_id_named, installed_browsers};
 pub use events::{Event, Listening, listen};
 pub use files::{running_from, trash};

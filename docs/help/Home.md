@@ -12,7 +12,7 @@
 
 You click a link in Teams, Slack, an email or a PDF, and it opens in whatever browser the system decided, in whatever profile was open last. Work ends up in your personal browser, personal things end up in the work one, and changing the default browser every week is not a plan.
 
-tabear makes itself the default browser and then asks **you**. If you already have a rule for that link, the right browser opens at once. If not, a small picker appears next to your pointer (in the middle of the screen on Wayland) and you choose with a click or a key, in a normal or a private window, in the profile you want.
+tabear makes itself the default browser and then asks **you**. If you already have a rule for that link, the right browser opens at once. If not, a small picker appears next to your pointer (on Wayland, where your desktop places it) and you choose with a click or a key, in a normal or a private window, in the profile you want.
 
 It runs on **Windows**, **macOS** and **Linux**, it's free and open source, and the links you open never leave your computer.
 

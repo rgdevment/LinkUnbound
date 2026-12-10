@@ -40,16 +40,30 @@ function describe(browser: BrowserView, t: Words): string {
   ].join(" · ");
 }
 
-function Avatar({ profile }: { profile: ProfileView }) {
-  const shape = `-ml-1.5 h-[22px] w-[22px] shrink-0 rounded-full shadow-[0_0_0_2px_var(--card)] first:ml-0 ${profile.hidden ? "opacity-35" : ""}`;
-  if (profile.picture)
-    return <img src={profile.picture} alt="" className={`${shape} object-cover`} />;
+/// Each avatar sits over the next, so the one before keeps its letter whole and the next only
+/// loses an edge its own letter never reaches. A hidden one fades on a solid disc, so the one
+/// beneath does not show through it.
+function Avatar({ profile, above }: { profile: ProfileView; above: number }) {
+  const faded = profile.hidden ? "opacity-35" : "";
   return (
     <span
-      className={`${shape} grid place-items-center text-xs font-bold text-white`}
-      style={{ background: profile.color }}
+      className="relative -ml-1 h-[22px] w-[22px] shrink-0 rounded-full bg-card shadow-[0_0_0_2px_var(--card)] first:ml-0"
+      style={{ zIndex: above }}
     >
-      {profile.initial}
+      {profile.picture ? (
+        <img
+          src={profile.picture}
+          alt=""
+          className={`h-full w-full rounded-full object-cover ${faded}`}
+        />
+      ) : (
+        <span
+          className={`grid h-full w-full place-items-center rounded-full text-xs font-bold text-white ${faded}`}
+          style={{ background: profile.color }}
+        >
+          {profile.initial}
+        </span>
+      )}
     </span>
   );
 }
@@ -153,6 +167,7 @@ export default function Browsers() {
         browser={opened}
         run={run}
         others={list.filter((o) => o.id !== opened.id)}
+        problem={problem}
         onBack={() => {
           closed.current = opened.id;
           setOpen(null);
@@ -319,9 +334,9 @@ export default function Browsers() {
                   <p className="mt-px truncate text-sm text-mut">{describe(b, t)}</p>
                 </div>
                 {b.profiles.length > 0 && (
-                  <span className="flex shrink-0" aria-hidden="true">
-                    {b.profiles.map((p) => (
-                      <Avatar key={p.id} profile={p} />
+                  <span className="isolate flex shrink-0" aria-hidden="true">
+                    {b.profiles.map((p, at) => (
+                      <Avatar key={p.id} profile={p} above={b.profiles.length - at} />
                     ))}
                   </span>
                 )}

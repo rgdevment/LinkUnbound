@@ -38,7 +38,7 @@ pub use keyboard::{digit_behind, shift_is_down};
 pub use link_source::source_app;
 pub use placing::{cursor, work_area_at};
 pub use registration::{
-    association_report, desktop_id, is_bundled, is_default_browser, open_default_apps, register,
-    unregister,
+    Holder, association_report, desktop_id, is_bundled, is_default_browser, open_default_apps,
+    register, unregister,
 };
 pub use startup::set as set_startup;

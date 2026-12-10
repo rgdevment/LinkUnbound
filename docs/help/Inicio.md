@@ -12,7 +12,7 @@
 
 Haces clic en un enlace en Teams, en Slack, en un correo o en un PDF, y se abre en el navegador que decidió el sistema, en el perfil que quedó abierto la última vez. Lo del trabajo termina en tu navegador personal, lo personal en el del trabajo, y cambiar el navegador predeterminado cada semana no es una solución.
 
-tabear se convierte en el navegador predeterminado y luego **te pregunta a ti**. Si ya tienes una regla para ese enlace, se abre al instante el navegador correcto. Si no, aparece un pequeño selector junto al puntero (en el centro de la pantalla en Wayland) y eliges con un clic o una tecla, en ventana normal o privada, en el perfil que quieras.
+tabear se convierte en el navegador predeterminado y luego **te pregunta a ti**. Si ya tienes una regla para ese enlace, se abre al instante el navegador correcto. Si no, aparece un pequeño selector junto al puntero (en Wayland, donde lo ubique tu escritorio) y eliges con un clic o una tecla, en ventana normal o privada, en el perfil que quieras.
 
 Funciona en **Windows**, **macOS** y **Linux**, es gratuito y de código abierto, y los enlaces que abres nunca salen de tu equipo.
 

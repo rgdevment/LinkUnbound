@@ -13,6 +13,8 @@ const CHROME = {
   short: "Chrome",
   exe: "C:/Program Files/Google/Chrome/chrome.exe",
   profiles: [],
+  profiles_from: "detection",
+  profiles_file: null,
   private: true,
   custom: false,
   hidden: false,
@@ -24,6 +26,7 @@ const CHROME = {
   keys: {},
   shown_keys: {},
   hidden_profiles: [],
+  profiles_guarded: null,
 } as BrowserView;
 
 function open(found = 0) {

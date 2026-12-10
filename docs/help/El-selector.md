@@ -1,6 +1,6 @@
 # El selector
 
-El selector es la ventanita que aparece cuando un enlace no tiene [[regla|Reglas]]: junto al puntero, o al centro de la pantalla si lo prefieres (en Wayland siempre al centro). Está pensado para responderse con una tecla y luego quitarse del camino.
+El selector es la ventanita que aparece cuando un enlace no tiene [[regla|Reglas]]: junto al puntero, o al centro de la pantalla si lo prefieres (en Wayland, donde lo ubique tu escritorio). Está pensado para responderse con una tecla y luego quitarse del camino.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es.png" alt="El selector en el estilo Tabear, con los perfiles de Chrome y Firefox agrupados bajo su navegador y «+2»"/>

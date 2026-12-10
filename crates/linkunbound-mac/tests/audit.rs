@@ -1,7 +1,8 @@
 use std::fs;
 use std::path::Path;
 
-const AUDITED: [&str; 7] = [
+const AUDITED: [&str; 8] = [
+    "access.rs",
     "events.rs",
     "fonts.rs",
     "glass.rs",

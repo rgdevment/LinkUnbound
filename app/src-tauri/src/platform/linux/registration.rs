@@ -1,5 +1,8 @@
+use std::collections::HashMap;
+
 use crate::platform::Registration;
 use crate::system::{Association, Health, Owner, SystemState};
+use linkunbound_linux::Holder;
 use linkunbound_platform::System;
 
 /// The extension each document type stands for, so it counts for receiving everything as it does
@@ -13,9 +16,17 @@ fn told_as(reported: &str) -> String {
     .to_owned()
 }
 
-fn association(reported: String, held: bool, owner: Option<String>) -> Association {
+fn association(
+    reported: String,
+    held: bool,
+    owner: Option<Holder>,
+    picture: impl FnOnce(&Holder) -> Option<String>,
+) -> Association {
     Association {
-        owner: owner.map(|name| Owner { name, icon: None }),
+        owner: owner.map(|holder| Owner {
+            icon: picture(&holder),
+            name: holder.name,
+        }),
         ..Association::new(told_as(&reported), held)
     }
 }
@@ -42,13 +53,22 @@ impl Registration for System {
     fn state(&self) -> SystemState {
         let bundled = linkunbound_linux::is_bundled();
         let default = linkunbound_linux::is_default_browser();
+        let mut pictures: HashMap<String, Option<String>> = HashMap::new();
         SystemState {
             health: health(bundled, default),
             registered: bundled,
             is_default: default,
             associations: linkunbound_linux::association_report()
                 .into_iter()
-                .map(|(reported, held, owner)| association(reported, held, owner))
+                .map(|(reported, held, owner)| {
+                    association(reported, held, owner, |holder| {
+                        let icon = holder.icon.as_deref()?;
+                        pictures
+                            .entry(icon.to_owned())
+                            .or_insert_with(|| crate::app_icon_data(icon, &holder.id))
+                            .clone()
+                    })
+                })
                 .collect(),
             starts_with_system: linkunbound_linux::startup::is_on(),
             startup_is_ours: true,

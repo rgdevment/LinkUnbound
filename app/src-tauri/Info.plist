@@ -38,6 +38,8 @@
 	<string>tabear opens a web page or PDF you double-clicked on your Desktop with the browser you pick.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
 	<string>tabear opens a web page or PDF you double-clicked in your Documents with the browser you pick.</string>
+	<key>NSAppDataUsageDescription</key>
+	<string>tabear reads the list of a browser's profiles (names, folders, colors and pictures) so the picker can open each one, only after you ask it to in Settings.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
 	<string>tabear opens a web page or PDF you double-clicked in your Downloads with the browser you pick.</string>
 	<key>CFBundleDocumentTypes</key>

@@ -124,6 +124,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -182,6 +185,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -240,6 +246,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -298,6 +307,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -305,6 +317,67 @@
     }
   ],
   "browsers_open_profile_manager": false,
+  "browsers_read_profiles": [
+    {
+      "args": "--flag",
+      "custom": false,
+      "exe": "browser.exe",
+      "hidden": false,
+      "hidden_profiles": [
+        "Other"
+      ],
+      "icon": "data:image/png;base64,AAAA",
+      "icon_path": "icon.png",
+      "id": "browser-1",
+      "keys": {
+        "Default": "p"
+      },
+      "name": "Browser",
+      "private": true,
+      "private_flag": "--private",
+      "profile_names": [
+        [
+          "Default",
+          "Personal"
+        ],
+        [
+          "Other",
+          "Other"
+        ]
+      ],
+      "profiles": [
+        {
+          "color": "#3b74f2",
+          "color_from": "person",
+          "hidden": false,
+          "id": "Default",
+          "initial": "P",
+          "is_default": true,
+          "key": "P",
+          "name": "Personal",
+          "picture": "data:image/png;base64,AAAA"
+        },
+        {
+          "color": "#1c9366",
+          "color_from": "tabear",
+          "hidden": true,
+          "id": "Other",
+          "initial": "O",
+          "is_default": false,
+          "key": null,
+          "name": "Other",
+          "picture": null
+        }
+      ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
+      "short": "Browser",
+      "shown_keys": {
+        "Default": "p"
+      }
+    }
+  ],
   "browsers_remove": [
     {
       "args": "--flag",
@@ -357,6 +430,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -415,6 +491,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -473,6 +552,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -553,6 +635,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -611,6 +696,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -669,6 +757,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -727,6 +818,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -785,6 +879,9 @@
           "picture": null
         }
       ],
+      "profiles_file": null,
+      "profiles_from": "detection",
+      "profiles_guarded": "refused",
       "short": "Browser",
       "shown_keys": {
         "Default": "p"
@@ -855,6 +952,9 @@
             "picture": null
           }
         ],
+        "profiles_file": null,
+        "profiles_from": "detection",
+        "profiles_guarded": "refused",
         "short": "Browser",
         "shown_keys": {
           "Default": "p"
@@ -1071,6 +1171,7 @@
   },
   "system_open_default_apps": null,
   "system_open_elsewhere": null,
+  "system_open_files_and_folders": null,
   "system_register_anyway": {
     "associations": [
       {

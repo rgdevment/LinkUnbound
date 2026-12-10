@@ -28,7 +28,7 @@
       },
       {
         "title": "Hecho para Wayland",
-        "said": "el atajo para abrir los ajustes y el inicio con la sesión pasan por los portales de tu escritorio, que te piden confirmarlos solo cuando activas la opción. tabear nunca se salta Wayland: ahí el selector se abre en el centro de la pantalla."
+        "said": "el atajo para abrir los ajustes y el inicio con la sesión pasan por los portales de tu escritorio, que te piden confirmarlos solo cuando activas la opción. tabear nunca se salta Wayland: ahí tu escritorio decide dónde se abre el selector."
       },
       {
         "title": "Se actualiza solo",
@@ -58,7 +58,7 @@
       },
       {
         "title": "Made for Wayland",
-        "said": "The shortcut that opens the settings and starting with your session go through your desktop's portals, which ask you to confirm them only when you turn the option on. tabear never goes around Wayland, so there the picker opens in the middle of the screen."
+        "said": "The shortcut that opens the settings and starting with your session go through your desktop's portals, which ask you to confirm them only when you turn the option on. tabear never goes around Wayland, so there your desktop decides where the picker opens."
       },
       {
         "title": "Updates itself",

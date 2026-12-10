@@ -14,4 +14,7 @@ pub trait WindowChrome {
     fn places_the_picker(&self) -> bool {
         true
     }
+
+    /// Keeps `window` stacked over `under` where the window manager will not raise it on asking.
+    fn keep_over<R: Runtime>(&self, window: &WebviewWindow<R>, under: &WebviewWindow<R>);
 }

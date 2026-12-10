@@ -13,6 +13,18 @@ pub enum ColorFrom {
     Tabear,
 }
 
+/// Where a browser's profiles were read, so the screen names the place it really read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProfilesFrom {
+    /// The browser's own files, found by detection.
+    Detection,
+    /// The Local State of the folder a browser added by hand opens, named in `profiles_file`.
+    File,
+    /// tabear's own list: a browser added by hand whose profiles no file gave.
+    Saved,
+}
+
 #[derive(Debug, serde::Serialize)]
 pub struct ProfileView {
     pub id: String,
@@ -35,6 +47,9 @@ pub struct BrowserView {
     pub short: String,
     pub exe: String,
     pub profiles: Vec<ProfileView>,
+    pub profiles_from: ProfilesFrom,
+    /// The file the profiles of a browser added by hand were read from, when one gave them.
+    pub profiles_file: Option<String>,
     /// Named, not just counted: a rule can point at one profile of a browser,
     /// so the screen has to be able to offer them apart.
     pub profile_names: Vec<(String, String)>,
@@ -53,6 +68,7 @@ pub struct BrowserView {
     pub shown_keys: BTreeMap<String, char>,
     /// The profiles kept out of the picker, by id.
     pub hidden_profiles: Vec<String>,
+    pub profiles_guarded: Option<linkunbound_core::Guarded>,
 }
 
 pub fn seen(browser: &Browser, shown_keys: BTreeMap<String, char>) -> BrowserView {
@@ -70,8 +86,20 @@ pub fn seen_with(
         .iter()
         .map(|p| profile_view(browser, p, default, &shown_keys, &picture))
         .collect();
+    let profiles_file = browser
+        .custom
+        .then(|| browser.profile_sources.first())
+        .flatten()
+        .map(|path| path.to_string_lossy().into_owned());
+    let profiles_from = match (browser.custom, &profiles_file) {
+        (false, _) => ProfilesFrom::Detection,
+        (true, Some(_)) => ProfilesFrom::File,
+        (true, None) => ProfilesFrom::Saved,
+    };
     BrowserView {
         profiles,
+        profiles_from,
+        profiles_file,
         profile_names: browser
             .profiles
             .iter()
@@ -91,6 +119,7 @@ pub fn seen_with(
         keys: browser.keys.clone(),
         shown_keys,
         hidden_profiles: browser.hidden_profiles.iter().cloned().collect(),
+        profiles_guarded: browser.profiles_guarded,
     }
 }
 
@@ -136,9 +165,6 @@ fn hex(raw: &str) -> Option<String> {
         .then(|| format!("#{}", digits.to_ascii_lowercase()))
 }
 
-/// Read on every list; an account photo is a few kilobytes.
-const PICTURE_MOST: u64 = 1024 * 1024;
-
 fn picture_data(path: &str) -> Option<String> {
     use base64::Engine;
     let path = std::path::Path::new(path);
@@ -149,10 +175,7 @@ fn picture_data(path: &str) -> Option<String> {
     {
         return None;
     }
-    if std::fs::metadata(path).ok()?.len() > PICTURE_MOST {
-        return None;
-    }
-    let bytes = std::fs::read(path).ok()?;
+    let bytes = linkunbound_core::readable_png(path)?;
     Some(format!(
         "data:image/png;base64,{}",
         base64::engine::general_purpose::STANDARD.encode(bytes)
@@ -471,7 +494,7 @@ fn holder_of(all: &[Browser], id: &str, key: char) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        ColorFrom, Edit, added, all_shown, edited, hidden_in, keyed, picture_data,
+        ColorFrom, Edit, ProfilesFrom, added, all_shown, edited, hidden_in, keyed, picture_data,
         profile_colored_in, profile_hidden_in, profile_made_default_in, profiles_ordered_in, seen,
         seen_with,
     };
@@ -493,6 +516,22 @@ mod tests {
                 .collect(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_browser_left_unread_reaches_the_screen_marked_so() {
+        let mut guarded = browser("chrome", &[("Default", "Work")]);
+        assert_eq!(seen(&guarded, BTreeMap::new()).profiles_guarded, None);
+
+        guarded.profiles_guarded = Some(linkunbound_core::Guarded::Refused);
+        let view = seen(&guarded, BTreeMap::new());
+        assert_eq!(
+            view.profiles_guarded,
+            Some(linkunbound_core::Guarded::Refused)
+        );
+        assert_eq!(view.profiles.len(), 1);
+        let json = serde_json::to_value(&view).unwrap();
+        assert_eq!(json["profiles_guarded"], "refused");
     }
 
     #[test]
@@ -845,6 +884,29 @@ mod tests {
     }
 
     #[test]
+    fn names_where_the_profiles_were_read() {
+        let detected = browser("chrome", &[("Default", "Work")]);
+        let view = seen(&detected, Default::default());
+        assert_eq!(view.profiles_from, ProfilesFrom::Detection);
+        assert_eq!(view.profiles_file, None);
+
+        let mut saved = browser("custom-1", &[("Default", "Work")]);
+        saved.custom = true;
+        let view = seen(&saved, Default::default());
+        assert_eq!(view.profiles_from, ProfilesFrom::Saved);
+        assert_eq!(view.profiles_file, None);
+
+        let mut read = saved.clone();
+        read.profile_sources = vec!["C:/Apps/Thorium/User Data/Local State".into()];
+        let view = seen(&read, Default::default());
+        assert_eq!(view.profiles_from, ProfilesFrom::File);
+        assert_eq!(
+            view.profiles_file.as_deref(),
+            Some("C:/Apps/Thorium/User Data/Local State")
+        );
+    }
+
+    #[test]
     fn clearing_a_color_falls_back_to_the_browser_one_or_to_tabear() {
         for clear in [None, Some("  ")] {
             let mut own = browser("chrome", &[("Default", "Work"), ("Profile 1", "Home")]);
@@ -950,16 +1012,28 @@ mod tests {
         assert_eq!(view.profiles[1].key, None);
     }
 
+    const ONE_RED_PIXEL: [u8; 70] = [
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f,
+        0x15, 0xc4, 0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8,
+        0xcf, 0xc0, 0xf0, 0x1f, 0x00, 0x05, 0x00, 0x01, 0xff, 0x89, 0x99, 0x3d, 0x1d, 0x00, 0x00,
+        0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ];
+
     #[test]
     fn a_picture_is_read_only_from_a_local_png() {
         let dir = tempfile::tempdir().expect("a temp dir");
         let png = dir.path().join("a.png");
         let txt = dir.path().join("a.txt");
-        std::fs::write(&png, [1u8, 2, 3]).expect("write png");
-        std::fs::write(&txt, [1u8, 2, 3]).expect("write txt");
+        std::fs::write(&png, ONE_RED_PIXEL).expect("write png");
+        std::fs::write(&txt, ONE_RED_PIXEL).expect("write txt");
 
         let data = picture_data(&png.to_string_lossy()).expect("a data url");
-        assert!(data.starts_with("data:image/png;base64,"));
+        assert!(data.starts_with("data:image/png;base64,iVBORw0KGgo"));
+        for broken in [&[][..], &[1u8, 2, 3][..], &ONE_RED_PIXEL[..40]] {
+            std::fs::write(&png, broken).expect("write a broken png");
+            assert_eq!(picture_data(&png.to_string_lossy()), None);
+        }
         assert_eq!(picture_data(&txt.to_string_lossy()), None);
         assert_eq!(
             picture_data(&dir.path().join("missing.png").to_string_lossy()),

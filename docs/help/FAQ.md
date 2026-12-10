@@ -46,7 +46,7 @@ In the picker: `1`–`9` and then letters to choose, `Shift` for private, `Ctrl+
 Not built in, on purpose: there's no cloud. The rules are a plain file (`rules.json`); you can copy it to another computer with tabear closed. On another system, app rules may not match, since apps are named differently on Windows, macOS and Linux.
 
 **Does it work on Linux?**
-Yes, as a beta: with GNOME or KDE Plasma, on Wayland or X11, from a `.deb` or `.rpm` package. So far it has only been tested in virtual machines (Ubuntu 24.04 and 26.04, Debian 13 and Fedora with KDE Plasma), so on real hardware something may still surprise you; if it does, [tell us](https://github.com/rgdevment/LinkUnbound/issues/new?template=bug_report.yml). On Wayland the picker opens in the middle of the screen, because Wayland doesn't tell apps where the pointer is. See [[Installation|Installation#linux-beta]].
+Yes, as a beta: with GNOME or KDE Plasma, on Wayland or X11, from a `.deb` or `.rpm` package. So far it has only been tested in virtual machines (Ubuntu 24.04 and 26.04, Debian 13 and Fedora with KDE Plasma), so on real hardware something may still surprise you; if it does, [tell us](https://github.com/rgdevment/LinkUnbound/issues/new?template=bug_report.yml). On Wayland your desktop decides where the picker opens, because Wayland doesn't let apps place their windows. See [[Installation|Installation#linux-beta]].
 
 **Which languages does it speak?**
 English and Spanish, chosen automatically from your system or under **Settings › Application**. Want to add yours? See [[How to help|How-to-Help]].

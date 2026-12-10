@@ -6,6 +6,7 @@ mod config;
 mod detect;
 pub mod fonts;
 mod gecko;
+mod guarded;
 pub mod home;
 mod hostile;
 mod i18n;
@@ -14,6 +15,7 @@ pub mod journal;
 mod launch;
 pub mod manager;
 mod news;
+mod picture;
 mod prefs;
 mod private;
 mod report;
@@ -68,12 +70,14 @@ pub use detect::{
     hand_added_chromium_profiles, id_for, profiles_in,
 };
 pub use gecko::{GeckoProfile, GeckoProfiles, gecko_profiles};
+pub use guarded::{Consent, Guarded, guarded_on_mac, left_unread, macos_major};
 pub use hostile::{as_file_name, disarm, is_remote};
 pub use i18n::{Language, Strings};
 pub use icons::{cached_icon, prune as prune_icons};
 pub use journal::{JOURNAL, journal, note, routine, scrubbed, warn};
 pub use launch::{Destination, LaunchError, open as launch, spawn_and_forget, where_ours_opens};
 pub use news::{behind as news_behind, untold as untold_news};
+pub use picture::readable_png;
 pub use prefs::{Density, Locale, PickerPosition, PickerStyle, Preferences, TextSize, Theme};
 pub use private::private_flag_for;
 pub use report::{
