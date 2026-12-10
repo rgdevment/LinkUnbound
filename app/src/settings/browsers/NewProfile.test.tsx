@@ -24,6 +24,7 @@ const CHROME = {
   keys: {},
   shown_keys: {},
   hidden_profiles: [],
+  profiles_guarded: null,
 } as BrowserView;
 
 function open(found = 0) {

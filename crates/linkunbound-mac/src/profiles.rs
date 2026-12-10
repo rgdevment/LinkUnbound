@@ -2,17 +2,25 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use linkunbound_core::{
-    GeckoProfile, Profile, chromium_home_for_bundle_id, chromium_home_on_mac, chromium_profiles_at,
-    gecko_profiles,
+    GeckoProfile, Guarded, Profile, chromium_home_for_bundle_id, chromium_home_on_mac,
+    chromium_profiles_at, gecko_profiles,
 };
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Found {
     pub profiles: Vec<Profile>,
     pub sources: Vec<PathBuf>,
+    pub guarded: Option<Guarded>,
 }
 
 impl Found {
+    pub fn unread(guarded: Guarded) -> Self {
+        Self {
+            guarded: Some(guarded),
+            ..Self::default()
+        }
+    }
+
     /// A seed kept once: after that the person's order rules.
     pub fn order(&self) -> Vec<String> {
         self.profiles.iter().map(|p| p.id.clone()).collect()
@@ -81,16 +89,37 @@ fn support(home: &Path) -> PathBuf {
     home.join("Library").join("Application Support")
 }
 
+pub(crate) fn folder_of(bundle_id: &str, app: &Path) -> Option<&'static str> {
+    match family(bundle_id, app)? {
+        Family::Chromium(below) | Family::Gecko(below) => Some(below),
+    }
+}
+
+fn refused(path: &Path) -> bool {
+    std::fs::File::open(path).is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied)
+}
+
 pub(crate) fn profiles_for(bundle_id: &str, app: &Path, home: &Path) -> Found {
     match family(bundle_id, app) {
         Some(Family::Chromium(below)) => {
-            let read = chromium_profiles_at(&support(home).join(below));
+            let user_data = support(home).join(below);
+            if refused(&user_data.join("Local State")) {
+                return Found::unread(Guarded::Refused);
+            }
+            let read = chromium_profiles_at(&user_data);
             Found {
                 profiles: read.profiles,
                 sources: read.sources,
+                guarded: None,
             }
         }
-        Some(Family::Gecko(below)) => gecko_found(&support(home).join(below), app),
+        Some(Family::Gecko(below)) => {
+            let root = support(home).join(below);
+            if refused(&root.join("profiles.ini")) {
+                return Found::unread(Guarded::Refused);
+            }
+            gecko_found(&root, app)
+        }
         None => Found::default(),
     }
 }
@@ -103,6 +132,7 @@ fn gecko_found(root: &Path, app: &Path) -> Found {
     Found {
         profiles,
         sources: read.sources,
+        guarded: None,
     }
 }
 

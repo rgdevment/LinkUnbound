@@ -136,6 +136,19 @@ fn browsers_show_all() -> Result<Vec<BrowserView>, String> {
     keep(all_shown(catalogue()))
 }
 
+/// The person asked in so many words, so the one read macOS may refuse happens now, in context.
+#[tauri::command]
+fn browsers_read_profiles(id: String) -> Result<Vec<BrowserView>, String> {
+    let browser = catalogue()
+        .into_iter()
+        .find(|b| b.id == id)
+        .ok_or_else(|| format!("no browser {id}"))?;
+    if !system::ask_to_read_profiles(&browser.exe) {
+        return Err("profilesUnreadable".to_owned());
+    }
+    keep(catalogue())
+}
+
 #[tauri::command(async)]
 fn browsers_open_profile_manager(id: String) -> Result<bool, String> {
     profile_manager_of(&catalogue(), &id, open_profile_manager)
@@ -840,6 +853,7 @@ pub fn run() {
             browsers_make_profile_default,
             browsers_show_all,
             browsers_open_profile_manager,
+            browsers_read_profiles,
             browsers_set_grouped,
             browsers_remove,
             browsers_add,
@@ -869,6 +883,7 @@ pub fn run() {
             system::system_set_registered,
             system::system_set_startup,
             system::system_open_default_apps,
+            system::system_open_files_and_folders,
             system::system_repair,
             system::system_register_anyway,
             system_open_elsewhere,

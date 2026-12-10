@@ -11,6 +11,7 @@ browsers_duplicate
 browsers_list
 browsers_make_profile_default
 browsers_open_profile_manager
+browsers_read_profiles
 browsers_remove
 browsers_reorder
 browsers_reorder_profiles
@@ -48,6 +49,7 @@ system_is_default
 system_legacy
 system_open_default_apps
 system_open_elsewhere
+system_open_files_and_folders
 system_register_anyway
 system_repair
 system_retire_legacy

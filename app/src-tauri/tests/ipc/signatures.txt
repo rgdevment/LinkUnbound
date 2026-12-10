@@ -11,6 +11,7 @@ browsers_duplicate(id: String) -> Result<Vec<BrowserView>, String>
 browsers_list() -> Vec<BrowserView>
 browsers_make_profile_default(id: String, profile: String) -> Result<Vec<BrowserView>, String>
 browsers_open_profile_manager(id: String) -> Result<bool, String>
+browsers_read_profiles(id: String) -> Result<Vec<BrowserView>, String>
 browsers_remove(id: String) -> Result<Vec<BrowserView>, String>
 browsers_reorder(ids: Vec<String>) -> Result<Vec<BrowserView>, String>
 browsers_reorder_profiles(id: String, profiles: Vec<String>) -> Result<Vec<BrowserView>, String>
@@ -48,6 +49,7 @@ system_is_default() -> bool
 system_legacy() -> Option<Legacy>
 system_open_default_apps() -> Result<(), String>
 system_open_elsewhere(url: String) -> Result<(), String>
+system_open_files_and_folders() -> Result<(), String>
 system_register_anyway() -> Result<SystemState, String>
 system_repair() -> Result<SystemState, String>
 system_retire_legacy() -> Result<(), String>

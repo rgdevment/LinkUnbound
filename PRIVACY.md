@@ -175,8 +175,11 @@ Earlier versions kept everything in `%LOCALAPPDATA%\LinkUnbound\`, and the Store
 | Kept aside | `rules.1x.json`, `browsers.1x.json` (the 1.x files, kept once when upgrading), `preferences.unread.json` (a preferences file that could not be read) |
 | Icons    | `~/Library/Application Support/LinkUnbound/icons/`               |
 | Previous default browser | `~/Library/Preferences/dev.rgdevment.linkunbound.plist` |
+| Browser folders you let tabear read, and the ones macOS refused | `~/Library/Preferences/dev.rgdevment.linkunbound.plist` |
 
 On macOS, setting tabear as the default browser records which application held that role before (its bundle identifier, nothing else), so that "stop being the default" can hand the links back to it.
+
+From macOS 27 on, the system keeps the folders where Chrome, Brave, Edge and Firefox store their profiles away from other apps. tabear reads the list of profiles there only after you press «Read profiles» on that browser's screen in Settings, and if macOS refuses, it stops trying until you allow it in System Settings › Privacy & Security › Files & Folders and press «Try again». It records only which of those folders you asked it to read and which macOS refused.
 
 `preferences.json` holds your settings — theme, language, shortcut — and two marks that exist only so the app can ask you for a GitHub star once, at a sensible moment rather than on day one: the date you first opened the settings window, and whether you have already answered. They are read on that screen and nowhere else, they never leave your machine, and deleting the file resets them.
 

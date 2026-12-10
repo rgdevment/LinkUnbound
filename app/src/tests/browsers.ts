@@ -48,6 +48,7 @@ export const CHROME = {
   keys: { "Profile 1": "W" } as Record<string, string>,
   shown_keys: { Default: "1", "Profile 1": "W" } as Record<string, string>,
   hidden_profiles: ["Profile 1"] as string[],
+  profiles_guarded: null as "unasked" | "refused" | null,
 };
 
 export const EDGE = {
@@ -93,6 +94,7 @@ export const MINE = {
   keys: {} as Record<string, string>,
   shown_keys: { "": "3" } as Record<string, string>,
   hidden_profiles: [] as string[],
+  profiles_guarded: null as "unasked" | "refused" | null,
 };
 
 export const MINE2 = {

@@ -5,7 +5,8 @@ use objc2::Message;
 use objc2_app_kit::NSWorkspace;
 use objc2_foundation::{NSArray, NSBundle, NSDictionary, NSLocale, NSString, NSURL};
 
-use crate::profiles::{Found, profiles_for};
+use crate::access::{Kept, guarded_profiles, running_macos_major};
+use crate::profiles::Found;
 
 /// Answers for a bundle id and the path of its bundle: the real one reads the user's home, and
 /// a check may point it at another.
@@ -102,7 +103,13 @@ fn profiles_at_home(bundle_id: &str, app: &str) -> Found {
     let Some(home) = std::env::var_os("HOME") else {
         return Found::default();
     };
-    profiles_for(bundle_id, Path::new(app), &PathBuf::from(home))
+    guarded_profiles(
+        bundle_id,
+        Path::new(app),
+        &PathBuf::from(home),
+        running_macos_major(),
+        &Kept,
+    )
 }
 
 fn bundle_name(app: &Path) -> String {
@@ -229,6 +236,7 @@ fn read_bundle_with(found: &NSURL, profiles: Profiles<'_>) -> Option<Browser> {
         profile_order: found.order(),
         profiles: found.profiles,
         profile_sources: found.sources,
+        profiles_guarded: found.guarded,
         exe: path,
         ..Default::default()
     })
