@@ -110,6 +110,14 @@ describe("settings", () => {
     expect(invoke).toHaveBeenCalledWith("appearance_get");
   });
 
+  /// The cards clip their content, so in the flex column they would shrink to nothing without this.
+  it("keeps the cards of the page from shrinking in its column", async () => {
+    answers(BASE);
+    await opened();
+    await screen.findByRole("heading", { name: "Predeterminadas" });
+    expect(document.querySelector("main")).toHaveClass("[&>*]:shrink-0");
+  });
+
   it("asks for the window once it has painted", async () => {
     answers(BASE);
     await opened();

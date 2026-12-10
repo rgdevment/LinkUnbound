@@ -152,6 +152,8 @@ const KIND: Record<string, Key> = {
   ".mht": "defaultsKindWebFile",
   ".mhtml": "defaultsKindWebFile",
   ".svg": "defaultsKindImage",
+  ".webp": "defaultsKindPicture",
+  ".avif": "defaultsKindPicture",
   ".pdf": "defaultsKindDocument",
 };
 
@@ -224,7 +226,9 @@ function Row({
               )}
               <span className="truncate">{t("defaultsOpenedBy", { app: owner.name })}</span>
             </>
-          ) : null}
+          ) : (
+            <span className="truncate text-mut">{t("defaultsNoOwner")}</span>
+          )}
         </div>
         {held ? (
           <Tag tone="good">tabear</Tag>

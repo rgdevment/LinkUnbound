@@ -246,7 +246,8 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
         </div>
       </nav>
 
-      <main className="scroller flex min-w-0 flex-1 flex-col gap-4 p-5">
+      {/* A card clips what it holds, so in a full column it would shrink instead of scrolling. */}
+      <main className="scroller flex min-w-0 flex-1 flex-col gap-4 p-5 [&>*]:shrink-0">
         {page !== "about" && (
           <h1 className="text-lg font-semibold">
             {t(PAGES.find((p) => p.id === page)?.label ?? "navDefaults")}

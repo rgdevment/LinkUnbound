@@ -325,6 +325,22 @@ describe("rows", () => {
     expect(within(rowOf(".pdf")).queryByRole("button")).toBeNull();
   });
 
+  it("says that no app opens a type nobody owns and tabear does not hold", () => {
+    view({
+      ...BASE,
+      associations: [{ scheme: ".shtml", held: false, owner: null, optional: true }],
+    });
+    expect(within(rowOf(".shtml")).getByText("Ninguna app lo abre por ahora")).toBeInTheDocument();
+  });
+
+  it.each([".webp", ".avif"])("calls %s an image under its name", (scheme) => {
+    view({
+      ...BASE,
+      associations: [{ scheme, held: false, owner: null, optional: false }],
+    });
+    expect(within(rowOf(scheme)).getByText("Imagen")).toBeInTheDocument();
+  });
+
   it("mentions the mail left out", () => {
     view(MISSING);
     expect(screen.getByText(/El correo \(mailto\) queda fuera/)).toBeInTheDocument();
