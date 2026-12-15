@@ -2,8 +2,10 @@
 # Only what release.yml builds; left open, the graph walks platforms tabear never ships to.
 targets = [
   "aarch64-apple-darwin",
+  "aarch64-unknown-linux-gnu",
   "x86_64-apple-darwin",
   "x86_64-pc-windows-msvc",
+  "x86_64-unknown-linux-gnu",
 ]
 
 [licenses]
@@ -37,13 +39,30 @@ allow-wildcard-paths = true
 
 [advisories]
 yanked = "deny"
-# Unmaintained rather than vulnerable, reached only through Slint and
-# not ours to replace. Listed one by one so a new advisory still fails the build.
-# The GTK3 entries Tisty carries are absent on purpose: this ships to Windows and
-# macOS only.
+# Transitive unsound advisories count too: the default only looks at our own direct dependencies,
+# and that hid glib from GTK3, which every Linux package ships.
+unsound = "all"
+# Unmaintained or unsound rather than vulnerable, each reached through Slint, Tauri or GTK3 with no
+# release that drops it. Listed one by one so a new advisory still fails the build.
+# cargo audit reads the whole lock and also names bincode (RUSTSEC-2025-0141): it is an optional
+# dependency of typed-index-collections that i-slint-compiler never turns on, so it is not in this
+# graph and needs no entry.
 ignore = [
   "RUSTSEC-2026-0441", # pin-utils, via Slint's spin_on
   "RUSTSEC-2026-0543", # chrono, via i-slint-core
+  # Linux only, from GTK3 0.18, which tauri, wry, tao and muda pin; both are gone by gtk-rs 0.20.
+  # linkunbound-settings uses gtk 0.18 too, to match tauri, and moving it alone would not drop them.
+  "RUSTSEC-2024-0429", # glib 0.18 VariantStrIter, which tabear's own code never calls
+  "RUSTSEC-2024-0370", # proc-macro-error, via glib-macros 0.18
+  # Linux only, from zbus 5, which Slint's winit backend, ksni and the Tauri opener and
+  # single-instance plugins pin; zbus 6 folds these crates in. linkunbound-linux uses zbus 5 too,
+  # and moving it alone would not drop them.
+  "RUSTSEC-2026-0370", # zvariant
+  "RUSTSEC-2026-0371", # zbus_names
+  "RUSTSEC-2026-0372", # zvariant_derive
+  # Linux only, via sctk-adwaita 0.10 -> ab_glyph -> owned_ttf_parser, which vendor/winit keeps
+  # as upstream winit 0.30 has it.
+  "RUSTSEC-2026-0192", # ttf-parser
 ]
 
 [sources]
