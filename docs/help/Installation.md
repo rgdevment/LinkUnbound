@@ -14,7 +14,7 @@
 ### winget
 
 ```powershell
-winget install rgdevment.LinkUnbound
+winget install tabear
 ```
 
 The Windows Package Manager takes the same installer from GitHub Releases, checks it against the hash in its catalogue, and installs it for your user. From then on tabear keeps itself up to date, so `winget upgrade --all` leaves it alone; `winget upgrade rgdevment.LinkUnbound` still works when you name it.
