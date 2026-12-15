@@ -140,6 +140,14 @@ mod tests {
         const { assert!(!<Current as Arrival>::DECIDES_LATER_ON_A_PLAIN_LAUNCH) };
     }
 
+    #[test]
+    fn a_panic_counts_its_frames_from_where_this_program_is_loaded() {
+        let base = Current.image_base().expect("a base");
+        let here = steps as fn(Backend, Result<(), String>) -> (Result<(), String>, usize) as usize;
+        assert!(here > base);
+        assert_eq!(Some(base), linkunbound_linux::image_base());
+    }
+
     /// What the choice was asked, with what the display would have answered.
     fn steps(backend: Backend, select: Result<(), String>) -> (Result<(), String>, usize) {
         let asked = RefCell::new(0);
