@@ -450,6 +450,40 @@ describe("settings", () => {
     }
   });
 
+  /// Anchored outside the pane, a hidden radio stretched the window past its content on Windows.
+  it("keeps everything placed absolutely inside the pane that scrolls, on every page", async () => {
+    answers(BASE, { browsers_list: () => Promise.resolve([]) });
+    await opened();
+    const positioned = (el: Element) =>
+      ["relative", "absolute", "fixed", "sticky"].some(
+        (p) => el.classList.contains(p) || (el as HTMLElement).style.position === p,
+      );
+    for (const [name, heading] of [
+      ["Predeterminadas", "Predeterminadas"],
+      ["Reglas", "Reglas"],
+      ["Navegadores", "Navegadores"],
+      ["Apariencia", "Apariencia"],
+      ["Aplicación", "Aplicación"],
+      ["Mantenimiento", "Mantenimiento"],
+      ["Acerca de", "Tabear"],
+    ]) {
+      await go(name);
+      await screen.findByRole("heading", { name: heading });
+      if (name === "Apariencia") await screen.findByRole("switch", { name: "Contraste alto" });
+      if (name === "Reglas") {
+        await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
+        await screen.findByRole("radio", { name: "Todo el sitio" });
+      }
+      const main = document.querySelector("main") as HTMLElement;
+      const placed = [...main.querySelectorAll(".sr-only, .absolute, [style*='absolute']")];
+      for (const el of placed) {
+        let up = el.parentElement;
+        while (up && up !== main && !positioned(up)) up = up.parentElement;
+        expect(up === main ? positioned(main) : up !== null, `${name}: ${el.outerHTML}`).toBe(true);
+      }
+    }
+  });
+
   it("shows one section at a time", async () => {
     answers(BASE, { browsers_list: () => Promise.resolve([]) });
     await opened();
