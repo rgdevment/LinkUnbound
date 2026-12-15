@@ -59,10 +59,10 @@
 
 **Windows — Microsoft Store** *(recommended)*: [Get it from Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC) — one click, automatic updates, no SmartScreen warnings.
 
-**Windows — winget:** installs the release build (the ID keeps the old name because winget cannot rename package IDs; tabear updates itself afterwards):
+**Windows — winget:** installs the release build, and tabear updates itself afterwards (its package ID, `rgdevment.LinkUnbound`, keeps the old name because winget cannot rename IDs):
 
 ```powershell
-winget install rgdevment.LinkUnbound
+winget install tabear
 ```
 
 **macOS — Homebrew** *(signed and notarized; picks Apple Silicon or Intel automatically)*:

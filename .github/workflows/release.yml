@@ -2031,6 +2031,14 @@ jobs:
       KOMAC: "2.16.0"
       KOMAC_SHA256: 7d2707fa6210f2789a3702de49fbd150b736dbf426ee0b9bc8e098736f9fd82d
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            app/src-tauri/winget
+            scripts/winget-metadata.mjs
+          sparse-checkout-cone-mode: false
+
       - name: Open the pull request that adds this version
         shell: bash
         env:
@@ -2048,4 +2056,23 @@ jobs:
           curl -fsSL --retry 3 -o "$tarball"             "https://github.com/russellbanks/Komac/releases/download/v$KOMAC/$tarball"
           echo "$KOMAC_SHA256  $tarball" | sha256sum -c -
           tar xzf "$tarball" komac
-          ./komac update rgdevment.LinkUnbound --version "$VERSION" --submit             --urls "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/tabear-installer-$VERSION-windows-x86_64.exe"
+          # --dry-run skips komac's own check for an existing pull request, and submit has none.
+          if gh api "repos/microsoft/winget-pkgs/contents/manifests/r/rgdevment/LinkUnbound/$VERSION" >/dev/null 2>&1; then
+            echo "rgdevment.LinkUnbound $VERSION is already in the catalogue"; exit 0
+          fi
+          open=$(gh pr list --repo microsoft/winget-pkgs --state open --search "rgdevment.LinkUnbound $VERSION in:title" --json number --jq length)
+          if [ "$open" != "0" ]; then
+            echo "a pull request for rgdevment.LinkUnbound $VERSION is already open"; exit 0
+          fi
+          out="$RUNNER_TEMP/winget"
+          ./komac update rgdevment.LinkUnbound --version "$VERSION" --dry-run --output "$out" \
+            --urls "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/tabear-installer-$VERSION-windows-x86_64.exe"
+          version_manifest=$(find "$out" -name rgdevment.LinkUnbound.yaml -print -quit)
+          if [ -z "$version_manifest" ]; then
+            echo "::error::komac wrote no manifests to $out"
+            exit 1
+          fi
+          manifests=$(dirname "$version_manifest")
+          node scripts/winget-metadata.mjs app/src-tauri/winget "$manifests"
+          grep -q '^Moniker: tabear' "$manifests/rgdevment.LinkUnbound.locale.en-US.yaml"
+          ./komac submit "$manifests" --yes
