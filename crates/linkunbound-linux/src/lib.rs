@@ -11,6 +11,7 @@ pub mod dressing;
 pub mod focus;
 pub mod fonts;
 pub mod icons;
+mod image;
 pub mod keyboard;
 pub mod link_source;
 pub mod placing;
@@ -34,6 +35,7 @@ pub use focus::{
     take_the_keyboard,
 };
 pub use icons::icon_for;
+pub use image::image_base;
 pub use keyboard::{digit_behind, shift_is_down};
 pub use link_source::source_app;
 pub use placing::{cursor, work_area_at};

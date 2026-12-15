@@ -34,6 +34,10 @@ impl Arrival for Current {
         linkunbound_linux::settings_app::token_for_settings()
     }
 
+    fn image_base(&self) -> Option<usize> {
+        linkunbound_linux::image_base()
+    }
+
     /// winit talks to the display server the session chose, and every window carries tabear's
     /// app id and the activation token its link arrived with. Prepared once, on the thread that
     /// runs Slint's loop (winit allows one loop per process): a second call answers what the
