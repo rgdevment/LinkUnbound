@@ -75,7 +75,7 @@ tracing = { version = "0.1", default-features = false, features = ["log"] }
 lto = "fat"
 codegen-units = 1
 strip = "debuginfo"
-# A panic is logged as offsets: the lines go to the PDB CI keeps, and macOS keeps the names for atos.
+# A panic is logged as offsets: the lines go to the PDB CI keeps, and macOS and Linux keep the names.
 debug = "line-tables-only"
 
 [workspace.lints.rust]

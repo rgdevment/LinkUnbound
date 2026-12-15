@@ -34,6 +34,10 @@ impl Arrival for Current {
         linkunbound_linux::settings_app::token_for_settings()
     }
 
+    fn image_base(&self) -> Option<usize> {
+        linkunbound_linux::image_base()
+    }
+
     /// winit talks to the display server the session chose, and every window carries tabear's
     /// app id and the activation token its link arrived with. Prepared once, on the thread that
     /// runs Slint's loop (winit allows one loop per process): a second call answers what the
@@ -134,6 +138,14 @@ mod tests {
         Current.comes_back_after_updates();
         conformance::arrival(&Current, &fake::System::<OtherLike>::new());
         const { assert!(!<Current as Arrival>::DECIDES_LATER_ON_A_PLAIN_LAUNCH) };
+    }
+
+    #[test]
+    fn a_panic_counts_its_frames_from_where_this_program_is_loaded() {
+        let base = Current.image_base().expect("a base");
+        let here = steps as fn(Backend, Result<(), String>) -> (Result<(), String>, usize) as usize;
+        assert!(here > base);
+        assert_eq!(Some(base), linkunbound_linux::image_base());
     }
 
     /// What the choice was asked, with what the display would have answered.

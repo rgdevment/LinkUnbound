@@ -42,3 +42,26 @@ atos -o tabear.app/Contents/MacOS/linkunbound-shell -arch arm64 -l 0x100000000 0
 
 On an Intel Mac's log, use `-arch x86_64`. A name `atos` leaves starting with
 `_R` is Rust's own mangling, which `llvm-cxxfilt` reads.
+
+### Linux
+
+The binaries keep their function names, so the shipped one is enough; it gives
+the function, not the line. The `.deb` and the `.rpm` are built apart and their
+binaries differ, so take the package of the format and the architecture that
+logged the panic. The binaries are position-independent and start at `0`, so
+the offset is the address `addr2line`, from binutils, reads:
+
+```sh
+dpkg-deb -x tabear-<version>-linux-x86_64.deb deb
+addr2line -f -C -e deb/usr/bin/linkunbound-shell 0x1d01
+```
+
+An `.rpm` is unpacked into a folder of its own and read the same way:
+
+```sh
+mkdir rpm && rpm2archive - < tabear-<version>-linux-x86_64.rpm | tar -xz -C rpm
+addr2line -f -C -e rpm/usr/bin/linkunbound-shell 0x1d01
+```
+
+An ARM log takes the `-linux-aarch64` package, which the same `addr2line` reads.
+Logs from 2.19.0 have only `?`: Linux writes offsets from the next release on.
