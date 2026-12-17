@@ -1,5 +1,48 @@
 [
   {
+    "version": "2.20.0",
+    "headline": {
+      "es": "Las actualizaciones te siguen encontrando, y llegan firmadas",
+      "en": "Updates keep finding you, and they arrive signed"
+    },
+    "es": [
+      {
+        "title": "Siempre sabe dónde buscar",
+        "said": "tabear busca las versiones nuevas primero en tabear.app, luego en rgment.dev y luego en GitHub. Así te sigue encontrando aunque el repositorio cambie de nombre o se pierda un dominio."
+      },
+      {
+        "title": "Una firma pensada para el futuro",
+        "said": "cada archivo que anuncia una versión va firmado con SLH-DSA, una firma hecha para resistir a las computadoras cuánticas. Si una fuente lo altera o intenta devolverte a una versión vieja, tabear la ignora y pregunta a la siguiente. El instalador sigue firmado como siempre."
+      },
+      {
+        "title": "Tú decides",
+        "said": "en Ajustes › Aplicación puedes apagar la búsqueda en segundo plano o poner tu propia fuente de actualizaciones, que se consulta antes que las nuestras."
+      },
+      {
+        "title": "Descargas desde tabear.app",
+        "said": "el enlace para descargar tabear y «Ver todas las versiones» ahora llevan a tabear.app."
+      }
+    ],
+    "en": [
+      {
+        "title": "Always knows where to look",
+        "said": "tabear looks for new versions first at tabear.app, then at rgment.dev and then on GitHub. That way it keeps finding you even if the repository is renamed or a domain is lost."
+      },
+      {
+        "title": "A signature built for the future",
+        "said": "Every file that announces a version is signed with SLH-DSA, a signature made to hold up against quantum computers. If a source tampers with it or tries to send you back to an older version, tabear ignores it and asks the next one. The installer is still signed as before."
+      },
+      {
+        "title": "Your call",
+        "said": "In Settings › Application you can turn off the background check or set your own update source, which is asked before ours."
+      },
+      {
+        "title": "Downloads from tabear.app",
+        "said": "The link to download tabear and See every release now take you to tabear.app."
+      }
+    ]
+  },
+  {
     "version": "2.19.0",
     "headline": {
       "es": "Tabear llega a Linux y conoce tus perfiles",
