@@ -38,6 +38,12 @@ test("a signature that does not name tabear fails", { skip }, () => {
   assert.equal(run("latest.json", "notabear.sig", "a.pub").status, 1);
 });
 
+test("a legacy signature fails even from the right key", { skip }, () => {
+  const r = run("latest.json", "legacy.sig", "c.pub");
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /not a prehashed minisign signature/);
+});
+
 test("tampered bytes fail", { skip }, () => {
   const r = run("tampered.json", "latest.json.sig", "a.pub");
   assert.equal(r.status, 1);

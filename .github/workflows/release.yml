@@ -391,6 +391,15 @@ jobs:
           PREBUILT: ${{ steps.bundler.outputs.prebuilt }}
         run: node "$TAURI" build --no-bundle --config "$PREBUILT"
 
+      - name: The feed key is inside the binary
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          if ! grep -aqF "$TABEAR_FEED_KEY" target/release/linkunbound-settings.exe; then
+            echo "::error::target/release/linkunbound-settings.exe was built without the feed key and would read its feed unsigned"
+            exit 1
+          fi
+
       - name: What the bundle job must find unchanged
         id: sum
         shell: bash
@@ -744,6 +753,14 @@ jobs:
           TAURI: ${{ steps.bundler.outputs.tauri }}
           PREBUILT: ${{ steps.bundler.outputs.prebuilt }}
         run: node "$TAURI" build --target "$TARGET" --no-bundle --config "$PREBUILT"
+
+      - name: The feed key is inside the binary
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          if ! grep -aqF "$TABEAR_FEED_KEY" "target/$TARGET/release/linkunbound-settings"; then
+            echo "::error::"target/$TARGET/release/linkunbound-settings" was built without the feed key and would read its feed unsigned"
+            exit 1
+          fi
 
       - name: What the bundle job must find unchanged
         id: sum
@@ -1178,6 +1195,14 @@ jobs:
           TAURI: ${{ steps.bundler.outputs.tauri }}
           PREBUILT: ${{ steps.bundler.outputs.prebuilt }}
         run: node "$TAURI" build --no-bundle --config "$PREBUILT"
+
+      - name: The feed key is inside the binary
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          if ! grep -aqF "$TABEAR_FEED_KEY" target/release/linkunbound-settings; then
+            echo "::error::target/release/linkunbound-settings was built without the feed key and would read its feed unsigned"
+            exit 1
+          fi
 
       # The bundler writes the semver as it is, and dpkg and rpm both read 2.19.0-beta.1 as newer than 2.19.0.
       - name: Bundle, with a candidate's version written the way dpkg and rpm order it

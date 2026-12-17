@@ -9,6 +9,8 @@ const OTHER_KEY: &[u8] = include_bytes!("../tests/feed/otherkey.sig");
 const TAMPERED: &[u8] = include_bytes!("../tests/feed/tampered.json");
 const KEY_A: &str = include_str!("../tests/feed/a.pub");
 const KEY_B: &str = include_str!("../tests/feed/b.pub");
+const KEY_C: &str = include_str!("../tests/feed/c.pub");
+const LEGACY: &[u8] = include_bytes!("../tests/feed/legacy.sig");
 
 fn list(count: usize) -> Vec<String> {
     (0..count)
@@ -30,6 +32,11 @@ fn a_signature_for_another_file_name_is_not_trusted() {
     assert!(!trusted(FEED, SIGNED, &[KEY_A], "candidate.json"));
     assert!(!trusted(FEED, WRONG_NAME, &[KEY_A], "latest.json"));
     assert!(trusted(FEED, WRONG_NAME, &[KEY_A], "candidate.json"));
+}
+
+#[test]
+fn a_legacy_signature_is_not_trusted_even_from_a_known_key() {
+    assert!(!trusted(FEED, LEGACY, &[KEY_C], "latest.json"));
 }
 
 #[test]

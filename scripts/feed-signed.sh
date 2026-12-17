@@ -10,6 +10,12 @@ sig=$2
 key=$3
 name=$(basename "$file")
 
+# The app verifies prehashed signatures only, and minisign -V would accept a legacy one.
+if [ "$(sed -n 2p "$sig" | cut -c1-2)" != "RU" ]; then
+  echo "::error::$name.sig is not a prehashed minisign signature, so no copy would believe it" >&2
+  exit 1
+fi
+
 if ! said=$(minisign -V -P "$key" -m "$file" -x "$sig" 2>&1); then
   echo "::error::$name does not verify against the feed key every copy carries" >&2
   exit 1

@@ -396,6 +396,7 @@ function SourceLine({ kept, save }: { kept: string; save: (source: string) => vo
   return (
     <Line title={t("sourceTitle")} note={t("sourceNote")}>
       <form
+        noValidate
         className="flex shrink-0 items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
