@@ -214,7 +214,7 @@ tabear makes **one type of network request**:
 | **Method**    | GET (read-only)                                                          |
 | **Data sent** | Standard HTTP headers only: your IP address, as with any request, and `tabear/<version>` as the user agent |
 | **Frequency** | At most once every 24 hours; asked for 20 seconds after the resident starts and every six hours after, and whenever the settings window opens |
-| **Timeout**   | 5 seconds a request, 20 seconds for the whole check                      |
+| **Timeout**   | 5 seconds a request; after 20 seconds only GitHub is still asked         |
 | **On failure**| Silent — the app continues working normally                              |
 
 The file is asked for at these addresses, in this order, and the first one

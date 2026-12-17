@@ -303,7 +303,8 @@ pub fn manifest(dir: &Path, own: Option<&str>, everywhere: bool) -> Option<Strin
         }
     }
     let best = best?;
-    linkunbound_core::update::vouch(dir, &settled(&was, &best.published, &best.read));
+    let now_kept = linkunbound_core::update::vouched(dir);
+    linkunbound_core::update::vouch(dir, &settled(&now_kept, &best.published, &best.read));
     Some(best.said)
 }
 
