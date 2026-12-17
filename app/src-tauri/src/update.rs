@@ -3,20 +3,7 @@ use linkunbound_core::home::STORE_FAMILY;
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-/// The three feeds live on an orphan branch that holds nothing else. Serving them from the
-/// release of each version is what cannot work: `releases/latest/download/` follows the date a
-/// release was published rather than the version in it, and never points at a prerelease at all,
-/// so the candidate channel would be dead and a maintenance release for an older series would
-/// walk the feed backwards. A branch also leaves the feed's history in git, where a bad write is
-/// one revert away.
-const MANIFEST: &str =
-    "https://raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/release-manifest.json";
-/// One holds a stable version and the other a candidate, never both, so the track a copy belongs
-/// to can be read off the version it is being offered.
-pub const LATEST: &str =
-    "https://raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/latest.json";
-pub const CANDIDATE: &str =
-    "https://raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/candidate.json";
+pub use crate::feed::{CANDIDATE, LATEST};
 
 /// The second public key the updater accepts a release signed with.
 pub const SPARE_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDcwOTVCRjc2NDFDNDc0QjMKUldTemRNUkJkcitWY09JSU1FUnVQbk8rWGZjenVEWXdTd25RaXoydTVEdWVzZkd6OEJPZElqZ0MK";
@@ -95,24 +82,36 @@ pub const fn self_installs(route: Route) -> bool {
     matches!(route, Route::Brew | Route::Download)
 }
 
-/// Where a release of ours can possibly come from. The plugin fetches whatever address the feed
-/// names, so a feed that was tampered with could otherwise send the download anywhere.
-const FROM: &str = "github.com";
-const RELEASES: &str = "/rgdevment/LinkUnbound/releases/download/";
+const HOSTS: [&str; 2] = ["github.com", "objects.githubusercontent.com"];
+const OWNER_AND_REPO: [&str; 2] = ["rgdevment", "LinkUnbound"];
 
-/// The signature covers the installer's bytes and nothing else: not the manifest, not the version
-/// the manifest claims. So a feed that was tampered with can name a new version and hand over the
-/// signed installer of an old one, and it verifies. Pinning the address to the tag of the version
-/// being offered is what ties the bytes to the claim.
 #[must_use]
 pub fn ours(url: &str, version: &str) -> bool {
+    ours_as(url, version, !crate::feed::signed())
+}
+
+/// Unpinned, the owner and repository are free and the signed channel is what ties the address to the version.
+#[must_use]
+pub fn ours_as(url: &str, version: &str, pinned: bool) -> bool {
     let Ok(at) = url.parse::<url::Url>() else {
         return false;
     };
-    if at.scheme() != "https" || at.port().is_some() {
+    if at.scheme() != "https"
+        || at.port().is_some()
+        || !HOSTS.contains(&at.host_str().unwrap_or_default())
+    {
         return false;
     }
-    at.host_str() == Some(FROM) && at.path().starts_with(&format!("{RELEASES}v{version}/"))
+    let Some(parts) = at.path_segments().map(Iterator::collect::<Vec<_>>) else {
+        return false;
+    };
+    // The installer's signature says nothing of its version: the tag in the path is what ties the bytes to the offer.
+    let tag = format!("v{version}");
+    let [owner, repo, "releases", "download", said_tag, asset] = parts.as_slice() else {
+        return false;
+    };
+    let named = !owner.is_empty() && !repo.is_empty() && !asset.is_empty() && *said_tag == tag;
+    named && (!pinned || [*owner, *repo] == OWNER_AND_REPO)
 }
 
 /// A candidate is looked for among the candidates, and then among the stable releases — because
@@ -356,7 +355,7 @@ fn install_ring() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
 
-fn client() -> Option<reqwest::blocking::Client> {
+pub(crate) fn client() -> Option<reqwest::blocking::Client> {
     install_ring();
     reqwest::blocking::Client::builder()
         .timeout(PATIENCE)
@@ -366,10 +365,9 @@ fn client() -> Option<reqwest::blocking::Client> {
 }
 
 #[must_use]
-pub fn fetch() -> Option<String> {
-    let asked = client()?.get(MANIFEST).send().ok()?;
-
-    asked.status().is_success().then(|| asked.text().ok())?
+pub fn fetch(everywhere: bool) -> Option<String> {
+    let own = crate::store().prefs().update_source;
+    crate::feed::manifest(&crate::folders::own_dir(), own.as_deref(), everywhere)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -563,6 +561,16 @@ mod tests {
     }
     use super::*;
     use crate::platform::fake::{self, MacLike, OtherLike, WindowsLike};
+
+    fn ours_pinned(url: &str, version: &str) -> bool {
+        ours_as(url, version, true)
+    }
+
+    fn ours_open(url: &str, version: &str) -> bool {
+        ours_as(url, version, false)
+    }
+
+    const RELEASE: &str = "https://github.com/rgdevment/LinkUnbound/releases/download/v2.1.0/x.exe";
 
     const FEED: &str = r#"{"schema":1,"latest":"2.1.0","latestPrerelease":"2.2.0-rc1"}"#;
 
@@ -869,29 +877,29 @@ mod tests {
 
     #[test]
     fn an_installer_is_only_ever_taken_from_where_our_releases_live() {
-        assert!(ours(
+        assert!(ours_pinned(
             "https://github.com/rgdevment/LinkUnbound/releases/download/v2.1.0/linkunbound.exe",
             "2.1.0"
         ));
         assert!(
-            !ours("https://objects.githubusercontent.com/whatever", "2.1.0"),
+            !ours_pinned("https://objects.githubusercontent.com/whatever", "2.1.0"),
             "the host GitHub redirects to carries no path of ours to recognise, and the feed              never names it: the plugin is handed what the feed wrote, before any redirect"
         );
 
         assert!(
-            !ours("http://github.com/rgdevment/LinkUnbound/x.exe", "2.1.0"),
+            !ours_pinned("http://github.com/rgdevment/LinkUnbound/x.exe", "2.1.0"),
             "plain http"
         );
         assert!(
-            !ours("https://github.com.example.invalid/x.exe", "2.1.0"),
+            !ours_pinned("https://github.com.example.invalid/x.exe", "2.1.0"),
             "a lookalike host"
         );
         assert!(
-            !ours("https://raw.githubusercontent.com/x.exe", "2.1.0"),
+            !ours_pinned("https://raw.githubusercontent.com/x.exe", "2.1.0"),
             "not where releases live"
         );
-        assert!(!ours("file:///C:/x.exe", "2.1.0"));
-        assert!(!ours("nonsense", "2.1.0"));
+        assert!(!ours_pinned("file:///C:/x.exe", "2.1.0"));
+        assert!(!ours_pinned("nonsense", "2.1.0"));
     }
 
     /// The signature proves the bytes were ours; it says nothing about which version they are.
@@ -902,10 +910,13 @@ mod tests {
         let old = "https://github.com/rgdevment/LinkUnbound/releases/download/v2.0.0/setup.exe";
 
         assert!(
-            !ours(old, "2.1.0"),
+            !ours_pinned(old, "2.1.0"),
             "announcing 2.1.0 and serving the 2.0.0 installer is a rollback"
         );
-        assert!(ours(old, "2.0.0"), "and the same address is fine for 2.0.0");
+        assert!(
+            ours_pinned(old, "2.0.0"),
+            "and the same address is fine for 2.0.0"
+        );
     }
 
     /// Only our own releases, not any release on the host.
@@ -916,13 +927,74 @@ mod tests {
             "https://github.com/rgdevment/Other/releases/download/v2.1.0/x.exe",
             "https://github.com/rgdevment/LinkUnbound/raw/main/x.exe",
         ] {
-            assert!(!ours(at, "2.1.0"), "{at}");
+            assert!(!ours_pinned(at, "2.1.0"), "{at}");
+        }
+    }
+
+    #[test]
+    fn another_owner_or_repository_is_accepted_only_when_unpinned() {
+        for at in [
+            "https://github.com/attacker/LinkUnbound/releases/download/v2.1.0/x.exe",
+            "https://github.com/rgdevment/Other/releases/download/v2.1.0/x.exe",
+            "https://github.com/someone/fork/releases/download/v2.1.0/x.exe",
+        ] {
+            assert!(!ours_pinned(at, "2.1.0"), "{at}");
+            assert!(ours_open(at, "2.1.0"), "{at}");
+        }
+        assert!(ours_pinned(RELEASE, "2.1.0"));
+        assert!(ours_open(RELEASE, "2.1.0"));
+    }
+
+    #[test]
+    fn the_objects_host_is_accepted_with_the_same_path_in_both_modes() {
+        let at = "https://objects.githubusercontent.com/rgdevment/LinkUnbound/releases/download/v2.1.0/x.exe";
+        assert!(ours_pinned(at, "2.1.0"));
+        assert!(ours_open(at, "2.1.0"));
+    }
+
+    #[test]
+    fn a_wrong_tag_or_wrong_shape_is_refused_in_both_modes() {
+        let base = "https://github.com/rgdevment/LinkUnbound";
+        for at in [
+            format!("{base}/releases/download/v2.0.0/x.exe"),
+            format!("{base}/releases/download/2.1.0/x.exe"),
+            format!("{base}/releases/download/v2.1.0.1/x.exe"),
+            format!("{base}/releases/download/v2.1.0/"),
+            format!("{base}/releases/download/v2.1.0"),
+            format!("{base}/releases/download/v2.1.0/sub/x.exe"),
+            format!("{base}/releases/latest/download/x.exe"),
+            format!("{base}/releases/download//x.exe"),
+            format!("{base}/raw/v2.1.0/x.exe"),
+            "https://github.com/releases/download/v2.1.0/x.exe".to_owned(),
+            "https://github.com/rgdevment/releases/download/v2.1.0/x.exe".to_owned(),
+            "https://github.com//LinkUnbound/releases/download/v2.1.0/x.exe".to_owned(),
+        ] {
+            assert!(!ours_pinned(&at, "2.1.0"), "{at}");
+            assert!(!ours_open(&at, "2.1.0"), "{at}");
+        }
+    }
+
+    #[test]
+    fn http_a_port_and_lookalike_hosts_are_refused_in_both_modes() {
+        for at in [
+            "http://github.com/rgdevment/LinkUnbound/releases/download/v2.1.0/x.exe",
+            "https://github.com:8443/rgdevment/LinkUnbound/releases/download/v2.1.0/x.exe",
+            "https://github.com.example.invalid/rgdevment/LinkUnbound/releases/download/v2.1.0/x.exe",
+            "https://evilgithub.com/rgdevment/LinkUnbound/releases/download/v2.1.0/x.exe",
+            "https://raw.githubusercontent.com/rgdevment/LinkUnbound/releases/download/v2.1.0/x.exe",
+            "https://user@github.com.evil.test/rgdevment/LinkUnbound/releases/download/v2.1.0/x.exe",
+            "file:///C:/x.exe",
+            "nonsense",
+            "",
+        ] {
+            assert!(!ours_pinned(at, "2.1.0"), "{at}");
+            assert!(!ours_open(at, "2.1.0"), "{at}");
         }
     }
 
     #[test]
     fn a_port_of_its_own_is_not_our_release_page() {
-        assert!(!ours(
+        assert!(!ours_pinned(
             "https://github.com:8443/rgdevment/LinkUnbound/releases/download/v2.1.0/x.exe",
             "2.1.0"
         ));
@@ -930,23 +1002,23 @@ mod tests {
 
     #[test]
     fn tabear_release_assets_under_this_repository_are_accepted() {
-        assert!(ours(
+        assert!(ours_pinned(
             "https://github.com/rgdevment/LinkUnbound/releases/download/v2.15.0/tabear-installer-2.15.0-windows-x86_64.exe",
             "2.15.0"
         ));
-        assert!(ours(
+        assert!(ours_pinned(
             "https://github.com/rgdevment/LinkUnbound/releases/download/v2.15.0/tabear-2.15.0-macos-aarch64.app.tar.gz",
             "2.15.0"
         ));
-        assert!(!ours(
+        assert!(!ours_pinned(
             "https://github.com/rgdevment/tabear/releases/download/v2.15.0/tabear-installer-2.15.0-windows-x86_64.exe",
             "2.15.0"
         ));
-        assert!(!ours(
+        assert!(!ours_pinned(
             "https://github.com/rgdevment/LinkUnbound/releases/download/v2.14.0/tabear-installer-2.15.0-windows-x86_64.exe",
             "2.15.0"
         ));
-        assert!(!ours(
+        assert!(!ours_pinned(
             "https://github.com/rgdevment/LinkUnbound/raw/v2.15.0/tabear-installer-2.15.0-windows-x86_64.exe",
             "2.15.0"
         ));
@@ -1221,9 +1293,9 @@ mod tests {
             ),
         ] {
             let url = format!("https://github.com/rgdevment/LinkUnbound/releases/download/{asset}");
-            assert!(ours(&url, version), "{url}");
+            assert!(ours_pinned(&url, version), "{url}");
         }
-        assert!(!ours(
+        assert!(!ours_pinned(
             "https://github.com/rgdevment/LinkUnbound/releases/download/v2.19.0-rc.1/tabear-2.19.0-rc.1-linux-x86_64.deb",
             "2.19.0"
         ));

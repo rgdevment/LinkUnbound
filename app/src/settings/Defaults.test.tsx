@@ -158,7 +158,7 @@ describe("health notices", () => {
     expect(screen.queryByRole("button", { name: "Reparar" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Descargar de nuevo" }));
     expect(run).toHaveBeenCalledWith("system_open_elsewhere", {
-      url: "https://github.com/rgdevment/LinkUnbound/releases/latest",
+      url: "https://www.tabear.app/es/#download",
     });
   });
 

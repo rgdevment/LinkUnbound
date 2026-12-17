@@ -208,6 +208,10 @@ pub struct Preferences {
     /// Closing the welcome counts too: it is offered again from settings, never pushed twice.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub welcomed: bool,
+    /// A base address the person trusts to serve the signed feed, asked before any of ours. A
+    /// bad one can only fail: what it serves is checked against the same key as the rest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub update_source: Option<String>,
 }
 
 fn default_shortcut() -> Option<String> {
@@ -241,6 +245,7 @@ impl Default for Preferences {
             asked_for_a_star: false,
             news_seen: None,
             welcomed: false,
+            update_source: None,
         }
     }
 }
@@ -785,5 +790,28 @@ mod tests {
             serde_json::from_str(r#"{"picker_style": "galaxy", "notify_on_rule": false}"#).unwrap();
         assert_eq!(read.picker_style, PickerStyle::Bear);
         assert!(!read.notify_on_rule);
+    }
+
+    #[test]
+    fn a_file_from_before_the_update_source_reads_as_none_and_none_is_not_written() {
+        let old: Preferences = serde_json::from_str(r#"{"theme": "dark"}"#).unwrap();
+        assert_eq!(old.update_source, None);
+        let written = serde_json::to_string(&old).unwrap();
+        assert!(!written.contains("update_source"), "{written}");
+    }
+
+    #[test]
+    fn an_update_source_survives_a_round_trip() {
+        let own = Preferences {
+            update_source: Some("https://mirror.example.org/update/".to_owned()),
+            ..Preferences::default()
+        };
+        let written = serde_json::to_string(&own).unwrap();
+        assert!(
+            written.contains(r#""update_source":"https://mirror.example.org/update/""#),
+            "{written}"
+        );
+        let back: Preferences = serde_json::from_str(&written).unwrap();
+        assert_eq!(back, own);
     }
 }

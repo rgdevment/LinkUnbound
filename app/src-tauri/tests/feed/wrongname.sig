@@ -1,0 +1,4 @@
+untrusted comment: signature from minisign secret key
+RUQuJajdMvvAYJe+I8HTNyFA0pEDLuAgc6KGkgbH40KTQVoe6ZpmGWgQ4ZOkNZxpbfEA/dzmSWahzLKhpn68qY+Ha7rdHEjxqgg=
+trusted comment: file:candidate.json tabear feed 1.0.0
+A+OWcBtoCzBOSMNX2K1nOXsNjXkBAY2ndEuTz4pNRH6XYS7v2n1/iyuqg8RHLQ7bWXmW0u7C5Fm2cp6KUfU6Aw==

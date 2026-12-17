@@ -38,7 +38,7 @@ En Mac, establecer tabear como predeterminado también anota qué navegador ten�
 
 ## La red
 
-tabear hace una sola petición por su cuenta: leer desde GitHub el número de la última versión (`raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/…`). Es de solo lectura, no lleva datos sobre ti, se rinde a los cinco segundos y falla en silencio. Los detalles y cómo desactivarla están en [[Actualizaciones]].
+tabear hace una sola petición por su cuenta: leer el número firmado de la última versión. Pregunta primero a tu fuente propia si pusiste una, luego a `www.tabear.app` y `rgment.dev` (en Cloudflare, que redirigen a GitHub), luego a GitHub (`raw.githubusercontent.com`), y se detiene en la primera que responde con un archivo que verifica. Cada una ve tu dirección IP y la versión de tabear, nada más. Es de solo lectura, se rinde a los cinco segundos por petición y falla en silencio. Los detalles, la fuente propia y cómo desactivarla están en [[Actualizaciones]].
 
 La única otra descarga es el instalador de una versión nueva, y solo cuando presionas **Actualizar**. Una copia de Microsoft Store no hace ninguna de las dos: le pregunta a la Store.
 

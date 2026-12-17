@@ -1,8 +1,20 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
+import type { Language } from "../i18n";
 
-export const RELEASES = "https://github.com/rgdevment/LinkUnbound/releases/latest";
+export function changelogPage(language: Language): string {
+  return language === "es"
+    ? "https://www.tabear.app/es/novedades/"
+    : "https://www.tabear.app/changelog/";
+}
+
+/// The app's own page, so the link outlives a rename of the repository.
+export function downloadPage(language: Language): string {
+  return language === "es"
+    ? "https://www.tabear.app/es/#download"
+    : "https://www.tabear.app/#download";
+}
 
 export type Route = "store" | "brew" | "download";
 

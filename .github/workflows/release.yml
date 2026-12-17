@@ -20,6 +20,9 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   BUILD_MACOS: "true"
+  # Built into every copy: the keys its feed has to be signed with, from wherever it is read.
+  TABEAR_FEED_KEY: ${{ vars.FEED_KEY }}
+  TABEAR_FEED_SPARE: ${{ vars.FEED_SPARE }}
 
 jobs:
   tested:
@@ -132,6 +135,21 @@ jobs:
             fi
           fi
           echo "the publishing switches are coherent"
+
+      - name: The feed keys are built into this release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          for name in TABEAR_FEED_KEY TABEAR_FEED_SPARE; do
+            if ! printf '%s' "${!name}" | grep -Eqx 'RW[A-Za-z0-9+/]{54}'; then
+              echo "::error::$name is not a minisign public key; a copy built without it reads its feed unsigned"
+              exit 1
+            fi
+          done
+          if [ "$TABEAR_FEED_KEY" = "$TABEAR_FEED_SPARE" ]; then
+            echo "::error::FEED_SPARE is the same key as FEED_KEY, so it spares nothing"
+            exit 1
+          fi
+          echo "both feed keys are set"
 
       - id: resolve
         env:
@@ -1384,6 +1402,7 @@ jobs:
       && needs.sign-updater.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    environment: feed
     # Global: one manifest branch and one Latest flag; a third tag cancels the waiting one, re-run it by hand.
     concurrency:
       group: release-publish
@@ -1502,6 +1521,30 @@ jobs:
           fi
           echo "the $track feed says «${was:-nothing}»; $v may follow"
 
+      # Asked before anything is out: found after, the release would stand published with no feed.
+      - name: The feed can be signed with the key the app carries
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+          FEED_SIGNING_PASSWORD: ${{ secrets.FEED_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$FEED_SIGNING_KEY" ] || [ -z "$FEED_SIGNING_PASSWORD" ]; then
+            echo "::error::the feed environment holds no FEED_SIGNING_KEY or FEED_SIGNING_PASSWORD"
+            exit 1
+          fi
+          key="$RUNNER_TEMP/feed.key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$FEED_SIGNING_KEY" > "$key"
+          printf 'tabear\n' > "$RUNNER_TEMP/trial.json"
+          signed=true
+          printf '%s\n' "$FEED_SIGNING_PASSWORD" |
+            minisign -S -s "$key" -m "$RUNNER_TEMP/trial.json" -x "$RUNNER_TEMP/trial.json.sig" \
+              -t "file:trial.json tabear feed trial" || signed=false
+          if [ "$signed" != true ] ||
+             ! bash scripts/feed-signed.sh "$RUNNER_TEMP/trial.json" "$RUNNER_TEMP/trial.json.sig" "$TABEAR_FEED_KEY"; then
+            echo "::error::the feed's key or password does not sign for FEED_KEY. Nothing was published."
+            exit 1
+          fi
+
       - name: Publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1566,19 +1609,24 @@ jobs:
           gh release edit "$tag" --draft=false --latest="$latest"
 
       - name: The feed
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+          FEED_SIGNING_PASSWORD: ${{ secrets.FEED_SIGNING_PASSWORD }}
         run: |
           v="${{ needs.version.outputs.version }}"
           if [ "$(jq -r .version "$RUNNER_TEMP/channel.json" 2>/dev/null)" != "$v" ]; then
             echo "::error::the channel checked before publishing is gone; the release would offer an update nobody can take"
             exit 1
           fi
+          cp scripts/feed-signed.sh scripts/feeds.json "$RUNNER_TEMP/"
 
           if git fetch origin manifest --depth 1 2>/dev/null; then
             git checkout -B manifest FETCH_HEAD
           else
             git checkout --orphan manifest
             git rm -rq --cached . 2>/dev/null || true
-            rm -f release-manifest.json latest.json candidate.json
+            rm -f release-manifest.json latest.json candidate.json \
+              release-manifest.json.sig latest.json.sig candidate.json.sig
           fi
 
           if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then
@@ -1595,8 +1643,9 @@ jobs:
             exit 1
           fi
 
-          latest=$(jq -r '.latest // ""' release-manifest.json 2>/dev/null || echo "")
-          ahead=$(jq -r '.latestPrerelease // ""' release-manifest.json 2>/dev/null || echo "")
+          before=$(cat release-manifest.json 2>/dev/null || echo '{}')
+          latest=$(jq -r '.latest // ""' <<< "$before" 2>/dev/null || echo "")
+          ahead=$(jq -r '.latestPrerelease // ""' <<< "$before" 2>/dev/null || echo "")
           if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then
             jq -n --arg l "${latest:-0.0.0}" --arg c "$v" \
               '{schema: 1, latest: $l, latestPrerelease: $c}' > release-manifest.json
@@ -1612,15 +1661,46 @@ jobs:
                 '{schema: 1, latest: $l, latestPrerelease: $c}' > release-manifest.json
             else
               jq -n --arg l "$v" '{schema: 1, latest: $l}' > release-manifest.json
-              rm -f candidate.json
+              rm -f candidate.json candidate.json.sig
             fi
             cp "$RUNNER_TEMP/channel.json" latest.json
           fi
+
+          # The date a copy holds on to: it never goes back, and a run that changes nothing keeps it.
+          feeds=$(cat "$RUNNER_TEMP/feeds.json")
+          jq -e 'type == "array" and all(.[]; type == "string" and startswith("https://"))' \
+            <<< "$feeds" >/dev/null || { echo "::error::scripts/feeds.json is not a list of https addresses"; exit 1; }
+          had=$(jq -r '.published // ""' <<< "$before" 2>/dev/null || echo "")
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          same=$(jq -n --argjson a "$before" --slurpfile b release-manifest.json --argjson f "$feeds" \
+            '($a | del(.published)) == ($b[0] + {feeds: $f})')
+          if [ "$same" = true ] && [ -n "$had" ]; then
+            published="$had"
+          elif [ -n "$had" ] && [[ "$had" > "$now" ]]; then
+            published="$had"
+          else
+            published="$now"
+          fi
+          jq --arg p "$published" --argjson f "$feeds" '. + {published: $p, feeds: $f}' \
+            release-manifest.json > "$RUNNER_TEMP/manifest.json"
+          mv "$RUNNER_TEMP/manifest.json" release-manifest.json
           cat release-manifest.json
+
+          key="$RUNNER_TEMP/feed.key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$FEED_SIGNING_KEY" > "$key"
+          for one in release-manifest.json latest.json candidate.json; do
+            [ -f "$one" ] || continue
+            printf '%s\n' "$FEED_SIGNING_PASSWORD" |
+              minisign -S -s "$key" -m "$one" -x "$one.sig" -t "file:$one tabear feed $v"
+            bash "$RUNNER_TEMP/feed-signed.sh" "$one" "$one.sig" "$TABEAR_FEED_KEY"
+          done
+          rm -f "$key"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for one in release-manifest.json latest.json candidate.json; do
+          for one in release-manifest.json latest.json candidate.json \
+                     release-manifest.json.sig latest.json.sig candidate.json.sig; do
             git add -A -- "$one" 2>/dev/null || true
           done
           if git diff --cached --quiet; then
@@ -1710,6 +1790,19 @@ jobs:
             echo "::error::$file says «${said:-nothing}», this release is $v"
             exit 1
           fi
+
+          cp channel.json "$file"
+          for attempt in 1 2 3 4 5; do
+            if curl -fsSL -H "Cache-Control: no-cache" -o "$file.sig" "${feed}.sig" \
+               && bash scripts/feed-signed.sh "$file" "$file.sig" "$TABEAR_FEED_KEY"; then
+              break
+            fi
+            if [ "$attempt" = 5 ]; then
+              echo "::error::$file is out without a signature that verifies, so no copy would believe it"
+              exit 1
+            fi
+            sleep $((attempt * 20))
+          done
 
           jq -r '.plugins.updater.pubkey' app/src-tauri/tauri.conf.json | base64 -d > feed.pub
           bash scripts/check-update.sh channel.json "$v" feed.pub \

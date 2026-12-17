@@ -4,8 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import bear from "../assets/tabear.svg";
 import { useSpoken, useWords } from "../i18n";
 import { headline, toldFor } from "./told";
-
-const RELEASES = "https://github.com/rgdevment/LinkUnbound/releases";
+import { changelogPage } from "./update";
 
 export default function News() {
   const t = useWords();
@@ -97,7 +96,7 @@ export default function News() {
         <div className="mt-4 flex items-center gap-4">
           <button
             type="button"
-            onClick={() => void openUrl(RELEASES).catch(noop)}
+            onClick={() => void openUrl(changelogPage(language)).catch(noop)}
             className="text-sm text-accent hover:underline"
           >
             {t("newsAll")}

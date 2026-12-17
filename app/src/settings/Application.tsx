@@ -27,6 +27,7 @@ type Preferences = {
   notify_on_rule: boolean;
   looks_for_updates: boolean;
   updates_automatically?: boolean | null;
+  update_source?: string | null;
 };
 
 type Waits = "needsConfirmation" | "unsupported" | "refused" | "lost";
@@ -239,6 +240,15 @@ export default function Application({
       .catch((e: unknown) => setProblem(saidPlainly(language, e)));
   };
 
+  const setSource = (source: string) => {
+    void invoke<Settings>("update_source_set", { source: source.trim() || null })
+      .then((next) => {
+        setSettings(next);
+        setProblem(null);
+      })
+      .catch((e: unknown) => setProblem(saidPlainly(language, e)));
+  };
+
   const askAgainOnceTheResidentHasIt = () => {
     setSettling((pending) => pending + 1);
     setTimeout(() => {
@@ -358,6 +368,7 @@ export default function Application({
                 />
               </Line>
             )}
+            <SourceLine kept={prefs.update_source ?? ""} save={setSource} />
           </Card>
         </Section>
       )}
@@ -374,6 +385,42 @@ export default function Application({
         </Card>
       </Section>
     </>
+  );
+}
+
+function SourceLine({ kept, save }: { kept: string; save: (source: string) => void }) {
+  const t = useWords();
+  const [draft, setDraft] = useState(kept);
+  useEffect(() => setDraft(kept), [kept]);
+  const changed = draft.trim() !== kept;
+  return (
+    <Line title={t("sourceTitle")} note={t("sourceNote")}>
+      <form
+        className="flex shrink-0 items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (changed) save(draft);
+        }}
+      >
+        <input
+          type="url"
+          inputMode="url"
+          spellCheck={false}
+          aria-label={t("sourceTitle")}
+          placeholder="https://"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          className="w-56 rounded-md border border-edge bg-card px-2.5 py-1.5 text-sm text-ink placeholder:text-muted"
+        />
+        <button
+          type="submit"
+          disabled={!changed}
+          className="rounded-md border border-edge px-2.5 py-1.5 text-sm text-ink disabled:opacity-50"
+        >
+          {t("sourceSave")}
+        </button>
+      </form>
+    </Line>
   );
 }
 

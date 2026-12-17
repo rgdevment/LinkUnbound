@@ -12,7 +12,6 @@ use super::{Ui, catalogue, open_settings, run_settings, store, ui};
 
 const ASKING: &str = "ask";
 const FAILED: &str = "failed";
-const RELEASES: &str = "https://github.com/rgdevment/LinkUnbound/releases/latest";
 const LOOK_ANSWERS_WITHIN: Duration = Duration::from_secs(3 * 60);
 const PICKER_GOES_AWAY_WITHIN: Duration = Duration::from_secs(10 * 60);
 
@@ -49,8 +48,11 @@ fn link_for(words: &Strings, stage: &str) -> &'static str {
 
 fn download_from_the_web() {
     let browsers = catalogue();
+    let page = linkunbound_core::update::download_page(
+        linkunbound_core::Language::chosen(&store().prefs().locale).code(),
+    );
     let Some(to) =
-        linkunbound_core::where_ours_opens(&browsers, store().rules().ok().as_ref(), RELEASES)
+        linkunbound_core::where_ours_opens(&browsers, store().rules().ok().as_ref(), page)
     else {
         return;
     };
@@ -60,7 +62,7 @@ fn download_from_the_web() {
         &to.browser_id,
         to.profile_id.as_deref(),
         to.private,
-        RELEASES,
+        page,
         Current.token_for_whoever_opens_next().as_deref(),
     );
 }

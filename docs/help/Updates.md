@@ -13,13 +13,31 @@ How tabear updates depends on where you installed it from.
 
 ## How it finds out
 
-tabear reads a small file the project publishes on GitHub with the latest version number. That's **the only network request it makes on its own**:
+tabear reads a small signed file the project publishes with the latest version number. That's **the only network request it makes on its own**:
 
 - **20 seconds** after it starts, then every **six hours**, and whenever you open the settings window. Those checks only reach the network once every 24 hours; in between they reuse the last answer. **Check now** asks right away.
 - **Read-only**: it downloads the version number; nothing about you, your links or your rules is sent.
 - If there's no connection, it simply tries later. tabear works fully offline.
 
 To check only when you ask, turn off **Settings › Application › Look for new versions in the background**. Then it only looks while the settings window is open, or when you press **Check now** in **About**.
+
+### Where it reads from
+
+The file is asked for at these addresses, in order, until one answers with a feed that verifies:
+
+1. your own source, if you set one (below);
+2. `www.tabear.app/update/`, on Cloudflare, which redirects to GitHub;
+3. `rgment.dev/update/tabear/`, also on Cloudflare, which redirects to GitHub;
+4. `raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/`, on GitHub;
+5. any address a signed feed announced earlier.
+
+Each of them sees your IP address and the version of tabear, nothing else. If one is down, the next is asked; if all are, tabear tries later.
+
+Every file is **signed** with the project's key and checked against a key built into your copy, and carries a date that never goes back. A file that doesn't verify, or that is older than the newest one your copy already accepted, is skipped: nobody in between can offer you an old version as if it were new. If the newest feed accepted is more than 30 days old, tabear asks every address and keeps the newest; **Check now** always does.
+
+### Your own source
+
+**Settings › Application › Own update source** takes an `https` address that serves the same signed files, for example a mirror. It's asked before ours and checked exactly the same way, so a wrong address can only fail. Leave it empty to use only ours.
 
 ## Installing an update
 

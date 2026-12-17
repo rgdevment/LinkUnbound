@@ -14,14 +14,18 @@ import {
 import { type AppChoice, OfferedApps, useFileApps } from "./Apps";
 import Confirm from "./Confirm";
 import { Button, Card, Line, Section, Tag } from "./parts";
-import { RELEASES } from "./update";
+import { downloadPage } from "./update";
 
 /// Only the one field this screen touches; the rest travels back untouched.
 type Noticed = { prefs: { edge_warning_dismissed: boolean } & Record<string, unknown> };
 
 type Legacy = { path: string; version: string | null };
 
-type Remedy = { label: Key; note?: Key } & { command: string; args?: Record<string, unknown> };
+type Remedy = { label: Key; note?: Key } & {
+  command: string;
+  args?: Record<string, unknown>;
+  download?: boolean;
+};
 
 /// Every ailment names what a person can do about it; the one that has no remedy at all is a
 /// copy run from the disk image, whose remedy is the drag the text describes.
@@ -42,7 +46,7 @@ const AILMENT: Partial<Record<Health, { what: Key; remedy: Remedy | null }>> = {
   // Not opened the ordinary way: the default browser is the very resident that is missing.
   no_resident: {
     what: "healthNoResident",
-    remedy: { label: "healthReinstall", command: "system_open_elsewhere", args: { url: RELEASES } },
+    remedy: { label: "healthReinstall", command: "system_open_elsewhere", download: true },
   },
   mounted: { what: "healthMounted", remedy: null },
 };
@@ -385,7 +389,12 @@ function Known({
             <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
               <button
                 type="button"
-                onClick={() => run(remedy.command, remedy.args)}
+                onClick={() =>
+                  run(
+                    remedy.command,
+                    remedy.download ? { url: downloadPage(language) } : remedy.args,
+                  )
+                }
                 className="rounded-md bg-caution px-3 py-1.5 text-sm font-medium text-on-accent"
               >
                 {t(remedy.label)}

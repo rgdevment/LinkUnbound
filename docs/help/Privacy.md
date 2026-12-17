@@ -38,7 +38,7 @@ On a Mac, setting tabear as the default also records which browser held that rol
 
 ## The network
 
-tabear makes one request on its own: reading the version number of the latest release from GitHub (`raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/…`). It's read-only, carries no data about you, gives up after five seconds, and fails silently. Details and how to turn it off are in [[Updates]].
+tabear makes one request on its own: reading the signed version number of the latest release. It asks your own source if you set one, then `www.tabear.app` and `rgment.dev` (on Cloudflare, which redirect to GitHub), then GitHub (`raw.githubusercontent.com`), and stops at the first that answers with a file that verifies. Each sees your IP address and the version of tabear, nothing else. It's read-only, gives up after five seconds a request, and fails silently. Details, your own source and how to turn it off are in [[Updates]].
 
 The only other download is the installer of a new version, and only when you press **Update**. A Microsoft Store copy doesn't do either: it asks the Store.
 

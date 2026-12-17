@@ -13,13 +13,31 @@ Cómo se actualiza tabear depende de dónde lo instalaste.
 
 ## Cómo se entera
 
-tabear lee un archivo pequeño que el proyecto publica en GitHub con el número de la última versión. Es **la única petición de red que hace por su cuenta**:
+tabear lee un archivo pequeño y firmado que el proyecto publica con el número de la última versión. Es **la única petición de red que hace por su cuenta**:
 
 - **20 segundos** después de iniciar, luego cada **seis horas**, y cada vez que abres la ventana de ajustes. Esas revisiones solo llegan a la red una vez cada 24 horas; entretanto reutilizan la última respuesta. **Buscar ahora** pregunta en el momento.
 - **Solo lectura**: descarga el número de versión; no se envía nada sobre ti, tus enlaces ni tus reglas.
 - Si no hay conexión, simplemente lo intenta más tarde. tabear funciona completamente sin conexión.
 
 Para revisar solo cuando tú lo pidas, desactiva **Ajustes › Aplicación › Buscar versiones nuevas en segundo plano**. Así solo busca mientras la ventana de ajustes está abierta, o cuando presionas **Buscar ahora** en **Acerca de**.
+
+### De dónde lo lee
+
+Pide el archivo a estas direcciones, en orden, hasta que una responde con un canal que verifica:
+
+1. tu fuente propia, si pusiste una (más abajo);
+2. `www.tabear.app/update/`, en Cloudflare, que redirige a GitHub;
+3. `rgment.dev/update/tabear/`, también en Cloudflare, que redirige a GitHub;
+4. `raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/`, en GitHub;
+5. las direcciones que anunció antes un canal firmado.
+
+Cada una ve tu dirección IP y la versión de tabear, nada más. Si una no responde, se pregunta a la siguiente; si no responde ninguna, tabear lo intenta más tarde.
+
+Cada archivo va **firmado** con la clave del proyecto, se verifica con una clave incluida en tu copia y lleva una fecha que nunca retrocede. Un archivo que no verifica, o que es más viejo que el más nuevo que tu copia ya aceptó, se salta: nadie en el camino puede ofrecerte una versión vieja como si fuera nueva. Si el canal más nuevo que aceptó tiene más de 30 días, tabear pregunta a todas las direcciones y se queda con el más nuevo; **Buscar ahora** lo hace siempre.
+
+### Tu fuente propia
+
+**Ajustes › Aplicación › Fuente propia de actualizaciones** acepta una dirección `https` que sirva los mismos archivos firmados, por ejemplo un espejo. Se consulta antes que las nuestras y se verifica igual, así que una dirección equivocada solo puede fallar. Déjala vacía para usar solo las nuestras.
 
 ## Instalar una actualización
 

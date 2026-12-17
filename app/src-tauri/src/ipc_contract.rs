@@ -272,6 +272,7 @@ fn answers() -> BTreeMap<&'static str, Value> {
         ("prefs_set", to(settings())),
         ("prefs_shortcut_confirm", to(settings())),
         ("updates_automatically_set", to(settings())),
+        ("update_source_set", to(settings())),
         ("fonts_list", to(Fonts::sample())),
         ("appearance_get", look()),
         ("appearance_desktop", to(Desktop::Kde)),

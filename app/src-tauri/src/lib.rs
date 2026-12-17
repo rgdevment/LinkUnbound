@@ -2,7 +2,9 @@ mod about;
 mod appearance;
 mod apps;
 mod bundle;
+mod channel;
 mod editing;
+mod feed;
 mod folders;
 mod fonts;
 #[cfg(test)]
@@ -322,6 +324,7 @@ fn prefs_set(app: AppHandle, prefs: Preferences) -> Result<Settings, String> {
             settled.welcomed = kept.welcomed;
             settled.updates_automatically = kept.updates_automatically;
             settled.updates_asked_in.clone_from(&kept.updates_asked_in);
+            settled.update_source.clone_from(&kept.update_source);
             // Chosen on the browsers page, which a window holding older preferences cannot see.
             settled.group_profiles = kept.group_profiles;
             *kept = settled.clone();
@@ -341,6 +344,21 @@ fn updates_automatically_set(on: bool) -> Result<Settings, String> {
     store()
         .edit_prefs(|kept| {
             kept.updates_automatically = Some(on);
+            true
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(claim(&store().prefs()))
+}
+
+#[tauri::command]
+fn update_source_set(source: Option<String>) -> Result<Settings, String> {
+    let source = match source.as_deref().map(str::trim) {
+        None | Some("") => None,
+        Some(said) => Some(feed::address(said).ok_or_else(|| "updateSourceInvalid".to_owned())?),
+    };
+    store()
+        .edit_prefs(|kept| {
+            kept.update_source.clone_from(&source);
             true
         })
         .map_err(|e| e.to_string())?;
@@ -426,7 +444,7 @@ async fn update_ready(
         ));
     }
 
-    let manifest = tauri::async_runtime::spawn_blocking(update::fetch)
+    let manifest = tauri::async_runtime::spawn_blocking(move || update::fetch(asked))
         .await
         .map_err(|why| update_failed(&why))?;
 
@@ -557,18 +575,7 @@ async fn install_from(
     progress("starting", 0);
     started.store(true, std::sync::atomic::Ordering::Release);
 
-    let mut update = offered(&app, &want, None).await?;
-    if let Some(signed) = update
-        .as_ref()
-        .map(|one| one.signature.clone())
-        .filter(|signature| linkunbound_core::update::signed_by(signature, update::SPARE_KEY))
-    {
-        // The feed is read twice; a second answer with another signature is not the one checked.
-        update = offered(&app, &want, Some(update::SPARE_KEY)).await?;
-        if update.as_ref().is_some_and(|one| one.signature != signed) {
-            return Err("updateFailed".to_owned());
-        }
-    }
+    let update = channel::vouched_offer(&app, &want).await?;
 
     let Some(mut update) = update else {
         return Err(moved_on(dir, kept, looked.candidates).await);
@@ -643,42 +650,8 @@ async fn install_from(
     Current.installed(&app, from_the_window)
 }
 
-async fn offered(
-    app: &AppHandle,
-    want: &str,
-    key: Option<&str>,
-) -> Result<Option<tauri_plugin_updater::Update>, String> {
-    use tauri_plugin_updater::UpdaterExt;
-
-    let asked = want.to_owned();
-    let mut building = app.updater_builder();
-    if let Some(platform) = update::platform(Current.translated()) {
-        building = building.target(platform);
-    }
-    if let Some(key) = key {
-        building = building.pubkey(key);
-    }
-    building
-        .endpoints(
-            update::feeds_for(want)
-                .into_iter()
-                .map(str::parse)
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|_| "updateFailed".to_owned())?,
-        )
-        .map_err(|why| update_failed(&why))?
-        // Pinned to the version the person was shown, so a feed that moves cannot swap it.
-        .version_comparator(move |_, release| release.version.to_string() == asked)
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .map_err(|why| update_failed(&why))?
-        .check()
-        .await
-        .map_err(|why| update_failed(&why))
-}
-
 async fn moved_on(dir: &std::path::Path, kept: update::Kept, wants: Option<bool>) -> String {
-    let manifest = tauri::async_runtime::spawn_blocking(update::fetch)
+    let manifest = tauri::async_runtime::spawn_blocking(|| update::fetch(false))
         .await
         .ok()
         .flatten();
@@ -869,6 +842,7 @@ pub fn run() {
             prefs_set,
             shortcut::prefs_shortcut_confirm,
             updates_automatically_set,
+            update_source_set,
             fonts::fonts_list,
             appearance::appearance_get,
             appearance::appearance_set,

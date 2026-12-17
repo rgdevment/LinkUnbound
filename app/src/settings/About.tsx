@@ -11,7 +11,7 @@ import { offerMoved, saidPlainly } from "../refusal";
 import { CloudOff, Code, Gift, Key as KeyIcon } from "./Icons";
 import { Card, Line, Switch } from "./parts";
 import Star from "./Star";
-import { RELEASES, type Ready, type StoreWait, type Underway } from "./update";
+import { downloadPage, type Ready, type StoreWait, type Underway } from "./update";
 
 const REPO = "https://github.com/rgdevment/LinkUnbound";
 const COFFEE = "https://buymeacoffee.com/rgdevment";
@@ -288,7 +288,9 @@ function Offer({
       {!step && failed && (
         <button
           type="button"
-          onClick={() => void invoke("system_open_elsewhere", { url: RELEASES }).catch(noop)}
+          onClick={() =>
+            void invoke("system_open_elsewhere", { url: downloadPage(language) }).catch(noop)
+          }
           className="mild"
         >
           {t("updateDownload")}

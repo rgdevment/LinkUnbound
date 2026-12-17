@@ -3884,6 +3884,7 @@ dependencies = [
  "linkunbound-platform",
  "linkunbound-shell",
  "linkunbound-win",
+ "minisign-verify",
  "reqwest",
  "rustls",
  "semver",
