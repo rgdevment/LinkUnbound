@@ -210,7 +210,7 @@ tabear makes **one type of network request**:
 | Detail        | Value                                                                    |
 | :------------ | :----------------------------------------------------------------------- |
 | **Purpose**   | Check if a newer version of tabear is available                          |
-| **File**      | `release-manifest.json` and its signature, `release-manifest.json.sig`   |
+| **File**      | `release-manifest.json` and its signature, `release-manifest.json.minisig2` |
 | **Method**    | GET (read-only)                                                          |
 | **Data sent** | Standard HTTP headers only: your IP address, as with any request, and `tabear/<version>` as the user agent |
 | **Frequency** | At most once every 24 hours; asked for 20 seconds after the resident starts and every six hours after, and whenever the settings window opens |
@@ -237,8 +237,8 @@ user agent, and nothing else. Cloudflare sees it for the two domains; GitHub
 sees it for the files and for any download. A redirect means a request to
 Cloudflare is followed by one to GitHub.
 
-**Everything is signed.** Every file of the feed carries a signature made
-with a key that only the release process holds, and checked against a public
+**Everything is signed.** Every file of the feed carries an SLH-DSA signature
+(minisign) made with a key that only the release process holds, and checked against a public
 key built into your copy; the signature also names the file and the app, so
 one file's signature cannot stand in for another. A source whose file does not
 verify, or whose signed date is older than the newest one your copy already

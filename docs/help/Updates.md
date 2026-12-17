@@ -33,7 +33,7 @@ The file is asked for at these addresses, in order, until one answers with a fee
 
 Each of them sees your IP address and the version of tabear, nothing else. If one is down, the next is asked; if all are, tabear tries later.
 
-Every file is **signed** with the project's key and checked against a key built into your copy, and carries a date that never goes back. A file that doesn't verify, or that is older than the newest one your copy already accepted, is skipped: nobody in between can offer you an old version as if it were new. If the newest feed accepted is more than 30 days old, tabear asks every address and keeps the newest; **Check now** always does.
+Every file is **signed** (SLH-DSA, with minisign) with the project's key and checked against a key built into your copy, and carries a date that never goes back. A file that doesn't verify, or that is older than the newest one your copy already accepted, is skipped: nobody in between can offer you an old version as if it were new. If the newest feed accepted is more than 30 days old, tabear asks every address and keeps the newest; **Check now** always does.
 
 ### Your own source
 

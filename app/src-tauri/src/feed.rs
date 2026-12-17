@@ -15,7 +15,10 @@ pub const MANIFEST: &str = "release-manifest.json";
 pub const LATEST: &str = "latest.json";
 pub const CANDIDATE: &str = "candidate.json";
 
-const READ_AT_MOST: u64 = 16 * 1024;
+const READ_AT_MOST: u64 = 32 * 1024;
+const SIGNATURE: &str = "minisig2";
+/// SLH-DSA alone: an Ed25519 key, even one listed by mistake, never vouches for the feed.
+const SLH_DSA: &str = "U0";
 const ANNOUNCED_AT_MOST: usize = 8;
 const ADDRESS_AT_MOST: usize = 200;
 const BUDGET: Duration = Duration::from_secs(20);
@@ -31,7 +34,7 @@ pub fn keys() -> Vec<&'static str> {
     .into_iter()
     .flatten()
     .map(str::trim)
-    .filter(|key| !key.is_empty())
+    .filter(|key| key.starts_with(SLH_DSA))
     .collect()
 }
 
@@ -52,6 +55,7 @@ pub fn trusted(said: &[u8], signature: &[u8], keys: &[&str], name: &str) -> bool
     let named = format!("file:{name}");
     let verified = keys
         .iter()
+        .filter(|key| key.starts_with(SLH_DSA))
         .filter_map(|key| minisign_verify::PublicKey::from_base64(key).ok())
         .any(|key| key.verify(said, &signature, false).is_ok());
     let words: Vec<&str> = signature.trusted_comment().split_whitespace().collect();
@@ -251,7 +255,7 @@ pub fn read_signed(
         let Some(said) = asked(client, &format!("{url}{past}")) else {
             return silent;
         };
-        let Some(signature) = asked(client, &format!("{url}.sig{past}")) else {
+        let Some(signature) = asked(client, &format!("{url}.{SIGNATURE}{past}")) else {
             return silent;
         };
         if trusted(&said, &signature, keys, name) {
@@ -267,13 +271,36 @@ pub fn manifest(dir: &Path, own: Option<&str>, everywhere: bool) -> Option<Strin
     let client = crate::update::client()?;
     let keys = keys();
     let was = linkunbound_core::update::vouched(dir);
+    let sources = sources(own, &was.feeds, !keys.is_empty());
+    let best = walk(
+        &client,
+        &sources,
+        &keys,
+        was.published.as_deref(),
+        everywhere,
+    )?;
+    if !keys.is_empty() {
+        let now_kept = linkunbound_core::update::vouched(dir);
+        linkunbound_core::update::vouch(dir, &settled(&now_kept, &best.published, &best.read));
+    }
+    Some(best.said)
+}
+
+#[must_use]
+pub fn walk(
+    client: &reqwest::blocking::Client,
+    sources: &[String],
+    keys: &[&str],
+    floor: Option<&str>,
+    everywhere: bool,
+) -> Option<Believed> {
     let began = Instant::now();
     let mut best: Option<Believed> = None;
-    for base in sources(own, &was.feeds, !keys.is_empty()) {
-        if out_of_time(began, &base) {
+    for base in sources {
+        if out_of_time(began, base) {
             continue;
         }
-        let Answer::Said(said) = read_signed(&client, &base, MANIFEST, &keys) else {
+        let Answer::Said(said) = read_signed(client, base, MANIFEST, keys) else {
             continue;
         };
         let Ok(text) = String::from_utf8(said) else {
@@ -283,10 +310,14 @@ pub fn manifest(dir: &Path, own: Option<&str>, everywhere: bool) -> Option<Strin
             continue;
         };
         if keys.is_empty() {
-            return Some(text);
+            return Some(Believed {
+                said: text,
+                published: String::new(),
+                read,
+            });
         }
         let published = read.get("published").and_then(serde_json::Value::as_str);
-        let weighed = weigh(was.published.as_deref(), published, crate::update::now());
+        let weighed = weigh(floor, published, crate::update::now());
         if weighed == Weighed::Passed {
             continue;
         }
@@ -302,10 +333,7 @@ pub fn manifest(dir: &Path, own: Option<&str>, everywhere: bool) -> Option<Strin
             break;
         }
     }
-    let best = best?;
-    let now_kept = linkunbound_core::update::vouched(dir);
-    linkunbound_core::update::vouch(dir, &settled(&now_kept, &best.published, &best.read));
-    Some(best.said)
+    best
 }
 
 #[must_use]

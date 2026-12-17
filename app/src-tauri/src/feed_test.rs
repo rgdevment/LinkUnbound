@@ -2,15 +2,15 @@ use super::*;
 use serde_json::json;
 
 const FEED: &[u8] = include_bytes!("../tests/feed/latest.json");
-const SIGNED: &[u8] = include_bytes!("../tests/feed/latest.json.sig");
-const WRONG_NAME: &[u8] = include_bytes!("../tests/feed/wrongname.sig");
-const NO_APP: &[u8] = include_bytes!("../tests/feed/notabear.sig");
-const OTHER_KEY: &[u8] = include_bytes!("../tests/feed/otherkey.sig");
+const SIGNED: &[u8] = include_bytes!("../tests/feed/latest.json.minisig2");
+const WRONG_NAME: &[u8] = include_bytes!("../tests/feed/wrongname.minisig2");
+const NO_APP: &[u8] = include_bytes!("../tests/feed/notabear.minisig2");
+const OTHER_KEY: &[u8] = include_bytes!("../tests/feed/otherkey.minisig2");
 const TAMPERED: &[u8] = include_bytes!("../tests/feed/tampered.json");
 const KEY_A: &str = include_str!("../tests/feed/a.pub");
 const KEY_B: &str = include_str!("../tests/feed/b.pub");
-const KEY_C: &str = include_str!("../tests/feed/c.pub");
-const LEGACY: &[u8] = include_bytes!("../tests/feed/legacy.sig");
+const ED25519_KEY: &str = include_str!("../tests/feed/ed25519.pub");
+const ED25519: &[u8] = include_bytes!("../tests/feed/ed25519.minisig");
 
 fn list(count: usize) -> Vec<String> {
     (0..count)
@@ -35,8 +35,14 @@ fn a_signature_for_another_file_name_is_not_trusted() {
 }
 
 #[test]
-fn a_legacy_signature_is_not_trusted_even_from_a_known_key() {
-    assert!(!trusted(FEED, LEGACY, &[KEY_C], "latest.json"));
+fn an_ed25519_signature_is_not_trusted_even_from_a_listed_key() {
+    assert!(!trusted(FEED, ED25519, &[ED25519_KEY], "latest.json"));
+    assert!(!trusted(
+        FEED,
+        ED25519,
+        &[ED25519_KEY, KEY_A],
+        "latest.json"
+    ));
 }
 
 #[test]
@@ -490,4 +496,124 @@ fn no_source_is_out_of_time_while_the_walk_is_young() {
         Instant::now(),
         "https://mirror.example.org/update/"
     ));
+}
+
+const MANIFEST_KEY: &str = include_str!("../tests/feed/manifest.pub");
+const NEW: &[u8] = include_bytes!("../tests/feed/new/release-manifest.json");
+const NEW_SIGNED: &[u8] = include_bytes!("../tests/feed/new/release-manifest.json.minisig2");
+const OLD: &[u8] = include_bytes!("../tests/feed/old/release-manifest.json");
+const OLD_SIGNED: &[u8] = include_bytes!("../tests/feed/old/release-manifest.json.minisig2");
+
+fn serve(files: Vec<(&'static str, &'static [u8])>) -> String {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a local port");
+    let at = listener.local_addr().expect("an address");
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let mut line = String::new();
+            let _ = BufReader::new(&stream).read_line(&mut line);
+            let path = line.split_whitespace().nth(1).unwrap_or("/");
+            let path = path.split('?').next().unwrap_or(path);
+            let found = files.iter().find(|(name, _)| *name == path);
+            let mut out = &stream;
+            let _ = match found {
+                Some((_, body)) => out
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                            body.len()
+                        )
+                        .as_bytes(),
+                    )
+                    .and_then(|()| out.write_all(body)),
+                None => out.write_all(
+                    b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                ),
+            };
+        }
+    });
+    format!("http://{at}/")
+}
+
+fn local_feed() -> String {
+    serve(vec![
+        ("/new/release-manifest.json", NEW),
+        ("/new/release-manifest.json.minisig2", NEW_SIGNED),
+        ("/old/release-manifest.json", OLD),
+        ("/old/release-manifest.json.minisig2", OLD_SIGNED),
+        ("/forged/release-manifest.json", NEW),
+        ("/forged/release-manifest.json.minisig2", OLD_SIGNED),
+        ("/unsigned/release-manifest.json", NEW),
+    ])
+}
+
+fn client() -> reqwest::blocking::Client {
+    crate::update::client().expect("a client")
+}
+
+#[test]
+fn a_local_feed_signed_with_slh_dsa_reads_through_and_a_forged_one_does_not() {
+    let root = local_feed();
+    let keys = [MANIFEST_KEY];
+    let read = |base: &str| read_signed(&client(), &format!("{root}{base}"), MANIFEST, &keys);
+
+    assert!(matches!(read("new/"), Answer::Said(said) if said == NEW));
+    assert!(matches!(read("forged/"), Answer::Unsigned));
+    assert!(matches!(read("unsigned/"), Answer::Unreached));
+    assert!(matches!(read("missing/"), Answer::Unreached));
+    assert!(matches!(
+        read_signed(&client(), &format!("{root}new/"), MANIFEST, &[KEY_A]),
+        Answer::Unsigned
+    ));
+}
+
+#[test]
+fn the_walk_skips_what_does_not_verify_and_takes_the_first_newer_than_the_floor() {
+    let root = local_feed();
+    let sources: Vec<String> = ["missing/", "forged/", "unsigned/", "old/", "new/"]
+        .iter()
+        .map(|one| format!("{root}{one}"))
+        .collect();
+
+    let first = walk(&client(), &sources, &[MANIFEST_KEY], None, false).expect("a feed");
+    assert_eq!(
+        first.published, "2026-11-01T12:00:00Z",
+        "no floor: the first that verifies"
+    );
+
+    let floored = walk(
+        &client(),
+        &sources,
+        &[MANIFEST_KEY],
+        Some("2026-12-01T00:00:00Z"),
+        false,
+    )
+    .expect("a feed");
+    assert_eq!(
+        floored.published, "2026-12-17T12:00:00Z",
+        "older than the floor is passed"
+    );
+    assert_eq!(
+        announced(&floored.read),
+        Some(vec!["https://mirror.example.org/update/".to_owned()])
+    );
+
+    let everywhere = walk(&client(), &sources, &[MANIFEST_KEY], None, true).expect("a feed");
+    assert_eq!(
+        everywhere.published, "2026-12-17T12:00:00Z",
+        "asked everywhere, the newest"
+    );
+
+    assert!(
+        walk(
+            &client(),
+            &sources,
+            &[MANIFEST_KEY],
+            Some("2026-12-18T00:00:00Z"),
+            true
+        )
+        .is_none(),
+        "nothing at or past the floor is nothing believed"
+    );
+    assert!(walk(&client(), &sources, &[KEY_A], None, true).is_none());
 }

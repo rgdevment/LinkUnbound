@@ -1,4 +1,0 @@
-untrusted comment: signature from minisign secret key
-RUQuJajdMvvAYJe+I8HTNyFA0pEDLuAgc6KGkgbH40KTQVoe6ZpmGWgQ4ZOkNZxpbfEA/dzmSWahzLKhpn68qY+Ha7rdHEjxqgg=
-trusted comment: file:latest.json tabear feed 1.0.0
-FzUlyaBQh5NqIrZyIPaZnB2kTsosHUu05eVQrvC7XtHa2olEYBz31FoGRRxHKzGXaxyy6N5ikei4YH0/ZUasAQ==

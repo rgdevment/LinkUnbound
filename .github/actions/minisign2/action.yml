@@ -1,0 +1,30 @@
+name: minisign 2, pinned
+description: >-
+  Installs the minisign release that reads and writes SLH-DSA, checked against its digest, and
+  sets MINISIGN to it. The one apt carries cannot read the feed's signatures.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: "2.0.1"
+        SHA256: a6e6f0eb5affcd13b730fcd04acc0537c9260ef03eee0b510af2c35255c4273d
+      run: |
+        dir="$RUNNER_TEMP/minisign2"
+        if [ ! -x "$dir/bin/minisign" ]; then
+          mkdir -p "$dir/bin"
+          tarball="$dir/minisign.tar.gz"
+          curl -fsSL --retry 3 --retry-all-errors -o "$tarball" \
+            "https://github.com/jedisct1/minisign/releases/download/$VERSION/minisign-$VERSION-linux.tar.gz"
+          echo "$SHA256  $tarball" | sha256sum --check --strict
+          tar xzf "$tarball" -C "$dir"
+          found=$(find "$dir" -type f -name minisign -path "*$(uname -m)*" | head -1)
+          if [ -z "$found" ]; then
+            echo "::error::the minisign $VERSION release holds no binary for $(uname -m)"
+            exit 1
+          fi
+          install -m 0755 "$found" "$dir/bin/minisign"
+        fi
+        "$dir/bin/minisign" -v | grep -qF "$VERSION"
+        echo "MINISIGN=$dir/bin/minisign" >> "$GITHUB_ENV"

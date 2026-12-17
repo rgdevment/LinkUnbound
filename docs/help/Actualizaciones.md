@@ -33,7 +33,7 @@ Pide el archivo a estas direcciones, en orden, hasta que una responde con un can
 
 Cada una ve tu dirección IP y la versión de tabear, nada más. Si una no responde, se pregunta a la siguiente; si no responde ninguna, tabear lo intenta más tarde.
 
-Cada archivo va **firmado** con la clave del proyecto, se verifica con una clave incluida en tu copia y lleva una fecha que nunca retrocede. Un archivo que no verifica, o que es más viejo que el más nuevo que tu copia ya aceptó, se salta: nadie en el camino puede ofrecerte una versión vieja como si fuera nueva. Si el canal más nuevo que aceptó tiene más de 30 días, tabear pregunta a todas las direcciones y se queda con el más nuevo; **Buscar ahora** lo hace siempre.
+Cada archivo va **firmado** (SLH-DSA, con minisign) con la clave del proyecto, se verifica con una clave incluida en tu copia y lleva una fecha que nunca retrocede. Un archivo que no verifica, o que es más viejo que el más nuevo que tu copia ya aceptó, se salta: nadie en el camino puede ofrecerte una versión vieja como si fuera nueva. Si el canal más nuevo que aceptó tiene más de 30 días, tabear pregunta a todas las direcciones y se queda con el más nuevo; **Buscar ahora** lo hace siempre.
 
 ### Tu fuente propia
 

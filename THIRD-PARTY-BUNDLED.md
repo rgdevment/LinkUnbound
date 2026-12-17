@@ -19,7 +19,7 @@ also under About → Licence texts.
 | `react-dom` | 19.3.1 | MIT |
 | `scheduler` | 0.28.0 | MIT |
 
-## In the core (370 crates)
+## In the core (371 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -181,6 +181,7 @@ also under About → Licence texts.
 | `memoffset` | 0.9.1 | MIT |
 | `mime` | 0.3.18 | MIT OR Apache-2.0 |
 | `minisign-verify` | 0.2.5 | MIT |
+| `minisign-verify` | 0.3.2 | MIT |
 | `miniz_oxide` | 0.8.9 | MIT OR Zlib OR Apache-2.0 |
 | `miniz_oxide` | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | `mio` | 1.2.5 | MIT |

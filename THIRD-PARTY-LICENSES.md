@@ -4,7 +4,7 @@
 
 Every crate in [THIRD-PARTY-BUNDLED.md](https://github.com/rgdevment/LinkUnbound/blob/main/THIRD-PARTY-BUNDLED.md)
 comes with the licence text it ships, or, when it ships none, the text of the licence it declares.
-Each text appears once, under the crates that carry it: 237 texts for 370 crates.
+Each text appears once, under the crates that carry it: 238 texts for 371 crates.
 
 ## Text 1
 
@@ -8418,6 +8418,76 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 128
 
+`minisign-verify` 0.3.2
+
+```text
+Copyright (c) 2019-2026 Frank Denis
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+--
+
+The sha512.rs, sha256.rs and slh_dsa.rs files in the src/crypto folder
+are covered by the license above.
+
+The other files in the src/crypto folder (blake2b.rs, cryptoutil.rs,
+curve25519.rs and ed25519.rs) are derived from the rust-crypto project:
+https://github.com/DaGenix/rust-crypto
+
+Original ISC license follows:
+
+Copyright (c) 2006-2009 Graydon Hoare
+Copyright (c) 2009-2013 Mozilla Foundation
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+## Text 129
+
 `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1
 
 ```text
@@ -8437,38 +8507,6 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-## Text 129
-
-`miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1
-
-```text
-MIT License
-
-Copyright 2013-2014 RAD Game Tools and Valve Software
-Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
-Copyright (c) 2017 Frommi
-Copyright (c) 2017-2024 oyvindln
-
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
 ## Text 130
 
 `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1
@@ -8480,6 +8518,7 @@ Copyright 2013-2014 RAD Game Tools and Valve Software
 Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
 Copyright (c) 2017 Frommi
 Copyright (c) 2017-2024 oyvindln
+
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -8501,6 +8540,37 @@ SOFTWARE.
 ```
 
 ## Text 131
+
+`miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1
+
+```text
+MIT License
+
+Copyright 2013-2014 RAD Game Tools and Valve Software
+Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
+Copyright (c) 2017 Frommi
+Copyright (c) 2017-2024 oyvindln
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Text 132
 
 `mio` 1.2.5
 
@@ -8526,7 +8596,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 132
+## Text 133
 
 `moxcms` 0.8.1, `pxfm` 0.1.30
 
@@ -8734,7 +8804,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 133
+## Text 134
 
 `moxcms` 0.8.1, `pxfm` 0.1.30
 
@@ -8767,7 +8837,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 134
+## Text 135
 
 `muda` 0.19.3
 
@@ -8793,7 +8863,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/muda.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-## Text 135
+## Text 136
 
 `num-conv` 0.2.2
 
@@ -8819,7 +8889,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 136
+## Text 137
 
 `objc2-app-kit` 0.2.2
 
@@ -8847,7 +8917,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 137
+## Text 138
 
 `objc2-foundation` 0.2.2, `objc2-foundation` 0.3.2
 
@@ -8875,7 +8945,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 138
+## Text 139
 
 `object` 0.40.0
 
@@ -8907,7 +8977,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 139
+## Text 140
 
 `open` 5.4.5
 
@@ -8939,7 +9009,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 140
+## Text 141
 
 `option-ext` 0.2.0
 
@@ -9319,7 +9389,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ```
 
-## Text 141
+## Text 142
 
 `osakit` 0.3.1
 
@@ -9351,7 +9421,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 142
+## Text 143
 
 `parlance` 0.1.2, `parley_data` 0.11.1, `parley` 0.11.1
 
@@ -9383,7 +9453,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 143
+## Text 144
 
 `phf_shared` 0.13.1, `phf` 0.13.1
 
@@ -9410,7 +9480,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 144
+## Text 145
 
 `pico-args` 0.5.0
 
@@ -9436,7 +9506,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 145
+## Text 146
 
 `pin-weak` 1.1.0
 
@@ -9462,7 +9532,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 146
+## Text 147
 
 `plist` 1.10.5
 
@@ -9488,7 +9558,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 147
+## Text 148
 
 `png` 0.18.1
 
@@ -9520,7 +9590,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 148
+## Text 149
 
 `powerfmt` 0.2.1
 
@@ -9728,7 +9798,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 149
+## Text 150
 
 `powerfmt` 0.2.1
 
@@ -9754,7 +9824,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 150
+## Text 151
 
 `psl-types` 2.0.11
 
@@ -9782,7 +9852,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 151
+## Text 152
 
 `psl` 2.1.272
 
@@ -9810,7 +9880,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 152
+## Text 153
 
 `pulldown-cmark` 0.13.6
 
@@ -9838,7 +9908,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 153
+## Text 154
 
 `quick-error` 2.0.1
 
@@ -9864,7 +9934,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 154
+## Text 155
 
 `quick-xml` 0.42.0
 
@@ -9894,7 +9964,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 155
+## Text 156
 
 `raw-window-handle` 0.6.2
 
@@ -9912,7 +9982,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-## Text 156
+## Text 157
 
 `raw-window-handle` 0.6.2
 
@@ -9940,7 +10010,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 157
+## Text 158
 
 `recvmsg` 1.0.0
 
@@ -9961,7 +10031,7 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## Text 158
+## Text 159
 
 `reqwest` 0.13.5
 
@@ -10169,7 +10239,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 159
+## Text 160
 
 `reqwest` 0.13.5
 
@@ -10195,7 +10265,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 160
+## Text 161
 
 `resvg` 0.48.1, `usvg` 0.48.1
 
@@ -10227,7 +10297,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 161
+## Text 162
 
 `rgb` 0.8.53
 
@@ -10255,7 +10325,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 162
+## Text 163
 
 `ring` 0.17.14
 
@@ -10271,7 +10341,7 @@ See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
 for the license to code that was sourced from the once_cell project.
 ```
 
-## Text 163
+## Text 164
 
 `ring` 0.17.14
 
@@ -10549,7 +10619,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 164
+## Text 165
 
 `ring` 0.17.14
 
@@ -10569,7 +10639,7 @@ OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## Text 165
+## Text 166
 
 `roxmltree` 0.21.2
 
@@ -10597,7 +10667,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 166
+## Text 167
 
 `rustix` 1.1.6
 
@@ -10822,7 +10892,7 @@ the License, but only in their entirety and only with respect to the Combined
 Software.
 ```
 
-## Text 167
+## Text 168
 
 `rustls-pki-types` 1.16.0
 
@@ -11030,7 +11100,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 168
+## Text 169
 
 `rustls-pki-types` 1.16.0
 
@@ -11062,7 +11132,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 169
+## Text 170
 
 `rustls-platform-verifier` 0.7.1
 
@@ -11090,7 +11160,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 170
+## Text 171
 
 `rustls-webpki` 0.103.17
 
@@ -11116,7 +11186,7 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 ```
 
-## Text 171
+## Text 172
 
 `same-file` 1.0.6, `winapi-util` 0.1.11
 
@@ -11144,7 +11214,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 172
+## Text 173
 
 `scoped-tls-hkt` 0.1.5
 
@@ -11176,7 +11246,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 173
+## Text 174
 
 `scopeguard` 1.2.0
 
@@ -11208,7 +11278,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 174
+## Text 175
 
 `security-framework-sys` 2.17.0, `security-framework` 3.7.0
 
@@ -11235,7 +11305,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 175
+## Text 176
 
 `serde_spanned` 1.1.3, `toml_datetime` 1.1.3+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0, `toml` 1.2.3+spec-1.1.0
 
@@ -11443,7 +11513,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 176
+## Text 177
 
 `serde_spanned` 1.1.3, `toml_datetime` 1.1.3+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0, `toml` 1.2.3+spec-1.1.0
 
@@ -11469,7 +11539,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 177
+## Text 178
 
 `serde_with` 3.25.0
 
@@ -11501,7 +11571,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 178
+## Text 179
 
 `serialize-to-javascript` 0.1.2
 
@@ -11529,7 +11599,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 179
+## Text 180
 
 `simd-adler32` 0.3.10
 
@@ -11557,7 +11627,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 180
+## Text 181
 
 `siphasher` 1.0.4
 
@@ -11571,7 +11641,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 ```
 
-## Text 181
+## Text 182
 
 `siphasher` 1.0.4
 
@@ -11595,7 +11665,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 182
+## Text 183
 
 `slab` 0.4.12
 
@@ -11627,7 +11697,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 183
+## Text 184
 
 `slotmap` 1.1.1
 
@@ -11653,7 +11723,7 @@ the following restrictions:
  3. This notice may not be removed or altered from any source distribution.
 ```
 
-## Text 184
+## Text 185
 
 `smallvec` 1.16.6
 
@@ -11685,7 +11755,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 185
+## Text 186
 
 `softbuffer` 0.4.8
 
@@ -11893,7 +11963,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 186
+## Text 187
 
 `softbuffer` 0.4.8
 
@@ -11919,7 +11989,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 187
+## Text 188
 
 `stable_deref_trait` 1.2.1
 
@@ -11951,7 +12021,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 188
+## Text 189
 
 `strict-num` 0.1.1
 
@@ -11977,7 +12047,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 189
+## Text 190
 
 `strum` 0.28.0
 
@@ -12005,7 +12075,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 190
+## Text 191
 
 `subtle` 2.6.1
 
@@ -12041,7 +12111,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 191
+## Text 192
 
 `svgtypes` 0.16.2
 
@@ -12067,7 +12137,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 192
+## Text 193
 
 `swash` 0.2.10, `zeno` 0.3.3
 
@@ -12099,7 +12169,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 193
+## Text 194
 
 `sys-locale` 0.3.2
 
@@ -12127,7 +12197,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 194
+## Text 195
 
 `system-configuration-sys` 0.6.0, `system-configuration` 0.7.0
 
@@ -12159,7 +12229,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 195
+## Text 196
 
 `taffy` 0.10.1
 
@@ -12187,7 +12257,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 196
+## Text 197
 
 `tao` 0.35.3
 
@@ -12212,7 +12282,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tao.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-## Text 197
+## Text 198
 
 `tar` 0.4.46
 
@@ -12244,7 +12314,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 198
+## Text 199
 
 `tauri-plugin-opener` 2.5.5, `tauri-plugin-updater` 2.12.0, `tauri-runtime-wry` 2.11.4, `tauri-runtime` 2.11.3, `tauri-utils` 2.10.3, `tauri` 2.11.6
 
@@ -12272,7 +12342,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 199
+## Text 200
 
 `tauri-plugin-opener` 2.5.5, `tauri-plugin-single-instance` 2.4.5, `tauri-plugin-updater` 2.12.0
 
@@ -12299,7 +12369,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tauri.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-## Text 200
+## Text 201
 
 `tauri-plugin-single-instance` 2.4.5
 
@@ -12327,7 +12397,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 201
+## Text 202
 
 `tempfile` 3.27.0, `xattr` 1.7.0
 
@@ -12359,7 +12429,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 202
+## Text 203
 
 `time-core` 0.1.9, `time` 0.3.55
 
@@ -12385,7 +12455,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 203
+## Text 204
 
 `tiny-skia-path` 0.12.0, `tiny-skia` 0.12.0
 
@@ -12422,7 +12492,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 204
+## Text 205
 
 `tokio-rustls` 0.26.6
 
@@ -12630,7 +12700,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 205
+## Text 206
 
 `tokio-rustls` 0.26.6
 
@@ -12662,7 +12732,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 206
+## Text 207
 
 `tokio-util` 0.7.20, `tokio` 1.54.1
 
@@ -12690,7 +12760,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 207
+## Text 208
 
 `tower-http` 0.6.11
 
@@ -12722,7 +12792,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 208
+## Text 209
 
 `tower-layer` 0.3.3, `tower-service` 0.3.3, `tower` 0.5.3
 
@@ -12754,7 +12824,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 209
+## Text 210
 
 `tracing-core` 0.1.36, `tracing` 0.1.44
 
@@ -12786,7 +12856,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 210
+## Text 211
 
 `tray-icon` 0.24.2
 
@@ -12812,7 +12882,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tray-icon.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-## Text 211
+## Text 212
 
 `try-lock` 0.2.5
 
@@ -12839,7 +12909,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 212
+## Text 213
 
 `unicode-script` 0.5.9
 
@@ -13047,7 +13117,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 213
+## Text 214
 
 `unicode-script` 0.5.9
 
@@ -13081,7 +13151,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 214
+## Text 215
 
 `untrusted` 0.9.0
 
@@ -13101,7 +13171,7 @@ DEALINGS IN THE SOFTWARE.
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## Text 215
+## Text 216
 
 `urlpattern` 0.6.0
 
@@ -13129,7 +13199,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 216
+## Text 217
 
 `uuid` 1.29.3
 
@@ -13162,7 +13232,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 217
+## Text 218
 
 `want` 0.3.2
 
@@ -13188,7 +13258,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 218
+## Text 219
 
 `web-time` 1.1.0
 
@@ -13396,7 +13466,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 219
+## Text 220
 
 `web-time` 1.1.0
 
@@ -13424,7 +13494,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 220
+## Text 221
 
 `webbrowser` 1.2.8
 
@@ -13621,7 +13691,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 221
+## Text 222
 
 `webbrowser` 1.2.8
 
@@ -13655,7 +13725,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 222
+## Text 223
 
 `webview2-com-sys` 0.38.2
 
@@ -13683,7 +13753,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 223
+## Text 224
 
 `webview2-com` 0.38.2
 
@@ -13711,7 +13781,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 224
+## Text 225
 
 `weezl` 0.1.12
 
@@ -13739,7 +13809,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 225
+## Text 226
 
 `window-vibrancy` 0.6.0
 
@@ -13767,7 +13837,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 226
+## Text 227
 
 `window-vibrancy` 0.6.0
 
@@ -13793,7 +13863,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/window-vibrancy.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-## Text 227
+## Text 228
 
 `windows_x86_64_msvc` 0.52.6, `windows_x86_64_msvc` 0.53.1, `windows-collections` 0.2.0, `windows-collections` 0.3.2, `windows-core` 0.61.2, `windows-core` 0.62.2, `windows-future` 0.2.1, `windows-future` 0.3.2, `windows-link` 0.1.3, `windows-link` 0.101.0, `windows-link` 0.2.1, `windows-numerics` 0.2.0, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.3.4, `windows-result` 0.4.1, `windows-strings` 0.4.2, `windows-strings` 0.5.1, `windows-sys` 0.101.0, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.60.2, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-targets` 0.53.5, `windows-threading` 0.1.0, `windows-threading` 0.2.1, `windows-version` 0.1.7, `windows` 0.61.3, `windows` 0.62.2
 
@@ -14001,7 +14071,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 228
+## Text 229
 
 `windows_x86_64_msvc` 0.52.6, `windows_x86_64_msvc` 0.53.1, `windows-collections` 0.2.0, `windows-collections` 0.3.2, `windows-core` 0.61.2, `windows-core` 0.62.2, `windows-future` 0.2.1, `windows-future` 0.3.2, `windows-link` 0.1.3, `windows-link` 0.101.0, `windows-link` 0.2.1, `windows-numerics` 0.2.0, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.3.4, `windows-result` 0.4.1, `windows-strings` 0.4.2, `windows-strings` 0.5.1, `windows-sys` 0.101.0, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.60.2, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-targets` 0.53.5, `windows-threading` 0.1.0, `windows-threading` 0.2.1, `windows-version` 0.1.7, `windows` 0.61.3, `windows` 0.62.2
 
@@ -14029,7 +14099,7 @@ MIT License
     SOFTWARE
 ```
 
-## Text 229
+## Text 230
 
 `winnow` 1.0.5
 
@@ -14054,7 +14124,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 230
+## Text 231
 
 `winreg` 0.56.0
 
@@ -14080,7 +14150,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 231
+## Text 232
 
 `wry` 0.55.1
 
@@ -14108,7 +14178,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 232
+## Text 233
 
 `wry` 0.55.1
 
@@ -14135,7 +14205,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/wry.git
 Creator: Person: Daniel Thompson-Yvetot
 ```
 
-## Text 233
+## Text 234
 
 `xmlwriter` 0.1.0
 
@@ -14163,7 +14233,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 234
+## Text 235
 
 `yazi` 0.2.2
 
@@ -14189,7 +14259,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 235
+## Text 236
 
 `zeroize` 1.9.2
 
@@ -14221,7 +14291,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 236
+## Text 237
 
 `zune-core` 0.5.4, `zune-jpeg` 0.5.15
 
@@ -14249,7 +14319,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 237
+## Text 238
 
 `zune-core` 0.5.4, `zune-jpeg` 0.5.15
 

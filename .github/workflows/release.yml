@@ -21,8 +21,8 @@ env:
   CARGO_TERM_COLOR: always
   BUILD_MACOS: "true"
   # Built into every copy: the keys its feed has to be signed with, from wherever it is read.
-  TABEAR_FEED_KEY: ${{ vars.FEED_KEY }}
-  TABEAR_FEED_SPARE: ${{ vars.FEED_SPARE }}
+  TABEAR_FEED_KEY: ${{ vars.FEED_PQ_KEY }}
+  TABEAR_FEED_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
 
 jobs:
   tested:
@@ -140,13 +140,13 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           for name in TABEAR_FEED_KEY TABEAR_FEED_SPARE; do
-            if ! printf '%s' "${!name}" | grep -Eqx 'RW[A-Za-z0-9+/]{54}'; then
-              echo "::error::$name is not a minisign public key; a copy built without it reads its feed unsigned"
+            if ! printf '%s' "${!name}" | grep -Eqx 'U0[A-Za-z0-9+/]{54}'; then
+              echo "::error::$name is not an SLH-DSA minisign public key (FEED_PQ_KEY, FEED_PQ_KEY_SPARE); a copy built without it reads its feed unsigned"
               exit 1
             fi
           done
           if [ "$TABEAR_FEED_KEY" = "$TABEAR_FEED_SPARE" ]; then
-            echo "::error::FEED_SPARE is the same key as FEED_KEY, so it spares nothing"
+            echo "::error::FEED_PQ_KEY_SPARE is the same key as FEED_PQ_KEY, so it spares nothing"
             exit 1
           fi
           echo "both feed keys are set"
@@ -1546,27 +1546,29 @@ jobs:
           fi
           echo "the $track feed says «${was:-nothing}»; $v may follow"
 
+      - uses: ./.github/actions/minisign2
+
       # Asked before anything is out: found after, the release would stand published with no feed.
       - name: The feed can be signed with the key the app carries
         env:
-          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
-          FEED_SIGNING_PASSWORD: ${{ secrets.FEED_SIGNING_PASSWORD }}
+          FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
+          FEED_PQ_SIGNING_PASSWORD: ${{ secrets.FEED_PQ_SIGNING_PASSWORD }}
         run: |
-          if [ -z "$FEED_SIGNING_KEY" ] || [ -z "$FEED_SIGNING_PASSWORD" ]; then
-            echo "::error::the feed environment holds no FEED_SIGNING_KEY or FEED_SIGNING_PASSWORD"
+          if [ -z "$FEED_PQ_SIGNING_KEY" ] || [ -z "$FEED_PQ_SIGNING_PASSWORD" ]; then
+            echo "::error::the feed environment holds no FEED_PQ_SIGNING_KEY or FEED_PQ_SIGNING_PASSWORD"
             exit 1
           fi
           key="$RUNNER_TEMP/feed.key"
           trap 'rm -f "$key"' EXIT
-          printf '%s\n' "$FEED_SIGNING_KEY" > "$key"
+          printf '%s\n' "$FEED_PQ_SIGNING_KEY" > "$key"
           printf 'tabear\n' > "$RUNNER_TEMP/trial.json"
           signed=true
-          printf '%s\n' "$FEED_SIGNING_PASSWORD" |
-            minisign -S -s "$key" -m "$RUNNER_TEMP/trial.json" -x "$RUNNER_TEMP/trial.json.sig" \
+          printf '%s\n' "$FEED_PQ_SIGNING_PASSWORD" |
+            "$MINISIGN" -S -s "$key" -m "$RUNNER_TEMP/trial.json" -x "$RUNNER_TEMP/trial.json.minisig2" \
               -t "file:trial.json tabear feed trial" || signed=false
           if [ "$signed" != true ] ||
-             ! bash scripts/feed-signed.sh "$RUNNER_TEMP/trial.json" "$RUNNER_TEMP/trial.json.sig" "$TABEAR_FEED_KEY"; then
-            echo "::error::the feed's key or password does not sign for FEED_KEY. Nothing was published."
+             ! bash scripts/feed-signed.sh "$RUNNER_TEMP/trial.json" "$RUNNER_TEMP/trial.json.minisig2" "$TABEAR_FEED_KEY"; then
+            echo "::error::the feed's key or password does not sign for FEED_PQ_KEY. Nothing was published."
             exit 1
           fi
 
@@ -1635,8 +1637,8 @@ jobs:
 
       - name: The feed
         env:
-          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
-          FEED_SIGNING_PASSWORD: ${{ secrets.FEED_SIGNING_PASSWORD }}
+          FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
+          FEED_PQ_SIGNING_PASSWORD: ${{ secrets.FEED_PQ_SIGNING_PASSWORD }}
         run: |
           v="${{ needs.version.outputs.version }}"
           if [ "$(jq -r .version "$RUNNER_TEMP/channel.json" 2>/dev/null)" != "$v" ]; then
@@ -1651,7 +1653,7 @@ jobs:
             git checkout --orphan manifest
             git rm -rq --cached . 2>/dev/null || true
             rm -f release-manifest.json latest.json candidate.json \
-              release-manifest.json.sig latest.json.sig candidate.json.sig
+              release-manifest.json.minisig2 latest.json.minisig2 candidate.json.minisig2
           fi
 
           if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then
@@ -1686,7 +1688,7 @@ jobs:
                 '{schema: 1, latest: $l, latestPrerelease: $c}' > release-manifest.json
             else
               jq -n --arg l "$v" '{schema: 1, latest: $l}' > release-manifest.json
-              rm -f candidate.json candidate.json.sig
+              rm -f candidate.json candidate.json.minisig2
             fi
             cp "$RUNNER_TEMP/channel.json" latest.json
           fi
@@ -1713,19 +1715,19 @@ jobs:
 
           key="$RUNNER_TEMP/feed.key"
           trap 'rm -f "$key"' EXIT
-          printf '%s\n' "$FEED_SIGNING_KEY" > "$key"
+          printf '%s\n' "$FEED_PQ_SIGNING_KEY" > "$key"
           for one in release-manifest.json latest.json candidate.json; do
             [ -f "$one" ] || continue
-            printf '%s\n' "$FEED_SIGNING_PASSWORD" |
-              minisign -S -s "$key" -m "$one" -x "$one.sig" -t "file:$one tabear feed $v"
-            bash "$RUNNER_TEMP/feed-signed.sh" "$one" "$one.sig" "$TABEAR_FEED_KEY"
+            printf '%s\n' "$FEED_PQ_SIGNING_PASSWORD" |
+              "$MINISIGN" -S -s "$key" -m "$one" -x "$one.minisig2" -t "file:$one tabear feed $v"
+            bash "$RUNNER_TEMP/feed-signed.sh" "$one" "$one.minisig2" "$TABEAR_FEED_KEY"
           done
           rm -f "$key"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for one in release-manifest.json latest.json candidate.json \
-                     release-manifest.json.sig latest.json.sig candidate.json.sig; do
+                     release-manifest.json.minisig2 latest.json.minisig2 candidate.json.minisig2; do
             git add -A -- "$one" 2>/dev/null || true
           done
           if git diff --cached --quiet; then
@@ -1757,6 +1759,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/minisign2
 
       - name: Take the update the way an installed copy would
         run: |
@@ -1818,8 +1822,8 @@ jobs:
 
           cp channel.json "$file"
           for attempt in 1 2 3 4 5; do
-            if curl -fsSL -H "Cache-Control: no-cache" -o "$file.sig" "${feed}.sig" \
-               && bash scripts/feed-signed.sh "$file" "$file.sig" "$TABEAR_FEED_KEY"; then
+            if curl -fsSL -H "Cache-Control: no-cache" -o "$file.minisig2" "${feed}.minisig2" \
+               && bash scripts/feed-signed.sh "$file" "$file.minisig2" "$TABEAR_FEED_KEY"; then
               break
             fi
             if [ "$attempt" = 5 ]; then
