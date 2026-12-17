@@ -61,6 +61,7 @@ system_state() -> SystemState
 update_candidates(wants: bool) -> Result<(), String>
 update_install(app: AppHandle, busy: tauri::State<'_, Updating>) -> Result<(), String>
 update_ready(app: AppHandle, pressed: Option<bool>) -> Result<Option<update::Ready>, String>
+update_source_set(source: Option<String>) -> Result<Settings, String>
 updates_automatically_set(on: bool) -> Result<Settings, String>
 welcome_close(window: tauri::WebviewWindow)
 welcome_show(app: tauri::AppHandle)

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 2, 2026
+**Last updated:** December 17, 2026
 
 ---
 
@@ -156,6 +156,7 @@ All data is stored locally under your user profile.
 | Earlier copies | `%USERPROFILE%\.tabear\earlier\` (the rules and settings of the other build, when both had their own) and `.sources.json` (when the data moved in) |
 | Icons    | `%USERPROFILE%\.tabear\icons\`              |
 | Last update check | `%LOCALAPPDATA%\LinkUnbound\update.json` (and `updating.json` while one installs), one for each build |
+| Feed vouched for | `%LOCALAPPDATA%\LinkUnbound\feed.json`: the date of the newest signed feed accepted and the addresses it announced, one for each build |
 
 Earlier versions kept everything in `%LOCALAPPDATA%\LinkUnbound\`, and the Store build in its own copy of that folder under `%LOCALAPPDATA%\Packages\`. The first start of a newer version copies the data to `.tabear` and leaves the old folder as it was, with a `MOVED.txt` and a `lives-in.txt` that say where it went.
 
@@ -167,6 +168,7 @@ Earlier versions kept everything in `%LOCALAPPDATA%\LinkUnbound\`, and the Store
 | Rules    | `~/Library/Application Support/LinkUnbound/rules.json`           |
 | Settings | `~/Library/Application Support/LinkUnbound/preferences.json`     |
 | Last update check | `~/Library/Application Support/LinkUnbound/update.json` (and `updating.json` while one installs) |
+| Feed vouched for | `~/Library/Application Support/LinkUnbound/feed.json`: the date of the newest signed feed accepted and the addresses it announced |
 | Global shortcut held | `~/Library/Application Support/LinkUnbound/shortcut` |
 | Error log | `~/Library/Application Support/LinkUnbound/errors.log` (latest 200 lines, redacted) |
 | Applications seen | `~/Library/Application Support/LinkUnbound/apps-seen.json` (latest 50, no links) |
@@ -208,12 +210,53 @@ tabear makes **one type of network request**:
 | Detail        | Value                                                                    |
 | :------------ | :----------------------------------------------------------------------- |
 | **Purpose**   | Check if a newer version of tabear is available                          |
-| **URL**       | `https://raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/release-manifest.json` |
+| **File**      | `release-manifest.json` and its signature, `release-manifest.json.minisig2` |
 | **Method**    | GET (read-only)                                                          |
-| **Data sent** | Standard HTTP headers only — no user data                                |
+| **Data sent** | Standard HTTP headers only: your IP address, as with any request, and `tabear/<version>` as the user agent |
 | **Frequency** | At most once every 24 hours; asked for 20 seconds after the resident starts and every six hours after, and whenever the settings window opens |
-| **Timeout**   | 5 seconds                                                                |
+| **Timeout**   | 5 seconds a request; after 20 seconds only GitHub is still asked         |
 | **On failure**| Silent — the app continues working normally                              |
+
+The file is asked for at these addresses, in this order, and the first one
+that answers with a feed that verifies ends the check:
+
+1. **Your own source**, if you set one under **Settings › Application ›
+   Updates**. Nobody else's server is asked first.
+2. `https://www.tabear.app/update/` — the app's own domain, served by
+   **Cloudflare**, which redirects to GitHub.
+3. `https://rgment.dev/update/tabear/` — the developer's domain, also on
+   **Cloudflare**, which redirects to GitHub.
+4. `https://raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/` —
+   **GitHub**.
+5. The addresses a signed feed announced earlier, kept in `feed.json`. There
+   are none today; they exist so a future move of the repository or a domain
+   can be announced before it happens.
+
+Each host on the way sees your IP address and the version of tabear in the
+user agent, and nothing else. Cloudflare sees it for the two domains; GitHub
+sees it for the files and for any download. A redirect means a request to
+Cloudflare is followed by one to GitHub.
+
+**Everything is signed.** Every file of the feed carries an SLH-DSA signature
+(minisign) made with a key that only the release process holds, and checked against a public
+key built into your copy; the signature also names the file and the app, so
+one file's signature cannot stand in for another. A source whose file does not
+verify, or whose signed date is older than the newest one your copy already
+accepted, is skipped and the next one is asked, so an old feed cannot be served
+back to roll you backwards. If every source fails, the check fails silently, as
+before, and what was found earlier is kept.
+
+If the newest feed you accepted is more than 30 days old, a check asks every
+source rather than stopping at the first, and keeps the newest it finds:
+somebody who took over one address cannot hold your copy on an old release by
+repeating it. **Check now** in **About** always asks every source.
+
+**Your own source** is an advanced option: an `https` address (no port, user,
+query or fragment) that serves the same signed files, for example a mirror you
+run. What it serves is checked exactly like ours, so a wrong address can only
+fail. Leave the field empty to use only ours. To stop the check entirely, turn
+off **Look for new versions in the background**; the feed is then only read
+while the settings window is open, or when you press **Check now**.
 
 The resident that sits in the tray does not make the request itself: every six
 hours it starts the settings binary with no window to ask on its behalf, and
@@ -223,16 +266,19 @@ settings window is open.
 
 **Important:**
 
-- This request is **read-only** — it only downloads a small JSON response containing the latest version number. No data is ever uploaded.
+- This request is **read-only** — it only downloads a small signed JSON response containing the latest version number. No data is ever uploaded.
 - **No URLs, no rules, no browser information, no personal data** is ever sent.
 - If an update is found, a strip appears atop the picker and a line under **About** in Settings. When you press Update, the installer is downloaded and run. Nothing is downloaded or installed without that press.
 - The app works fully offline if the request fails or is blocked.
 
 ### Taking an update
 
-Pressing Update downloads the installer from the releases page and runs it.
-tabear makes that request itself; nothing is downloaded or installed
-without the press. The installer is verified against a signature key built into
+Pressing Update reads the signed channel file for the version you were offered
+(`latest.json`, or `candidate.json` for a release candidate) along the same
+addresses, then downloads the installer from the releases page on GitHub and
+runs it. tabear makes those requests itself; nothing is downloaded or installed
+without the press. The channel file has to verify against the feed's key and be
+the very file the updater then reads. The installer is verified against a signature key built into
 the copy you are running before a single byte of it is executed, and the address
 it comes from has to be the release of the version you were offered. On a Mac
 the installer asked for is the one built for its chip, so the name of that

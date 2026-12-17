@@ -82,11 +82,11 @@ describe("the news after an update", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("opens the releases page for anyone who wants every version", async () => {
+  it("opens the changelog for anyone who wants every version", async () => {
     waiting(["2.6.0"]);
     render(<News />);
     await userEvent.click(await screen.findByRole("button", { name: "Ver todas las versiones" }));
-    expect(opened).toEqual(["https://github.com/rgdevment/LinkUnbound/releases"]);
+    expect(opened).toEqual(["https://www.tabear.app/es/novedades/"]);
   });
 
   it("shows nothing for a version the news does not know", async () => {

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import About from "./About";
-import { RELEASES, type Ready, type Underway } from "./update";
+import { downloadPage, type Ready, type Underway } from "./update";
 
 const opened: string[] = [];
 const invoke = vi.fn();
@@ -384,7 +384,7 @@ describe("about", () => {
     await userEvent.click(screen.getByRole("button", { name: "Actualizar" }));
 
     await userEvent.click(await screen.findByRole("button", { name: "Descargar desde la web" }));
-    expect(invoke).toHaveBeenCalledWith("system_open_elsewhere", { url: RELEASES });
+    expect(invoke).toHaveBeenCalledWith("system_open_elsewhere", { url: downloadPage("es") });
   });
 
   it("hides the download from the web again once install is pressed", async () => {

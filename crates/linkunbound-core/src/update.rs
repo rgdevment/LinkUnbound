@@ -51,6 +51,42 @@ pub struct Progress {
     pub far: u64,
 }
 
+/// What the feed has vouched for so far, in a file of its own: everything that rewrites the last
+/// look — a withdrawn offer, a change of track — would otherwise carry these away with it, and
+/// the date is what keeps an old signed feed from being served back as if it were new.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Vouched {
+    /// The newest `published` of a feed that verified, `YYYY-MM-DDTHH:MM:SSZ`.
+    #[serde(default)]
+    pub published: Option<String>,
+    /// The addresses the last verified feed announced.
+    #[serde(default)]
+    pub feeds: Vec<String>,
+}
+
+fn vouched_at(dir: &Path) -> PathBuf {
+    dir.join("feed.json")
+}
+
+/// The app's own page, so the link outlives a rename of the repository.
+#[must_use]
+pub fn download_page(language: &str) -> &'static str {
+    if language == "es" {
+        "https://www.tabear.app/es/#download"
+    } else {
+        "https://www.tabear.app/#download"
+    }
+}
+
+#[must_use]
+pub fn vouched(dir: &Path) -> Vouched {
+    read(&vouched_at(dir)).unwrap_or_default()
+}
+
+pub fn vouch(dir: &Path, vouched: &Vouched) {
+    write(dir, &vouched_at(dir), vouched);
+}
+
 fn beside(dir: &Path) -> PathBuf {
     dir.join("update.json")
 }
@@ -250,6 +286,7 @@ mod tests {
         on_the_candidate_track, progress, settle, takes_by_itself, tell, under_way_for,
         worth_offering,
     };
+    use super::{Vouched, vouch, vouched};
     use super::{key_id, signed_by};
     use crate::Preferences;
     use base64::Engine;
@@ -740,5 +777,83 @@ mod tests {
         assert_eq!(how_it_installs(&words, true), words.update_how);
         assert_eq!(how_it_installs(&words, false), words.update_how_password);
         assert_ne!(words.update_how, words.update_how_password);
+    }
+
+    fn feed_dir(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("linkunbound-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn nothing_vouched_yet_reads_as_the_default() {
+        let dir = feed_dir("vouched-none");
+        let read = vouched(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(read, Vouched::default());
+        assert_eq!(read.published, None);
+        assert!(read.feeds.is_empty());
+    }
+
+    #[test]
+    fn what_was_vouched_for_comes_back_as_it_was_written() {
+        let dir = feed_dir("vouched-round");
+        let given = Vouched {
+            published: Some("2026-12-01T00:00:00Z".to_owned()),
+            feeds: vec!["https://mirror.example.org/update/".to_owned()],
+        };
+        vouch(&dir, &given);
+        let back = vouched(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(back, given);
+    }
+
+    #[test]
+    fn a_vouched_file_missing_its_fields_or_unreadable_reads_as_empty() {
+        let dir = feed_dir("vouched-partial");
+        std::fs::write(dir.join("feed.json"), "{}").unwrap();
+        assert_eq!(vouched(&dir), Vouched::default());
+        std::fs::write(dir.join("feed.json"), "not json").unwrap();
+        assert_eq!(vouched(&dir), Vouched::default());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn vouching_leaves_the_last_look_alone() {
+        let dir = feed_dir("vouched-apart");
+        keep(&dir, &found("9.0.0"));
+        vouch(
+            &dir,
+            &Vouched {
+                published: Some("2026-12-01T00:00:00Z".to_owned()),
+                feeds: vec![],
+            },
+        );
+        let seen = looked(&dir);
+        let vouch_kept = vouched(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(seen.found_version.as_deref(), Some("9.0.0"));
+        assert_eq!(
+            vouch_kept.published.as_deref(),
+            Some("2026-12-01T00:00:00Z")
+        );
+    }
+
+    #[test]
+    fn the_download_page_follows_the_language_and_falls_back_to_english() {
+        assert_eq!(
+            super::download_page("es"),
+            "https://www.tabear.app/es/#download"
+        );
+        assert_eq!(
+            super::download_page("en"),
+            "https://www.tabear.app/#download"
+        );
+        assert_eq!(
+            super::download_page("pt-BR"),
+            "https://www.tabear.app/#download"
+        );
+        assert_eq!(super::download_page(""), "https://www.tabear.app/#download");
     }
 }

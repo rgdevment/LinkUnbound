@@ -24,9 +24,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - id: minisign2
+        uses: ./.github/actions/minisign2
+
       - name: Read it the way an installed copy does
         env:
+          MINISIGN2: ${{ steps.minisign2.outputs.path }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FEED_KEY: ${{ vars.FEED_PQ_KEY }}
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
@@ -62,6 +67,20 @@ jobs:
           fi
 
           said=$(jq -r '.latest // ""' manifest.json)
+
+          # Written by a release that signs, the feed has to stay signed: a copy that carries the
+          # key believes nothing else, and would sit on its version without a word.
+          signs=false
+          if jq -e '.published' manifest.json >/dev/null; then
+            signs=true
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -H "Cache-Control: no-cache" \
+              -o manifest.json.minisig2 "$feed/release-manifest.json.minisig2" \
+              || { echo "::error::release-manifest.json is dated and its signature is not served"; exit 1; }
+            cp manifest.json release-manifest.json
+            bash scripts/feed-signed.sh release-manifest.json manifest.json.minisig2 "$FEED_KEY"
+          else
+            echo "::notice::the feed is not signed yet; the first release that signs it starts this check"
+          fi
 
           if [ -z "$newest" ] && [ "$said" != "0.0.0" ]; then
             echo "::error::the feed announces «$said» and no release of that series is published"
@@ -104,6 +123,12 @@ jobs:
               echo "::error::$what did not answer, so what is announced is an update nobody \
                     can take"
               return 1
+            fi
+            if [ "$signs" = true ]; then
+              curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -H "Cache-Control: no-cache" \
+                -o "$what.minisig2" "$feed/$what.minisig2" || { echo "::error::$what.minisig2 is not served"; return 1; }
+              cp channel.json "$what"
+              bash scripts/feed-signed.sh "$what" "$what.minisig2" "$FEED_KEY" || return 1
             fi
             local version
             version=$(jq -r '.version // ""' channel.json)
@@ -166,7 +191,8 @@ jobs:
         run: |
           set -euo pipefail
           held=$(gh api "repos/${{ github.repository }}/contents?ref=manifest" -q '.[].name' | sort)
-          allowed=$(printf '%s\n' candidate.json latest.json release-manifest.json | sort)
+          allowed=$(printf '%s\n' candidate.json latest.json release-manifest.json \
+            candidate.json.minisig2 latest.json.minisig2 release-manifest.json.minisig2 | sort)
           extra=$(comm -23 <(echo "$held") <(echo "$allowed"))
           if [ -n "$extra" ]; then
             echo "::error::the manifest branch carries files that are not the feed: \

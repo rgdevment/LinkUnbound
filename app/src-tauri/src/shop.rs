@@ -138,7 +138,9 @@ pub fn verdict(shelf: Shelf, ahead: Ahead, now: &str, was: Memory) -> Verdict {
 
 /// The Store never carries candidates, so only the stable track can stand in for its catalog.
 fn coming_from_the_store() -> Ahead {
-    update::ahead(HERE, Some(false), update::catalog(HERE), update::fetch)
+    update::ahead(HERE, Some(false), update::catalog(HERE), || {
+        update::fetch(false)
+    })
 }
 
 #[must_use]

@@ -624,6 +624,15 @@ fn settings(prefs: &Preferences, veil: &Veil) -> String {
         format!("groups profiles {}", yes_no(prefs.group_profiles)),
         format!("looks for updates {}", yes_no(prefs.looks_for_updates)),
         format!("updates itself {updates_itself}"),
+        // The address itself may name somebody's own server, so only whether there is one.
+        format!(
+            "update source {}",
+            if prefs.update_source.is_some() {
+                "own"
+            } else {
+                "ours"
+            }
+        ),
     ]
     .join(" · ")
 }
@@ -825,6 +834,25 @@ mod tests {
         for bad in ["true", "false", "Dark", "Some(", "None", "System"] {
             assert!(!settings.contains(bad), "`{bad}` in {settings}");
         }
+    }
+
+    #[test]
+    fn the_settings_line_says_whether_the_update_source_is_own_or_ours_and_never_the_address() {
+        let line = |prefs: &Preferences| {
+            compose(&facts(), &rules(vec![]), prefs, &[], &Veil::default())
+                .lines()
+                .find(|l| l.starts_with("settings:"))
+                .expect("a settings line")
+                .to_owned()
+        };
+        let ours = line(&Preferences::default());
+        assert!(ours.ends_with("update source ours"), "{ours}");
+        let own = line(&Preferences {
+            update_source: Some("https://secret.example.org/update/".to_owned()),
+            ..Preferences::default()
+        });
+        assert!(own.ends_with("update source own"), "{own}");
+        assert!(!own.contains("secret.example.org"), "{own}");
     }
 
     #[test]

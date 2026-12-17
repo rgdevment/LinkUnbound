@@ -61,6 +61,7 @@ system_state
 update_candidates
 update_install
 update_ready
+update_source_set
 updates_automatically_set
 welcome_close
 welcome_show

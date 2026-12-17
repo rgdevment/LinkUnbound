@@ -1313,6 +1313,28 @@
     "route": "download",
     "version": "9.9.9"
   },
+  "update_source_set": {
+    "installs_here": true,
+    "language": "en",
+    "prefs": {
+      "density": "normal",
+      "edge_warning_dismissed": false,
+      "font": null,
+      "group_profiles": true,
+      "high_contrast": false,
+      "locale": "system",
+      "looks_for_updates": true,
+      "notify_on_rule": true,
+      "picker_position": "pointer",
+      "picker_style": "bear",
+      "schema_version": 0,
+      "shortcut": "Alt+Shift+L",
+      "text_size": "normal",
+      "theme": "system"
+    },
+    "shortcut_held": "Ctrl+Alt+B",
+    "shortcut_waits": "needsConfirmation"
+  },
   "updates_automatically_set": {
     "installs_here": true,
     "language": "en",

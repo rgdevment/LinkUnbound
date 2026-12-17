@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Application from "./Application";
 
 const invoke = vi.fn();
-vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (...a: unknown[]) => invoke(...a),
+}));
 
 /// As if `locales/pt-BR/` had been dropped in: the selector learns of it from the files alone.
 vi.mock("../i18n", async (original) => {
@@ -57,10 +59,16 @@ describe("on a Mac", () => {
   beforeEach(() => {
     invoke.mockReset();
     answers();
-    Object.defineProperty(navigator, "platform", { value: "MacIntel", configurable: true });
+    Object.defineProperty(navigator, "platform", {
+      value: "MacIntel",
+      configurable: true,
+    });
   });
   afterEach(() => {
-    Object.defineProperty(navigator, "platform", { value: "", configurable: true });
+    Object.defineProperty(navigator, "platform", {
+      value: "",
+      configurable: true,
+    });
   });
 
   /// The menu bar icon is the only way back to the picker once the Dock icon is gone with it,
@@ -82,13 +90,17 @@ describe("application settings", () => {
   it("marks the option that is actually in force", async () => {
     answers({ ...PREFS, language: "pt-BR" });
     mount();
-    const language = await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
+    const language = await screen.findByRole("combobox", {
+      name: "Idioma de la aplicación",
+    });
     expect(language).toHaveValue("pt-BR");
   });
 
   it("lists every language file by its own name, after the system's", async () => {
     mount();
-    const language = await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
+    const language = await screen.findByRole("combobox", {
+      name: "Idioma de la aplicación",
+    });
     const options = within(language).getAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual([
       "Automático",
@@ -115,7 +127,9 @@ describe("application settings", () => {
 
   it("saves the code of the language picked, and leaves locale to the backend", async () => {
     mount();
-    const language = await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
+    const language = await screen.findByRole("combobox", {
+      name: "Idioma de la aplicación",
+    });
     await userEvent.selectOptions(language, "pt-BR");
     expect(invoke).toHaveBeenLastCalledWith("prefs_set", {
       prefs: { ...PREFS, language: "pt-BR" },
@@ -139,10 +153,17 @@ describe("application settings", () => {
     answers({ ...PREFS, locale: "english", language: "en" });
     mount();
     await userEvent.click(
-      await screen.findByRole("switch", { name: "Buscar versiones nuevas en segundo plano" }),
+      await screen.findByRole("switch", {
+        name: "Buscar versiones nuevas en segundo plano",
+      }),
     );
     expect(invoke).toHaveBeenCalledWith("prefs_set", {
-      prefs: { ...PREFS, locale: "english", language: "en", looks_for_updates: false },
+      prefs: {
+        ...PREFS,
+        locale: "english",
+        language: "en",
+        looks_for_updates: false,
+      },
     });
   });
 
@@ -167,21 +188,31 @@ describe("application settings", () => {
     });
     expect(automatic).not.toBeChecked();
     await userEvent.click(automatic);
-    expect(invoke).toHaveBeenCalledWith("updates_automatically_set", { on: true });
+    expect(invoke).toHaveBeenCalledWith("updates_automatically_set", {
+      on: true,
+    });
   });
 
   it("does not offer to install on its own where the copy cannot replace itself", async () => {
     answers(PREFS, "Alt+Shift+L", undefined, false);
     mount();
-    await screen.findByRole("switch", { name: "Buscar versiones nuevas en segundo plano" });
-    expect(screen.queryByRole("switch", { name: "Instalar las actualizaciones solas" })).toBeNull();
+    await screen.findByRole("switch", {
+      name: "Buscar versiones nuevas en segundo plano",
+    });
+    expect(
+      screen.queryByRole("switch", {
+        name: "Instalar las actualizaciones solas",
+      }),
+    ).toBeNull();
   });
 
   it("disables installing on its own while the look for releases is off", async () => {
     answers({ ...PREFS, looks_for_updates: false });
     mount();
     expect(
-      await screen.findByRole("switch", { name: "Instalar las actualizaciones solas" }),
+      await screen.findByRole("switch", {
+        name: "Instalar las actualizaciones solas",
+      }),
     ).toBeDisabled();
   });
 
@@ -209,7 +240,9 @@ describe("application settings", () => {
     const button = await screen.findByRole("button", { name: "Alt+Shift+L" });
     await userEvent.click(button);
     fireEvent.keyDown(button, { code: "F9" });
-    expect(invoke).toHaveBeenCalledWith("prefs_set", { prefs: { ...PREFS, shortcut: "F9" } });
+    expect(invoke).toHaveBeenCalledWith("prefs_set", {
+      prefs: { ...PREFS, shortcut: "F9" },
+    });
   });
 
   it("says when another application already holds the combination", async () => {
@@ -231,7 +264,9 @@ describe("application settings", () => {
   it("turns the shortcut off when it is removed", async () => {
     mount();
     await userEvent.click(await screen.findByRole("button", { name: "Quitar" }));
-    expect(invoke).toHaveBeenCalledWith("prefs_set", { prefs: { ...PREFS, shortcut: null } });
+    expect(invoke).toHaveBeenCalledWith("prefs_set", {
+      prefs: { ...PREFS, shortcut: null },
+    });
   });
 
   it("asks again after a change of combination, once the resident has claimed it", async () => {
@@ -349,7 +384,10 @@ describe("application settings", () => {
 
   it("tells how to make the shortcut by hand where the desktop offers none", async () => {
     const writeText = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
     waiting("unsupported");
     mount();
     expect(await screen.findByText(/no ofrece atajos globales.*linkunbound-shell/)).toBeTruthy();
@@ -402,10 +440,16 @@ describe("on Linux", () => {
   beforeEach(() => {
     invoke.mockReset();
     answers();
-    Object.defineProperty(navigator, "platform", { value: "Linux x86_64", configurable: true });
+    Object.defineProperty(navigator, "platform", {
+      value: "Linux x86_64",
+      configurable: true,
+    });
   });
   afterEach(() => {
-    Object.defineProperty(navigator, "platform", { value: "", configurable: true });
+    Object.defineProperty(navigator, "platform", {
+      value: "",
+      configurable: true,
+    });
   });
 
   it("offers the look for updates but not installing them alone", async () => {
@@ -415,5 +459,95 @@ describe("on Linux", () => {
     await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
     expect(screen.getByText("Actualizaciones")).toBeInTheDocument();
     expect(screen.queryByText("Instalar las actualizaciones solas")).toBeNull();
+  });
+});
+
+describe("the own update source", () => {
+  const settingsOf = (update_source?: string | null) => ({
+    prefs: { ...PREFS, update_source },
+    shortcut_held: "Alt+Shift+L",
+    shortcut_waits: null,
+    installs_here: true,
+  });
+
+  beforeEach(() => {
+    invoke.mockReset();
+  });
+
+  it("starts empty with the save button disabled", async () => {
+    answers();
+    mount();
+    const box = await screen.findByRole("textbox", {
+      name: "Fuente propia de actualizaciones",
+    });
+    expect(box).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+  });
+
+  it("shows the address already kept", async () => {
+    invoke.mockImplementation(() => Promise.resolve(settingsOf("https://mirror.example.org/u/")));
+    mount();
+    const box = await screen.findByRole("textbox", {
+      name: "Fuente propia de actualizaciones",
+    });
+    expect(box).toHaveValue("https://mirror.example.org/u/");
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+  });
+
+  it("saves the trimmed address through update_source_set", async () => {
+    invoke.mockImplementation((cmd: string, args?: { source: string | null }) =>
+      Promise.resolve(settingsOf(cmd === "update_source_set" ? args?.source : undefined)),
+    );
+    mount();
+    const box = await screen.findByRole("textbox", {
+      name: "Fuente propia de actualizaciones",
+    });
+    await userEvent.type(box, "  https://mirror.example.org/u  ");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(invoke).toHaveBeenCalledWith("update_source_set", {
+      source: "https://mirror.example.org/u",
+    });
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+  });
+
+  it("sends null when the address is emptied", async () => {
+    invoke.mockImplementation((cmd: string, args?: { source: string | null }) =>
+      Promise.resolve(
+        settingsOf(cmd === "update_source_set" ? args?.source : "https://a.example.org/"),
+      ),
+    );
+    mount();
+    const box = await screen.findByRole("textbox", {
+      name: "Fuente propia de actualizaciones",
+    });
+    await userEvent.clear(box);
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(invoke).toHaveBeenCalledWith("update_source_set", { source: null });
+  });
+
+  it("does not save a draft made only of blanks", async () => {
+    answers();
+    mount();
+    const box = await screen.findByRole("textbox", {
+      name: "Fuente propia de actualizaciones",
+    });
+    await userEvent.type(box, "   ");
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+    expect(invoke).not.toHaveBeenCalledWith("update_source_set", expect.anything());
+  });
+
+  it("says plainly why an invalid address was refused", async () => {
+    invoke.mockImplementation((cmd: string) =>
+      cmd === "update_source_set"
+        ? Promise.reject("updateSourceInvalid")
+        : Promise.resolve(settingsOf()),
+    );
+    mount();
+    const box = await screen.findByRole("textbox", {
+      name: "Fuente propia de actualizaciones",
+    });
+    await userEvent.type(box, "http://nope");
+    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    expect(await screen.findByText(/Esa dirección no sirve/)).toBeInTheDocument();
   });
 });
