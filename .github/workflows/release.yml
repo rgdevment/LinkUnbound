@@ -1546,11 +1546,13 @@ jobs:
           fi
           echo "the $track feed says «${was:-nothing}»; $v may follow"
 
-      - uses: ./.github/actions/minisign2
+      - id: minisign2
+        uses: ./.github/actions/minisign2
 
       # Asked before anything is out: found after, the release would stand published with no feed.
       - name: The feed can be signed with the key the app carries
         env:
+          MINISIGN: ${{ steps.minisign2.outputs.path }}
           FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
           FEED_PQ_SIGNING_PASSWORD: ${{ secrets.FEED_PQ_SIGNING_PASSWORD }}
         run: |
@@ -1637,6 +1639,7 @@ jobs:
 
       - name: The feed
         env:
+          MINISIGN: ${{ steps.minisign2.outputs.path }}
           FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
           FEED_PQ_SIGNING_PASSWORD: ${{ secrets.FEED_PQ_SIGNING_PASSWORD }}
         run: |
@@ -1760,9 +1763,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/minisign2
+      - id: minisign2
+        uses: ./.github/actions/minisign2
 
       - name: Take the update the way an installed copy would
+        env:
+          MINISIGN: ${{ steps.minisign2.outputs.path }}
         run: |
           for attempt in 1 2 3; do
             sudo apt-get update -qq && sudo apt-get install -y -qq minisign rpm rpm2cpio cpio && break

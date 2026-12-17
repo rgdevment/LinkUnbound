@@ -24,10 +24,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/minisign2
+      - id: minisign2
+        uses: ./.github/actions/minisign2
 
       - name: Read it the way an installed copy does
         env:
+          MINISIGN: ${{ steps.minisign2.outputs.path }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FEED_KEY: ${{ vars.FEED_PQ_KEY }}
         run: |

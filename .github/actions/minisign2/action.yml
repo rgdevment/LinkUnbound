@@ -1,12 +1,18 @@
 name: minisign 2, pinned
 description: >-
   Installs the minisign release that reads and writes SLH-DSA, checked against its digest, and
-  sets MINISIGN to it. The one apt carries cannot read the feed's signatures.
+  gives its path. The one apt carries cannot read the feed's signatures.
+
+outputs:
+  path:
+    description: The minisign binary, to pass to a step as MINISIGN.
+    value: ${{ steps.install.outputs.path }}
 
 runs:
   using: composite
   steps:
-    - shell: bash
+    - id: install
+      shell: bash
       env:
         VERSION: "2.0.1"
         SHA256: a6e6f0eb5affcd13b730fcd04acc0537c9260ef03eee0b510af2c35255c4273d
@@ -27,4 +33,4 @@ runs:
           install -m 0755 "$found" "$dir/bin/minisign"
         fi
         "$dir/bin/minisign" -v | grep -qF "$VERSION"
-        echo "MINISIGN=$dir/bin/minisign" >> "$GITHUB_ENV"
+        echo "path=$dir/bin/minisign" >> "$GITHUB_OUTPUT"
