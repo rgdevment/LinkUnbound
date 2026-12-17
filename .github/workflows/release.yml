@@ -1552,7 +1552,7 @@ jobs:
       # Asked before anything is out: found after, the release would stand published with no feed.
       - name: The feed can be signed with the key the app carries
         env:
-          MINISIGN: ${{ steps.minisign2.outputs.path }}
+          MINISIGN2: ${{ steps.minisign2.outputs.path }}
           FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
           FEED_PQ_SIGNING_PASSWORD: ${{ secrets.FEED_PQ_SIGNING_PASSWORD }}
         run: |
@@ -1566,7 +1566,7 @@ jobs:
           printf 'tabear\n' > "$RUNNER_TEMP/trial.json"
           signed=true
           printf '%s\n' "$FEED_PQ_SIGNING_PASSWORD" |
-            "$MINISIGN" -S -s "$key" -m "$RUNNER_TEMP/trial.json" -x "$RUNNER_TEMP/trial.json.minisig2" \
+            "$MINISIGN2" -S -s "$key" -m "$RUNNER_TEMP/trial.json" -x "$RUNNER_TEMP/trial.json.minisig2" \
               -t "file:trial.json tabear feed trial" || signed=false
           if [ "$signed" != true ] ||
              ! bash scripts/feed-signed.sh "$RUNNER_TEMP/trial.json" "$RUNNER_TEMP/trial.json.minisig2" "$TABEAR_FEED_KEY"; then
@@ -1639,7 +1639,7 @@ jobs:
 
       - name: The feed
         env:
-          MINISIGN: ${{ steps.minisign2.outputs.path }}
+          MINISIGN2: ${{ steps.minisign2.outputs.path }}
           FEED_PQ_SIGNING_KEY: ${{ secrets.FEED_PQ_SIGNING_KEY }}
           FEED_PQ_SIGNING_PASSWORD: ${{ secrets.FEED_PQ_SIGNING_PASSWORD }}
         run: |
@@ -1722,7 +1722,7 @@ jobs:
           for one in release-manifest.json latest.json candidate.json; do
             [ -f "$one" ] || continue
             printf '%s\n' "$FEED_PQ_SIGNING_PASSWORD" |
-              "$MINISIGN" -S -s "$key" -m "$one" -x "$one.minisig2" -t "file:$one tabear feed $v"
+              "$MINISIGN2" -S -s "$key" -m "$one" -x "$one.minisig2" -t "file:$one tabear feed $v"
             bash "$RUNNER_TEMP/feed-signed.sh" "$one" "$one.minisig2" "$TABEAR_FEED_KEY"
           done
           rm -f "$key"
@@ -1768,7 +1768,7 @@ jobs:
 
       - name: Take the update the way an installed copy would
         env:
-          MINISIGN: ${{ steps.minisign2.outputs.path }}
+          MINISIGN2: ${{ steps.minisign2.outputs.path }}
         run: |
           for attempt in 1 2 3; do
             sudo apt-get update -qq && sudo apt-get install -y -qq minisign rpm rpm2cpio cpio && break

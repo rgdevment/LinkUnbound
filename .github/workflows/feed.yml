@@ -29,7 +29,7 @@ jobs:
 
       - name: Read it the way an installed copy does
         env:
-          MINISIGN: ${{ steps.minisign2.outputs.path }}
+          MINISIGN2: ${{ steps.minisign2.outputs.path }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FEED_KEY: ${{ vars.FEED_PQ_KEY }}
         run: |

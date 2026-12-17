@@ -10,7 +10,7 @@ sig=$2
 key=$3
 name=$(basename "$file")
 
-minisign=${MINISIGN:-minisign}
+minisign=${MINISIGN2:-minisign}
 
 # The app believes SLH-DSA alone, and minisign -V would accept an Ed25519 signature too.
 if [ "$(sed -n 2p "$sig" | cut -c1-2)" != "U0" ]; then

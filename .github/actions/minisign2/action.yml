@@ -5,7 +5,7 @@ description: >-
 
 outputs:
   path:
-    description: The minisign binary, to pass to a step as MINISIGN.
+    description: The minisign binary, to pass to a step as MINISIGN2.
     value: ${{ steps.install.outputs.path }}
 
 runs:
