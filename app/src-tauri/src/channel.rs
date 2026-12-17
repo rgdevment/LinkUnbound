@@ -13,8 +13,8 @@ pub async fn vouched_offer(
     let mut heard = Vec::new();
     let mut refused = None;
     for (base, channel) in feed::channels(&update::feeds_for(want), &sources) {
-        if feed::out_of_time(began) {
-            break;
+        if feed::out_of_time(began, &base) {
+            continue;
         }
         let (asking, wanting) = (base.clone(), want.to_owned());
         let said = tauri::async_runtime::spawn_blocking(move || {

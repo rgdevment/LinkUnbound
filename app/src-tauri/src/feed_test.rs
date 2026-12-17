@@ -472,3 +472,22 @@ fn hearing_something_that_does_not_settle_it_is_a_failure() {
         Err("updateFailed")
     );
 }
+
+#[test]
+fn github_is_asked_even_after_the_walk_has_run_out_of_time() {
+    let long_ago = Instant::now()
+        .checked_sub(Duration::from_secs(60))
+        .expect("a minute ago");
+    assert!(!out_of_time(long_ago, BASES[2]));
+    assert!(out_of_time(long_ago, BASES[0]));
+    assert!(out_of_time(long_ago, "https://mirror.example.org/update/"));
+}
+
+#[test]
+fn no_source_is_out_of_time_while_the_walk_is_young() {
+    assert!(!out_of_time(Instant::now(), BASES[0]));
+    assert!(!out_of_time(
+        Instant::now(),
+        "https://mirror.example.org/update/"
+    ));
+}

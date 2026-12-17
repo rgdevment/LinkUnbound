@@ -9,6 +9,8 @@ pub const BASES: [&str; 3] = [
     "https://raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/",
 ];
 
+const LAST_RESORT: &str = BASES[2];
+
 pub const MANIFEST: &str = "release-manifest.json";
 pub const LATEST: &str = "latest.json";
 pub const CANDIDATE: &str = "candidate.json";
@@ -244,16 +246,18 @@ pub fn read_signed(
         return asked(client, &url).map_or(Answer::Unreached, Answer::Said);
     }
     let past_the_cache = format!("?at={}", crate::update::now());
+    let mut silent = Answer::Unreached;
     for past in ["", past_the_cache.as_str()] {
         let Some(said) = asked(client, &format!("{url}{past}")) else {
-            return Answer::Unreached;
+            return silent;
         };
         let Some(signature) = asked(client, &format!("{url}.sig{past}")) else {
-            return Answer::Unreached;
+            return silent;
         };
         if trusted(&said, &signature, keys, name) {
             return Answer::Said(said);
         }
+        silent = Answer::Unsigned;
     }
     Answer::Unsigned
 }
@@ -266,8 +270,8 @@ pub fn manifest(dir: &Path, own: Option<&str>, everywhere: bool) -> Option<Strin
     let began = Instant::now();
     let mut best: Option<Believed> = None;
     for base in sources(own, &was.feeds, !keys.is_empty()) {
-        if out_of_time(began) {
-            break;
+        if out_of_time(began, &base) {
+            continue;
         }
         let Answer::Said(said) = read_signed(&client, &base, MANIFEST, &keys) else {
             continue;
@@ -354,9 +358,10 @@ pub fn gone_or_failed(heard: &[Channel]) -> Result<(), &'static str> {
     }
 }
 
+/// GitHub is asked whatever the time, so a slow source ahead of it can never use up the whole walk.
 #[must_use]
-pub fn out_of_time(began: Instant) -> bool {
-    began.elapsed() > BUDGET
+pub fn out_of_time(began: Instant, base: &str) -> bool {
+    base != LAST_RESORT && began.elapsed() > BUDGET
 }
 
 #[cfg(test)]
