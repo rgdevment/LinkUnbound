@@ -1,5 +1,24 @@
 [
   {
+    "version": "2.19.2",
+    "headline": {
+      "es": "Actualizaciones más confiables",
+      "en": "More reliable updates"
+    },
+    "es": [
+      {
+        "title": "Actualizaciones más confiables",
+        "said": "las versiones nuevas te siguen llegando aunque cambie el lugar donde las publicamos, y cada una viene firmada para que nadie pueda hacerse pasar por nosotros."
+      }
+    ],
+    "en": [
+      {
+        "title": "More reliable updates",
+        "said": "New versions keep reaching you even if where we publish them changes, and each one comes signed so nobody can pass as us."
+      }
+    ]
+  },
+  {
     "version": "2.19.0",
     "headline": {
       "es": "Tabear llega a Linux y conoce tus perfiles",
