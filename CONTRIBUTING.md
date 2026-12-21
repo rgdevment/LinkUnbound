@@ -1,6 +1,6 @@
-# Contributing to tabear
+# Contributing to TaBear
 
-Thank you for considering a contribution to **tabear**. Whether it is your first
+Thank you for considering a contribution to **TaBear**. Whether it is your first
 one or your hundredth, you are welcome here, in English or in Spanish.
 
 ## Before you open a pull request
@@ -52,6 +52,8 @@ You need:
 - [Node.js](https://nodejs.org) 26, the version CI runs. The oldest the window's
   tools accept are 22.22.2 and 24.15.
 - Bash for the scripts and the hooks: Git Bash on Windows.
+- **[cargo-nextest](https://nexte.st/)**, for the tests:
+  `cargo install cargo-nextest --locked`.
 - **Windows 10/11:** Visual Studio 2022 with Desktop development with C++, and the
   WebView2 runtime, which ships with Windows 11.
 - **macOS 13 (Ventura) or newer:** Xcode 15 or newer.
@@ -100,13 +102,15 @@ bash scripts/commits.sh upstream/main..HEAD
 bash scripts/sidecar.sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo nextest run --workspace
 npm run lint --prefix app && npm run build --prefix app && npm test --prefix app
 ```
 
-`cargo test` includes the end-to-end tests, which start a resident of their own on
-Windows and macOS and never reach the one you may have running. On Linux without a
-display, put `xvfb-run -a` before it. Three more, only when you touch what they read:
+`cargo nextest` gives each test its own process; under a plain `cargo test`, the ones
+that measure the picker fail on Windows. It includes the end-to-end tests, which start
+a resident of their own on Windows and macOS and never reach the one you may have
+running. On Linux without a display, put `xvfb-run -a` before it. Three more, only when
+you touch what they read:
 
 | You changed | Run |
 | :-- | :-- |
@@ -233,7 +237,7 @@ Repository documentation stays in English only, without copies such as
 
 ## License and CLA
 
-tabear is released under the GPL-3.0 and offered under separate [commercial
+TaBear is released under the GPL-3.0 and offered under separate [commercial
 terms](COMMERCIAL.md) to organisations that cannot comply with it. Because of that
 dual model, every contributor signs the [CLA](CLA.md) once before their work can be
 merged.
@@ -262,7 +266,7 @@ reproduced from someone else's work, say what it is and under what licence.
 - Your authorship is preserved; history is not rewritten to erase it.
 - No release already published is ever retroactively withdrawn.
 
-If you would rather not sign, you can still use tabear, report bugs, request
+If you would rather not sign, you can still use TaBear, report bugs, request
 features, discuss design, package it and fork it under the GPL-3.0. Only merging
 into this repository requires the agreement.
 
@@ -284,7 +288,7 @@ Two binaries, one package:
 - `linkunbound-settings` is the settings window, opened on demand. The resident also
   sends it on errands with no window: `--look` asks the feed, `--update` installs.
 
-The resident never registers tabear with the system: that belongs to the installer
+The resident never registers TaBear with the system: that belongs to the installer
 and the settings window.
 
 ```text
@@ -306,7 +310,7 @@ vendor/                  # Patched copies of three crates; vendor/README.md says
 
 **Windows.** A named pipe of the user's own session links second instances to the
 resident, and holding its name is what keeps a second resident from starting. The
-installer writes tabear's ProgId, `RegisteredApplications`, `StartMenuInternet` and
+installer writes TaBear's ProgId, `RegisteredApplications`, `StartMenuInternet` and
 the `linkunbound` URL scheme; the settings window re-points them when the install
 moves, and never recreates what the person took away. The final choice is Windows'
 own, in `UserChoice`, which no application may write and which outlives an
@@ -315,7 +319,7 @@ uninstall: one that names our ProgId counts only while that class still exists.
 **macOS.** The bundle's `CFBundleExecutable` is the resident, so Launch Services
 starts it, or talks to the running copy, for every link. Links, documents, launches
 and reopens arrive as Apple Events (`GURL`, `odoc`, `oapp`, `rapp`), never on the
-command line, and the launch event says whether the session started tabear as a login
+command line, and the launch event says whether the session started TaBear as a login
 item, which keeps the settings window closed at sign-in. A Unix socket carries links
 handed over from a terminal. Registration goes through
 `NSWorkspace.setDefaultApplication`, which the system confirms with its own prompt;
@@ -329,7 +333,7 @@ permissions. The web document types are declared as an alternate opener, so an
 command line, and a Unix socket hands it to the copy already running. Becoming the
 default browser goes through `xdg-settings` and `xdg-mime`, and writes
 `mimeapps.list` directly when those do not take; the previous browser is kept behind
-tabear's entry. Starting with the session asks the Background portal, or writes an
+TaBear's entry. Starting with the session asks the Background portal, or writes an
 XDG autostart file when the portal cannot take it. The tray is a StatusNotifierItem. On Wayland
 the global shortcut goes through the GlobalShortcuts portal and the compositor places
 the picker; only a real X11 session tells where the pointer is.

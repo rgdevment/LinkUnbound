@@ -1,6 +1,6 @@
 # How to help
 
-tabear is made by one person in their spare time. Every kind of help counts, and most of it needs no code.
+TaBear is made by one person in their spare time. Every kind of help counts, and most of it needs no code.
 
 ## Use it and tell us
 
@@ -11,11 +11,11 @@ tabear is made by one person in their spare time. Every kind of help counts, and
 
 ## Spread the word
 
-There's no telemetry and no advertising, so people only find tabear when someone recommends it. A star on [GitHub](https://github.com/rgdevment/LinkUnbound), a rating in the [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC), or a mention to a colleague who juggles browsers all help.
+There's no telemetry and no advertising, so people only find TaBear when someone recommends it. A star on [GitHub](https://github.com/rgdevment/LinkUnbound), a rating in the [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC), or a mention to a colleague who juggles browsers all help.
 
 ## Support the work
 
-tabear is free and will stay free. If it saves you an annoyance a day:
+TaBear is free and will stay free. If it saves you an annoyance a day:
 
 - [Sponsor on GitHub](https://github.com/sponsors/rgdevment)
 - [Buy me a coffee](https://buymeacoffee.com/rgdevment)
@@ -28,7 +28,7 @@ You don't need to code. A language is a folder, `locales/<code>/`, that copies `
 
 ## Write code
 
-tabear is a Cargo workspace (Rust) plus a React settings window on Tauri:
+TaBear is a Cargo workspace (Rust) plus a React settings window on Tauri:
 
 | Folder | What's in it |
 | :-- | :-- |
@@ -55,7 +55,7 @@ Every pull request starts from an open issue: [open one](https://github.com/rgde
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo nextest run --workspace    # cargo install cargo-nextest --locked
 bash scripts/rules.sh
 npm run lint --prefix app && npm test --prefix app
 ```
