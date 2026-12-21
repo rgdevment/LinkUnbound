@@ -60,7 +60,7 @@ It does name the sites you have rules for and the apps they're tied to. Read it 
 
 ## Links from other apps
 
-An app that sends a link through `linkunbound://` gets nothing back: not which browser opened it, not whether a rule decided, not your rules. Only `http` and `https` links are accepted. See [[Links from other apps|Links-From-Other-Apps]].
+An app that sends a link through `tabear://` gets nothing back: not which browser opened it, not whether a rule decided, not your rules. Only `http` and `https` links are accepted. See [[Links from other apps|Links-From-Other-Apps]].
 
 ## Removing everything
 

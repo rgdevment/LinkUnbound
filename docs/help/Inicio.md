@@ -39,7 +39,7 @@ Funciona en **Windows**, **macOS** y **Linux**, es gratuito y de código abierto
 | [Reglas](Reglas) | Los cuatro alcances, qué regla gana y el aviso con *Deshacer* |
 | [Navegadores y perfiles](Navegadores-y-perfiles) | Qué detecta, los perfiles y agregar un navegador a mano |
 | [Ajustes](Ajustes) | Las seis páginas de la ventana de ajustes |
-| [Enlaces desde otras apps](Enlaces-desde-otras-apps) | La dirección `linkunbound://`, para desarrolladores y usuarios avanzados |
+| [Enlaces desde otras apps](Enlaces-desde-otras-apps) | La dirección `tabear://`, para desarrolladores y usuarios avanzados |
 
 ## Tus datos y tu copia
 

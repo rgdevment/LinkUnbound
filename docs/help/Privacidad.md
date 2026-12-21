@@ -60,7 +60,7 @@ Sí nombra los sitios para los que tienes reglas y las aplicaciones a las que es
 
 ## Enlaces desde otras apps
 
-Una aplicación que envía un enlace por `linkunbound://` no recibe nada de vuelta: ni qué navegador lo abrió, ni si decidió una regla, ni tus reglas. Solo se aceptan enlaces `http` y `https`. Consulta [[Enlaces desde otras apps|Enlaces-desde-otras-apps]].
+Una aplicación que envía un enlace por `tabear://` no recibe nada de vuelta: ni qué navegador lo abrió, ni si decidió una regla, ni tus reglas. Solo se aceptan enlaces `http` y `https`. Consulta [[Enlaces desde otras apps|Enlaces-desde-otras-apps]].
 
 ## Borrarlo todo
 

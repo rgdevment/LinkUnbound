@@ -39,7 +39,7 @@ It runs on **Windows**, **macOS** and **Linux**, it's free and open source, and 
 | [Rules](Rules) | The four reaches, which rule wins, and the notice with *Undo* |
 | [Browsers and profiles](Browsers-and-Profiles) | What it detects, profiles, and adding a browser by hand |
 | [Settings](Settings) | The six pages of the settings window |
-| [Links from other apps](Links-From-Other-Apps) | The `linkunbound://` address, for developers and power users |
+| [Links from other apps](Links-From-Other-Apps) | The `tabear://` address, for developers and power users |
 
 ## Your data and your copy
 
