@@ -107,7 +107,7 @@ Linux support is new and has only been tested in virtual machines (Ubuntu 24.04 
 
 Two small Rust binaries ship in one package: a lightweight resident drawn with [Slint](https://slint.dev) (tray/menu bar, picker, notice) and an on-demand settings window built with [Tauri](https://tauri.app).
 
-Links are routed in memory and no history is kept; an address reaches the disk only inside a rule you asked it to remember, and errors go to a local, redacted log you share only if you choose to. Your rules, browser list and preferences live as plain JSON on your own disk (`%USERPROFILE%\.tabear\` on Windows, `~/Library/Application Support/LinkUnbound/` on macOS, `~/.local/share/LinkUnbound/` on Linux). The network is used only to check for updates and to download one when you press **Update**; no user data is sent, and you can turn the background check off in Settings.
+Links are routed in memory and no history is kept; an address reaches the disk only inside a rule you asked it to remember, and errors go to a local, redacted log you share only if you choose to. Your rules, browser list and preferences live as plain JSON on your own disk (`%USERPROFILE%\.tabear\` on Windows, `~/Library/Application Support/LinkUnbound/` on macOS, `~/.local/share/LinkUnbound/` on Linux). The network is used only to check for updates and to download one when you press **Update**, or on its own if you turned that on; no user data is sent, and you can turn the background check off in Settings.
 
 Read the full details in [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md#architecture](CONTRIBUTING.md#architecture).
 

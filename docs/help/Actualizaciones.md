@@ -4,7 +4,7 @@ Cómo se actualiza TaBear depende de dónde lo instalaste.
 
 | Instalado desde | Cómo se actualiza |
 | :-- | :-- |
-| **Microsoft Store** | Por la Store, como cualquier otra aplicación de la Store. TaBear nunca lee el canal de versiones |
+| **Microsoft Store** | Por la Store, como cualquier otra aplicación de la Store. TaBear solo lee el canal de versiones cuando no puede leer el catálogo de la Store |
 | **Instalador de GitHub** (`.exe`) | Solo, con un clic |
 | **winget** | Solo, con un clic, como una copia descargada. `winget upgrade --all` lo omite; `winget upgrade rgdevment.LinkUnbound` funciona |
 | **Homebrew** | Solo, con un clic, como una copia descargada. `brew upgrade` también funciona (y migra el cask anterior `linkunbound` a `tabear` automáticamente) |
@@ -46,7 +46,7 @@ Cuando hay una versión nueva:
 - aparece una franja arriba del selector: *Versión 2.x lista*, con **Actualizar** y **Ahora no**;
 - **Ajustes › Acerca de** dice *Versión 2.x disponible*, con **Actualizar**.
 
-Al presionar **Actualizar** se descarga el instalador, se verifica y se ejecuta. TaBear se reinicia solo un momento después. **No se descarga ni se instala nada hasta que lo presionas.**
+Al presionar **Actualizar** se descarga el instalador, se verifica y se ejecuta. TaBear se reinicia solo un momento después. **No se descarga ni se instala nada hasta que lo presionas**, salvo que hayas activado **Ajustes › Aplicación › Instalar las actualizaciones solas** (Windows y macOS): entonces la descarga sigue a la revisión, y se instala cuando el selector no está a la vista.
 
 Antes de ejecutar un solo byte del instalador, TaBear verifica su **firma** con una clave incluida en la copia que estás usando, y comprueba que viene de la versión que se te ofreció. Un archivo alterado o fuera de lugar se rechaza (*La dirección de descarga no es la de nuestras versiones*).
 

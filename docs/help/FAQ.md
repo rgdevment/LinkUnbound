@@ -52,7 +52,7 @@ Yes, as a beta: with GNOME or KDE Plasma, on Wayland or X11, from a `.deb` or `.
 English and Spanish, chosen automatically from your system or under **Settings › Application**. Want to add yours? See [[How to help|How-to-Help]].
 
 **Where is my data stored?**
-`%LOCALAPPDATA%\LinkUnbound\` on Windows, `~/Library/Application Support/LinkUnbound/` on a Mac, `~/.local/share/LinkUnbound/` on Linux. See [[Privacy]].
+`%USERPROFILE%\.tabear\` on Windows, `~/Library/Application Support/LinkUnbound/` on a Mac, `~/.local/share/LinkUnbound/` on Linux. See [[Privacy]].
 
 **Why does the GitHub installer show a warning on Windows?**
 It's signed with a self-signed certificate, because trusted ones cost hundreds of dollars a year. Install from the Microsoft Store to avoid it. See [[Installation]].

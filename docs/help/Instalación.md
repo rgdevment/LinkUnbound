@@ -105,7 +105,7 @@ Sigue con [[Primeros pasos|Primeros-pasos]]: TaBear no hace nada hasta que es el
 
 ## Desinstalar
 
-**Windows:** Configuración › Aplicaciones › TaBear › Desinstalar (o el desinstalador independiente, o `winget uninstall rgdevment.LinkUnbound`). Tus reglas y navegadores se conservan, salvo que también borres `%LOCALAPPDATA%\LinkUnbound\`.
+**Windows:** Configuración › Aplicaciones › TaBear › Desinstalar (o el desinstalador independiente, o `winget uninstall rgdevment.LinkUnbound`). Tus reglas y navegadores se conservan, salvo que también borres `%USERPROFILE%\.tabear\`.
 
 **Linux:** `sudo apt remove tabear` o `sudo dnf remove tabear`. Tus reglas y navegadores se conservan, salvo que también borres `~/.local/share/LinkUnbound/`.
 

@@ -124,7 +124,7 @@ To see which one you're using, run `echo $XDG_SESSION_TYPE`. Where your distribu
 ## Putting together a report
 
 1. Open **Settings › About › If something goes wrong**.
-2. **Save report…** writes one Markdown file with TaBear's version, your system, the registration status, your browsers, preferences, rules and the recent errors. **It doesn't contain the addresses you visit.** The message on screen says where it was saved.
+2. **Save report…** writes one plain text file, in English, with TaBear's version, your system, the registration status, your browsers, preferences, rules and the recent errors. **It doesn't contain the addresses you visit.** The message on screen says where it was saved.
 3. Read it: it's plain text. It names the sites you have rules for; remove anything you'd rather not share.
 4. [Open an issue](https://github.com/rgdevment/LinkUnbound/issues/new) and attach it.
 

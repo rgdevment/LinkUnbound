@@ -6,11 +6,11 @@ TaBear 2.0 is a rewrite of LinkUnbound 1.x: a new picker, a new settings window,
 
 **Remove 1.x first.** If both are installed, they fight over the same registration. The 2.0 installer offers to remove a standalone 1.x when it finds one. A 1.x installed from the Microsoft Store has to be uninstalled by hand (Settings › Apps).
 
-**What's carried over.** From a standalone 1.x install, 2.0 reads your rules and browsers where they are, in `%LOCALAPPDATA%\LinkUnbound\`. Before writing its own format, it keeps a copy of the originals as `rules.1x.json` and `browsers.1x.json`.
+**What's carried over.** From a standalone 1.x install, TaBear copies your rules and browsers from `%LOCALAPPDATA%\LinkUnbound\` to `%USERPROFILE%\.tabear\`, and leaves the old folder as it was. Before writing its own format, it keeps a copy of the originals as `rules.1x.json` and `browsers.1x.json`.
 
 A Store copy of 1.x kept its files inside its package, and those aren't read: you'll start with no rules.
 
-**Going back to 1.x.** Uninstall 2.0, copy `rules.1x.json` over `rules.json` and `browsers.1x.json` over `browsers.json`, and install 1.x again.
+**Going back to 1.x.** Uninstall 2.0 and install 1.x again: it reads `%LOCALAPPDATA%\LinkUnbound\`. If an earlier 2.x left `rules.1x.json` and `browsers.1x.json` in that folder, copy them over `rules.json` and `browsers.json` first.
 
 ## macOS
 

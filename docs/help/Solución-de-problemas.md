@@ -124,7 +124,7 @@ Para saber cuál usas, ejecuta `echo $XDG_SESSION_TYPE`. Donde tu distribución 
 ## Armar un informe
 
 1. Abre **Ajustes › Acerca de › Si algo va mal**.
-2. **Guardar informe…** escribe un archivo Markdown con la versión de TaBear, tu sistema, el estado del registro, tus navegadores, preferencias, reglas y los errores recientes. **No contiene las direcciones que visitas.** El mensaje en pantalla dice dónde quedó.
+2. **Guardar informe…** escribe un archivo de texto plano, en inglés, con la versión de TaBear, tu sistema, el estado del registro, tus navegadores, preferencias, reglas y los errores recientes. **No contiene las direcciones que visitas.** El mensaje en pantalla dice dónde quedó.
 3. Léelo: es texto plano. Nombra los sitios para los que tienes reglas; quita lo que prefieras no compartir.
 4. [Abre un reporte](https://github.com/rgdevment/LinkUnbound/issues/new) y adjúntalo.
 

@@ -4,7 +4,7 @@ How TaBear updates depends on where you installed it from.
 
 | Installed from | How it updates |
 | :-- | :-- |
-| **Microsoft Store** | Through the Store, like any other Store app. TaBear never reads the release feed |
+| **Microsoft Store** | Through the Store, like any other Store app. TaBear reads the release feed only when the Store's catalog can't be read |
 | **GitHub installer** (`.exe`) | Itself, with one press |
 | **winget** | Itself, with one press, like a downloaded copy. `winget upgrade --all` skips it; `winget upgrade rgdevment.LinkUnbound` works |
 | **Homebrew** | Itself, with one press, like a downloaded copy. `brew upgrade` works as well (and migrates the old `linkunbound` cask to `tabear` automatically) |
@@ -46,7 +46,7 @@ When there's a new version:
 - a strip appears at the top of the picker: *Version 2.x ready*, with **Update** and **Not now**;
 - **Settings › About** says *Version 2.x is available*, with **Update**.
 
-Pressing **Update** downloads the installer, checks it, and runs it. TaBear restarts on its own a moment later. **Nothing is downloaded or installed until you press it.**
+Pressing **Update** downloads the installer, checks it, and runs it. TaBear restarts on its own a moment later. **Nothing is downloaded or installed until you press it**, unless you turned on **Settings › Application › Install updates on their own** (Windows and macOS): then the download follows the check, and it installs while the picker is out of sight.
 
 Before running a single byte of the installer, TaBear verifies its **signature** against a key built into the copy you're running, and checks that it comes from the release of the version you were offered. A tampered or misplaced file is refused (*The download address is not where our releases live*).
 
