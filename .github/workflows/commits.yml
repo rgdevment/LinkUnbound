@@ -53,11 +53,19 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The GitHub website names a translator's commits «Create meta.json»; the squash drops them, so their title is enough.
       - name: Check subjects
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: bash scripts/commits.sh "$BASE..$HEAD"
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          changed=$(git -c core.quotepath=false diff --no-renames --name-only "$BASE...$HEAD")
+          if [ "$FORK" = "true" ] && [ -n "$changed" ] && ! grep -qv '^locales/' <<< "$changed"; then
+            echo "only translations, from a fork: the title below is the one that stays"
+            exit 0
+          fi
+          bash scripts/commits.sh "$BASE..$HEAD"
 
       # The squash keeps the pull request's title and throws every subject above away, so this
       # is the only one that reaches main. GitHub appends the number, and it counts.
