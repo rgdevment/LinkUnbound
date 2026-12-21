@@ -37,7 +37,7 @@ The same rules as for people. The person you work for answers for what you send.
 npm ci && npm ci --prefix app
 bash scripts/sidecar.sh    # first: the workspace does not compile without it
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace     # with the end-to-end ones, on Windows and macOS
+cargo nextest run --workspace && cargo test --doc --workspace    # a plain cargo test fails: see CONTRIBUTING
 npm run lint --prefix app && npm run build --prefix app && npm test --prefix app
 bash scripts/rules.sh && npm run lint:md && npm run locales
 ```
