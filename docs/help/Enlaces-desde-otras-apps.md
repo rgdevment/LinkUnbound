@@ -1,6 +1,6 @@
 # Enlaces desde otras apps
 
-Cualquier aplicación puede entregarle un enlace a tabear mediante su propia dirección, **`tabear://`**, incluso cuando tabear *no* es el navegador predeterminado. El enlace pasa por las mismas reglas y el mismo selector que un clic.
+Cualquier aplicación puede entregarle un enlace a TaBear mediante su propia dirección, **`tabear://`**, incluso cuando TaBear *no* es el navegador predeterminado. El enlace pasa por las mismas reglas y el mismo selector que un clic.
 
 Está pensado para desarrolladores que quieren que su aplicación respete las elecciones de navegador de quien la usa, y para usuarios avanzados con scripts, lanzadores o herramientas de automatización.
 
@@ -41,7 +41,7 @@ open "tabear://open?url=https%3A%2F%2Fexample.com"
 xdg-open "tabear://open?url=https%3A%2F%2Fexample.com"
 ```
 
-`tabear://` existe desde tabear 2.20. La dirección anterior, `linkunbound://`, sigue funcionando, así que nada de lo que ya la usa tiene que cambiar.
+`tabear://` existe desde TaBear 2.20. La dirección anterior, `linkunbound://`, sigue funcionando, así que nada de lo que ya la usa tiene que cambiar.
 
 ## Qué acepta
 
@@ -49,7 +49,7 @@ xdg-open "tabear://open?url=https%3A%2F%2Fexample.com"
 - No se devuelve nada. La aplicación que envió el enlace no puede saber qué navegador lo abrió, si decidió una regla ni cuáles son las reglas. Tampoco sabe si se canceló.
 - La dirección se mantiene en memoria mientras se reparte, como cualquier otro enlace. Consulta [[Privacidad]].
 
-## Comprobar que tabear está instalado
+## Comprobar que TaBear está instalado
 
 Pregúntale al sistema si el esquema existe antes de usarlo, y abre el enlace normal cuando nadie responda.
 
@@ -62,9 +62,9 @@ Si la respuesta es `OpenWith.exe`, tómalo como *no instalado*: es Windows ofrec
 
 **macOS:** `NSWorkspace.shared.urlForApplication(toOpen: URL(string: "tabear:")!)` no es `nil` mientras la app está instalada.
 
-**Linux:** `xdg-mime query default x-scheme-handler/tabear` imprime el nombre de la entrada de escritorio de tabear mientras la app está instalada, y nada si no lo está.
+**Linux:** `xdg-mime query default x-scheme-handler/tabear` imprime el nombre de la entrada de escritorio de TaBear mientras la app está instalada, y nada si no lo está.
 
 ## Notas
 
-- El esquema lo registra el instalador en Windows y lo declaran la propia aplicación en Mac y su paquete en Linux, así que desaparece al desinstalar tabear. **Quitar tabear de Windows** en Ajustes › Mantenimiento también lo quita.
+- El esquema lo registra el instalador en Windows y lo declaran la propia aplicación en Mac y su paquete en Linux, así que desaparece al desinstalar TaBear. **Quitar TaBear de Windows** en Ajustes › Mantenimiento también lo quita.
 - El origen que muestra el selector sigue siendo la aplicación que estaba al frente, como en cualquier enlace; en Linux, es la que lo envió.
