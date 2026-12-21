@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use linkunbound_core::OWN_SCHEME;
+use linkunbound_core::OWN_SCHEMES;
 
 const RESIDENT: &str = "linkunbound-shell";
 
@@ -26,9 +26,9 @@ fn scheme_type(scheme: &str) -> String {
     format!("x-scheme-handler/{scheme}")
 }
 
-/// No browser can open `linkunbound://`, so its default is never shared with one nor handed back.
+/// No browser can open our own schemes, so their default is never shared with one nor handed back.
 fn is_our_own_scheme(mime: &str) -> bool {
-    mime == scheme_type(OWN_SCHEME)
+    OWN_SCHEMES.iter().any(|own| mime == scheme_type(own))
 }
 
 fn every_type() -> Vec<String> {

@@ -1,45 +1,47 @@
 # Links from other apps
 
-Any application can hand a link to tabear through its own address, **`linkunbound://`**, even when tabear is *not* the default browser. The link goes through the same rules and the same picker as a click.
+Any application can hand a link to tabear through its own address, **`tabear://`**, even when tabear is *not* the default browser. The link goes through the same rules and the same picker as a click.
 
 It's meant for developers who want their app to respect the user's browser choices, and for power users with scripts, launchers or automation tools.
 
 ## The address
 
 ```text
-linkunbound://open?url=<the whole link, encoded as one component>
+tabear://open?url=<the whole link, encoded as one component>
 ```
 
 For example, to open `https://example.com/a?b=1`:
 
 ```text
-linkunbound://open?url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1
+tabear://open?url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1
 ```
 
 The link must be encoded **as a single component**: every `:`, `/`, `?`, `&`, `=`, `#`, `%` and `+` has to be escaped. An unescaped `&` or `#` cuts the link short, and an unescaped `+` arrives as a space.
 
 | Language | How |
 | :-- | :-- |
-| JavaScript | `"linkunbound://open?url=" + encodeURIComponent(link)` |
+| JavaScript | `"tabear://open?url=" + encodeURIComponent(link)` |
 | Rust | `utf8_percent_encode(link, NON_ALPHANUMERIC)` from the `percent-encoding` crate |
-| Python | `"linkunbound://open?url=" + urllib.parse.quote(link, safe="")` |
+| Python | `"tabear://open?url=" + urllib.parse.quote(link, safe="")` |
 
 From a terminal:
 
 ```powershell
 # Windows
-Start-Process "linkunbound://open?url=https%3A%2F%2Fexample.com"
+Start-Process "tabear://open?url=https%3A%2F%2Fexample.com"
 ```
 
 ```bash
 # macOS
-open "linkunbound://open?url=https%3A%2F%2Fexample.com"
+open "tabear://open?url=https%3A%2F%2Fexample.com"
 ```
 
 ```bash
 # Linux
-xdg-open "linkunbound://open?url=https%3A%2F%2Fexample.com"
+xdg-open "tabear://open?url=https%3A%2F%2Fexample.com"
 ```
+
+`tabear://` exists since tabear 2.20. The address before it, `linkunbound://`, still works, so nothing that already uses it needs to change.
 
 ## What it accepts
 
@@ -51,16 +53,16 @@ xdg-open "linkunbound://open?url=https%3A%2F%2Fexample.com"
 
 Ask the system whether the scheme exists before using it, and open the plain link when nothing answers.
 
-**Windows:** call `AssocQueryStringW(ASSOCF_IS_PROTOCOL, …, L"linkunbound", L"open", …)` twice:
+**Windows:** call `AssocQueryStringW(ASSOCF_IS_PROTOCOL, …, L"tabear", L"open", …)` twice:
 
 - with `ASSOCSTR_EXECUTABLE`, which answers for the downloaded copy;
 - with `ASSOCSTR_APPID`, which answers for the Microsoft Store copy, since it has no executable to name.
 
 If the answer is `OpenWith.exe`, treat it as *not installed*: that's Windows offering to choose an app.
 
-**macOS:** `NSWorkspace.shared.urlForApplication(toOpen: URL(string: "linkunbound:")!)` is not `nil` while the app is installed.
+**macOS:** `NSWorkspace.shared.urlForApplication(toOpen: URL(string: "tabear:")!)` is not `nil` while the app is installed.
 
-**Linux:** `xdg-mime query default x-scheme-handler/linkunbound` prints the name of tabear's desktop entry while the app is installed, and nothing otherwise.
+**Linux:** `xdg-mime query default x-scheme-handler/tabear` prints the name of tabear's desktop entry while the app is installed, and nothing otherwise.
 
 ## Notes
 

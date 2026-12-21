@@ -37,14 +37,19 @@ pub fn unwrap_edge_protocol(raw: &str) -> String {
     raw.to_owned()
 }
 
-pub const OWN_SCHEME: &str = "linkunbound";
+pub const OWN_SCHEME: &str = "tabear";
+
+/// The scheme of the name before this one: scripts and apps still send links through it.
+pub const FORMER_SCHEME: &str = "linkunbound";
+
+pub const OWN_SCHEMES: [&str; 2] = [OWN_SCHEME, FORMER_SCHEME];
 
 #[must_use]
 pub fn unwrap_own_scheme(raw: &str) -> String {
     let Ok(url) = Url::parse(raw) else {
         return raw.to_owned();
     };
-    if url.scheme() != OWN_SCHEME {
+    if !OWN_SCHEMES.contains(&url.scheme()) {
         return raw.to_owned();
     }
     let addressed_to_open = url
@@ -75,12 +80,14 @@ fn hides_characters(said: &str) -> bool {
     said.chars().any(char::is_control) || said.trim() != said
 }
 
-/// Whether the command line was aimed at our own scheme, accepted or not.
+/// Whether the command line was aimed at one of our own schemes, accepted or not.
 #[must_use]
 pub fn is_own_scheme(raw: &str) -> bool {
-    raw.trim_start()
-        .get(..OWN_SCHEME.len() + 1)
-        .is_some_and(|head| head.eq_ignore_ascii_case(&format!("{OWN_SCHEME}:")))
+    raw.trim_start().split_once(':').is_some_and(|(scheme, _)| {
+        OWN_SCHEMES
+            .iter()
+            .any(|own| own.eq_ignore_ascii_case(scheme))
+    })
 }
 
 /// `github.com.` is the same site to the browser: every reading of a host agrees on it without
@@ -564,16 +571,18 @@ mod tests {
 
     #[test]
     fn a_link_sent_through_our_own_scheme_arrives_as_the_link_it_carries() {
-        let sent = format!(
-            "linkunbound://open?url={}",
-            percent("https://github.com/a?b=1&c=2#d")
-        );
+        for own in OWN_SCHEMES {
+            let sent = format!(
+                "{own}://open?url={}",
+                percent("https://github.com/a?b=1&c=2#d")
+            );
 
-        assert_eq!(unwrap_own_scheme(&sent), "https://github.com/a?b=1&c=2#d");
-        assert_eq!(
-            normalise(&sent).as_deref(),
-            Some("https://github.com/a?b=1&c=2#d")
-        );
+            assert_eq!(unwrap_own_scheme(&sent), "https://github.com/a?b=1&c=2#d");
+            assert_eq!(
+                normalise(&sent).as_deref(),
+                Some("https://github.com/a?b=1&c=2#d")
+            );
+        }
         assert_eq!(
             normalise("LinkUnbound://open/?url=https%3A%2F%2Fgithub.com%2Fa").as_deref(),
             Some("https://github.com/a")
@@ -582,18 +591,21 @@ mod tests {
 
     #[test]
     fn our_own_scheme_hands_over_nothing_a_browser_should_not_receive() {
-        for inner in [
-            "javascript:alert(1)",
-            "file:///C:/Windows/System32/calc.exe",
-            "file://attacker.test/share/x",
-            "data:text/html,<script>x</script>",
-            "ms-settings:defaultapps",
-            "linkunbound://open?url=https%3A%2F%2Fgithub.com",
-            "--gpu-launcher=calc.exe",
-            "https://",
-        ] {
-            let sent = format!("linkunbound://open?url={}", percent(inner));
-            assert_eq!(normalise(&sent), None, "«{inner}» got through");
+        for own in OWN_SCHEMES {
+            for inner in [
+                "javascript:alert(1)",
+                "file:///C:/Windows/System32/calc.exe",
+                "file://attacker.test/share/x",
+                "data:text/html,<script>x</script>",
+                "ms-settings:defaultapps",
+                "linkunbound://open?url=https%3A%2F%2Fgithub.com",
+                "tabear://open?url=https%3A%2F%2Fgithub.com",
+                "--gpu-launcher=calc.exe",
+                "https://",
+            ] {
+                let sent = format!("{own}://open?url={}", percent(inner));
+                assert_eq!(normalise(&sent), None, "«{inner}» got through");
+            }
         }
     }
 
@@ -609,31 +621,35 @@ mod tests {
             "linkunbound://open?url=https%3A%2F%2Fa.test#x",
         ] {
             assert_eq!(normalise(sent), None, "«{sent}» was read");
+            let sent = sent.replace(FORMER_SCHEME, OWN_SCHEME);
+            assert_eq!(normalise(&sent), None, "«{sent}» was read");
         }
     }
 
     #[test]
     fn what_our_own_scheme_carries_survives_the_way_encodeuricomponent_writes_it() {
-        for (inner, arrives) in [
-            (
-                "https://a.test/s?q=a+b&c=1#top",
-                "https://a.test/s?q=a+b&c=1#top",
-            ),
-            ("https://a.test/s?q=100%25", "https://a.test/s?q=100%25"),
-            (
-                "https://a.test/ñandú?q=café",
-                "https://a.test/%C3%B1and%C3%BA?q=caf%C3%A9",
-            ),
-            ("https://café.test/", "https://xn--caf-dma.test/"),
-            ("https://[::1]:8080/x", "https://[::1]:8080/x"),
-            ("HTTPS://A.test/x", "https://a.test/x"),
-            ("https://a.test/a b", "https://a.test/a%20b"),
-        ] {
-            let sent = format!("linkunbound://open?url={}", percent(inner));
-            assert_eq!(normalise(&sent).as_deref(), Some(arrives), "«{inner}»");
+        for own in OWN_SCHEMES {
+            for (inner, arrives) in [
+                (
+                    "https://a.test/s?q=a+b&c=1#top",
+                    "https://a.test/s?q=a+b&c=1#top",
+                ),
+                ("https://a.test/s?q=100%25", "https://a.test/s?q=100%25"),
+                (
+                    "https://a.test/ñandú?q=café",
+                    "https://a.test/%C3%B1and%C3%BA?q=caf%C3%A9",
+                ),
+                ("https://café.test/", "https://xn--caf-dma.test/"),
+                ("https://[::1]:8080/x", "https://[::1]:8080/x"),
+                ("HTTPS://A.test/x", "https://a.test/x"),
+                ("https://a.test/a b", "https://a.test/a%20b"),
+            ] {
+                let sent = format!("{own}://open?url={}", percent(inner));
+                assert_eq!(normalise(&sent).as_deref(), Some(arrives), "«{inner}»");
+            }
         }
         assert_eq!(
-            normalise("linkunbound://open?url=https%3A%2F%2Fa.test%2Fs%3Fq%3Da+b").as_deref(),
+            normalise("tabear://open?url=https%3A%2F%2Fa.test%2Fs%3Fq%3Da+b").as_deref(),
             Some("https://a.test/s?q=a%20b"),
             "a bare + is a space in a query string, which is why the + has to be encoded"
         );
@@ -645,19 +661,25 @@ mod tests {
             normalise("LINKUNBOUND://OPEN?url=https%3A%2F%2Fa.test").as_deref(),
             Some("https://a.test/")
         );
+        assert_eq!(
+            normalise("TaBear://Open?url=https%3A%2F%2Fa.test").as_deref(),
+            Some("https://a.test/")
+        );
     }
 
     #[test]
     fn a_link_with_hidden_whitespace_is_refused_rather_than_cleaned_up() {
-        for inner in [
-            "ht\ttps://a.test/",
-            "https://a.test/\nx",
-            " https://a.test/",
-            "https://a.test/ ",
-            "https://a.test/\0",
-        ] {
-            let sent = format!("linkunbound://open?url={}", percent(inner));
-            assert_eq!(normalise(&sent), None, "«{inner:?}» got through");
+        for own in OWN_SCHEMES {
+            for inner in [
+                "ht\ttps://a.test/",
+                "https://a.test/\nx",
+                " https://a.test/",
+                "https://a.test/ ",
+                "https://a.test/\0",
+            ] {
+                let sent = format!("{own}://open?url={}", percent(inner));
+                assert_eq!(normalise(&sent), None, "«{inner:?}» got through");
+            }
         }
     }
 
@@ -670,10 +692,14 @@ mod tests {
 
     #[test]
     fn a_command_line_aimed_at_our_scheme_is_recognised_whatever_it_carries() {
+        assert!(is_own_scheme("tabear://open?url=x"));
+        assert!(is_own_scheme(" TaBear:anything"));
         assert!(is_own_scheme("linkunbound://open?url=x"));
         assert!(is_own_scheme("LinkUnbound:anything"));
         assert!(!is_own_scheme("https://linkunbound.test"));
         assert!(!is_own_scheme("linkunboundx://open"));
+        assert!(!is_own_scheme("https://www.tabear.app"));
+        assert!(!is_own_scheme("tabear"));
         assert!(!is_own_scheme("ñ"));
     }
 

@@ -275,6 +275,8 @@ jobs:
           want LSMinimumSystemVersion 13.0
           want CFBundleURLTypes.0.CFBundleURLSchemes.0 http
           want CFBundleURLTypes.0.CFBundleURLSchemes.1 https
+          want CFBundleURLTypes.1.CFBundleURLSchemes.0 tabear
+          want CFBundleURLTypes.1.CFBundleURLSchemes.1 linkunbound
           want CFBundleDocumentTypes.0.LSItemContentTypes.0 public.html
           for one in linkunbound-shell linkunbound-settings; do
             bin="$app/Contents/MacOS/$one"

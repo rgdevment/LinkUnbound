@@ -1,45 +1,47 @@
 # Enlaces desde otras apps
 
-Cualquier aplicación puede entregarle un enlace a tabear mediante su propia dirección, **`linkunbound://`**, incluso cuando tabear *no* es el navegador predeterminado. El enlace pasa por las mismas reglas y el mismo selector que un clic.
+Cualquier aplicación puede entregarle un enlace a tabear mediante su propia dirección, **`tabear://`**, incluso cuando tabear *no* es el navegador predeterminado. El enlace pasa por las mismas reglas y el mismo selector que un clic.
 
 Está pensado para desarrolladores que quieren que su aplicación respete las elecciones de navegador de quien la usa, y para usuarios avanzados con scripts, lanzadores o herramientas de automatización.
 
 ## La dirección
 
 ```text
-linkunbound://open?url=<el enlace completo, codificado como un solo componente>
+tabear://open?url=<el enlace completo, codificado como un solo componente>
 ```
 
 Por ejemplo, para abrir `https://example.com/a?b=1`:
 
 ```text
-linkunbound://open?url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1
+tabear://open?url=https%3A%2F%2Fexample.com%2Fa%3Fb%3D1
 ```
 
 El enlace debe codificarse **como un solo componente**: hay que escapar cada `:`, `/`, `?`, `&`, `=`, `#`, `%` y `+`. Un `&` o un `#` sin escapar corta el enlace, y un `+` sin escapar llega como un espacio.
 
 | Lenguaje | Cómo |
 | :-- | :-- |
-| JavaScript | `"linkunbound://open?url=" + encodeURIComponent(enlace)` |
+| JavaScript | `"tabear://open?url=" + encodeURIComponent(enlace)` |
 | Rust | `utf8_percent_encode(enlace, NON_ALPHANUMERIC)` del crate `percent-encoding` |
-| Python | `"linkunbound://open?url=" + urllib.parse.quote(enlace, safe="")` |
+| Python | `"tabear://open?url=" + urllib.parse.quote(enlace, safe="")` |
 
 Desde una terminal:
 
 ```powershell
 # Windows
-Start-Process "linkunbound://open?url=https%3A%2F%2Fexample.com"
+Start-Process "tabear://open?url=https%3A%2F%2Fexample.com"
 ```
 
 ```bash
 # macOS
-open "linkunbound://open?url=https%3A%2F%2Fexample.com"
+open "tabear://open?url=https%3A%2F%2Fexample.com"
 ```
 
 ```bash
 # Linux
-xdg-open "linkunbound://open?url=https%3A%2F%2Fexample.com"
+xdg-open "tabear://open?url=https%3A%2F%2Fexample.com"
 ```
+
+`tabear://` existe desde tabear 2.20. La dirección anterior, `linkunbound://`, sigue funcionando, así que nada de lo que ya la usa tiene que cambiar.
 
 ## Qué acepta
 
@@ -51,16 +53,16 @@ xdg-open "linkunbound://open?url=https%3A%2F%2Fexample.com"
 
 Pregúntale al sistema si el esquema existe antes de usarlo, y abre el enlace normal cuando nadie responda.
 
-**Windows:** llama a `AssocQueryStringW(ASSOCF_IS_PROTOCOL, …, L"linkunbound", L"open", …)` dos veces:
+**Windows:** llama a `AssocQueryStringW(ASSOCF_IS_PROTOCOL, …, L"tabear", L"open", …)` dos veces:
 
 - con `ASSOCSTR_EXECUTABLE`, que responde por la copia descargada;
 - con `ASSOCSTR_APPID`, que responde por la copia de Microsoft Store, que no tiene un ejecutable que nombrar.
 
 Si la respuesta es `OpenWith.exe`, tómalo como *no instalado*: es Windows ofreciendo elegir una aplicación.
 
-**macOS:** `NSWorkspace.shared.urlForApplication(toOpen: URL(string: "linkunbound:")!)` no es `nil` mientras la app está instalada.
+**macOS:** `NSWorkspace.shared.urlForApplication(toOpen: URL(string: "tabear:")!)` no es `nil` mientras la app está instalada.
 
-**Linux:** `xdg-mime query default x-scheme-handler/linkunbound` imprime el nombre de la entrada de escritorio de tabear mientras la app está instalada, y nada si no lo está.
+**Linux:** `xdg-mime query default x-scheme-handler/tabear` imprime el nombre de la entrada de escritorio de tabear mientras la app está instalada, y nada si no lo está.
 
 ## Notas
 
