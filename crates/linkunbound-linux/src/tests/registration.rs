@@ -31,6 +31,18 @@ fn the_package_template_runs_the_resident_with_a_url_and_declares_every_type() {
 }
 
 #[test]
+fn the_package_template_answers_for_our_own_scheme_and_it_never_counts_as_a_browser_type() {
+    let template =
+        include_str!("../../../../app/src-tauri/linux/dev.rgdevment.linkunbound.desktop");
+    let own = scheme_type(linkunbound_core::OWN_SCHEME);
+    assert!(Entry::parse(template).types.contains(&own));
+    assert!(!every_type().contains(&own));
+    let without = template.replace(&format!("{own};"), "");
+    assert!(!Entry::parse(&without).types.contains(&own));
+    assert!(Entry::parse(&without).opens_web_links_in_the_resident());
+}
+
+#[test]
 fn the_entry_the_bundler_names_after_the_product_stays_hidden_and_claims_no_type() {
     let leftover = include_str!("../../../../app/src-tauri/linux/tabear.desktop");
     assert!(leftover.lines().any(|line| line == "NoDisplay=true"));
