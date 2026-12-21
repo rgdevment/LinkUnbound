@@ -141,7 +141,7 @@ If you only ever use one browser, you do not need a picker. Full comparison at [
 
 ## Contributing & Translating
 
-Bug reports, PRs and translations are always welcome — tabear ships in English and Spanish today, and adding a language requires no code. See [CONTRIBUTING.md](CONTRIBUTING.md) to build and test locally, [TRANSLATING.md](TRANSLATING.md) to add or refine a translation, or [open an issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose).
+Bug reports, ideas, code and translations are always welcome — tabear ships in English and Spanish today, and adding a language requires no code. **Every pull request starts from an issue:** [open one](https://github.com/rgdevment/LinkUnbound/issues/new/choose), or pick one that is open. [CONTRIBUTING.md](CONTRIBUTING.md) says how to build, test and send a change, [TRANSLATING.md](TRANSLATING.md) how to add or refine a translation, and coding agents follow [AGENTS.md](AGENTS.md).
 
 ## Other Tools by the Same Author
 

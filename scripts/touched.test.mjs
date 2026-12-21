@@ -90,6 +90,8 @@ test("a branch that changes nothing raises no flag", () => {
 test("docs and resources stay out of every flag", () => {
   assert.deepEqual(flagsOf({ write: ["README.md"] }), all(false));
   assert.deepEqual(flagsOf({ write: ["TRANSLATING.md"] }), all(false));
+  assert.deepEqual(flagsOf({ write: ["AGENTS.md"] }), all(false));
+  assert.deepEqual(flagsOf({ write: [".github/workflows/issue-first.yml"] }), all(false));
   assert.deepEqual(flagsOf({ write: ["resources/icon.txt"] }), all(false));
   assert.deepEqual(flagsOf({ write: ["docs/help/Home.md", "docs/help/Cómo-funciona.md", "docs/help/_Sidebar.md"] }), all(false));
 });
