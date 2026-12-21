@@ -55,7 +55,7 @@ Todo pull request parte de un issue abierto: [abre uno](https://github.com/rgdev
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo nextest run --workspace    # cargo install cargo-nextest --locked
 bash scripts/rules.sh
 npm run lint --prefix app && npm test --prefix app
 ```

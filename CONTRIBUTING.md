@@ -52,6 +52,8 @@ You need:
 - [Node.js](https://nodejs.org) 26, the version CI runs. The oldest the window's
   tools accept are 22.22.2 and 24.15.
 - Bash for the scripts and the hooks: Git Bash on Windows.
+- **[cargo-nextest](https://nexte.st/)**, for the tests:
+  `cargo install cargo-nextest --locked`.
 - **Windows 10/11:** Visual Studio 2022 with Desktop development with C++, and the
   WebView2 runtime, which ships with Windows 11.
 - **macOS 13 (Ventura) or newer:** Xcode 15 or newer.
@@ -100,13 +102,15 @@ bash scripts/commits.sh upstream/main..HEAD
 bash scripts/sidecar.sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo nextest run --workspace
 npm run lint --prefix app && npm run build --prefix app && npm test --prefix app
 ```
 
-`cargo test` includes the end-to-end tests, which start a resident of their own on
-Windows and macOS and never reach the one you may have running. On Linux without a
-display, put `xvfb-run -a` before it. Three more, only when you touch what they read:
+`cargo nextest` gives each test its own process; under a plain `cargo test`, the ones
+that measure the picker fail on Windows. It includes the end-to-end tests, which start
+a resident of their own on Windows and macOS and never reach the one you may have
+running. On Linux without a display, put `xvfb-run -a` before it. Three more, only when
+you touch what they read:
 
 | You changed | Run |
 | :-- | :-- |

@@ -55,7 +55,7 @@ Every pull request starts from an open issue: [open one](https://github.com/rgde
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo nextest run --workspace    # cargo install cargo-nextest --locked
 bash scripts/rules.sh
 npm run lint --prefix app && npm test --prefix app
 ```
