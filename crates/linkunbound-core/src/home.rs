@@ -559,10 +559,10 @@ fn landed(part: &Path, new: &Path) -> std::io::Result<()> {
     Err(last.unwrap_or_else(|| std::io::Error::other("the rename never ran")))
 }
 
-/// What a reset promises gone: the copies of rules and browsers set aside, and the pictures. A
-/// folder tabear moved out of still holds the rules themselves.
-pub fn forget_what_was_set_aside(home: &Path, own: &Path) -> std::io::Result<()> {
-    for dir in [home, own] {
+/// What a reset promises gone: the copies of rules and browsers set aside, and the pictures. The
+/// folders a build moved out of still hold the rules themselves.
+pub fn forget_what_was_set_aside(home: &Path, former: &[PathBuf]) -> std::io::Result<()> {
+    for dir in std::iter::once(home).chain(former.iter().map(PathBuf::as_path)) {
         for name in OLD_RULES_AND_BROWSERS {
             gone(fs::remove_file(dir.join(name)))?;
         }
@@ -570,9 +570,9 @@ pub fn forget_what_was_set_aside(home: &Path, own: &Path) -> std::io::Result<()>
         // A picture being read right now is only a cache, and no reason to call the reset failed.
         let _ = fs::remove_dir_all(dir.join(ICONS));
     }
-    if own != home {
+    for dir in former.iter().filter(|dir| *dir != home) {
         for name in ["rules.json", "browsers.json", crate::APPS_SEEN] {
-            gone(fs::remove_file(own.join(name)))?;
+            gone(fs::remove_file(dir.join(name)))?;
         }
     }
     Ok(())

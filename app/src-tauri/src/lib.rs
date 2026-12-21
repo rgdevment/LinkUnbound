@@ -274,7 +274,7 @@ fn maintenance_reset() -> Result<(), String> {
         .save_browsers(&Default::default())
         .map_err(|e| e.to_string())?;
     store.forget_apps_seen();
-    linkunbound_core::home::forget_what_was_set_aside(&folders::data_dir(), &folders::own_dir())
+    linkunbound_core::home::forget_what_was_set_aside(&folders::data_dir(), &folders::former_dirs())
         .map_err(|e| e.to_string())
 }
 

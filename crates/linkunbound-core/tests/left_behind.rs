@@ -68,8 +68,10 @@ fn the_uninstaller_names_every_file_tabear_writes() {
 
 #[test]
 fn a_reset_leaves_no_copy_of_the_rules_nor_a_picture_and_keeps_the_settings() {
-    let (home, own) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-    for dir in [home.path(), own.path()] {
+    let root = tempfile::tempdir().unwrap();
+    let [home, own, store] = ["home", "own", "store"].map(|name| root.path().join(name));
+    for dir in [&home, &own, &store] {
+        std::fs::create_dir_all(dir).unwrap();
         for name in SETTINGS.iter().chain(&WITH_THEM).chain(&CARRIED) {
             std::fs::write(dir.join(name), "x").unwrap();
         }
@@ -79,15 +81,19 @@ fn a_reset_leaves_no_copy_of_the_rules_nor_a_picture_and_keeps_the_settings() {
         }
     }
 
-    forget_what_was_set_aside(home.path(), own.path()).unwrap();
-    forget_what_was_set_aside(home.path(), own.path()).expect("nothing left is no failure");
+    let former = [own, store];
+    forget_what_was_set_aside(&home, &former).unwrap();
+    forget_what_was_set_aside(&home, &former).expect("nothing left is no failure");
 
-    let (home, own) = (names_in(home.path()), names_in(own.path()));
+    let (home, former) = (names_in(&home), former.map(|dir| names_in(&dir)).concat());
     for gone in ["rules.1x.json", "browsers.1x.json", "icons", "earlier"] {
-        assert!(!home.iter().chain(&own).any(|name| name == gone), "{gone}");
+        assert!(
+            !home.iter().chain(&former).any(|name| name == gone),
+            "{gone}"
+        );
     }
     for gone in ["rules.json", "browsers.json", "apps-seen.json"] {
-        assert!(!own.iter().any(|name| name == gone), "{gone}");
+        assert!(!former.iter().any(|name| name == gone), "{gone}");
     }
     for kept in [
         "rules.json",
@@ -97,13 +103,13 @@ fn a_reset_leaves_no_copy_of_the_rules_nor_a_picture_and_keeps_the_settings() {
     ] {
         assert!(home.iter().any(|name| name == kept), "{kept}");
     }
-    assert!(own.iter().any(|name| name == "preferences.json"));
+    assert!(former.iter().any(|name| name == "preferences.json"));
 }
 
 #[test]
 fn a_reset_spares_the_rules_just_written_when_there_is_one_folder() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("rules.json"), "x").unwrap();
-    forget_what_was_set_aside(dir.path(), dir.path()).unwrap();
+    forget_what_was_set_aside(dir.path(), &[dir.path().to_path_buf()]).unwrap();
     assert_eq!(names_in(dir.path()), ["rules.json"]);
 }
