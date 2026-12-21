@@ -30,4 +30,4 @@ Si instalaste el cask anterior con Homebrew (`linkunbound`), Homebrew lo migra a
 
 ## La línea 1.x
 
-La 1.x vive en la rama `v1-stable` del repositorio, congelada en la 1.4.x: solo recibe arreglos de seguridad y de cierres inesperados. Las funciones nuevas llegan a la 2.x.
+La 1.x terminó en la 1.4.x y ya no recibe arreglos, tampoco de seguridad. Todo llega a la 2.x.
