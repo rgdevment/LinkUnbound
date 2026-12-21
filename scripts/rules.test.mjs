@@ -13,7 +13,7 @@ after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 });
 
-function judged(files, ledger = "") {
+function judged(files, ledger = "", check = "system_cfg_stays_where_it_was_counted") {
   const cwd = mkdtempSync(join(tmpdir(), "rules-"));
   dirs.push(cwd);
   mkdirSync(join(cwd, "scripts"));
@@ -25,7 +25,7 @@ function judged(files, ledger = "") {
     mkdirSync(join(cwd, dirname(at)), { recursive: true });
     writeFileSync(join(cwd, at), text);
   }
-  return spawnSync("bash", ["scripts/rules.sh", "system_cfg_stays_where_it_was_counted"], {
+  return spawnSync("bash", ["scripts/rules.sh", check], {
     cwd,
     encoding: "utf8",
     env: { ...process.env, GITHUB_ACTIONS: "", GITHUB_BASE_REF: "" },
@@ -186,4 +186,33 @@ test("vendored crates stay outside the rule, however their cfg are written", () 
 test("a cfg( that never closes does not hide the cfg after it", () => {
   const unclosed = "/* see cfg( */\n#[cfg(windows)]\nfn shipped() {}\n";
   assert.match(judged({ "crates/linkunbound-core/src/a.rs": unclosed }).stdout, /a\.rs has 1 system cfg in its code/);
+});
+
+const spanish = (files) =>
+  judged(
+    {
+      ".github/not-this-spanish.txt": "(^|[^[:alnum:]_])pulsa([^[:alnum:]_]|$)\n",
+      "app/src/i18n.ts": "",
+      "crates/linkunbound-core/src/i18n.rs": "",
+      ...files,
+    },
+    "",
+    "read_by_a_person",
+  );
+
+test("a word the Spanish may not use fails in any file of a Spanish locale, a variant included", () => {
+  for (const at of ["locales/es/app/settings.json", "locales/es/shell/tray.json", "locales/es-CL/meta.json"]) {
+    const { status, stdout } = spanish({ [at]: '{ "save": "Pulsa aquí" }\n' });
+    assert.equal(status, 1, stdout);
+    assert.ok(stdout.includes(at), stdout);
+  }
+});
+
+test("neutral Spanish passes, and another language is not read as Spanish", () => {
+  const { status, stdout } = spanish({
+    "locales/es/app/settings.json": '{ "save": "Haz clic aquí" }\n',
+    "locales/est/app/settings.json": '{ "save": "Pulsa" }\n',
+    "locales/fr/app/settings.json": '{ "save": "Pulsa" }\n',
+  });
+  assert.equal(status, 0, stdout);
 });
