@@ -175,7 +175,7 @@ test("macOS gets an InfoPlist.strings per language, with the document type keyed
   const { macos } = render(locales);
   assert.deepEqual([...macos.keys()], ["en", "es"]);
   const es = macos.get("es");
-  assert.match(es, /^"NSDesktopFolderUsageDescription" = "tabear abre .*Escritorio\.";$/m);
+  assert.match(es, /^"NSDesktopFolderUsageDescription" = "TaBear abre .*Escritorio\.";$/m);
   assert.match(es, /^"NSDocumentsFolderUsageDescription" = ".*";$/m);
   assert.match(es, /^"NSDownloadsFolderUsageDescription" = ".*";$/m);
   assert.match(es, /^"Web document" = "Documento web";$/m);

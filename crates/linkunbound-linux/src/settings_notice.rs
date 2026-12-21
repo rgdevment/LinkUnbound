@@ -226,7 +226,7 @@ async fn show(replaces: u32, press: Sender<()>) -> Option<()> {
     let id: u32 = asked(server.call(
         "Notify",
         &(
-            "tabear",
+            linkunbound_core::APP_NAME,
             replaces,
             ICON,
             &summary,

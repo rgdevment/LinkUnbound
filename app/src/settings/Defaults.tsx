@@ -235,7 +235,7 @@ function Row({
           )}
         </div>
         {held ? (
-          <Tag tone="good">tabear</Tag>
+          <Tag tone="good">TaBear</Tag>
         ) : (
           choosable && (
             <Button small onClick={onChoose} aria-label={`${t("defaultsChange")} · ${scheme}`}>

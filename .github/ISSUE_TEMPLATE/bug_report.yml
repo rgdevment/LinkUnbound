@@ -1,5 +1,5 @@
 name: "🐛 Bug report"
-description: "Something in tabear does not work the way it should"
+description: "Something in TaBear does not work the way it should"
 labels: ["bug"]
 body:
   - type: markdown
@@ -16,7 +16,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: "tabear version"
+      label: "TaBear version"
       description: "Shown under **Settings → About**."
       placeholder: "2.12.0"
     validations:
@@ -57,7 +57,7 @@ body:
         - "The picker (the list or tiles that open for a link)"
         - "Rules: a link opens in the wrong browser or profile, or a rule is not kept"
         - "The settings window"
-        - "Being the default browser, or a link that never reaches tabear"
+        - "Being the default browser, or a link that never reaches TaBear"
         - "Installing, updating or starting with the system"
         - "Somewhere else"
     validations:
@@ -90,13 +90,13 @@ body:
     attributes:
       label: "Diagnostic report (optional)"
       description: |
-        In tabear, **Settings → About → Copy report** and paste it here. If you would rather
+        In TaBear, **Settings → About → Copy report** and paste it here. If you would rather
         attach it, **Save report** and drag the `.txt` into the last box below. It is one plain-text block in English: the version and where
-        it came from, the system, how tabear is registered, your settings, your rules with only their
+        it came from, the system, how TaBear is registered, your settings, your rules with only their
         hosts, what went wrong lately grouped with a count, and the last lines of the log. It never
         holds the addresses you open; your user folder and account name are left out. Read it
         before you post it: it names the sites you wrote rules for.
-      placeholder: "tabear report, format 1 …"
+      placeholder: "TaBear report, format 1 …"
       render: text
   - type: textarea
     id: extra

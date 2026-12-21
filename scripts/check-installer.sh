@@ -37,8 +37,10 @@ never() {
 
 want '!define HOMENAME "LinkUnbound"' \
   "name the home of every install LinkUnbound"
-want '!define PRODUCTNAME "tabear"' \
-  "call the program tabear on screen"
+want '!define PRODUCTNAME "TaBear"' \
+  "call the program TaBear on screen"
+want 'Rename "$SMPROGRAMS\${FORMERCASE}.lnk" "$SMPROGRAMS\${PRODUCTNAME}.lnk"' \
+  "give the shortcut of an earlier install the name as it is written now"
 want '!define MANUFACTURER "rgdevment"' \
   "keep rgdevment as the publisher the key is filed under"
 want '!define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${HOMENAME}"' \

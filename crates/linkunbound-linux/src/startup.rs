@@ -223,7 +223,7 @@ fn entry_text() -> String {
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
-         Name=tabear\n\
+         Name=TaBear\n\
          Exec={RESIDENT} {HUSHED}\n\
          Terminal=false\n\
          X-GNOME-Autostart-enabled=true\n"

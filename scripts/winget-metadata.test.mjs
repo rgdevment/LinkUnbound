@@ -28,7 +28,7 @@ Publisher: rgdevment
 License: GPL-3.0
 ShortDescription: Choose which browser opens every link.
 Description: |-
-  tabear (formerly LinkUnbound) puts itself between a link and your browsers, so every link
+  TaBear (formerly LinkUnbound) puts itself between a link and your browsers, so every link
   opens where you want it.
 Moniker: linkunbound
 Tags:
@@ -37,8 +37,8 @@ Tags:
 - utility
 ReleaseNotes: |-
   v2.19.0
-  tabear comes to Linux and knows your browser profiles.
-  - Your profiles, everywhere: tabear reads the profiles of Chrome, Edge,
+  TaBear comes to Linux and knows your browser profiles.
+  - Your profiles, everywhere: TaBear reads the profiles of Chrome, Edge,
     Brave and the other Chromium browsers.
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
@@ -54,7 +54,7 @@ Publisher: rgdevment
 License: GPL-3.0-only
 ShortDescription: Elige con qué navegador se abre cada enlace.
 Description: |-
-  tabear (antes LinkUnbound) se pone entre un enlace y tus navegadores para que cada enlace
+  TaBear (antes LinkUnbound) se pone entre un enlace y tus navegadores para que cada enlace
   abra donde tú quieres.
 Tags:
 - enlaces

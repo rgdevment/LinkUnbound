@@ -39,7 +39,9 @@ ${StrLoc}
 !define WEBVIEW2APPGUID "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 
 !define MANUFACTURER "{{manufacturer}}"
-!define PRODUCTNAME "{{product_name}}"
+!define PRODUCTNAME "TaBear"
+; What 2.15 to 2.19 called it: only the case differs, and the shortcuts of those installs keep it until renamed.
+!define FORMERCASE "tabear"
 ; The name every 2.x install was made under: folder, uninstall key and publisher key. PRODUCTNAME is only what is read.
 !define HOMENAME "LinkUnbound"
 !define VERSION "{{version}}"
@@ -973,6 +975,17 @@ Function CreateOrUpdateStartMenuShortcut
     ${EndIf}
   ${EndIf}
 
+  !insertmacro IsShortcutTarget "$SMPROGRAMS\$AppStartMenuFolder\${FORMERCASE}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+  Pop $0
+  ${If} $0 = 1
+    Rename "$SMPROGRAMS\$AppStartMenuFolder\${FORMERCASE}.lnk" "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"
+  ${EndIf}
+  !insertmacro IsShortcutTarget "$SMPROGRAMS\${FORMERCASE}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+  Pop $0
+  ${If} $0 = 1
+    Rename "$SMPROGRAMS\${FORMERCASE}.lnk" "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+  ${EndIf}
+
   !insertmacro IsShortcutTarget "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk" "$INSTDIR\$OldMainBinaryName"
   Pop $0
   ${If} $0 = 1
@@ -1020,6 +1033,11 @@ Function CreateOrUpdateDesktopShortcut
     ${Else}
       Rename "$DESKTOP\${HOMENAME}.lnk" "$DESKTOP\${PRODUCTNAME}.lnk"
     ${EndIf}
+  ${EndIf}
+  !insertmacro IsShortcutTarget "$DESKTOP\${FORMERCASE}.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+  Pop $0
+  ${If} $0 = 1
+    Rename "$DESKTOP\${FORMERCASE}.lnk" "$DESKTOP\${PRODUCTNAME}.lnk"
   ${EndIf}
 
   ; We used to use product name as MAINBINARYNAME

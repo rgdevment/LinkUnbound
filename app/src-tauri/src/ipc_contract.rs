@@ -262,7 +262,7 @@ fn answers() -> BTreeMap<&'static str, Value> {
             }),
         ),
         ("maintenance_reset", nothing.clone()),
-        ("report_text", json!("tabear report, format 1")),
+        ("report_text", json!("TaBear report, format 1")),
         ("report_copy", nothing.clone()),
         (
             "report_save",
