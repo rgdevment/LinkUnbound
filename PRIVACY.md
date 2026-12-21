@@ -229,13 +229,14 @@ wrote them for, and the report names the browsers you have.
 browsers, the applications seen, the icons and the copies set aside from earlier
 versions. It keeps your settings and the log.
 
-**Uninstalling leaves your data in place** unless you say otherwise. On Windows
-it always clears the settings window's storage, and tick *Delete the application
-data* to delete the rest. To remove it all:
+**Uninstalling leaves your data in place**, unless you ask for more on Windows.
+There, it always clears the settings window's storage, the last version check
+and, when no Microsoft Store copy is installed, the icons. Tick **Delete the
+application data** to delete the rest. To remove it all:
 
 1. In Settings › Maintenance, remove TaBear from Windows, or stop being the
    default browser on macOS and Linux, so your links go back to another browser.
-2. Uninstall TaBear. On Windows, tick *Delete the application data*. A Microsoft
+2. Uninstall TaBear. On Windows, tick **Delete the application data**. A Microsoft
    Store copy shares the folder, so while one is installed the data stays.
 3. Delete these folders, where they still exist:
 

@@ -105,7 +105,7 @@ Go to [[First steps|First-Steps]]: TaBear does nothing until it's the default br
 
 ## Uninstalling
 
-**Windows:** Settings › Apps › TaBear › Uninstall (or the standalone uninstaller, or `winget uninstall rgdevment.LinkUnbound`). Your rules and browsers are kept unless you delete `%USERPROFILE%\.tabear\` too.
+**Windows:** Settings › Apps › TaBear › Uninstall (or the standalone uninstaller, or `winget uninstall rgdevment.LinkUnbound`). Your rules and browsers are kept unless you tick **Delete the application data** in the uninstaller.
 
 **Linux:** `sudo apt remove tabear` or `sudo dnf remove tabear`. Your rules and browsers are kept unless you delete `~/.local/share/LinkUnbound/` too.
 
