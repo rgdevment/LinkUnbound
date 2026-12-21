@@ -136,7 +136,7 @@ while IFS=$'\x1f' read -r -d '' sha author subject body; do
   bot=
   [ "$author" != "dependabot[bot]" ] || bot=bot
   weighed "${sha:0:8}" "$subject" "$strict" "$bot"
-  # On main a squash carries the pull request's body, so only a branch's own commits are held to one line.
+  # What landed on main cannot be amended any more, so only a branch's own commits are held to one line.
   [ -z "$strict$bot" ] || continue
   written_by_git "$subject" && continue
   if [ -n "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
