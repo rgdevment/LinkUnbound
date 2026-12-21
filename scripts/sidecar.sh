@@ -15,13 +15,14 @@ mkdir -p "$out"
 flags=()
 case "$profile" in release) flags+=(--release --locked) ;; esac
 
+# `set -e` does not reach inside `$(build …)`, so a cargo that fails would hand over the binary of an earlier build.
 build() {
   local triple="$1"
   if [ -z "$triple" ]; then
-    cargo build ${flags[@]+"${flags[@]}"} --bin linkunbound-shell
+    cargo build ${flags[@]+"${flags[@]}"} --bin linkunbound-shell || return
     echo "${CARGO_TARGET_DIR:-target}/$profile/linkunbound-shell$suffix"
   else
-    cargo build ${flags[@]+"${flags[@]}"} --bin linkunbound-shell --target "$triple"
+    cargo build ${flags[@]+"${flags[@]}"} --bin linkunbound-shell --target "$triple" || return
     echo "${CARGO_TARGET_DIR:-target}/$triple/$profile/linkunbound-shell$suffix"
   fi
 }
