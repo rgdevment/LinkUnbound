@@ -49,6 +49,8 @@ You need:
 
 - [Rust](https://rustup.rs) from the stable channel; `rust-toolchain.toml` brings
   `rustfmt` and `clippy` with it.
+- [cargo-nextest](https://nexte.st), which runs the Rust tests:
+  `cargo install cargo-nextest --locked`.
 - [Node.js](https://nodejs.org) 26, the version CI runs. The oldest the window's
   tools accept are 22.22.2 and 24.15.
 - Bash for the scripts and the hooks: Git Bash on Windows.
@@ -100,13 +102,16 @@ bash scripts/commits.sh upstream/main..HEAD
 bash scripts/sidecar.sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo nextest run --workspace
+cargo test --doc --workspace
 npm run lint --prefix app && npm run build --prefix app && npm test --prefix app
 ```
 
-`cargo test` includes the end-to-end tests, which start a resident of their own on
-Windows and macOS and never reach the one you may have running. On Linux without a
-display, put `xvfb-run -a` before it. Three more, only when you touch what they read:
+The tests that draw the picker need a process each, so run them with nextest: a
+plain `cargo test` puts them in one, and they fail. The end-to-end tests go with
+them and start a resident of their own on Windows and macOS, never the one you may
+have running. On Linux without a display, put `xvfb-run -a` before nextest. Three
+more, only when you touch what they read:
 
 | You changed | Run |
 | :-- | :-- |
