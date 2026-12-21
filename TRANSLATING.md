@@ -150,6 +150,13 @@ say comes from it.
 
 ---
 
+## Start from an issue
+
+Every pull request starts from an open issue, and a check looks for the link.
+[Open one](https://github.com/rgdevment/LinkUnbound/issues/new/choose): **New translation** for a language, or **Translation fix** for a
+wording. It takes a minute, tells everybody what you are working on, and you do
+not need to wait for an answer. Keep its number for the pull request.
+
 ## Send it from the GitHub website
 
 You need nothing on your computer: a browser and your GitHub account.
@@ -166,20 +173,21 @@ You need nothing on your computer: a browser and your GitHub account.
    `locales/de/app/settings.json` creates `de` and `app` on its own.
 5. Paste the text and translate the values (in `meta.json`, set `name`).
 6. Press **Commit changes…**. For the **first** file, choose **Create a new
-   branch for this commit and start a pull request**, give the branch a name
-   such as `add-german` and press **Propose changes**. On the next page press
-   **Create pull request**.
+   branch for this commit and start a pull request**, name the branch
+   `feat/german` and press **Propose changes**. On the next page give the pull
+   request a title such as `feat(i18n): add German`, write `Refs #123` in the
+   description with your issue's number, and press **Create pull request**.
 7. For the rest of the files, repeat steps 2 to 5 **on the same branch**: open
    the branch selector at the top left of the page, choose your branch (it lives
    in your fork), and when you press **Commit changes…** keep **Commit directly
-   to the `add-german` branch**. Each file you add shows up in your pull request
+   to the `feat/german` branch**. Each file you add shows up in your pull request
    on its own.
 
 GitHub will ask to fork the project the first time; accept, it is how a
-contribution from a person outside the project works. Give the pull request a
-short title such as `feat(i18n): add German`. A pull request that still lacks
-files is fine: the **Locales** check says which ones, and you can finish
-whenever you want.
+contribution from a person outside the project works. The names GitHub gives each
+commit (`Create meta.json`) can stay as they are: only the title of the pull
+request reaches the project's history. A pull request that still lacks files is
+fine: the **Locales** check says which ones, and you can finish whenever you want.
 
 If you already have the files on your computer, there is a shortcut: on your
 branch choose **Add file → Upload files** and drag the whole folder in.
@@ -192,12 +200,13 @@ branch choose **Add file → Upload files** and drag the whole folder in.
 3. Change the values that read wrong, and nothing else.
 4. Press **Commit changes…**, write a short title such as
    `fix(i18n): correct the German wording of the update notice`, choose **Create
-   a new branch for this commit and start a pull request**, and press **Propose
-   changes**, then **Create pull request**.
+   a new branch for this commit and start a pull request**, name the branch
+   `fix/german-wording` and press **Propose changes**.
+5. Write `Refs #123` in the description, with your issue's number, and press
+   **Create pull request**.
 
-If you would rather talk first, or you are not sure a text is wrong, open a
-[translation issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose)
-instead.
+If you are not sure a text is wrong, or would rather not send it yourself, the
+issue alone is enough.
 
 ---
 
@@ -220,10 +229,12 @@ nothing on your computer.
 4. Open **Source Control**, the branch icon on the left bar. Write a short
    message such as `feat(i18n): add German` and press **Commit & Push**.
 5. You cannot write to the project directly, so the editor offers to create a
-   **fork**, your own copy of it, and a branch there. Accept.
+   **fork**, your own copy of it, and a branch there. Accept, and name the branch
+   `feat/german`.
 6. Open the pull request: in **Source Control**, press the pull request icon,
-   fill in the title (`feat(i18n): add German`) and press **Create**. Or go to
-   your fork on github.com, where a banner offers **Compare & pull request**.
+   fill in the title (`feat(i18n): add German`), write `Refs #123` in the
+   description with your issue's number, and press **Create**. Or go to your fork
+   on github.com, where a banner offers **Compare & pull request**.
 
 The **Locales** check and the agreement below work the same whichever way you choose.
 
@@ -233,7 +244,7 @@ If you already use git and have [Node](https://nodejs.org) 22 or newer, one
 command makes the folder and checks your work each time you save.
 
 1. [Fork the project](https://github.com/rgdevment/LinkUnbound/fork), clone your
-   fork and make a branch, such as `add-german`.
+   fork and make a branch from the latest `main`, such as `feat/german`.
 2. In the project folder, run:
 
    ```sh
@@ -249,7 +260,8 @@ command makes the folder and checks your work each time you save.
    as the pull request and prints every error with its file and line, such as a
    broken `{{browser}}`. The copied English texts count as translated until you
    change them. Press `Ctrl+C` to stop.
-4. Commit, push to your fork and open the pull request as usual.
+4. Commit, push to your fork and open the pull request, with `Refs #123` and your
+   issue's number in the description.
 
 ## The first time you contribute
 
@@ -261,11 +273,12 @@ translation stays yours (you keep the copyright).
 
 ## What the checks say
 
-When you open the pull request, the **Locales** check reads every folder in
-`locales`. If something is wrong, it marks the file and the line in the **Files
+The checks of a pull request wait for a maintainer to start them, when you open it
+and after every change you push, so they show as waiting until then. The
+**Locales** check reads every folder in `locales`. If something is wrong, it marks the file and the line in the **Files
 changed** tab of your pull request, and the **Checks** tab lists every message.
-Fix it by pressing the pencil on the file in your pull request: the check runs
-again on its own. Each message names the file, the key and the line, and says
+Fix it by pressing the pencil on the file in your pull request; the check runs
+again once a maintainer starts it. Each message names the file, the key and the line, and says
 what to do.
 
 | It says | What it means | What to do |
@@ -307,15 +320,16 @@ will help.
 ## Rules for the pull request
 
 - **One language per pull request**, and only files in `locales`.
+- **`Refs #123`** in the description, with your issue's number.
 - Keep the title in English, in the form `feat(i18n): add German` or
   `fix(i18n): correct the German wording of the update notice`: it becomes the
   line in the project's history.
-- The description can be short, and in English or in the language you are
+- The rest of the description can be short, and in English or in the language you are
   translating. Say what you translated and, for a correction, what read wrong.
 - **Do not put configuration or notes of any tool** in the pull request, only the
   translation.
 - Your translation is released under the project's licence; see
-  [License and Rights](CONTRIBUTING.md#license-and-rights).
+  [License and CLA](CONTRIBUTING.md#license-and-cla).
 
 Thank you. A translation is the most useful thing a person who does not code can
 give to tabear.
