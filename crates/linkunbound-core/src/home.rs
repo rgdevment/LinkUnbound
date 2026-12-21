@@ -41,6 +41,7 @@ pub const CARRIED: [&str; 7] = [
     "preferences.unread.json",
 ];
 pub const ICONS: &str = "icons";
+const OLD_RULES_AND_BROWSERS: [&str; 2] = ["rules.1x.json", "browsers.1x.json"];
 const GUARDED: [&str; 3] = ["rules.json", "preferences.json", "browsers.json"];
 
 const LANDING_TRIES: u32 = 10;
@@ -556,6 +557,32 @@ fn landed(part: &Path, new: &Path) -> std::io::Result<()> {
         std::thread::sleep(LANDING_PAUSE);
     }
     Err(last.unwrap_or_else(|| std::io::Error::other("the rename never ran")))
+}
+
+/// What a reset promises gone: the copies of rules and browsers set aside, and the pictures. A
+/// folder tabear moved out of still holds the rules themselves.
+pub fn forget_what_was_set_aside(home: &Path, own: &Path) -> std::io::Result<()> {
+    for dir in [home, own] {
+        for name in OLD_RULES_AND_BROWSERS {
+            gone(fs::remove_file(dir.join(name)))?;
+        }
+        gone(fs::remove_dir_all(dir.join(EARLIER)))?;
+        // A picture being read right now is only a cache, and no reason to call the reset failed.
+        let _ = fs::remove_dir_all(dir.join(ICONS));
+    }
+    if own != home {
+        for name in ["rules.json", "browsers.json", crate::APPS_SEEN] {
+            gone(fs::remove_file(own.join(name)))?;
+        }
+    }
+    Ok(())
+}
+
+fn gone(removed: std::io::Result<()>) -> std::io::Result<()> {
+    match removed {
+        Err(why) if why.kind() != std::io::ErrorKind::NotFound => Err(why),
+        _ => Ok(()),
+    }
 }
 
 #[cfg(test)]

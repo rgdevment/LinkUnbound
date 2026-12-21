@@ -83,11 +83,13 @@ want '!insertmacro ForgetSettingsIn "$PROFILE\.tabear"' \
 want '!insertmacro ForgetSettingsIn "$LOCALAPPDATA\${HOMENAME}"' \
   "take its own files from the folder 2.x kept them in when asked to delete the data"
 for one in rules.json preferences.json browsers.json shortcut theme locale edge_warning_dismissed \
-  global_hotkey picked apps-seen.json errors.log rules.1x.json browsers.1x.json preferences.unread.json \
-  rules.lock preferences.lock browsers.lock update.json updating.json .sources.json .sources.lock \
+  global_hotkey picked apps-seen.json shortcut-state shortcut-asked errors.log tabear.log tabear.log.1 runs.json \
+  rules.1x.json browsers.1x.json preferences.unread.json \
+  rules.lock preferences.lock browsers.lock update.json updating.json feed.json .sources.json .sources.lock \
   .tucked lives-in.txt MOVED.txt '*.tmp'; do
   want "Delete \"\${DIR}\\$one\"" "take $one by name when asked to delete the data"
 done
+want 'RMDir /r "$LOCALAPPDATA\${BUNDLEID}"' "sweep the webview's cache when it uninstalls"
 want 'RMDir "${DIR}"' "leave each data folder standing unless it is already empty"
 stray=$(grep -oiE 'RmDir( /[A-Za-z]+)* /r "[^"]*"' "$flat" \
   | grep -iE '(\.tabear|\$\{HOMENAME\}|\$\{DIR\})"$' || true)
