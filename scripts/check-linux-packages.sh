@@ -83,7 +83,7 @@ if ! has "$entry" "$files" || [ ! -f "$unpacked$entry" ]; then
   amiss "the .$format does not carry $entry"
 else
   grep -qxF 'Exec=linkunbound-shell %u' "$unpacked$entry" || amiss "$entry does not hand the link to the resident"
-  for type in x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml; do
+  for type in x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml x-scheme-handler/linkunbound; do
     grep -qE "^MimeType=(.*;)?$(sed 's/[+]/[+]/g' <<< "$type");" "$unpacked$entry" || amiss "$entry does not declare $type"
   done
 fi

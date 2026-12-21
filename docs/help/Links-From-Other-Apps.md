@@ -36,6 +36,11 @@ Start-Process "linkunbound://open?url=https%3A%2F%2Fexample.com"
 open "linkunbound://open?url=https%3A%2F%2Fexample.com"
 ```
 
+```bash
+# Linux
+xdg-open "linkunbound://open?url=https%3A%2F%2Fexample.com"
+```
+
 ## What it accepts
 
 - Only **`http`** and **`https`** links. A file, a script, `javascript:` or anything else is dropped before it's shown or opened.
@@ -55,7 +60,9 @@ If the answer is `OpenWith.exe`, treat it as *not installed*: that's Windows off
 
 **macOS:** `NSWorkspace.shared.urlForApplication(toOpen: URL(string: "linkunbound:")!)` is not `nil` while the app is installed.
 
+**Linux:** `xdg-mime query default x-scheme-handler/linkunbound` prints the name of tabear's desktop entry while the app is installed, and nothing otherwise.
+
 ## Notes
 
-- The scheme is registered by the installer on Windows, and declared by the app itself on a Mac, so it goes away when tabear is uninstalled. **Remove tabear from Windows** in Settings › Maintenance removes it too.
-- The origin shown in the picker is still the app that was in front, as for any link.
+- The scheme is registered by the installer on Windows, and declared by the app itself on a Mac and by its package on Linux, so it goes away when tabear is uninstalled. **Remove tabear from Windows** in Settings › Maintenance removes it too.
+- The origin shown in the picker is still the app that was in front, as for any link; on Linux, it's the app that sent it.

@@ -3,6 +3,8 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use linkunbound_core::OWN_SCHEME;
+
 const RESIDENT: &str = "linkunbound-shell";
 
 const ENTRIES_BY_APP_ID_THEN_PRODUCT: [&str; 2] =
@@ -22,6 +24,11 @@ const DEFAULTS: &str = "Default Applications";
 
 fn scheme_type(scheme: &str) -> String {
     format!("x-scheme-handler/{scheme}")
+}
+
+/// No browser can open `linkunbound://`, so its default is never shared with one nor handed back.
+fn is_our_own_scheme(mime: &str) -> bool {
+    mime == scheme_type(OWN_SCHEME)
 }
 
 fn every_type() -> Vec<String> {
@@ -341,6 +348,9 @@ fn keep_previous_behind_ours(
     before: &HashMap<String, Vec<String>>,
 ) {
     for mime in file.keys() {
+        if is_our_own_scheme(&mime) {
+            continue;
+        }
         let now = file.defaults_for(&mime);
         if now.first().map(String::as_str) != Some(ours) {
             continue;
@@ -356,6 +366,9 @@ fn keep_previous_behind_ours(
 
 fn drop_ours(file: &mut MimeApps) {
     for mime in file.keys() {
+        if is_our_own_scheme(&mime) {
+            continue;
+        }
         let now = file.defaults_for(&mime);
         if now.iter().any(|id| is_one_of_ours(id)) {
             file.set_defaults(&mime, &others_in_order(now));
