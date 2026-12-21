@@ -172,7 +172,7 @@ describe("health notices", () => {
     view({ ...MISSING, health: "stale" });
     expect(screen.getByRole("button", { name: "Reparar" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Abrir tabear en Configuración de Windows" }),
+      screen.queryByRole("button", { name: "Abrir TaBear en Configuración de Windows" }),
     ).toBeNull();
     expect(screen.queryByText(/Haz clic en «Establecer predeterminado»/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Ver la guía paso a paso" })).toBeNull();
@@ -187,20 +187,20 @@ describe("health notices", () => {
 describe("status", () => {
   it("says the links arrive here, and checks again on request", async () => {
     const { onState } = view(BASE);
-    const status = screen.getByText("tabear recibe todos tus enlaces").closest('[role="status"]');
+    const status = screen.getByText("TaBear recibe todos tus enlaces").closest('[role="status"]');
     expect(status).not.toBeNull();
     expect(screen.getByText(/pasan por el selector/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Comprobar ahora" }));
     expect(invoke).toHaveBeenCalledWith("system_state");
     // An answer that changes nothing still says the check ran.
-    expect(await screen.findByText("tabear sigue recibiendo todos los tipos.")).toBeInTheDocument();
+    expect(await screen.findByText("TaBear sigue recibiendo todos los tipos.")).toBeInTheDocument();
     expect(onState).toHaveBeenCalledWith(BASE);
-    expect(screen.queryByRole("button", { name: /Abrir tabear en Configuración/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Abrir TaBear en Configuración/ })).toBeNull();
   });
 
   it("counts what it holds against what a browser is asked to carry, optional ones apart", () => {
     view(MISSING);
-    expect(screen.getByText("tabear recibe 1 de 3 tipos")).toBeInTheDocument();
+    expect(screen.getByText("TaBear recibe 1 de 3 tipos")).toBeInTheDocument();
     expect(screen.getByText(/Faltan 2: otra aplicación los abre/)).toBeInTheDocument();
   });
 
@@ -212,7 +212,7 @@ describe("status", () => {
         { scheme: "https", held: false, owner: CHROME, optional: false },
       ],
     });
-    expect(screen.getByText("tabear recibe 1 de 2 tipos")).toBeInTheDocument();
+    expect(screen.getByText("TaBear recibe 1 de 2 tipos")).toBeInTheDocument();
     expect(screen.getByText(/Falta 1: otra aplicación lo abre/)).toBeInTheDocument();
   });
 
@@ -228,7 +228,7 @@ describe("status", () => {
         { scheme: ".webp", held: false, owner: null, optional: true },
       ],
     });
-    expect(screen.getByText("tabear recibe 1 de 2 tipos")).toBeInTheDocument();
+    expect(screen.getByText("TaBear recibe 1 de 2 tipos")).toBeInTheDocument();
   });
 
   it("counts everything held once only optional types are missing", () => {
@@ -239,17 +239,17 @@ describe("status", () => {
         { scheme: ".pdf", held: false, owner: null, optional: true },
       ],
     });
-    expect(screen.getByText("tabear recibe todos tus enlaces")).toBeInTheDocument();
+    expect(screen.getByText("TaBear recibe todos tus enlaces")).toBeInTheDocument();
   });
 
   it("falls back to is_default when the system reports no association", async () => {
     const { run } = view({ ...BASE, is_default: false, associations: [] });
-    expect(screen.getByText("Tabear todavía no recibe tus enlaces")).toBeInTheDocument();
+    expect(screen.getByText("TaBear todavía no recibe tus enlaces")).toBeInTheDocument();
     expect(screen.getByText(/Mientras no lo elijas en Windows/)).toBeInTheDocument();
     expect(screen.queryByText(/de 0 tipos/)).toBeNull();
     expect(screen.queryByText("Qué abre cada tipo hoy")).toBeNull();
     await userEvent.click(
-      screen.getByRole("button", { name: "Abrir tabear en Configuración de Windows" }),
+      screen.getByRole("button", { name: "Abrir TaBear en Configuración de Windows" }),
     );
     expect(invoke).toHaveBeenCalledWith("system_open_default_apps");
     expect(run).not.toHaveBeenCalled();
@@ -257,13 +257,13 @@ describe("status", () => {
 
   it("falls back to is_default being true without any association", () => {
     view({ ...BASE, is_default: true, associations: [] });
-    expect(screen.getByText("tabear recibe todos tus enlaces")).toBeInTheDocument();
+    expect(screen.getByText("TaBear recibe todos tus enlaces")).toBeInTheDocument();
   });
 
   it("says nothing about the links while the backend has not answered", () => {
     view(null);
-    expect(screen.queryByRole("status", { name: /tabear/ })).toBeNull();
-    expect(screen.queryByText(/tabear recibe/)).toBeNull();
+    expect(screen.queryByRole("status", { name: /TaBear/ })).toBeNull();
+    expect(screen.queryByText(/TaBear recibe/)).toBeNull();
     expect(screen.queryByText(/todavía no recibe/)).toBeNull();
     expect(screen.queryByText(/no está recibiendo/)).toBeNull();
   });
@@ -272,7 +272,7 @@ describe("status", () => {
 describe("steps", () => {
   it("shows the three steps and the guide while something is missing", async () => {
     view(MISSING);
-    expect(screen.getByText(/Abrimos la página de tabear/)).toBeInTheDocument();
+    expect(screen.getByText(/Abrimos la página de TaBear/)).toBeInTheDocument();
     expect(screen.getByText(/Haz clic en «Establecer predeterminado»/)).toBeInTheDocument();
     expect(screen.getByText(/Al volver a esta ventana/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Ver la guía paso a paso" }));
@@ -299,11 +299,11 @@ describe("rows", () => {
     expect(within(rowOf(".pdf")).getByText("Documento · opcional")).toBeInTheDocument();
   });
 
-  it("marks a held type as asked by tabear, with a tag and no action", () => {
+  it("marks a held type as asked by TaBear, with a tag and no action", () => {
     view(MISSING);
     const http = rowOf("http");
-    expect(within(http).getByText("tabear te pregunta")).toBeInTheDocument();
-    expect(within(http).getByText("tabear")).toBeInTheDocument();
+    expect(within(http).getByText("TaBear te pregunta")).toBeInTheDocument();
+    expect(within(http).getByText("TaBear")).toBeInTheDocument();
     expect(within(http).queryByRole("button")).toBeNull();
     expect(http.querySelector("img")).not.toBeNull();
   });
@@ -325,7 +325,7 @@ describe("rows", () => {
     expect(within(rowOf(".pdf")).queryByRole("button")).toBeNull();
   });
 
-  it("says that no app opens a type nobody owns and tabear does not hold", () => {
+  it("says that no app opens a type nobody owns and TaBear does not hold", () => {
     view({
       ...BASE,
       associations: [{ scheme: ".shtml", held: false, owner: null, optional: true }],
@@ -357,7 +357,7 @@ describe("choosing", () => {
   it("opens the Windows panel when another browser holds the links", async () => {
     const { onState } = view(MISSING);
     await userEvent.click(
-      screen.getByRole("button", { name: "Abrir tabear en Configuración de Windows" }),
+      screen.getByRole("button", { name: "Abrir TaBear en Configuración de Windows" }),
     );
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_open_default_apps"));
     expect(invoke).not.toHaveBeenCalledWith("system_set_registered", { enabled: true });
@@ -367,7 +367,7 @@ describe("choosing", () => {
   it("registers before opening the Windows panel when it is not listed", async () => {
     view({ ...MISSING, registered: false });
     await userEvent.click(
-      screen.getByRole("button", { name: "Abrir tabear en Configuración de Windows" }),
+      screen.getByRole("button", { name: "Abrir TaBear en Configuración de Windows" }),
     );
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_open_default_apps"));
     const calls = invoke.mock.calls.map((c) => c[0]);
@@ -381,7 +381,7 @@ describe("choosing", () => {
     answers({ system_open_default_apps: () => Promise.reject("boom") });
     view(MISSING);
     await userEvent.click(
-      screen.getByRole("button", { name: "Abrir tabear en Configuración de Windows" }),
+      screen.getByRole("button", { name: "Abrir TaBear en Configuración de Windows" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("boom");
     expect(screen.queryByRole("button", { name: "Abrir Ajustes del Sistema" })).toBeNull();
@@ -393,7 +393,7 @@ describe("choosing", () => {
       system_open_default_apps: () => (refuse ? Promise.reject("boom") : Promise.resolve(null)),
     });
     view(MISSING);
-    const go = screen.getByRole("button", { name: "Abrir tabear en Configuración de Windows" });
+    const go = screen.getByRole("button", { name: "Abrir TaBear en Configuración de Windows" });
     await userEvent.click(go);
     await screen.findByRole("alert");
     refuse = false;
@@ -407,7 +407,7 @@ describe("choosing", () => {
     it("asks macOS for the default, which confirms with its own prompt", async () => {
       view(MISSING);
       expect(screen.getByText(/macOS tiene que enviárselos/)).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Usar tabear para todo" }));
+      await userEvent.click(screen.getByRole("button", { name: "Usar TaBear para todo" }));
       expect(invoke).toHaveBeenCalledWith("system_set_registered", { enabled: true });
       expect(invoke).not.toHaveBeenCalledWith("system_open_default_apps");
       expect(screen.queryByRole("button", { name: "Abrir Ajustes del Sistema" })).toBeNull();
@@ -416,7 +416,7 @@ describe("choosing", () => {
     it("says the prompt was declined in the reader's words, then offers the second way", async () => {
       answers({ system_set_registered: () => Promise.reject("defaultDeclined") });
       const { run } = view(MISSING);
-      await userEvent.click(screen.getByRole("button", { name: "Usar tabear para todo" }));
+      await userEvent.click(screen.getByRole("button", { name: "Usar TaBear para todo" }));
       expect(await screen.findByText(/Rechazaste el cambio/)).toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Abrir Ajustes del Sistema" }));
       expect(run).toHaveBeenCalledWith("system_open_default_apps");
@@ -424,7 +424,7 @@ describe("choosing", () => {
 
     it("offers nothing to press once the links already arrive here", () => {
       view(BASE);
-      expect(screen.queryByRole("button", { name: "Usar tabear para todo" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Usar TaBear para todo" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Abrir Ajustes del Sistema" })).toBeNull();
     });
   });
@@ -473,7 +473,7 @@ describe("Teams and Outlook", () => {
     await userEvent.click(how);
     expect(how).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText(/saltándose el navegador/)).toBeInTheDocument();
-    expect(screen.getByText(/tabear lo desenvuelve/)).toBeInTheDocument();
+    expect(screen.getByText(/TaBear lo desenvuelve/)).toBeInTheDocument();
   });
 
   it("stops explaining once the person says they understood", async () => {
@@ -500,7 +500,7 @@ describe("Teams and Outlook", () => {
 describe("giving the links back", () => {
   it("is not offered on Windows, which takes them back in its own panel", () => {
     view(BASE);
-    expect(screen.queryByRole("button", { name: /Quitar tabear de Windows/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Quitar TaBear de Windows/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Dejar de ser el navegador/ })).toBeNull();
   });
 

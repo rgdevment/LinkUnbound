@@ -6,7 +6,7 @@ PublisherUrl: https://rgdevment.dev/
 PublisherSupportUrl: https://github.com/rgdevment/LinkUnbound/issues
 PrivacyUrl: https://github.com/rgdevment/LinkUnbound/blob/main/PRIVACY.md
 Author: Mario Hidalgo G.
-PackageName: tabear
+PackageName: TaBear
 PackageUrl: https://www.tabear.app/
 License: GPL-3.0-only
 LicenseUrl: https://github.com/rgdevment/LinkUnbound/blob/main/LICENSE
@@ -14,7 +14,7 @@ Copyright: Copyright (c) 2026 rgdevment
 CopyrightUrl: https://github.com/rgdevment/LinkUnbound/blob/main/LICENSE
 ShortDescription: Open source browser picker that opens every link in the browser or profile you choose.
 Description: |-
-  tabear (formerly LinkUnbound) puts itself between a link and your browsers, so every link
+  TaBear (formerly LinkUnbound) puts itself between a link and your browsers, so every link
   opens where you want it. It becomes the default handler for http and https, and when a
   link arrives it asks which browser or profile — or answers on its own, from a rule you
   taught it. Rules send links by site or by the program they came from, such as Teams, Slack
@@ -39,7 +39,7 @@ Tags:
 - url-handler
 - utility
 InstallationNotes: |-
-  tabear updates itself from GitHub Releases, so winget upgrade --all leaves it alone;
+  TaBear updates itself from GitHub Releases, so winget upgrade --all leaves it alone;
   winget upgrade rgdevment.LinkUnbound still works when you name it.
 ReleaseNotesUrl: https://github.com/rgdevment/LinkUnbound/releases/tag/v{{version}}
 Documentations:

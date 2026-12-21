@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=tabear
+Name=TaBear
 Comment=Choose which browser opens every link
 Exec=linkunbound-shell %u
 Icon=linkunbound-settings

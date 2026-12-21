@@ -204,7 +204,7 @@ describe("settings", () => {
     answers(BASE);
     window.dispatchEvent(new Event("focus"));
 
-    expect(await screen.findByText("tabear recibe todos tus enlaces")).toBeInTheDocument();
+    expect(await screen.findByText("TaBear recibe todos tus enlaces")).toBeInTheDocument();
   });
 
   /// Installed and opened, the one thing missing is on the Defaults page, so that is where it starts.
@@ -216,7 +216,7 @@ describe("settings", () => {
     });
     render(<Settings />);
     expect(await screen.findByRole("heading", { name: "Predeterminadas" })).toBeInTheDocument();
-    expect(await screen.findByText("tabear recibe 0 de 1 tipos")).toBeInTheDocument();
+    expect(await screen.findByText("TaBear recibe 0 de 1 tipos")).toBeInTheDocument();
   });
 
   /// Windows can call tabear the default while Edge still holds a web page: the page counts types,
@@ -244,7 +244,7 @@ describe("settings", () => {
     });
     render(<Settings />);
     expect(await screen.findByRole("heading", { name: "Predeterminadas" })).toBeInTheDocument();
-    expect(await screen.findByText("tabear recibe 2 de 3 tipos")).toBeInTheDocument();
+    expect(await screen.findByText("TaBear recibe 2 de 3 tipos")).toBeInTheDocument();
     const tab = screen.getByRole("button", { name: "Predeterminadas" });
     expect(tab.querySelector(".bg-caution")).not.toBeNull();
   });
@@ -325,7 +325,7 @@ describe("settings", () => {
       answers(BASE, { bundle_reinstall: () => Promise.resolve("tabear") });
       await opened();
       expect(
-        await screen.findByText("Tabear sigue con su nombre anterior en Aplicaciones"),
+        await screen.findByText("TaBear sigue con su nombre anterior en Aplicaciones"),
       ).toBeInTheDocument();
       expect(screen.getByText(/brew reinstall --cask tabear/)).toBeInTheDocument();
     });
@@ -336,7 +336,7 @@ describe("settings", () => {
       expect(await screen.findByText(/brew reinstall --cask tabear-beta/)).toBeInTheDocument();
     });
 
-    it("shows no reinstall notice for a copy already named tabear", async () => {
+    it("shows no reinstall notice for a copy already named TaBear", async () => {
       answers(BASE);
       await opened();
       await waitFor(() => expect(invoke).toHaveBeenCalledWith("bundle_reinstall"));
@@ -364,7 +364,7 @@ describe("settings", () => {
     answers(BASE, { system_state: () => new Promise(() => {}) });
     await opened();
     expect(await screen.findByRole("heading", { name: "Predeterminadas" })).toBeInTheDocument();
-    expect(screen.queryByText(/tabear recibe/)).toBeNull();
+    expect(screen.queryByText(/TaBear recibe/)).toBeNull();
     expect(screen.queryByText(/todavía no recibe/)).toBeNull();
     expect(screen.queryByText(/no está recibiendo/)).toBeNull();
   });
@@ -380,10 +380,10 @@ describe("settings", () => {
     );
     await opened();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Abrir tabear en Configuración de Windows" }),
+      await screen.findByRole("button", { name: "Abrir TaBear en Configuración de Windows" }),
     );
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_open_default_apps"));
-    expect(screen.getByText("tabear recibe 0 de 1 tipos")).toBeInTheDocument();
+    expect(screen.getByText("TaBear recibe 0 de 1 tipos")).toBeInTheDocument();
     expect(screen.queryByText(/Algo salió mal/)).toBeNull();
   });
 
@@ -402,7 +402,7 @@ describe("settings", () => {
     );
     await opened();
     const choose = await screen.findByRole("button", {
-      name: "Abrir tabear en Configuración de Windows",
+      name: "Abrir TaBear en Configuración de Windows",
     });
     await userEvent.click(choose);
     expect(await screen.findByText(/panel refused/)).toBeInTheDocument();
@@ -440,7 +440,7 @@ describe("settings", () => {
       ["Navegadores", "Navegadores"],
       ["Aplicación", "Aplicación"],
       ["Mantenimiento", "Mantenimiento"],
-      ["Acerca de", "Tabear"],
+      ["Acerca de", "TaBear"],
       ["Predeterminadas", "Predeterminadas"],
     ]) {
       await go(name);
@@ -465,7 +465,7 @@ describe("settings", () => {
       ["Apariencia", "Apariencia"],
       ["Aplicación", "Aplicación"],
       ["Mantenimiento", "Mantenimiento"],
-      ["Acerca de", "Tabear"],
+      ["Acerca de", "TaBear"],
     ]) {
       await go(name);
       await screen.findByRole("heading", { name: heading });

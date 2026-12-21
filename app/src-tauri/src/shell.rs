@@ -149,7 +149,7 @@ fn hidden<'a, R: Runtime, M: Manager<R>>(
     theme: Theme,
 ) -> tauri::WebviewWindowBuilder<'a, R, M> {
     let builder = tauri::WebviewWindowBuilder::new(app, label, url)
-        .title(linkunbound_core::APP_TITLE)
+        .title(linkunbound_core::APP_NAME)
         .visible(false)
         .theme(dressed_as(theme));
     match ground(theme) {

@@ -9,7 +9,7 @@ export const KEYS = ["package_display_name", "package_short_description", "packa
 const LIMITS = { package_display_name: 256, package_short_description: 2048 };
 const MARK = "@RESOURCES@";
 // The Store refuses a package whose name is not reserved for the app in Partner Center. The name is
-// written as reserved, with a capital T: the one place it departs from the lowercase tabear.
+// written as reserved, with a capital T: the one place it departs from TaBear.
 export const RESERVED_NAMES = ["Tabear - Browser Picker"];
 
 // The Store listings hang off the languages 1.x declared; a code with no region here goes in as written.

@@ -61,7 +61,7 @@ const fn health_name(health: system::Health) -> &'static str {
     use system::Health;
     match health {
         Health::Fine => "all good",
-        Health::Stale => "the registration points where tabear no longer is",
+        Health::Stale => "the registration points where TaBear no longer is",
         Health::BuildTree => "running from a build folder",
         Health::WrongBinary => "the registration points at the settings window",
         Health::NoResident => "the program that opens links is missing",

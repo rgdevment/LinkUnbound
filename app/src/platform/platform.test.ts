@@ -92,7 +92,7 @@ it.each([linux, linuxOnKde])("the corners of $name nest from window down to key"
   expect(corners.ctl).toBeGreaterThanOrEqual(corners.key);
 });
 
-it("every system takes its releases from tabear's own feed", () => {
+it("every system takes its releases from TaBear's own feed", () => {
   const without = systems.filter((s) => !s.value.offersUpdates).map((s) => s.file);
   expect(without).toEqual([]);
 });

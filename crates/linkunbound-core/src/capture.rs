@@ -354,7 +354,7 @@ mod tests {
             library_line(false, "tauri::manager", "window not found: main"),
             "a library warned, tauri::manager: window not found: main".to_owned(),
             "started 2.18.0".to_owned(),
-            "tabear was updated from 2.17.0 to 2.18.0".to_owned(),
+            "TaBear was updated from 2.17.0 to 2.18.0".to_owned(),
             "starting a browser took 812 ms".to_owned(),
             "showing the picker took 1200 ms".to_owned(),
         ] {

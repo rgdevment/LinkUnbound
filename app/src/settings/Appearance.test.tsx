@@ -141,7 +141,7 @@ describe("appearance settings", () => {
 
   it("offers the four looks and sends the one chosen", async () => {
     await mount();
-    for (const name of ["Tabear", "Clásico", "Mosaico", "Compacto"]) {
+    for (const name of ["TaBear", "Clásico", "Mosaico", "Compacto"]) {
       expect(group("Estilo").getByRole("radio", { name })).toBeInTheDocument();
     }
     await userEvent.click(group("Estilo").getByRole("radio", { name: "Mosaico" }));
@@ -175,7 +175,7 @@ describe("appearance settings", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Vista previa" }));
     expect(previews()).toBe(1);
-    await userEvent.click(group("Estilo").getByRole("radio", { name: "Tabear" }));
+    await userEvent.click(group("Estilo").getByRole("radio", { name: "TaBear" }));
     await waitFor(() => expect(previews()).toBe(2));
     await userEvent.click(group("Tamaño del texto").getByRole("radio", { name: "Grande" }));
     await waitFor(() => expect(previews()).toBe(3));
@@ -334,7 +334,7 @@ describe("appearance settings", () => {
       );
       expect(screen.getByRole("switch", { name: "Contraste alto" })).not.toBeChecked();
       expect(group("Tamaño del texto").getByRole("radio", { name: "Normal" })).toBeChecked();
-      expect(group("Estilo").getByRole("radio", { name: "Tabear" })).toBeChecked();
+      expect(group("Estilo").getByRole("radio", { name: "TaBear" })).toBeChecked();
       expect(group("Densidad").getByRole("radio", { name: "Normal" })).toBeChecked();
       expect(group("Dónde aparece").getByRole("radio", { name: "Junto al puntero" })).toBeChecked();
     });
@@ -370,7 +370,7 @@ describe("appearance settings", () => {
 
   describe("the style cards", () => {
     const STYLE_CARDS = [
-      ["bear", "Tabear", "Tarjetas y oso"],
+      ["bear", "TaBear", "Tarjetas y oso"],
       ["classic", "Clásico", "Lista"],
       ["sheet", "Mosaico", "Cuadrícula"],
       ["compact", "Compacto", "Solo iconos"],
@@ -420,7 +420,7 @@ describe("appearance settings", () => {
       await mount();
       await userEvent.click(group("Estilo").getByRole("radio", { name: "Texto" }));
       await screen.findByText(/could not be written/);
-      expect(group("Estilo").getByRole("radio", { name: "Tabear" })).toBeChecked();
+      expect(group("Estilo").getByRole("radio", { name: "TaBear" })).toBeChecked();
       expect(group("Estilo").getByRole("radio", { name: "Texto" })).not.toBeChecked();
     });
 
@@ -513,7 +513,7 @@ describe("appearance settings", () => {
       for (const radio of group(POSITION).getAllByRole("radio")) expect(radio).toBeDisabled();
     });
 
-    it("stays on, with its usual note, where tabear places the picker", async () => {
+    it("stays on, with its usual note, where TaBear places the picker", async () => {
       answers(LOOK, undefined, true);
       await mount();
       expect(invoke).toHaveBeenCalledWith("appearance_picker_placed");

@@ -9,7 +9,7 @@ pub const RUNS: &str = "runs.json";
 
 pub const STARTED: &str = "started";
 pub const WITHOUT_GOODBYE: &str = "the run before this one ended without saying goodbye";
-pub const UPDATED: &str = "tabear was updated from";
+pub const UPDATED: &str = "TaBear was updated from";
 pub const DEAF: &str = "nobody could reach the resident, so it left";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

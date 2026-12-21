@@ -55,7 +55,7 @@ fn rename(from: &Path, to: &Path) -> bool {
         return false;
     }
     if let Err(why) = std::fs::rename(from, to) {
-        noted(&format!("the app could not take the name tabear: {why}"));
+        noted(&format!("the app could not take the name TaBear: {why}"));
         return false;
     }
     // The resident still runs from the old path; the new name brings it back.

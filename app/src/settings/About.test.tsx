@@ -114,7 +114,7 @@ describe("about", () => {
 
   it("puts the bear and the motto beside the name", async () => {
     show();
-    const name = await screen.findByRole("heading", { name: "Tabear" });
+    const name = await screen.findByRole("heading", { name: "TaBear" });
     expect(name.closest(".brow")?.querySelector("img")).toBeTruthy();
     expect(screen.getByText("Cada enlace, donde tú decides.")).toBeInTheDocument();
   });
@@ -173,7 +173,7 @@ describe("about", () => {
 
   it("asks for the star in the card instead of twice on the same screen", async () => {
     showAsking();
-    expect(await screen.findByRole("status")).toHaveTextContent("Gracias por usar tabear");
+    expect(await screen.findByRole("status")).toHaveTextContent("Gracias por usar TaBear");
     expect(screen.queryByRole("button", { name: /Dar una estrella en GitHub/ })).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Ahora no" }));
@@ -211,7 +211,7 @@ describe("about", () => {
 
     show({ ...NEWER, route: "brew", installs: false });
     expect(screen.queryByRole("button", { name: "Actualizar" })).toBeNull();
-    expect(screen.getByText(/Mueve tabear a Aplicaciones/)).toBeInTheDocument();
+    expect(screen.getByText(/Mueve TaBear a Aplicaciones/)).toBeInTheDocument();
   });
 
   it("offers what the store has even when nobody can say its number", () => {
@@ -507,19 +507,19 @@ describe("about", () => {
   });
 
   it("shows the report as text, and hides it when pressed again", async () => {
-    answers({ report_text: () => Promise.resolve("tabear report, format 1\napp: 2.0.0") });
+    answers({ report_text: () => Promise.resolve("TaBear report, format 1\napp: 2.0.0") });
     show();
     const button = await screen.findByRole("button", { name: "Ver informe" });
     expect(button).toHaveAttribute("aria-expanded", "false");
 
     await userEvent.click(button);
     expect(invoke).toHaveBeenCalledWith("report_text");
-    const pre = await screen.findByText(/tabear report, format 1/);
+    const pre = await screen.findByText(/TaBear report, format 1/);
     expect(pre.tagName).toBe("PRE");
     expect(pre).toHaveTextContent("app: 2.0.0");
 
     await userEvent.click(await screen.findByRole("button", { name: "Ocultar informe" }));
-    expect(screen.queryByText(/tabear report, format 1/)).toBeNull();
+    expect(screen.queryByText(/TaBear report, format 1/)).toBeNull();
     expect(screen.getByRole("button", { name: "Ver informe" })).toBeInTheDocument();
   });
 
@@ -528,7 +528,7 @@ describe("about", () => {
     show();
     await userEvent.click(await screen.findByRole("button", { name: "Ver informe" }));
     expect(await screen.findByText(/log is unreadable/)).toBeInTheDocument();
-    expect(screen.queryByText(/tabear report, format 1/)).toBeNull();
+    expect(screen.queryByText(/TaBear report, format 1/)).toBeNull();
   });
 
   it("copies the report through the app and says it was copied", async () => {
@@ -735,11 +735,11 @@ describe("about on Linux", () => {
     show(NEWER);
     expect(
       await screen.findByText(
-        "Se descarga, el sistema te pide tu contraseña para instalarla y tabear se reinicia solo",
+        "Se descarga, el sistema te pide tu contraseña para instalarla y TaBear se reinicia solo",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Actualizar" })).toBeInTheDocument();
-    expect(screen.queryByText("Tu gestor de paquetes mantiene tabear al día")).toBeNull();
+    expect(screen.queryByText("Tu gestor de paquetes mantiene TaBear al día")).toBeNull();
   });
 
   it("tells a copy that no package installed where to get one", async () => {

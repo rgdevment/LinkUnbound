@@ -1,6 +1,6 @@
 # Links from other apps
 
-Any application can hand a link to tabear through its own address, **`tabear://`**, even when tabear is *not* the default browser. The link goes through the same rules and the same picker as a click.
+Any application can hand a link to TaBear through its own address, **`tabear://`**, even when TaBear is *not* the default browser. The link goes through the same rules and the same picker as a click.
 
 It's meant for developers who want their app to respect the user's browser choices, and for power users with scripts, launchers or automation tools.
 
@@ -41,7 +41,7 @@ open "tabear://open?url=https%3A%2F%2Fexample.com"
 xdg-open "tabear://open?url=https%3A%2F%2Fexample.com"
 ```
 
-`tabear://` exists since tabear 2.20. The address before it, `linkunbound://`, still works, so nothing that already uses it needs to change.
+`tabear://` exists since TaBear 2.20. The address before it, `linkunbound://`, still works, so nothing that already uses it needs to change.
 
 ## What it accepts
 
@@ -49,7 +49,7 @@ xdg-open "tabear://open?url=https%3A%2F%2Fexample.com"
 - Nothing is sent back. The application that sent the link can't learn which browser opened it, whether a rule decided, or what the rules are. It can't tell whether the user cancelled either.
 - The address is held in memory while it's routed, like any other link. See [[Privacy]].
 
-## Checking that tabear is installed
+## Checking that TaBear is installed
 
 Ask the system whether the scheme exists before using it, and open the plain link when nothing answers.
 
@@ -62,9 +62,9 @@ If the answer is `OpenWith.exe`, treat it as *not installed*: that's Windows off
 
 **macOS:** `NSWorkspace.shared.urlForApplication(toOpen: URL(string: "tabear:")!)` is not `nil` while the app is installed.
 
-**Linux:** `xdg-mime query default x-scheme-handler/tabear` prints the name of tabear's desktop entry while the app is installed, and nothing otherwise.
+**Linux:** `xdg-mime query default x-scheme-handler/tabear` prints the name of TaBear's desktop entry while the app is installed, and nothing otherwise.
 
 ## Notes
 
-- The scheme is registered by the installer on Windows, and declared by the app itself on a Mac and by its package on Linux, so it goes away when tabear is uninstalled. **Remove tabear from Windows** in Settings › Maintenance removes it too.
+- The scheme is registered by the installer on Windows, and declared by the app itself on a Mac and by its package on Linux, so it goes away when TaBear is uninstalled. **Remove TaBear from Windows** in Settings › Maintenance removes it too.
 - The origin shown in the picker is still the app that was in front, as for any link; on Linux, it's the app that sent it.
