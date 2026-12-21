@@ -65,4 +65,4 @@ Si la respuesta es `OpenWith.exe`, tómalo como *no instalado*: es Windows ofrec
 ## Notas
 
 - El esquema lo registra el instalador en Windows y lo declaran la propia aplicación en Mac y su paquete en Linux, así que desaparece al desinstalar tabear. **Quitar tabear de Windows** en Ajustes › Mantenimiento también lo quita.
-- El origen que muestra el selector sigue siendo la aplicación que estaba al frente, como en cualquier enlace.
+- El origen que muestra el selector sigue siendo la aplicación que estaba al frente, como en cualquier enlace; en Linux, es la que lo envió.

@@ -65,4 +65,4 @@ If the answer is `OpenWith.exe`, treat it as *not installed*: that's Windows off
 ## Notes
 
 - The scheme is registered by the installer on Windows, and declared by the app itself on a Mac and by its package on Linux, so it goes away when tabear is uninstalled. **Remove tabear from Windows** in Settings › Maintenance removes it too.
-- The origin shown in the picker is still the app that was in front, as for any link.
+- The origin shown in the picker is still the app that was in front, as for any link; on Linux, it's the app that sent it.
