@@ -24,7 +24,7 @@
   "defaultsIntro": "Para preguntarte dónde abrir cada enlace, macOS tiene que enviárselos a tabear.",
   "defaultsGo": "Usar tabear para todo",
   "defaultsChange": "Fijar",
-  "defaultsStep1": "Pulsa «Usar tabear para todo».",
+  "defaultsStep1": "Haz clic en «Usar tabear para todo».",
   "defaultsStep2": "macOS pregunta una sola vez si cambias el navegador: elige «Usar tabear».",
   "defaultsStep3": "Los archivos .html y .xhtml se fijan sin preguntar."
 }

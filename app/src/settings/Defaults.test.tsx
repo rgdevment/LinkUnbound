@@ -174,7 +174,7 @@ describe("health notices", () => {
     expect(
       screen.queryByRole("button", { name: "Abrir tabear en Configuración de Windows" }),
     ).toBeNull();
-    expect(screen.queryByText(/Pulsa «Establecer predeterminado»/)).toBeNull();
+    expect(screen.queryByText(/Haz clic en «Establecer predeterminado»/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Ver la guía paso a paso" })).toBeNull();
   });
 
@@ -273,7 +273,7 @@ describe("steps", () => {
   it("shows the three steps and the guide while something is missing", async () => {
     view(MISSING);
     expect(screen.getByText(/Abrimos la página de tabear/)).toBeInTheDocument();
-    expect(screen.getByText(/Pulsa «Establecer predeterminado»/)).toBeInTheDocument();
+    expect(screen.getByText(/Haz clic en «Establecer predeterminado»/)).toBeInTheDocument();
     expect(screen.getByText(/Al volver a esta ventana/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Ver la guía paso a paso" }));
     expect(invoke).toHaveBeenCalledWith("welcome_show");
@@ -281,7 +281,7 @@ describe("steps", () => {
 
   it("hides the steps once everything is held", () => {
     view(BASE);
-    expect(screen.queryByText(/Pulsa «Establecer predeterminado»/)).toBeNull();
+    expect(screen.queryByText(/Haz clic en «Establecer predeterminado»/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Ver la guía paso a paso" })).toBeNull();
   });
 });
