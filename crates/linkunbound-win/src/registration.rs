@@ -3,7 +3,7 @@ use winreg::enums::{
     HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE,
 };
 
-use linkunbound_core::{APP_NAME, Language, OWN_SCHEME, Strings};
+use linkunbound_core::{APP_NAME, Language, OWN_SCHEMES, Strings};
 
 use crate::RegistrationError;
 
@@ -125,10 +125,15 @@ impl Registration {
         Ok(())
     }
 
-    fn write_own_scheme(&self, exe: &str) -> Result<(), RegistrationError> {
+    fn write_own_schemes(&self, exe: &str) -> Result<(), RegistrationError> {
+        OWN_SCHEMES
+            .iter()
+            .try_for_each(|name| self.write_scheme(name, exe))
+    }
+
+    fn write_scheme(&self, name: &str, exe: &str) -> Result<(), RegistrationError> {
         let quoted_exe = quoted(exe);
-        let (scheme, _) =
-            Self::hkcu().create_subkey(format!(r"{}\{OWN_SCHEME}", self.classes()))?;
+        let (scheme, _) = Self::hkcu().create_subkey(format!(r"{}\{name}", self.classes()))?;
         scheme.set_value("", &format!("URL:{SHOWN_NAME}"))?;
         scheme.set_value("URL Protocol", &"")?;
 
@@ -217,7 +222,7 @@ impl Registration {
         self.write_capabilities(exe)?;
         self.write_registered_applications()?;
         self.write_open_with()?;
-        self.write_own_scheme(exe)
+        self.write_own_schemes(exe)
     }
 
     /// Removal has to mirror the write exactly, or the shell keeps offering an
@@ -225,7 +230,9 @@ impl Registration {
     pub fn unregister(&self) -> Result<(), RegistrationError> {
         let hkcu = Self::hkcu();
         let _ = hkcu.delete_subkey_all(format!(r"{}\{PROG_ID}", self.classes()));
-        let _ = hkcu.delete_subkey_all(format!(r"{}\{OWN_SCHEME}", self.classes()));
+        for name in OWN_SCHEMES {
+            let _ = hkcu.delete_subkey_all(format!(r"{}\{name}", self.classes()));
+        }
         let _ = hkcu.delete_subkey_all(format!(
             r"{}\Clients\StartMenuInternet\{KEY_NAME}",
             self.root
@@ -265,13 +272,16 @@ impl Registration {
             .ok()
     }
 
+    /// The command both our schemes run, or nothing when one is missing or they disagree.
     #[must_use]
     pub fn own_scheme_command(&self) -> Option<String> {
+        let [ours, former] = OWN_SCHEMES.map(|name| self.scheme_command(name));
+        ours.filter(|command| former.as_ref() == Some(command))
+    }
+
+    fn scheme_command(&self, name: &str) -> Option<String> {
         Self::hkcu()
-            .open_subkey(format!(
-                r"{}\{OWN_SCHEME}\shell\open\command",
-                self.classes()
-            ))
+            .open_subkey(format!(r"{}\{name}\shell\open\command", self.classes()))
             .and_then(|k| k.get_value::<String, _>(""))
             .ok()
     }
@@ -475,12 +485,12 @@ mod tests {
             let swept = format!(r#""Software\Classes\{ext}\OpenWithProgIds" "{PROG_ID}""#);
             assert!(hooks.contains(&swept), "hooks.nsh leaves {ext} behind");
         }
-        assert!(
-            hooks.contains(&format!(
-                r#"DeleteRegKey HKCU "Software\Classes\{OWN_SCHEME}""#
-            )),
-            "hooks.nsh leaves the {OWN_SCHEME}: scheme behind"
-        );
+        for scheme in OWN_SCHEMES {
+            assert!(
+                hooks.contains(&format!(r#"DeleteRegKey HKCU "Software\Classes\{scheme}""#)),
+                "hooks.nsh leaves the {scheme}: scheme behind"
+            );
+        }
     }
 
     #[test]
@@ -513,10 +523,12 @@ mod tests {
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/src-tauri");
         let manifest = std::fs::read_to_string(src_tauri.join("msix/AppxManifest.xml.in"))
             .expect("the package manifest");
-        assert!(manifest.contains(&format!(r#"<uap3:Protocol Name="{OWN_SCHEME}""#)));
         let plist =
             std::fs::read_to_string(src_tauri.join("Info.plist")).expect("the bundle plist");
-        assert!(plist.contains(&format!("<string>{OWN_SCHEME}</string>")));
+        for scheme in OWN_SCHEMES {
+            assert!(manifest.contains(&format!(r#"<uap3:Protocol Name="{scheme}""#)));
+            assert!(plist.contains(&format!("<string>{scheme}</string>")));
+        }
     }
 
     #[test]
@@ -543,27 +555,37 @@ mod tests {
             .expect("the registration is written");
 
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        let scheme = hkcu
-            .open_subkey(format!(r"{root}\Classes\{OWN_SCHEME}"))
-            .expect("the scheme key");
-        scheme
-            .get_value::<String, _>("URL Protocol")
-            .expect("without it Windows does not treat the key as a scheme");
-        assert_eq!(
+        for name in OWN_SCHEMES {
+            let scheme = hkcu
+                .open_subkey(format!(r"{root}\Classes\{name}"))
+                .expect("the scheme key");
             scheme
-                .open_subkey(r"shell\open\command")
-                .and_then(|k| k.get_value::<String, _>(""))
-                .expect("the command"),
-            r#""C:\Program Files\LinkUnbound\linkunbound-shell.exe" "%1""#
-        );
+                .get_value::<String, _>("URL Protocol")
+                .expect("without it Windows does not treat the key as a scheme");
+            assert_eq!(
+                scheme
+                    .open_subkey(r"shell\open\command")
+                    .and_then(|k| k.get_value::<String, _>(""))
+                    .expect("the command"),
+                r#""C:\Program Files\LinkUnbound\linkunbound-shell.exe" "%1""#
+            );
+        }
+        assert_eq!(reg.own_scheme_command(), reg.registered_command());
+
+        for name in OWN_SCHEMES {
+            hkcu.delete_subkey_all(format!(r"{root}\Classes\{name}"))
+                .unwrap();
+            assert_eq!(reg.own_scheme_command(), None, "{name} is gone");
+            reg.register(r"C:\Program Files\LinkUnbound\linkunbound-shell.exe")
+                .unwrap();
+        }
         assert_eq!(reg.own_scheme_command(), reg.registered_command());
 
         reg.unregister().unwrap();
         assert_eq!(reg.own_scheme_command(), None);
-        assert!(
-            hkcu.open_subkey(format!(r"{root}\Classes\{OWN_SCHEME}"))
-                .is_err()
-        );
+        for name in OWN_SCHEMES {
+            assert!(hkcu.open_subkey(format!(r"{root}\Classes\{name}")).is_err());
+        }
         scrub(&root);
     }
 

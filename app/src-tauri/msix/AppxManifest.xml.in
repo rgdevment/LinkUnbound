@@ -87,6 +87,12 @@
         </uap3:Extension>
 
         <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="tabear" Parameters="&quot;%1&quot;">
+            <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>
+            <uap:DisplayName>tabear</uap:DisplayName>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <uap3:Extension Category="windows.protocol">
           <uap3:Protocol Name="linkunbound" Parameters="&quot;%1&quot;">
             <uap:Logo>Assets\Square44x44Logo.png</uap:Logo>
             <uap:DisplayName>tabear</uap:DisplayName>

@@ -95,9 +95,9 @@ pub use store::{
     Store, StoreError, data_dir, own_dir, seconds_now, shared_home, store_dir, unmarked,
 };
 pub use url::{
-    OWN_SCHEME, contains_address, document_named, ends_with_address, extension_of,
-    first_folder_name_of, first_folder_of, host_for_rules, host_of, is_launchable, is_own_scheme,
-    local_document_path, local_file_parts, local_file_type, local_web_file,
+    FORMER_SCHEME, OWN_SCHEME, OWN_SCHEMES, contains_address, document_named, ends_with_address,
+    extension_of, first_folder_name_of, first_folder_of, host_for_rules, host_of, is_launchable,
+    is_own_scheme, local_document_path, local_file_parts, local_file_type, local_web_file,
     local_web_file_extensions, looks_unresolved, normalise, piece_named, prefix_named,
     starts_with_address, unwrap_edge_protocol, unwrap_own_scheme, unwrap_safe_link,
 };

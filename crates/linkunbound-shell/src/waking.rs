@@ -1,7 +1,7 @@
 use crate::platform::Event;
 use linkunbound_core::{HUSHED, is_own_scheme};
 
-/// A refused `linkunbound:` link came from a page or another process, never from a person starting the app.
+/// A refused link of our own scheme came from a page or another process, never from a person starting the app.
 #[must_use]
 pub fn wants_no_window(args: &[String], incoming: Option<&str>) -> bool {
     args.iter().any(|a| a == HUSHED)

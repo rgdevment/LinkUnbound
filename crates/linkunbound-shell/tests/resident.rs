@@ -950,7 +950,8 @@ fn a_link_handed_over_by_edge_or_by_our_own_scheme_is_opened_as_the_web_address_
     world.start_resident(&["microsoft-edge:https://example.com/one"]);
     world.launches(1);
     world.send_and_wait("microsoft-edge-https://example.com/two", 1);
-    let seen = world.send_and_wait("linkunbound://open?url=https://example.com/three", 2);
+    world.send_and_wait("linkunbound://open?url=https://example.com/three", 2);
+    let seen = world.send_and_wait("tabear://open?url=https://example.com/four", 3);
 
     let opened: Vec<&str> = seen
         .iter()
@@ -961,7 +962,8 @@ fn a_link_handed_over_by_edge_or_by_our_own_scheme_is_opened_as_the_web_address_
         [
             "https://example.com/one",
             "https://example.com/two",
-            "https://example.com/three"
+            "https://example.com/three",
+            "https://example.com/four"
         ]
     );
 }

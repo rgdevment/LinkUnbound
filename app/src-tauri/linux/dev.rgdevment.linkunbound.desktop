@@ -8,4 +8,4 @@ Terminal=false
 StartupNotify=true
 StartupWMClass=dev.rgdevment.linkunbound
 Categories=Network;WebBrowser;
-MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;x-scheme-handler/linkunbound;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;x-scheme-handler/tabear;x-scheme-handler/linkunbound;

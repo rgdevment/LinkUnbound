@@ -1137,13 +1137,11 @@ mod tests {
 
     #[test]
     fn a_link_sent_through_our_own_scheme_arrives_unwrapped() {
-        assert_eq!(
-            link_from(&args(&[
-                "linkunbound://open?url=https%3A%2F%2Fgithub.com%2Fa%3Fb%3D1"
-            ]))
-            .as_deref(),
-            Some("https://github.com/a?b=1")
-        );
+        for own in ["tabear", "linkunbound"] {
+            let sent = format!("{own}://open?url=https%3A%2F%2Fgithub.com%2Fa");
+            let link = link_from(&args(&[&sent]));
+            assert_eq!(link.as_deref(), Some("https://github.com/a"));
+        }
     }
 
     #[test]
@@ -1152,6 +1150,8 @@ mod tests {
             "linkunbound://open?url=javascript%3Aalert(1)",
             "linkunbound://x",
             "linkunbound://open?url=",
+            "tabear://open?url=javascript%3Aalert(1)",
+            "tabear://x",
         ] {
             let said = args(&[refused]);
             let incoming = link_from(&said);

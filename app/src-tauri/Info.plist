@@ -30,6 +30,7 @@
 			<string>Owner</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>tabear</string>
 				<string>linkunbound</string>
 			</array>
 		</dict>
