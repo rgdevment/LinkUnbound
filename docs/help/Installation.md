@@ -73,18 +73,18 @@ Download the package for your system and your machine from [GitHub Releases](htt
 
 | File | For |
 | :-- | :-- |
-| `tabear-2.19.0-linux-x86_64.deb` | Ubuntu and Debian on Intel or AMD |
-| `tabear-2.19.0-linux-aarch64.deb` | Ubuntu and Debian on ARM |
-| `tabear-2.19.0-linux-x86_64.rpm` | Fedora on Intel or AMD |
-| `tabear-2.19.0-linux-aarch64.rpm` | Fedora on ARM |
+| `…-linux-x86_64.deb` | Ubuntu and Debian on Intel or AMD |
+| `…-linux-aarch64.deb` | Ubuntu and Debian on ARM |
+| `…-linux-x86_64.rpm` | Fedora on Intel or AMD |
+| `…-linux-aarch64.rpm` | Fedora on ARM |
 
 `uname -m` in a terminal says which one yours is. Then install it from the folder you downloaded it to:
 
 ```bash
 # Ubuntu, Debian
-sudo apt install ./tabear-2.19.0-linux-x86_64.deb
+sudo apt install ./tabear-*-linux-x86_64.deb
 # Fedora
-sudo dnf install ./tabear-2.19.0-linux-x86_64.rpm
+sudo dnf install ./tabear-*-linux-x86_64.rpm
 ```
 
 The package manager pulls in what tabear needs, and tabear shows up in your app list. From then on it updates itself (see [[Updates]]). There is no apt or dnf repository, Flatpak or Snap.

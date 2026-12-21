@@ -79,9 +79,9 @@ brew install --cask tabear
 
 ```bash
 # Ubuntu, Debian
-sudo apt install ./tabear-2.19.0-linux-x86_64.deb
+sudo apt install ./tabear-*-linux-x86_64.deb
 # Fedora
-sudo dnf install ./tabear-2.19.0-linux-x86_64.rpm
+sudo dnf install ./tabear-*-linux-x86_64.rpm
 ```
 
 On Linux tabear needs GNOME or KDE Plasma, on Wayland or X11, with WebKitGTK 4.1 at 2.44 or newer: Ubuntu 24.04 or newer, Debian 13 or Fedora. On Wayland, the global shortcut goes through the desktop's GlobalShortcuts portal (GNOME 48 or newer, Plasma 6); on GNOME 46 you set it as a custom shortcut instead. The tray icon is a StatusNotifierItem: Plasma shows it, and GNOME needs the AppIndicator extension, which Ubuntu turns on. If the settings window comes up black with NVIDIA's driver, start tabear with `LINKUNBOUND_SAFE_GRAPHICS=1` ([troubleshooting](https://www.tabear.app/docs/troubleshooting/)).
@@ -97,8 +97,8 @@ Linux support is new and has only been tested in virtual machines (Ubuntu 24.04 
 - **Windows, macOS and Linux, one app** — the same rules, picker and settings on all three, and it updates itself (or through the Store, if that is where you got it).
 - **Rules by source app, site or file type** — send everything from Teams or Slack to your work profile, or every `.pdf` to Firefox; when a rule runs, a quiet corner notice gives you 6 seconds to **Undo**.
 - **Microsoft SafeLinks unwrapped** — stripped before any rule is evaluated, so routing matches the real destination and the picker shows where you are actually headed.
-- **Chromium profiles auto-detected** — Chrome, Edge, Brave, Vivaldi and friends appear with each profile as its own choice, every browser opens a private window with `Shift`, and you can add any custom browser by hand.
-- **Keyboard-first picker** — opens beside your cursor (on Wayland, where your desktop places it) as a list or a tile mosaic (`1`–`9` to pick, `Shift` for private, `Ctrl+C` to copy, `Esc` to dismiss).
+- **Profiles auto-detected** — Chrome, Edge, Brave, Vivaldi and the other Chromium browsers, and Firefox and its relatives, appear with their profiles, grouped or each as its own choice; `Shift` opens a private window, and you can add any custom browser by hand.
+- **Keyboard-first picker** — opens beside your cursor (on Wayland, where your desktop places it) in one of six looks, from cards to a plain list (`1`–`9` to pick, `Shift` for private, `Ctrl+C` to copy, `Esc` to dismiss).
 - **Accepts links from other apps** — send any `http`/`https` link through `linkunbound://open?url=…` even when tabear is not the system default ([integration guide](https://www.tabear.app/docs/links-from-other-apps/)).
 
 ![Browser rules in tabear: Teams, Slack, Atlassian and Figma routed to Vivaldi Work, GitHub and Google Sheets to Chrome Personal, Proton Mail and YouTube to Firefox](resources/assets/store/screenshots/en/03-rules.png)
@@ -122,7 +122,7 @@ Other browser pickers, so you can pick the one that fits. Platform and license c
 | [Browserosaurus](https://github.com/will-stone/browserosaurus) | macOS | GPL-3.0, no longer maintained |
 | [BrowserPicker](https://github.com/mortenn/BrowserPicker) | Windows | MIT |
 | [Junction](https://github.com/sonnyp/Junction) | Linux | GPL-3.0 |
-| [Switchbar](https://switchbar.app/) | Windows, macOS | Freemium, closed source |
+| [Switchbar](https://webcatalog.io/en/switchbar) | Windows, macOS | Freemium, closed source |
 | [Choosy](https://choosy.app/) | macOS | Paid |
 | [Velja](https://sindresorhus.com/velja) | macOS | Free, closed source |
 
@@ -131,10 +131,10 @@ If you only ever use one browser, you do not need a picker. Full comparison at [
 ## Documentation
 
 - [Overview](https://www.tabear.app/docs/) — every page of the manual, in English and Spanish
-- [The picker & shortcuts](https://www.tabear.app/docs/the-picker/) — list vs. tiles, keyboard controls, private windows
+- [The picker & shortcuts](https://www.tabear.app/docs/the-picker/) — the six looks, keyboard controls, private windows
 - [How it works](https://www.tabear.app/docs/how-it-works/) — from your click to the browser, SafeLinks, what it cannot intercept
 - [Rules](https://www.tabear.app/docs/rules/) — the four reaches, which rule wins, the Undo notice
-- [Browsers & profiles](https://www.tabear.app/docs/browsers-and-profiles/) — auto-detection, Chromium profiles, custom browsers
+- [Browsers & profiles](https://www.tabear.app/docs/browsers-and-profiles/) — auto-detection, profiles, custom browsers
 - [Links from other apps](https://www.tabear.app/docs/links-from-other-apps/) — calling `linkunbound://open?url=…` from another app
 - [Migrating from 1.x](https://www.tabear.app/docs/coming-from-1x/) — upgrading cleanly on Windows and macOS
 - [FAQ](https://www.tabear.app/docs/faq/) & [Troubleshooting](https://www.tabear.app/docs/troubleshooting/) — common questions, tray icon, Teams/Outlook Edge links
