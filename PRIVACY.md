@@ -1,416 +1,266 @@
-# Privacy Policy
+# Privacy policy
 
-**Last updated:** December 17, 2026
+**Last updated:** December 21, 2026
 
----
+## The short version
 
-## The Short Version
+TaBear collects nothing. No account, no telemetry, no analytics, no ads and no
+crash reporting. Your links, your rules and your browsers stay on your computer.
 
-**Everything stays on your computer.** tabear does not collect, transmit, or share any of your data. There is no cloud, no accounts, no telemetry, no analytics, no tracking. Nothing leaves your machine.
+On its own, it checks whether a newer version exists. That request says only
+which version you run, and whoever answers it sees your IP address, as with any
+website. You can turn it off.
 
-This is a technical fact you can verify yourself: the entire source code is [open and public](https://github.com/rgdevment/LinkUnbound). Read the code, run a network monitor, check for yourself.
+That is not a policy promise you have to take on trust — it is a property of the
+code, which is [public and auditable](https://github.com/rgdevment/LinkUnbound).
+Run a network monitor against it if you like.
 
----
+## What is stored, and how
 
-## Privacy Philosophy
+Everything sits in your user profile, in one folder:
 
-tabear was built with privacy as the foundation, not an afterthought. Every design decision starts from the same principle: **your data stays on your machine.**
-
-- **Local-only by design** — Your data never leaves your computer.
-- **No telemetry** — No measurement, no tracking, no analysis of your usage.
-- **No analytics** — No Google Analytics, no App Insights, no Sentry, nothing.
-- **No accounts** — No sign-up, no login, no user profiles.
-- **No cloud sync** — Your configuration is yours alone.
-- **No automatic reporting** — Nothing is sent anywhere without your explicit action.
-- **Fully auditable** — Every line of code is open source under [GPLv3](LICENSE).
-
----
-
-## What Data Does tabear Store?
-
-tabear stores only what it needs to function:
-
-### Browser List
-
-| Data               | Purpose                           | Format |
-| :----------------- | :-------------------------------- | :----- |
-| Browser name       | Display in picker                 | JSON   |
-| Executable path    | Launch the selected browser       | JSON   |
-| Icon path          | Show browser icon in picker       | JSON   |
-| Extra arguments    | Custom launch flags (if any)      | JSON   |
-| Custom flag        | Distinguish manually-added browsers | JSON |
-
-### Domain Rules
-
-| Data            | Purpose                                             | Format |
-| :-------------- | :-------------------------------------------------- | :----- |
-| What it covers  | A site, a host or one exact address (e.g., `github.com`) | JSON |
-| Browser ID      | Which browser opens that domain                     | JSON   |
-| Originating app | Scope the rule to the app a link came from          | JSON   |
-| Private flag    | Whether the rule opens the link in a private window | JSON   |
-
-A rule for one exact address keeps that address whole, query string included, because that is
-what it has to match. If a link carries a session or a reset token, choose the site or the host
-instead of "this address" when you ask tabear to remember it.
-
-### Originating Application
-
-To offer "always open links from this app here", tabear has to know which
-application asked the system to open the link. It is read like this:
-
-| Platform | How the origin is determined                     | Reliability |
-| :------- | :----------------------------------------------- | :---------- |
-| Windows  | The application in the foreground at that moment | Approximate |
-| macOS    | The application in the foreground at that moment | Approximate |
-
-Neither system reports which application opened a link, so the foreground app stands in for it. tabear itself is never taken for the origin. On Windows the application is named by its executable (`slack`); on macOS a rule keeps its bundle identifier (`com.tinyspeck.slackmacgap`), which does not change with the system language, and the picker and Settings show its name. An app-scoped rule is only written when you tick "always open" on a link whose origin is known.
-
-What this means in practice:
-
-- **Only the application's name and identifier are read.** Not its windows, not its title, not
-  its contents. The shell counts as an application like any other: a link
-  opened from a file on the desktop reports `explorer`, and whether that is
-  worth a rule is yours to decide, not ours. The picker names the rule that
-  decided every time one does.
-- **It is read at the moment a link arrives.** On macOS the resident also notes which
-  application was last brought to the front, in memory only, so a link that arrives while
-  nothing is in front still has an origin; on Windows it remembers the origin of the last
-  link for the same reason. Neither is written anywhere or kept past the session.
-- **It reaches the disk in two places.** It is written to `rules.json` when you
-  tick "always open" on a link whose origin is known, and the application's name
-  is noted in `apps-seen.json`, described below, so Settings can offer it when
-  you write a rule for links from an application.
-
-### Applications Seen
-
-To let you pick the application for a "links from an application" rule instead of typing its
-name, the resident notes in `apps-seen.json` each application a link came from:
-
-| Data | Purpose |
+| System | Folder |
 | :-- | :-- |
-| The application's name and identifier, as the picker shows it (`slack`) | List it in the rule form |
-| How many links came from it | Show it next to the name |
-| The date of the last one | Put the most recent first |
-| On Windows, the path of its program | Show its icon, kept with the others in the `apps` folder under `icons` |
+| Windows, installer and Microsoft Store alike | `%USERPROFILE%\.tabear\` |
+| macOS | `~/Library/Application Support/LinkUnbound/` |
+| Linux | `$XDG_DATA_HOME/LinkUnbound/`, or `~/.local/share/LinkUnbound/` |
 
-No link, address or page is written there: only which application and when. Only the latest 50
-applications are kept. The file is not part of the diagnostic report and never leaves your
-computer. **Reset configuration** deletes it, and so can you, whenever you like.
+**Nothing is encrypted.** Your operating system's permissions keep other
+accounts out of that folder.
 
-### Links From Other Applications
-
-An application can hand tabear a link through its own address,
-`linkunbound://open?url=<link>`, even when tabear is not your default
-browser. Such a link is treated exactly like one you clicked:
-
-- **Nothing about it is kept** beyond what a click keeps — the address is held
-  in memory while it is routed, like any other.
-- **Nothing is sent back** to the application that sent it. It cannot learn
-  which browser opened the link, whether a rule decided, or what your rules are.
-- **Only web links are accepted.** A file, a script or anything else is dropped
-  before it is shown or opened.
-
-### No History, an Error Log
-
-tabear keeps no history of the links it handles. An address you open is held in memory while
-it is routed and is written to disk only as part of a rule you asked it to remember.
-
-When something goes wrong — the rules file cannot be read, a browser will not start, a rule cannot
-be saved — it writes one line to `errors.log` in its data folder: the time in UTC, what failed and
-why. Before a line is written, an address with `://` is cut to its scheme, host and port; one
-without, such as `mailto:` or `www.`, is dropped whole; your user folder is written as `~`; and
-the account name in any other `Users` or `home` path is replaced by `…`. Only the latest 200 lines
-are kept.
-
-The log is never sent anywhere. It leaves your computer only if you share it yourself: it is
-included, already redacted, at the end of the diagnostic report (Settings → **About** → *Save
-report*), and you can read or delete `errors.log` whenever you like.
-
-### Extracted Icons
-
-Browser icons are extracted locally from installed browser executables and stored as image files, and so are the icons of the applications links came from, under `icons/apps`. These are visual assets only.
-
-### Left by 1.x
-
-An upgrade from 1.x can leave `navigate.log` and `startup_crash.log` in the same folder. 2.x
-never writes or reads them; delete them whenever you like.
-
----
-
-## Where Is Everything Stored?
-
-All data is stored locally under your user profile.
-
-**Windows** — `%USERPROFILE%\.tabear\`, a hidden folder only your account can open. The Microsoft Store build and the one from the installer both read it, so switching from one to the other keeps your rules:
-
-| Data     | Location                                    |
-| :------- | :------------------------------------------ |
-| Browsers | `%USERPROFILE%\.tabear\browsers.json`       |
-| Rules    | `%USERPROFILE%\.tabear\rules.json`          |
-| Settings | `%USERPROFILE%\.tabear\preferences.json`    |
-| Global shortcut held | `%USERPROFILE%\.tabear\shortcut` |
-| Error log | `%USERPROFILE%\.tabear\errors.log` (latest 200 lines, redacted) |
-| Applications seen | `%USERPROFILE%\.tabear\apps-seen.json` (latest 50, no links) |
-| Lock files | `rules.lock`, `browsers.lock`, `preferences.lock`, `.sources.lock`, empty |
-| Kept aside | `rules.1x.json`, `browsers.1x.json` (the 1.x files, kept once when upgrading), `preferences.unread.json` (a preferences file that could not be read) |
-| Earlier copies | `%USERPROFILE%\.tabear\earlier\` (the rules and settings of the other build, when both had their own) and `.sources.json` (when the data moved in) |
-| Icons    | `%USERPROFILE%\.tabear\icons\`              |
-| Last update check | `%LOCALAPPDATA%\LinkUnbound\update.json` (and `updating.json` while one installs), one for each build |
-| Feed vouched for | `%LOCALAPPDATA%\LinkUnbound\feed.json`: the date of the newest signed feed accepted and the addresses it announced, one for each build |
-
-Earlier versions kept everything in `%LOCALAPPDATA%\LinkUnbound\`, and the Store build in its own copy of that folder under `%LOCALAPPDATA%\Packages\`. The first start of a newer version copies the data to `.tabear` and leaves the old folder as it was, with a `MOVED.txt` and a `lives-in.txt` that say where it went.
-
-**macOS** — `~/Library/Application Support/LinkUnbound/`:
-
-| Data     | Location                                                         |
-| :------- | :--------------------------------------------------------------- |
-| Browsers | `~/Library/Application Support/LinkUnbound/browsers.json`        |
-| Rules    | `~/Library/Application Support/LinkUnbound/rules.json`           |
-| Settings | `~/Library/Application Support/LinkUnbound/preferences.json`     |
-| Last update check | `~/Library/Application Support/LinkUnbound/update.json` (and `updating.json` while one installs) |
-| Feed vouched for | `~/Library/Application Support/LinkUnbound/feed.json`: the date of the newest signed feed accepted and the addresses it announced |
-| Global shortcut held | `~/Library/Application Support/LinkUnbound/shortcut` |
-| Error log | `~/Library/Application Support/LinkUnbound/errors.log` (latest 200 lines, redacted) |
-| Applications seen | `~/Library/Application Support/LinkUnbound/apps-seen.json` (latest 50, no links) |
-| Resident's socket | `~/Library/Application Support/LinkUnbound/shell.sock` |
-| Lock files | `rules.lock`, `browsers.lock`, `preferences.lock`, empty |
-| Kept aside | `rules.1x.json`, `browsers.1x.json` (the 1.x files, kept once when upgrading), `preferences.unread.json` (a preferences file that could not be read) |
-| Icons    | `~/Library/Application Support/LinkUnbound/icons/`               |
-| Previous default browser | `~/Library/Preferences/dev.rgdevment.linkunbound.plist` |
-| Browser folders you let tabear read, and the ones macOS refused | `~/Library/Preferences/dev.rgdevment.linkunbound.plist` |
-
-On macOS, setting tabear as the default browser records which application held that role before (its bundle identifier, nothing else), so that "stop being the default" can hand the links back to it.
-
-From macOS 27 on, the system keeps the folders where Chrome, Brave, Edge and Firefox store their profiles away from other apps. tabear reads the list of profiles there only after you press «Read profiles» on that browser's screen in Settings, and if macOS refuses, it stops trying until you allow it in System Settings › Privacy & Security › Files & Folders and press «Try again». It records only which of those folders you asked it to read and which macOS refused.
-
-`preferences.json` holds your settings — theme, language, shortcut — and two marks that exist only so the app can ask you for a GitHub star once, at a sensible moment rather than on day one: the date you first opened the settings window, and whether you have already answered. They are read on that screen and nowhere else, they never leave your machine, and deleting the file resets them.
-
-These folders are protected by your operating system's user account permissions. Other users on the same computer cannot access them under normal conditions.
-
----
-
-## What tabear Does NOT Do
-
-- Does not send data to any server.
-- Does not use cookies or tracking technologies.
-- Does not create user accounts or profiles.
-- Does not share data with third parties.
-- Does not use advertising or ad networks.
-- Does not monitor your browsing activity beyond processing each link.
-- Does not phone home — except the update checker described below.
-
----
-
-## Network Requests
-
-tabear makes **one type of network request**:
-
-### Update Checker
-
-| Detail        | Value                                                                    |
-| :------------ | :----------------------------------------------------------------------- |
-| **Purpose**   | Check if a newer version of tabear is available                          |
-| **File**      | `release-manifest.json` and its signature, `release-manifest.json.minisig2` |
-| **Method**    | GET (read-only)                                                          |
-| **Data sent** | Standard HTTP headers only: your IP address, as with any request, and `tabear/<version>` as the user agent |
-| **Frequency** | At most once every 24 hours; asked for 20 seconds after the resident starts and every six hours after, and whenever the settings window opens |
-| **Timeout**   | 5 seconds a request; after 20 seconds only GitHub is still asked         |
-| **On failure**| Silent — the app continues working normally                              |
-
-The file is asked for at these addresses, in this order, and the first one
-that answers with a feed that verifies ends the check:
-
-1. **Your own source**, if you set one under **Settings › Application ›
-   Updates**. Nobody else's server is asked first.
-2. `https://www.tabear.app/update/` — the app's own domain, served by
-   **Cloudflare**, which redirects to GitHub.
-3. `https://rgment.dev/update/tabear/` — the developer's domain, also on
-   **Cloudflare**, which redirects to GitHub.
-4. `https://raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/` —
-   **GitHub**.
-5. The addresses a signed feed announced earlier, kept in `feed.json`. There
-   are none today; they exist so a future move of the repository or a domain
-   can be announced before it happens.
-
-Each host on the way sees your IP address and the version of tabear in the
-user agent, and nothing else. Cloudflare sees it for the two domains; GitHub
-sees it for the files and for any download. A redirect means a request to
-Cloudflare is followed by one to GitHub.
-
-**Everything is signed.** Every file of the feed carries an SLH-DSA signature
-(minisign) made with a key that only the release process holds, and checked against a public
-key built into your copy; the signature also names the file and the app, so
-one file's signature cannot stand in for another. A source whose file does not
-verify, or whose signed date is older than the newest one your copy already
-accepted, is skipped and the next one is asked, so an old feed cannot be served
-back to roll you backwards. If every source fails, the check fails silently, as
-before, and what was found earlier is kept.
-
-If the newest feed you accepted is more than 30 days old, a check asks every
-source rather than stopping at the first, and keeps the newest it finds:
-somebody who took over one address cannot hold your copy on an old release by
-repeating it. **Check now** in **About** always asks every source.
-
-**Your own source** is an advanced option: an `https` address (no port, user,
-query or fragment) that serves the same signed files, for example a mirror you
-run. What it serves is checked exactly like ours, so a wrong address can only
-fail. Leave the field empty to use only ours. To stop the check entirely, turn
-off **Look for new versions in the background**; the feed is then only read
-while the settings window is open, or when you press **Check now**.
-
-The resident that sits in the tray does not make the request itself: every six
-hours it starts the settings binary with no window to ask on its behalf, and
-that copy exits when it has written down the answer. The background check has a
-switch under **Application** in Settings; off, the feed is only read when the
-settings window is open.
-
-**Important:**
-
-- This request is **read-only** — it only downloads a small signed JSON response containing the latest version number. No data is ever uploaded.
-- **No URLs, no rules, no browser information, no personal data** is ever sent.
-- If an update is found, a strip appears atop the picker and a line under **About** in Settings. When you press Update, the installer is downloaded and run. Nothing is downloaded or installed without that press.
-- The app works fully offline if the request fails or is blocked.
-
-### Taking an update
-
-Pressing Update reads the signed channel file for the version you were offered
-(`latest.json`, or `candidate.json` for a release candidate) along the same
-addresses, then downloads the installer from the releases page on GitHub and
-runs it. tabear makes those requests itself; nothing is downloaded or installed
-without the press. The channel file has to verify against the feed's key and be
-the very file the updater then reads. The installer is verified against a signature key built into
-the copy you are running before a single byte of it is executed, and the address
-it comes from has to be the release of the version you were offered. On a Mac
-the installer asked for is the one built for its chip, so the name of that
-download says whether the machine is Apple Silicon or Intel — as a download
-made by hand from the releases page would.
-
-A copy installed from the Microsoft Store takes its update from the Store
-instead. To name the version on its way, it reads the Store's public listing of
-tabear at `displaycatalog.mp.microsoft.com`, asked with a fixed market and
-language so the request says nothing about you. Only when that listing cannot
-be read does it read the feed above. Nothing is installed from either: only the
-Store installs it. A copy installed with Homebrew updates
-itself the same way as a downloaded one; `brew upgrade` works as well. A copy
-installed with winget came from the same releases page and updates itself the
-same way too.
-
----
-
-## Microsoft Store Distribution
-
-tabear is available through the Microsoft Store. The Store version:
-
-- **Follows the same privacy principles** as the standalone version.
-- **Asks the Store about updates**, and reads the Store's public listing of tabear to name the version on its way: a release reaches the Store when its certification lets it through, which is not when it reaches everyone else. The feed above only stands in when that listing cannot be read.
-- **Uses MSIX packaging** — installs and uninstalls cleanly with standard Windows mechanisms.
-- **Microsoft Store policies** apply to distribution, but tabear itself does not share any data with Microsoft beyond what the Store platform requires for installation and updates.
-
-For Microsoft's own privacy practices, refer to [Microsoft's Privacy Statement](https://privacy.microsoft.com/privacystatement).
-
----
-
-## Data Deletion
-
-### In-App
-
-Settings → **Maintenance** tab provides:
-
-- **Reset configuration** — clears all browsers, rules, icons and the applications seen, then re-scans installed browsers.
-- **Unregister** — removes tabear's browser registration from the system: the registry entries on Windows, `linkunbound://` included; on macOS, hands `http`, `https` and the web document types back to the application that held them before (Safari when none is remembered).
-
-### Complete Removal
-
-**Windows:**
-
-1. Uninstall tabear (via Settings → Apps, the standalone uninstaller, or `winget uninstall rgdevment.LinkUnbound`).
-2. Delete the data folder, `%USERPROFILE%\.tabear\`, and the one earlier versions used, `%LOCALAPPDATA%\LinkUnbound\` (and the legacy `%APPDATA%\LinkUnbound\` if present from older versions)
-
-**macOS:**
-
-1. Drag `tabear.app` from `/Applications` to the Trash (or `brew uninstall --cask tabear`, or `brew uninstall --cask linkunbound` if installed under the previous name). The `linkunbound://` address goes with the app: macOS reads it from the app itself.
-2. Delete the data folder: `~/Library/Application Support/LinkUnbound/`
-3. Optional: remove preferences (`~/Library/Preferences/dev.rgdevment.linkunbound.plist`, and `com.rgdevment.linkunbound.plist` left by 1.x), saved app state under `~/Library/Saved Application State/`, and the login item under System Settings → General → Login Items if one was enabled.
-
-After these steps, no tabear data remains on your system.
-
----
-
-## Diagnostics Export
-
-tabear can put together a diagnostic report for troubleshooting: Settings → **About** → *Show report*, *Copy report* or *Save report*. All three give the same text, written on your machine and **never sent anywhere** — you decide whether to share it and with whom.
-
-It is one plain-text block, always in English, sized to fit in a GitHub issue. *Save report* writes it as `tabear-report-<date>.txt` on your Desktop; where that folder does not exist, it goes to the system's temporary directory. The message on screen names the exact path it landed in.
-
-### What the report contains
-
-| Line | Content |
+| File | What it holds |
 | :-- | :-- |
-| `tabear report, format 1` | Which layout follows, so it can be read the same way later |
-| `app` | The version of tabear and where it came from: Microsoft Store, installer, download or Homebrew |
-| `system` | Operating system, its release and build, and the processor architecture |
-| `runtime` | The versions of Tauri, Slint and the system webview |
-| `up`, `last update` | How long tabear has been running and when it last updated, when that was recorded |
-| `data` | Whether the data lives in the usual folder; any other folder is written as `<data>` |
-| `registration` | Whether tabear is registered and default, the health check, how many associations it holds, whether it starts with the system and whether Edge is installed |
-| `browsers` | The names of the browsers it detected or you added |
-| `settings` | Theme, language, the global shortcut, how the picker looks, whether a rule announces itself and how updates are handled; a font you chose is written only as `own` |
-| `rules` | How many rules you have and up to 50 of them: what each matches, the application it is tied to, the browser it opens in and whether it opens privately |
-| `last 24 h`, `last panic` | How many errors, warnings, crashes and runs that ended without closing were logged in the last day, and the last crash |
-| `what went wrong` | The errors and warnings of the log, grouped when only their numbers differ, with how many times each happened |
-| `last lines` | The latest lines of the log, with repeated ones folded into a count |
+| `rules.json` | Your rules: what each one matches, its browser and profile, the application it is tied to and whether it opens in private |
+| `browsers.json` | Your browsers: name, path, icon, arguments, order and keys, and the name, folder and colour of each profile. On Windows, also the applications you chose for each kind of file |
+| `preferences.json` | Your settings, and what TaBear already showed or asked you, so it does not repeat it |
+| `apps-seen.json` | The applications links came from (below) |
+| `picked` | When you last opened a link. Never which one |
+| `tabear.log`, `tabear.log.1` | The log (below) |
+| `runs.json` | The version you run, when it last started, whether it closed well and when it last updated |
+| `icons/` | The icons of your browsers and applications |
+| `shortcut` and other files that start with it | The global shortcut and how it stands |
+| `update.json`, `updating.json`, `feed.json` | The last version check, an update under way and the newest feed accepted. On Windows they stay in `%LOCALAPPDATA%\LinkUnbound\` |
+| `rules.1x.json`, `browsers.1x.json`, `preferences.unread.json` | Copies set aside when upgrading from 1.x, or when the settings could not be read |
+| `safe-graphics` | On Linux, the version in which the settings window failed to draw |
+| `*.lock`, `shell.sock` | Empty lock files, and the channel TaBear's own processes speak through on macOS and Linux |
 
-### What the report does not contain
+Outside that folder:
 
-- **The addresses you open.** It carries your rules, not your browsing. A rule for one exact
-  address or a prefix is written as its scheme, host and port only (`https://mail.google.com/…`);
-  a rule for an ending or a piece of an address shows neither.
-- **Passwords, tokens or anything from a URL's authority** — the report drops them. The
-  rules file itself does not: a rule for one exact address keeps the whole address.
-- **Your user name or folders.** Your user folder is written as `~`, your account name as
-  `<user>`, and the owner of any other `Users` or `home` path as `…`.
-- **Icons, executables or the contents of any browser profile.**
+- **The settings window's own storage**, kept by the system's web view: its
+  cache and the last theme, contrast and text size. It is in
+  `%LOCALAPPDATA%\dev.rgdevment.linkunbound\` on Windows,
+  `~/.local/share/dev.rgdevment.linkunbound/` on Linux and WebKit's folders in
+  `~/Library/` on macOS.
+- **The registration as a browser and the start with the system.** On Windows,
+  in the registry under your user. On macOS, with the system. On Linux, in
+  `~/.config/mimeapps.list` and `~/.config/autostart/`. Starting with the system
+  is on from the first run on Windows, and off until you turn it on elsewhere.
+- **On macOS**, `~/Library/Preferences/dev.rgdevment.linkunbound.plist` keeps
+  which applications opened links and web pages before TaBear, to hand them
+  back, and which browser folders you let it read.
+- **On Windows, what earlier versions left.** They kept everything in
+  `%LOCALAPPDATA%\LinkUnbound\`, and the Store copy in its own package folder. A
+  newer version copies it to `.tabear` and leaves the old folder as it was, with
+  a note saying where it went. If both copies had rules, the other ones are kept
+  in `.tabear\earlier\`.
 
-**Worth knowing before you share one:** the rules lines name the sites you
-wrote rules for and the applications they answer to — `from ms-teams`, for
-example — and the browsers line lists the browsers installed on the machine.
-That is the point of the report, because a rule is usually what decided where a
-link went, but it is your information: read it before pasting it into
-a public issue.
+### Your rules
 
----
+A rule for one exact address keeps that address whole, query included, because
+that is what it has to match. One for what an address starts with keeps its host
+and path. If a link carries a session or a reset token, choose the site or the
+host instead.
 
-## Children's Privacy
+### The application a link came from
 
-tabear does not collect personal information from anyone, including children under 13. The application has no accounts, no registration, and no data transmission.
+To offer a rule for the links of one application, TaBear has to know which one
+opened the link:
 
----
+| System | How it is known |
+| :-- | :-- |
+| Windows, macOS | The application in front at that moment, since the system does not say which one opened the link |
+| Linux | The program that called TaBear. When that is not clear, it stays blank |
 
-## Open Source Transparency
+It reads the application's name and identifier and, on Windows, the path of its
+program. Never its windows' titles or contents. The last one is held in memory
+for a link that arrives with nothing in front.
 
-The best privacy policy is one you can verify. tabear is **100% open source** under the [GNU General Public License v3.0](LICENSE):
+`apps-seen.json` notes each application that a link came from: its name and
+identifier, how many links came from it, the date of the last one and, on
+Windows, the path of its program. It holds no link and no address, and only the
+latest 50 applications. It lets you pick one from a list when you write a rule.
+**Reset the configuration** deletes it.
 
-- **Full source code:** [github.com/rgdevment/LinkUnbound](https://github.com/rgdevment/LinkUnbound)
-- **Audit the code yourself** — every network request, every file write, every registry read.
-- **Report concerns** — [open an issue](https://github.com/rgdevment/LinkUnbound/issues) or [email](mailto:rgdevment@tisty.app).
+### Your browsers' profiles
 
-See our [Security Policy](SECURITY.md) for responsible disclosure guidelines.
+TaBear reads the list of profiles that each browser keeps: their names, folders,
+colours and pictures. It does not read history, cookies, passwords or bookmarks.
 
----
+From macOS 27 on, the system keeps the folders of Chrome, Brave, Edge and
+Firefox away from other applications. There, TaBear reads them only after you
+press **Read profiles** on that browser's screen.
 
-## Changes to This Policy
+### No history, and a log
 
-If this privacy policy changes, the changes will be:
+TaBear keeps no history of the links it handles. A link is held in memory while
+it is routed, and reaches the disk only inside a rule you asked for.
 
-- Committed to the public repository with a clear commit message.
-- Reflected in the "Last updated" date above.
-- Documented in the release notes.
+`tabear.log` notes when TaBear started, updated or closed without saying so, and
+what failed. Before a line is written, an address is cut to its scheme, host and
+port, or dropped when it has no `://`; your user folder is written as `~`; and
+other account names in a path are replaced by `…`. At about 1 MiB it becomes
+`tabear.log.1`, which replaces the one before, and a new one starts. It never
+leaves your computer unless you share it.
 
-Since tabear is open source, any change to privacy behavior would also be visible as a code change before it reaches you.
+### Links from other applications
 
----
+An application can hand TaBear a link through `linkunbound://open?url=<link>`,
+even when TaBear is not your default browser. It is treated like a link you
+clicked: nothing more is kept, and only `http` and `https` links are accepted.
+The application gets nothing back: not which browser opened it, whether a rule
+decided or what your rules are. On Linux, versions up to 2.19.2 do not register
+that address.
+
+## What TaBear does not do
+
+- Does not send your links, your rules, your browsers or your settings anywhere.
+- Does not create accounts or profiles.
+- Does not use cookies, analytics, advertising, or tracking of any kind.
+- Does not share your data with third parties on its own.
+- Does not upload crash reports.
+- Does not make background network calls beyond those named here.
+
+## The request TaBear makes on its own
+
+This is the version check. A copy from the Microsoft Store does not make it on
+its own; see the next section.
+
+| | |
+| :--- | :--- |
+| **Why** | To tell you a newer TaBear exists |
+| **What it asks for** | `release-manifest.json` and its signature, `release-manifest.json.minisig2`, from the first of these that answers with a file it can believe, in this order: your own source, if you set one; `https://www.tabear.app/update/`; `https://rgment.dev/update/tabear/`; `https://raw.githubusercontent.com/rgdevment/LinkUnbound/manifest/`; and the addresses a signed file announced |
+| **Who sees it** | The two domains are served through Cloudflare and redirect to GitHub, so both see it. The third address is GitHub's. Your own source is whoever runs it |
+| **What it sends** | A GET with your IP address, as any request has, and `tabear/<version>`. When a file does not verify, it is asked for once more with the time added, so no cache answers. Nothing is uploaded |
+| **How often** | 20 seconds after TaBear starts and every six hours, and when Settings opens, but not again within 24 hours of a check that was answered. **Check now** asks at once, and asks every address |
+| **Timeout** | 5 seconds for each request. After 20 seconds, only GitHub is still asked |
+| **If it fails** | Nothing is said, and it tries again at the next turn |
+| **How to turn it off** | **Look for new versions in the background**, in Settings › Application. After that it asks only when Settings opens or you press **Check now** |
+
+**Everything is signed.** Each file of the feed carries an SLH-DSA signature
+(minisign), checked against public keys built into your copy. It names the file
+and the application, so one cannot stand in for another. A source whose file
+does not verify, or is older than the newest one already accepted, is skipped.
+When the newest feed accepted is more than 30 days old, every address is asked,
+so whoever took over one of them cannot hold you on an old version.
+
+**Your own source** is an `https` address that serves the same signed files. It
+is asked first and held to the same checks, so a wrong address can only fail.
+
+## If TaBear came from the Microsoft Store
+
+That copy makes no check in the background. While Settings is open, at most
+every half hour or when you press **Check now**, it asks the Store, through
+Windows, whether there is an update. It also reads TaBear's page in the Store's
+public catalog, at `displaycatalog.mp.microsoft.com`, to name the version. That
+request carries your IP address and `tabear/<version>`, with a fixed market and
+language. Only if the catalog cannot be read does it read the feed above.
+
+The Store downloads and installs the update.
+
+The Store gives the developer figures added up over many computers, such as
+downloads, crashes and versions. They come from Microsoft, not from TaBear.
+
+What Microsoft does with what the Store sees is in [its privacy
+statement](https://privacy.microsoft.com/privacystatement).
+
+## The requests only you can start
+
+**Update** reads the signed channel file for the version you were offered,
+`latest.json` or `candidate.json`, from the same addresses. Then it downloads
+the installer or package from a GitHub release of that very version, and checks
+its signature, which says whose it is, before installing it. GitHub sees your IP
+address, the name of the file, which tells your system and processor, and the
+updater's own name, `tauri-plugin-updater`. On Linux, the system asks for your
+password and your package manager installs it.
+
+**If you turned on Install updates on their own** (off until you do, on Windows
+and macOS, and not on a Store copy), that same download follows a check by
+itself, and installs while the picker is out of sight.
+
+Copies from winget, Homebrew, the `.deb` and the `.rpm` update the same way. The
+Windows installer downloads WebView2 from Microsoft if your system lacks it.
+
+Links in TaBear's own windows, such as the repository or the changelog, open in
+your browser when you press them. TaBear does not request them.
+
+## A report for a bug
+
+Settings › About can show, copy or save a report. It is plain text, in English,
+made on your computer and **never sent anywhere**. Saved, it is
+`tabear-report-<date>.txt` on your Desktop, or in the temporary folder if there
+is none.
+
+It holds:
+
+- The version of TaBear, where it came from, how long it has been running and
+  when it last updated.
+- Your system, its version and processor, and the versions of the parts TaBear
+  is built on.
+- How TaBear is registered, and whether its data is in the usual folder.
+- The names of your browsers and your settings.
+- How many rules you have and up to 50 of them: what each one matches, its
+  application, its browser and whether it opens in private.
+- The errors of the log, grouped, and its latest lines.
+
+It leaves out:
+
+- The addresses you open. A rule for an exact address or for what one starts
+  with shows only its scheme, host and port, and one for an ending or a piece
+  shows neither.
+- Your user name and folders, written as `<user>` and `~`.
+- The applications seen, the icons and anything inside a browser's profile.
+
+**Read it before you share it.** The rules name the sites and applications you
+wrote them for, and the report names the browsers you have.
+
+## Deleting your data
+
+**Reset the configuration**, in Settings › Maintenance, deletes your rules, your
+browsers and the applications seen. It keeps your settings, the icons, the log
+and the copies set aside from earlier versions, which can hold old rules.
+
+**Uninstalling leaves your data in place.** To remove it all:
+
+1. In Settings › Maintenance, remove TaBear from Windows, or stop being the
+   default browser on macOS and Linux, so your links go back to another browser.
+2. Uninstall TaBear. The Windows uninstaller offers to delete the application
+   data; the next step clears what that leaves.
+3. Delete these folders, where they exist:
+
+| System | What to delete |
+| :-- | :-- |
+| Windows | `%USERPROFILE%\.tabear\`, `%LOCALAPPDATA%\LinkUnbound\`, `%LOCALAPPDATA%\dev.rgdevment.linkunbound\` and, from very old versions, `%APPDATA%\LinkUnbound\` |
+| macOS | `~/Library/Application Support/LinkUnbound/`, `~/Library/Preferences/dev.rgdevment.linkunbound.plist`, `~/Library/Preferences/com.rgdevment.linkunbound.plist`, `~/Library/Saved Application State/dev.rgdevment.linkunbound.savedState`, and the folders named `dev.rgdevment.linkunbound` in `~/Library/WebKit/` and `~/Library/Caches/` |
+| Linux | `~/.local/share/LinkUnbound/`, `~/.local/share/dev.rgdevment.linkunbound/` and `~/.config/autostart/dev.rgdevment.linkunbound.desktop` |
+
+On a Mac, also take TaBear out of System Settings › General › Login Items if it
+is still there.
+
+Reports you saved stay where you saved them.
+
+## Children's privacy
+
+TaBear collects no personal information from anyone, of any age. There are no
+accounts and no registration.
+
+## Changes to this policy
+
+Any change is committed to the public repository with a clear message, updates
+the date above, and appears in the release notes. Because the project is open
+source, a change in privacy behaviour would be visible as a code change before
+it ever reached you.
 
 ## Contact
 
-- **Email:** [rgdevment@tisty.app](mailto:rgdevment@tisty.app)
-- **Issues:** [github.com/rgdevment/LinkUnbound/issues](https://github.com/rgdevment/LinkUnbound/issues)
+Write to <rgdevment@tisty.app>. For a security problem, follow
+[SECURITY.md](SECURITY.md).

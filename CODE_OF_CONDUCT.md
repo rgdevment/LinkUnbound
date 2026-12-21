@@ -2,21 +2,21 @@
 
 ## Our Pledge
 
-We as contributors and maintainers of **tabear** pledge to make participation
+We as contributors and maintainers of **TaBear** pledge to make participation
 in our community a welcoming, respectful, and harassment-free experience for
 everyone—regardless of age, body size, visible or invisible disability,
 ethnicity, sex characteristics, gender identity and expression, level of
 experience, education, socioeconomic status, nationality, personal appearance,
 race, caste, color, religion, or sexual identity and orientation.
 
-**tabear** is a community project—built by people, for people. This code of
+**TaBear** is a community project—built by people, for people. This code of
 conduct reflects our core values: transparency, collaboration, and respect.
 
 ---
 
 ## Our Philosophy
 
-**tabear** is a community effort, not a corporate product. We believe:
+**TaBear** is a community effort, not a corporate product. We believe:
 
 - **Collaboration over competition** — We're building _with_ you, not _for_ you.
 - **Respect over ego** — Good ideas can come from anywhere, regardless of
@@ -101,9 +101,9 @@ committed to respecting the privacy and security of the reporter.
 1. **I'll investigate** — Gather context, talk to people involved, and assess
    the situation.
 2. **I'll take action** — Depending on severity:
-    - **Minor violations:** A private warning and guidance.
-    - **Moderate violations:** Temporary ban from project spaces.
-    - **Severe violations:** Permanent ban from all project spaces.
+   - **Minor violations:** A private warning and guidance.
+   - **Moderate violations:** Temporary ban from project spaces.
+   - **Severe violations:** Permanent ban from all project spaces.
 3. **I'll follow up** — If you reported the issue, I'll let you know the outcome
    (within privacy limits).
 
@@ -168,7 +168,7 @@ community.
 
 ## A Personal Project, Shared with the Community
 
-**tabear** started as my personal project and grew into something bigger—a
+**TaBear** started as my personal project and grew into something bigger—a
 community effort. That means:
 
 - **We're all equals here** — Maintainer, contributors, and users build
@@ -176,7 +176,8 @@ community effort. That means:
 - **I respect your time** — If you report an issue, I'll respond. If you
   contribute code, I'll review it fairly.
 - **I'm human** — I'll make mistakes. When I do, I'll own up to them.
-- **The source stays open** — tabear is free under the GPL-3.0, and nothing is withheld from the source.
+- **The source stays open** — TaBear is free under the GPL-3.0, and nothing is
+  withheld from the source.
 
 This Code of Conduct isn't about creating a legal shield—it's about creating a
 space where people feel safe to contribute, learn, and build together.
@@ -186,8 +187,13 @@ space where people feel safe to contribute, learn, and build together.
 ## Attribution
 
 This Code of Conduct is adapted from the
-[Contributor Covenant](https://www.contributor-covenant.org/), version 2.1, with
-modifications to reflect the values and spirit of the **tabear** project.
+[Contributor Covenant](https://www.contributor-covenant.org), version 2.1,
+available at
+[https://www.contributor-covenant.org/version/2/1/code_of_conduct.html](https://www.contributor-covenant.org/version/2/1/code_of_conduct.html),
+with modifications to reflect the values and spirit of the **TaBear** project.
+
+The enforcement guidelines were inspired by
+[Mozilla's code of conduct enforcement ladder](https://github.com/mozilla/diversity).
 
 For answers to common questions about this code of conduct, see the FAQ at
 [https://www.contributor-covenant.org/faq](https://www.contributor-covenant.org/faq).
@@ -200,12 +206,13 @@ If you have questions about this Code of Conduct:
 
 - [Open an issue](https://github.com/rgdevment/LinkUnbound/issues/new/choose) — Ask
   publicly, I'm happy to clarify.
-- **Email me** at <rgdevment@tisty.app> — If it's sensitive, reach out privately.
+- [Email me](mailto:rgdevment@tisty.app) — If it's sensitive, reach out
+  privately.
 
-### Thank you for helping make tabear a welcoming and inclusive project
+### Thank you for helping make TaBear a welcoming and inclusive project
 
 ---
 
 <div align="center">
-  <p>Built for the community.</p>
+  <p>Built with ❤️, for the community.</p>
 </div>
