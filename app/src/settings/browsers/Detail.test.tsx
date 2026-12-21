@@ -161,7 +161,7 @@ describe("browser detail", () => {
       expect(nextColor(profile({ color: PALETTE[3] }))).toBe(PALETTE[4]);
     });
 
-    it("wraps after the last for tabear and browser colors", () => {
+    it("wraps after the last for TaBear and browser colors", () => {
       const last = PALETTE[PALETTE.length - 1];
       expect(nextColor(profile({ color: last, color_from: "tabear" }))).toBe(PALETTE[0]);
       expect(nextColor(profile({ color: last, color_from: "browser" }))).toBe(PALETTE[0]);
@@ -190,8 +190,8 @@ describe("browser detail", () => {
     );
     expect(screen.getByText("Carpeta A · foto de la cuenta")).toBeInTheDocument();
     expect(screen.getByText("Carpeta B · color de Google Chrome")).toBeInTheDocument();
-    expect(screen.getByText("Carpeta C · color asignado por tabear")).toBeInTheDocument();
-    expect(screen.getByText("Carpeta D · color asignado por tabear")).toBeInTheDocument();
+    expect(screen.getByText("Carpeta C · color asignado por TaBear")).toBeInTheDocument();
+    expect(screen.getByText("Carpeta D · color asignado por TaBear")).toBeInTheDocument();
     expect(document.querySelector("img")).toHaveAttribute("src", "data:image/png;base64,AA==");
   });
 
@@ -254,7 +254,7 @@ describe("browser detail", () => {
       invoke.mockResolvedValue(undefined);
       const { run } = open(guarded("refused"));
       expect(
-        screen.getByText("macOS no dejó que tabear leyera los perfiles de Brave"),
+        screen.getByText("macOS no dejó que TaBear leyera los perfiles de Brave"),
       ).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Leer perfiles" })).not.toBeInTheDocument();
 
@@ -269,7 +269,7 @@ describe("browser detail", () => {
     it("keeps the kept profiles on screen and says so", () => {
       open(guarded("unasked", [PERSONAL, WORK]));
       expect(
-        screen.getByText(/usa los perfiles que tabear leyó la última vez/),
+        screen.getByText(/usa los perfiles que TaBear leyó la última vez/),
       ).toBeInTheDocument();
       expect(screen.queryByText(/como un solo destino/)).not.toBeInTheDocument();
       expect(screen.getByText("Trabajo")).toBeInTheDocument();
@@ -644,10 +644,10 @@ describe("browser detail", () => {
       expect(screen.getByText(/Leídos de Local State:/)).toBeInTheDocument();
     });
 
-    it("says they were saved in tabear", () => {
+    it("says they were saved in TaBear", () => {
       open(own({ profiles_from: "saved" }));
-      expect(screen.getByText(/Guardados en la configuración de tabear/)).toBeInTheDocument();
-      expect(screen.getByText("Carpeta Default · color guardado en tabear")).toBeInTheDocument();
+      expect(screen.getByText(/Guardados en la configuración de TaBear/)).toBeInTheDocument();
+      expect(screen.getByText("Carpeta Default · color guardado en TaBear")).toBeInTheDocument();
     });
 
     it("keeps the detected wording for a detected browser", () => {

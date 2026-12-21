@@ -2,11 +2,11 @@
 
 ## Los enlaces siguen abriéndose en mi navegador de antes
 
-tabear todavía no es el navegador predeterminado, o algo le quitó ese rol.
+TaBear todavía no es el navegador predeterminado, o algo le quitó ese rol.
 
-1. Abre **Ajustes › Predeterminadas**. Si no dice *tabear recibe todos tus enlaces*, la lista *Qué abre cada tipo hoy* muestra qué app se quedó con cada uno; sigue [[Primeros pasos|Primeros-pasos]].
-2. Si dice **tabear no está recibiendo los enlaces**, el motivo y el botón que lo arregla están ahí mismo (normalmente **Reparar**). Consulta [[Ajustes|Ajustes#cuando-los-enlaces-no-llegan]].
-3. Algunos navegadores piden volver a ser predeterminados después de una actualización. Si dijiste que sí, vuelve a elegir tabear.
+1. Abre **Ajustes › Predeterminadas**. Si no dice *TaBear recibe todos tus enlaces*, la lista *Qué abre cada tipo hoy* muestra qué app se quedó con cada uno; sigue [[Primeros pasos|Primeros-pasos]].
+2. Si dice **TaBear no está recibiendo los enlaces**, el motivo y el botón que lo arregla están ahí mismo (normalmente **Reparar**). Consulta [[Ajustes|Ajustes#cuando-los-enlaces-no-llegan]].
+3. Algunos navegadores piden volver a ser predeterminados después de una actualización. Si dijiste que sí, vuelve a elegir TaBear.
 
 ## Teams u Outlook abren Edge
 
@@ -17,11 +17,11 @@ Los dos tienen un ajuste propio que decide adónde van sus enlaces, y es lo prim
 
 Microsoft cambia estos menús de lugar; si no están ahí, busca «abrir vínculos» o «hipervínculos».
 
-Lo que queda después es un canal que usan algunas aplicaciones de Microsoft (y los widgets y la búsqueda de Windows) para enviar enlaces **directamente a Edge**, saltándose el navegador predeterminado. Windows 11 ya no deja que otra aplicación se ponga en medio, así que ningún selector de navegador puede interceptarlos. Cuando uno de esos enlaces llega envuelto en un SafeLink, tabear lo desenvuelve; el resto depende de Microsoft.
+Lo que queda después es un canal que usan algunas aplicaciones de Microsoft (y los widgets y la búsqueda de Windows) para enviar enlaces **directamente a Edge**, saltándose el navegador predeterminado. Windows 11 ya no deja que otra aplicación se ponga en medio, así que ningún selector de navegador puede interceptarlos. Cuando uno de esos enlaces llega envuelto en un SafeLink, TaBear lo desenvuelve; el resto depende de Microsoft.
 
 ## El selector no aparece, no pasa nada
 
-- **tabear no está funcionando.** Busca su ícono en la bandeja (detrás de la flecha `^` en Windows) o en la barra de menús. Si no está, abre tabear desde el menú Inicio, desde Aplicaciones o desde tu lista de apps en Linux.
+- **TaBear no está funcionando.** Busca su ícono en la bandeja (detrás de la flecha `^` en Windows) o en la barra de menús. Si no está, abre TaBear desde el menú Inicio, desde Aplicaciones o desde tu lista de apps en Linux.
 - **Hay una regla para ese enlace.** Se abrió directamente en un navegador que quizás quedó detrás de otras ventanas. Con el aviso activado verás *Una regla decidió por …*; revisa **Ajustes › Reglas**.
 - **En Mac, se está ejecutando desde la imagen de disco.** Muévelo a Aplicaciones y ábrelo desde ahí.
 
@@ -29,11 +29,11 @@ Lo que queda después es un canal que usan algunas aplicaciones de Microsoft (y 
 
 Está entre los íconos ocultos, detrás de la `^` a la derecha de la barra de tareas. Windows deja ahí cada aplicación nueva hasta que la arrastras a la barra, o la activas en Configuración de Windows › Personalización › Barra de tareas › Otros iconos de la bandeja del sistema.
 
-Cerrar la ventana de ajustes nunca detiene tabear; solo **Salir** en el menú de la bandeja lo hace.
+Cerrar la ventana de ajustes nunca detiene TaBear; solo **Salir** en el menú de la bandeja lo hace.
 
 ## Un navegador no aparece en el selector
 
-1. **Ajustes › Navegadores › Volver a buscar.** Útil si lo instalaste después de tabear.
+1. **Ajustes › Navegadores › Volver a buscar.** Útil si lo instalaste después de TaBear.
 2. Revisa que no esté **oculto**, o usa **Mostrar todo** para devolver al selector todo lo que ocultaste.
 3. Si el sistema no lo registra (navegadores portables, versiones de desarrollo), **agrégalo a mano**. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
 
@@ -56,7 +56,7 @@ Así que si `docs.google.com` se abre en Brave cuando esperabas Chrome, revisa s
 
 ## Un navegador no abre en privado
 
-O no tiene modo privado, o tabear no conoce su argumento. En un navegador personalizado, completa el **Argumento de ventana privada** en **Ajustes › Navegadores**: abre el navegador y elige **Editar**.
+O no tiene modo privado, o TaBear no conoce su argumento. En un navegador personalizado, completa el **Argumento de ventana privada** en **Ajustes › Navegadores**: abre el navegador y elige **Editar**.
 
 ## Mensajes que puedes ver
 
@@ -69,7 +69,7 @@ O no tiene modo privado, o tabear no conoce su argumento. En un navegador person
 | *No se pudo guardar la regla* | No se pudo escribir en la carpeta de datos. Revisa que el disco no esté lleno y que la carpeta sea tuya |
 | *Ningún navegador que ofrecer. Agrega uno en Ajustes.* | Todos los navegadores están ocultos o no se detectó ninguno |
 
-Si `rules.json` está dañado, cierra tabear, abre el archivo en un editor de texto y busca el problema (o restaura un respaldo), o usa **Ajustes › Mantenimiento › Restablecer la configuración** para empezar de cero. Un `preferences.json` que no se puede leer se aparta como `preferences.unread.json` y se usan los valores por defecto.
+Si `rules.json` está dañado, cierra TaBear, abre el archivo en un editor de texto y busca el problema (o restaura un respaldo), o usa **Ajustes › Mantenimiento › Restablecer la configuración** para empezar de cero. Un `preferences.json` que no se puede leer se aparta como `preferences.unread.json` y se usan los valores por defecto.
 
 ## Windows muestra advertencias al instalar
 
@@ -77,9 +77,9 @@ El instalador de GitHub está firmado con un certificado autofirmado. Elige **Co
 
 ## Linux
 
-### El atajo ya no abre tabear
+### El atajo ya no abre TaBear
 
-En Wayland el atajo lo guarda el portal de tu escritorio, no tabear. Cuando el portal se reinicia (después de una actualización del sistema, por ejemplo), el atajo que guardaba se va con él. tabear lo vuelve a pedir apenas el portal regresa; si no lo logra, **Ajustes › Aplicación** dice *El atajo se desconectó y ya no abre tabear*: presiona **Reconectar**, y puede que tu escritorio te pida confirmarlo otra vez.
+En Wayland el atajo lo guarda el portal de tu escritorio, no TaBear. Cuando el portal se reinicia (después de una actualización del sistema, por ejemplo), el atajo que guardaba se va con él. TaBear lo vuelve a pedir apenas el portal regresa; si no lo logra, **Ajustes › Aplicación** dice *El atajo se desconectó y ya no abre TaBear*: presiona **Reconectar**, y puede que tu escritorio te pida confirmarlo otra vez.
 
 Si el portal mismo quedó trabado, suele bastar con reiniciarlo y luego presionar **Reconectar**:
 
@@ -89,15 +89,15 @@ systemctl --user restart xdg-desktop-portal
 
 ### No hay atajo en Ubuntu 24.04
 
-GNOME 46 no ofrece atajos globales a las apps, y tabear no se salta Wayland para tomar uno. **Ajustes › Aplicación** te lo dice y ofrece **Copiar el comando**: crea un atajo en **Configuración › Teclado › Atajos personalizados** con el comando `linkunbound-shell`. Si lo ejecutas con tabear ya funcionando, se abre la ventana de ajustes.
+GNOME 46 no ofrece atajos globales a las apps, y TaBear no se salta Wayland para tomar uno. **Ajustes › Aplicación** te lo dice y ofrece **Copiar el comando**: crea un atajo en **Configuración › Teclado › Atajos personalizados** con el comando `linkunbound-shell`. Si lo ejecutas con TaBear ya funcionando, se abre la ventana de ajustes.
 
 ### El atajo muestra una notificación en vez de los ajustes
 
-Si la ventana de ajustes ya está abierta detrás de otras ventanas, Wayland no deja que una app se ponga al frente por su cuenta. En GNOME 46 y 48 y en KDE Plasma, tabear muestra entonces una notificación, *Los ajustes de tabear ya están abiertos*: haz clic en ella para traerlos al frente.
+Si la ventana de ajustes ya está abierta detrás de otras ventanas, Wayland no deja que una app se ponga al frente por su cuenta. En GNOME 46 y 48 y en KDE Plasma, TaBear muestra entonces una notificación, *Los ajustes de TaBear ya están abiertos*: haz clic en ella para traerlos al frente.
 
 ### La ventana de ajustes sale negra o en blanco
 
-Pasa con el driver propio de NVIDIA y WebKitGTK. tabear ya evita al culpable habitual cuando ve ese driver, y si la ventana igual falla tres veces en dos minutos, pasa sola a un modo seguro y lo mantiene hasta la próxima versión. Si aun así sale negra, fuerza el modo seguro: cierra la ventana de ajustes, elige **Salir** en el menú de la bandeja y asegúrate de que ninguna de las dos partes quede funcionando (`pkill -f linkunbound-settings; pkill -f linkunbound-shell`). Luego abre tabear desde una terminal con:
+Pasa con el driver propio de NVIDIA y WebKitGTK. TaBear ya evita al culpable habitual cuando ve ese driver, y si la ventana igual falla tres veces en dos minutos, pasa sola a un modo seguro y lo mantiene hasta la próxima versión. Si aun así sale negra, fuerza el modo seguro: cierra la ventana de ajustes, elige **Salir** en el menú de la bandeja y asegúrate de que ninguna de las dos partes quede funcionando (`pkill -f linkunbound-settings; pkill -f linkunbound-shell`). Luego abre TaBear desde una terminal con:
 
 ```bash
 LINKUNBOUND_SAFE_GRAPHICS=1 linkunbound-shell &
@@ -107,11 +107,11 @@ Si eso lo arregla, déjalo para todas las sesiones agregando la línea `LINKUNBO
 
 ### No veo el ícono en la bandeja (Linux)
 
-El ícono es un StatusNotifierItem. KDE Plasma lo muestra, y en GNOME necesita la extensión AppIndicator: Ubuntu la trae activada; en Debian o Fedora con GNOME instala `gnome-shell-extension-appindicator` y actívala en Extensiones. Sin ella tabear sigue recibiendo enlaces, y al abrirlo desde la lista de apps aparece la ventana de ajustes.
+El ícono es un StatusNotifierItem. KDE Plasma lo muestra, y en GNOME necesita la extensión AppIndicator: Ubuntu la trae activada; en Debian o Fedora con GNOME instala `gnome-shell-extension-appindicator` y actívala en Extensiones. Sin ella TaBear sigue recibiendo enlaces, y al abrirlo desde la lista de apps aparece la ventana de ajustes.
 
 ### X11 y Wayland se comportan distinto
 
-tabear funciona en los dos, pero Wayland le deja saber a una app menos del resto de la pantalla, y tabear no le da la vuelta:
+TaBear funciona en los dos, pero Wayland le deja saber a una app menos del resto de la pantalla, y TaBear no le da la vuelta:
 
 | | Wayland | X11 |
 | :-- | :-- | :-- |
@@ -124,14 +124,14 @@ Para saber cuál usas, ejecuta `echo $XDG_SESSION_TYPE`. Donde tu distribución 
 ## Armar un informe
 
 1. Abre **Ajustes › Acerca de › Si algo va mal**.
-2. **Guardar informe…** escribe un archivo Markdown con la versión de tabear, tu sistema, el estado del registro, tus navegadores, preferencias, reglas y los errores recientes. **No contiene las direcciones que visitas.** El mensaje en pantalla dice dónde quedó.
+2. **Guardar informe…** escribe un archivo de texto plano, en inglés, con la versión de TaBear, tu sistema, el estado del registro, tus navegadores, preferencias, reglas y los errores recientes. **No contiene las direcciones que visitas.** El mensaje en pantalla dice dónde quedó.
 3. Léelo: es texto plano. Nombra los sitios para los que tienes reglas; quita lo que prefieras no compartir.
 4. [Abre un reporte](https://github.com/rgdevment/LinkUnbound/issues/new) y adjúntalo.
 
 En el reporte, cuéntanos:
 
 - tu sistema y su versión (en Linux, también el escritorio y si es Wayland o X11);
-- la versión de tabear (en **Ajustes › Acerca de**) y de dónde la instalaste (Store, winget, GitHub, Homebrew, `.deb` o `.rpm`);
+- la versión de TaBear (en **Ajustes › Acerca de**) y de dónde la instalaste (Store, winget, GitHub, Homebrew, `.deb` o `.rpm`);
 - qué hiciste, qué esperabas y qué pasó en cambio;
 - la aplicación de donde vino el enlace y el navegador que esperabas.
 

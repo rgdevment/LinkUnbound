@@ -10,6 +10,6 @@
   "fail_profile_gone": "El perfil {{profile}} ya no existe",
   "fail_private_impossible": "Este navegador no puede abrir una ventana privada",
   "fail_spawn": "El navegador no arrancó",
-  "notice_settings_open": "Los ajustes de tabear ya están abiertos",
+  "notice_settings_open": "Los ajustes de TaBear ya están abiertos",
   "notice_settings_bring": "Haz clic aquí para traerlos al frente"
 }

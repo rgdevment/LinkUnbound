@@ -18,16 +18,18 @@ fn the_package_template_runs_the_resident_with_a_url_and_declares_every_type() {
     assert!(template.contains("\nCategories=Network;WebBrowser;\n"));
     assert!(template.contains("\nStartupWMClass=dev.rgdevment.linkunbound\n"));
     let bundle = include_str!("../../../../app/src-tauri/tauri.conf.json");
-    for (key, field) in [("Name", "productName"), ("Comment", "shortDescription")] {
-        let told = template
+    let told = |key: &str| {
+        template
             .lines()
             .find_map(|line| line.strip_prefix(key)?.strip_prefix('='))
-            .unwrap();
-        assert!(
-            bundle.contains(&format!("\"{field}\": \"{told}\"")),
-            "{key}={told} is not the {field} the bundle declares"
-        );
-    }
+            .unwrap()
+    };
+    assert_eq!(told("Name"), linkunbound_core::APP_NAME);
+    let comment = told("Comment");
+    assert!(
+        bundle.contains(&format!("\"shortDescription\": \"{comment}\"")),
+        "Comment={comment} is not the shortDescription the bundle declares"
+    );
 }
 
 #[test]

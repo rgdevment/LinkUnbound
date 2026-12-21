@@ -342,7 +342,7 @@ describe("application settings", () => {
     waiting("lost");
     mount();
     expect(
-      await screen.findByText("El atajo se desconectó y ya no abre tabear"),
+      await screen.findByText("El atajo se desconectó y ya no abre TaBear"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Presiona el botón/)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Reconectar" }));
@@ -355,7 +355,7 @@ describe("application settings", () => {
       waiting("lost");
       mount();
       const reconnect = await vi.waitFor(() => screen.getByRole("button", { name: "Reconectar" }));
-      expect(screen.getByText("El atajo se desconectó y ya no abre tabear")).toBeTruthy();
+      expect(screen.getByText("El atajo se desconectó y ya no abre TaBear")).toBeTruthy();
       await act(async () => {
         fireEvent.click(reconnect);
       });
@@ -363,7 +363,7 @@ describe("application settings", () => {
 
       answers(PREFS, "Alt+Shift+L");
       await act(() => vi.advanceTimersByTimeAsync(1500));
-      expect(screen.queryByText("El atajo se desconectó y ya no abre tabear")).toBeNull();
+      expect(screen.queryByText("El atajo se desconectó y ya no abre TaBear")).toBeNull();
       expect(screen.getByText(/Presiona el botón/)).toBeTruthy();
     } finally {
       vi.useRealTimers();
@@ -378,7 +378,7 @@ describe("application settings", () => {
       window.dispatchEvent(new Event("focus"));
     });
     expect(
-      await screen.findByText("El atajo se desconectó y ya no abre tabear"),
+      await screen.findByText("El atajo se desconectó y ya no abre TaBear"),
     ).toBeInTheDocument();
   });
 

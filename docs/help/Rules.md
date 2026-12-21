@@ -1,6 +1,6 @@
 # Rules
 
-A rule tells tabear *"links like this one always open there"*, so it stops asking. You make them from the [[picker|The-Picker]] while you work, or from **Settings › Rules** before you need them.
+A rule tells TaBear *"links like this one always open there"*, so it stops asking. You make them from the [[picker|The-Picker]] while you work, or from **Settings › Rules** before you need them.
 
 ![The Rules page: Teams, Slack and some sites go to Vivaldi's work profile, others to Chrome or Firefox](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/en/03-rules.png)
 

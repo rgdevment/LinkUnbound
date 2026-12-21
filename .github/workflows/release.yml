@@ -2039,7 +2039,7 @@ jobs:
           	         intel: "${INTEL_SHA}"
 
           	  url "${BASE}/tabear-installer-${VERSION}-macos-#{arch}.dmg"
-          	  name "Tabear"
+          	  name "TaBear"
           	  name "LinkUnbound"
           	  desc "Browser picker that asks which browser opens each link${SUFFIX}"
           	  homepage "https://www.tabear.app"
@@ -2066,10 +2066,10 @@ jobs:
           	      ]
 
           	  caveats <<~EOS
-          	    tabear was previously called LinkUnbound. Your browsers, rules and settings
+          	    TaBear was previously called LinkUnbound. Your browsers, rules and settings
           	    carry over.${REPLACE_NOTE}
           	    The first upgrade from LinkUnbound may hand the default browser back to
-          	    Safari; set tabear as the default again and later upgrades keep it.
+          	    Safari; set TaBear as the default again and later upgrades keep it.
           	  EOS
           	end
           CASK

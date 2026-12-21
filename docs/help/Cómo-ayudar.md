@@ -1,6 +1,6 @@
 # Cómo ayudar
 
-tabear lo hace una sola persona en su tiempo libre. Toda ayuda cuenta, y casi ninguna necesita código.
+TaBear lo hace una sola persona en su tiempo libre. Toda ayuda cuenta, y casi ninguna necesita código.
 
 ## Úsalo y cuéntanos
 
@@ -11,11 +11,11 @@ tabear lo hace una sola persona en su tiempo libre. Toda ayuda cuenta, y casi ni
 
 ## Corre la voz
 
-No hay telemetría ni publicidad, así que la gente solo encuentra tabear cuando alguien lo recomienda. Una estrella en [GitHub](https://github.com/rgdevment/LinkUnbound), una valoración en [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC) o mencionárselo a un colega que hace malabares con navegadores, todo ayuda.
+No hay telemetría ni publicidad, así que la gente solo encuentra TaBear cuando alguien lo recomienda. Una estrella en [GitHub](https://github.com/rgdevment/LinkUnbound), una valoración en [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC) o mencionárselo a un colega que hace malabares con navegadores, todo ayuda.
 
 ## Apoya el trabajo
 
-tabear es gratuito y lo seguirá siendo. Si te ahorra un fastidio al día:
+TaBear es gratuito y lo seguirá siendo. Si te ahorra un fastidio al día:
 
 - [Patrocinar en GitHub](https://github.com/sponsors/rgdevment)
 - [Invítame un café](https://buymeacoffee.com/rgdevment)
@@ -28,7 +28,7 @@ No hace falta programar. Un idioma es una carpeta, `locales/<código>/`, que cop
 
 ## Programa
 
-tabear es un workspace de Cargo (Rust) más una ventana de ajustes en React sobre Tauri:
+TaBear es un workspace de Cargo (Rust) más una ventana de ajustes en React sobre Tauri:
 
 | Carpeta | Qué contiene |
 | :-- | :-- |
@@ -55,7 +55,7 @@ Todo pull request parte de un issue abierto: [abre uno](https://github.com/rgdev
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo nextest run --workspace    # cargo install cargo-nextest --locked
 bash scripts/rules.sh
 npm run lint --prefix app && npm test --prefix app
 ```

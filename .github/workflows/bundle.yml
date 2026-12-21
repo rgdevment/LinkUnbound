@@ -271,6 +271,8 @@ jobs:
           }
           want CFBundleExecutable linkunbound-shell
           want LSUIElement true
+          want CFBundleName TaBear
+          want CFBundleDisplayName TaBear
           want CFBundleIdentifier dev.rgdevment.linkunbound
           want LSMinimumSystemVersion 13.0
           want CFBundleURLTypes.0.CFBundleURLSchemes.0 http

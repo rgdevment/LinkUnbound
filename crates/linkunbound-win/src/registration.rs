@@ -704,8 +704,8 @@ mod tests {
     #[test]
     fn the_visible_texts_come_from_the_language_and_the_key_names_do_not_change() {
         for (code, description, friendly) in [
-            ("en", "Browser picker for Windows", "tabear URL"),
-            ("es", "Selector de navegador para Windows", "URL de tabear"),
+            ("en", "Browser picker for Windows", "TaBear URL"),
+            ("es", "Selector de navegador para Windows", "URL de TaBear"),
         ] {
             let root = scratch(&format!("texts-{code}"));
             scrub(&root);
@@ -746,7 +746,7 @@ mod tests {
     #[test]
     fn the_keys_keep_their_old_name_and_what_is_shown_says_the_new_one() {
         assert_eq!(KEY_NAME, "LinkUnbound");
-        assert_eq!(SHOWN_NAME, "tabear");
+        assert_eq!(SHOWN_NAME, "TaBear");
 
         let root = scratch("shown-apart");
         scrub(&root);
@@ -782,25 +782,25 @@ mod tests {
 
         assert_eq!(
             text(format!(r"{root}\Clients\StartMenuInternet\LinkUnbound"), ""),
-            "tabear"
+            "TaBear"
         );
         assert_eq!(
             text(
                 format!(r"{root}\LinkUnbound\Capabilities"),
                 "ApplicationName"
             ),
-            "tabear"
+            "TaBear"
         );
         assert_eq!(
             text(
                 format!(r"{root}\Classes\LinkUnboundURL\Application"),
                 "ApplicationName"
             ),
-            "tabear"
+            "TaBear"
         );
         assert_eq!(
             text(format!(r"{root}\Classes\linkunbound"), ""),
-            "URL:tabear"
+            "URL:TaBear"
         );
         scrub(&root);
     }

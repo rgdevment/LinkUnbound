@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/app/src-tauri/icons/128x128.png" width="110" height="110" alt="tabear"/>
+  <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/app/src-tauri/icons/128x128.png" width="110" height="110" alt="TaBear"/>
 </p>
 
-<h1 align="center">The tabear wiki</h1>
+<h1 align="center">The TaBear wiki</h1>
 
 <p align="center"><strong>You choose which browser opens every link.</strong><br/>No accounts. No subscriptions. No telemetry. No cloud.</p>
 
@@ -12,7 +12,7 @@
 
 You click a link in Teams, Slack, an email or a PDF, and it opens in whatever browser the system decided, in whatever profile was open last. Work ends up in your personal browser, personal things end up in the work one, and changing the default browser every week is not a plan.
 
-tabear makes itself the default browser and then asks **you**. If you already have a rule for that link, the right browser opens at once. If not, a small picker appears next to your pointer (on Wayland, where your desktop places it) and you choose with a click or a key, in a normal or a private window, in the profile you want.
+TaBear makes itself the default browser and then asks **you**. If you already have a rule for that link, the right browser opens at once. If not, a small picker appears next to your pointer (on Wayland, where your desktop places it) and you choose with a click or a key, in a normal or a private window, in the profile you want.
 
 It runs on **Windows**, **macOS** and **Linux**, it's free and open source, and the links you open never leave your computer.
 
@@ -37,9 +37,9 @@ It runs on **Windows**, **macOS** and **Linux**, it's free and open source, and 
 | :-- | :-- |
 | [The picker](The-Picker) | Choosing a browser, private windows, the six looks, grouped profiles and every key |
 | [Rules](Rules) | The four reaches, which rule wins, and the notice with *Undo* |
-| [Browsers and profiles](Browsers-and-Profiles) | What it detects, Chromium profiles, and adding a browser by hand |
+| [Browsers and profiles](Browsers-and-Profiles) | What it detects, profiles, and adding a browser by hand |
 | [Settings](Settings) | The six pages of the settings window |
-| [Links from other apps](Links-From-Other-Apps) | The `linkunbound://` address, for developers and power users |
+| [Links from other apps](Links-From-Other-Apps) | The `tabear://` address, for developers and power users |
 
 ## Your data and your copy
 
@@ -55,8 +55,8 @@ It runs on **Windows**, **macOS** and **Linux**, it's free and open source, and 
 
 ## Why it exists
 
-There is no company behind tabear. It's one developer who got tired of the operating system deciding which browser opens a link, built a tool to fix it, and shared it with whoever has the same itch. That's why there are no ads, no telemetry, no accounts and no premium version: what you install is the whole application, and the only thing it ever asks the network is whether a new version exists.
+There is no company behind TaBear. It's one developer who got tired of the operating system deciding which browser opens a link, built a tool to fix it, and shared it with whoever has the same itch. That's why there are no ads, no telemetry, no accounts and no premium version: what you install is the whole application, and the only thing it ever asks the network is whether a new version exists.
 
 ---
 
-tabear is free and open source under the GPL-3.0. The source, the issues and the releases are in the [main repository](https://github.com/rgdevment/LinkUnbound), and the project page is [tabear.app](https://www.tabear.app/).
+TaBear is free and open source under the GPL-3.0. The source, the issues and the releases are in the [main repository](https://github.com/rgdevment/LinkUnbound), and the project page is [tabear.app](https://www.tabear.app/).

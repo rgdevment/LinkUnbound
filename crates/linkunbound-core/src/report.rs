@@ -9,7 +9,7 @@ use crate::prefs::{Locale, Theme};
 use crate::runs::{DEAF, Runs, WITHOUT_GOODBYE};
 use crate::{Preferences, RuleSet, Scope};
 
-pub const FORMAT: &str = "tabear report, format 1";
+pub const FORMAT: &str = "TaBear report, format 1";
 /// What a GitHub issue body takes, in characters.
 pub const ISSUE_LIMIT: usize = 65_536;
 /// Below the issue's limit, so the form's own fields still fit beside the report.
@@ -768,7 +768,7 @@ mod tests {
     fn the_report_opens_with_its_format_and_one_line_per_topic_in_order() {
         let out = plain(&[]);
         let mut lines = out.lines();
-        assert_eq!(lines.next(), Some("tabear report, format 1"));
+        assert_eq!(lines.next(), Some("TaBear report, format 1"));
         let mut from = 0;
         for key in [
             "app:",
@@ -1195,7 +1195,7 @@ mod tests {
         let size = out.chars().count();
         assert!(size <= BUDGET, "{size} characters");
         assert!(size < ISSUE_LIMIT);
-        assert!(out.starts_with("tabear report, format 1\n"));
+        assert!(out.starts_with("TaBear report, format 1\n"));
         assert!(out.contains("\nwhat went wrong\n"));
         assert!(out.contains("\nlast lines\n"));
         assert!(out.contains("\nrules: 5000\n"));

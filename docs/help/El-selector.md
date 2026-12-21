@@ -5,7 +5,7 @@ El selector es la ventanita que aparece cuando un enlace no tiene [[regla|Reglas
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es-light.png" alt="El selector en el estilo Tabear, con los perfiles de Chrome y Firefox agrupados bajo su navegador"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es-light.png" alt="El selector en el estilo TaBear, con los perfiles de Chrome y Firefox agrupados bajo su navegador"/>
   </picture>
 </p>
 
@@ -20,8 +20,8 @@ El selector es la ventanita que aparece cuando un enlace no tiene [[regla|Reglas
 | Acción | Qué hace |
 | :-- | :-- |
 | Clic en un navegador o un perfil, o su **tecla** | Abre el enlace ahí |
-| **`↑`** **`↓`**, y luego **`Enter`** | Recorre los destinos y abre el elegido. En Tabear y Mosaico saltan de una fila de tarjetas a la siguiente |
-| **`←`** **`→`** | En Tabear, Mosaico y Compacto recorren los destinos, perfiles incluidos; en los demás estilos cambian el alcance |
+| **`↑`** **`↓`**, y luego **`Enter`** | Recorre los destinos y abre el elegido. En TaBear y Mosaico saltan de una fila de tarjetas a la siguiente |
+| **`←`** **`→`** | En TaBear, Mosaico y Compacto recorren los destinos, perfiles incluidos; en los demás estilos cambian el alcance |
 | Mantener **`Shift`** al elegir | Lo abre en una **ventana privada** |
 | **`Ctrl+P`** (`⌘P` en Mac), o la píldora **Privada** | Fija la ventana privada, para no tener que mantener Shift |
 | **`Ctrl+C`** (`⌘C`), o *Copiar la dirección* | Copia el enlace y no abre nada |
@@ -31,7 +31,7 @@ El selector es la ventanita que aparece cuando un enlace no tiene [[regla|Reglas
 
 Cada destino tiene su tecla: primero `1`–`9`, luego `Q W E R T Y`, `A S D F G H` y `Z X C V B N`. Las teclas siguen el orden de **Ajustes › Navegadores**, y cada perfil puede tener la suya propia en la pantalla de su navegador. La tecla de un perfil es la misma en todos los estilos, agrupado o no.
 
-Un navegador sin modo privado (o uno personalizado sin su *argumento de ventana privada*) no puede abrirse en privado; tabear no adivina el argumento, porque uno equivocado hace que algunos navegadores abran una página de error.
+Un navegador sin modo privado (o uno personalizado sin su *argumento de ventana privada*) no puede abrirse en privado; TaBear no adivina el argumento, porque uno equivocado hace que algunos navegadores abran una página de error.
 
 ## Recordar la elección: los alcances
 
@@ -72,10 +72,10 @@ En **Ajustes › Apariencia › Selector › Estilo**:
 
 | Estilo | Para qué | Cómo se ve |
 | :-- | :-- | :-- |
-| **Tabear** (el predeterminado) | Tarjetas y oso | tabear se asoma sobre el selector, mira el navegador que apuntas y se pone antifaz en privado. Tarjetas de a tres por fila |
+| **TaBear** (el predeterminado) | Tarjetas y oso | TaBear se asoma sobre el selector, mira el navegador que apuntas y se pone antifaz en privado. Tarjetas de a tres por fila |
 | **Clásico** | Lista | Una fila por destino, con el perfil bajo el nombre. Muestra nueve filas y el resto se desplaza por debajo |
 | **Mosaico** | Cuadrícula | Una hoja de tarjetas que muestra todos los perfiles de un vistazo. Útil cuando tienes muchos |
-| **Compacto** | Solo íconos | Los íconos en fila, con el perfil en una insignia y tabear asomado detrás; `←` `→` los recorren |
+| **Compacto** | Solo íconos | Los íconos en fila, con el perfil en una insignia y TaBear asomado detrás; `←` `→` los recorren |
 | **Teclas** | Para el teclado | Una fila por destino con su tecla grande delante; abajo dice qué hace cada tecla |
 | **Texto** | Sin íconos | Una línea por navegador, su nombre en negrita y sus perfiles como palabras con su tecla |
 
@@ -89,7 +89,7 @@ El selector usa el material del sistema: **Acrylic** en Windows 11, **Liquid Gla
 
 ## Actualizaciones en el selector
 
-Cuando hay una versión nueva, aparece una franja arriba del selector: *Versión 2.x lista*, con **Actualizar** y **Ahora no**. Al presionar Actualizar se instala y tabear se reinicia solo. Más en [[Actualizaciones]].
+Cuando hay una versión nueva, aparece una franja arriba del selector: *Versión 2.x lista*, con **Actualizar** y **Ahora no**. Al presionar Actualizar se instala y TaBear se reinicia solo. Más en [[Actualizaciones]].
 
 ## Cuando algo falla
 
