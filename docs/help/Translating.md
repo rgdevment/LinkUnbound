@@ -128,9 +128,10 @@ say comes from it.
 ## Start from an issue
 
 Every pull request starts from an open issue, and a check looks for the link.
-[Open one](https://github.com/rgdevment/LinkUnbound/issues/new/choose): **New translation** for a language, or **Translation fix** for a
-wording. It takes a minute, tells everybody what you are working on, and you do
-not need to wait for an answer. Keep its number for the pull request.
+[Open one](https://github.com/rgdevment/LinkUnbound/issues/new/choose): **New
+translation** for a language, or **Translation fix** for a wording. It takes a
+minute, tells everybody what you are working on, and you do not need to wait for
+an answer. Keep its number for the pull request.
 
 ## Send it from the GitHub website
 
@@ -193,13 +194,13 @@ translation stays yours (you keep the copyright).
 
 ## What the checks say
 
-The checks of a pull request wait for a maintainer to start them, when you open it
-and after every change you push, so they show as waiting until then. The
-**Locales** check reads every folder in `locales`. If something is wrong, it marks the file and the line in the **Files
-changed** tab of your pull request, and the **Checks** tab lists every message.
-Fix it by pressing the pencil on the file in your pull request; the check runs
-again once a maintainer starts it. Each message names the file, the key and the line, and says
-what to do.
+The checks of a pull request wait for a maintainer to start them, when you open
+it and after every change you push, so they show as waiting until then. The
+**Locales** check reads every folder in `locales`. If something is wrong, it
+marks the file and the line in the **Files changed** tab of your pull request,
+and the **Checks** tab lists every message. Fix it by pressing the pencil on the
+file in your pull request; the check runs again once a maintainer starts it.
+Each message names the file, the key and the line, and says what to do.
 
 | It says | What it means | What to do |
 | :-- | :-- | :-- |
@@ -244,8 +245,9 @@ will help.
 - Keep the title in English, in the form `feat(i18n): add German` or
   `fix(i18n): correct the German wording of the update notice`: it becomes the
   line in the project's history.
-- The rest of the description can be short, and in English or in the language you are
-  translating. Say what you translated and, for a correction, what read wrong.
+- The rest of the description can be short, and in English or in the language
+  you are translating. Say what you translated and, for a correction, what read
+  wrong.
 - **Do not put configuration or notes of any tool** in the pull request, only the
   translation.
 - Your translation is released under the project's licence; see

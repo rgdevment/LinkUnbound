@@ -217,7 +217,8 @@ A pull request carries the change and nothing about how it was made:
 
 Keep them out with your global gitignore or `.git/info/exclude`, not with this
 repository's `.gitignore`. What the project shares on purpose (`AGENTS.md`,
-`.editorconfig`, `rust-toolchain.toml`, `rustfmt.toml`, `.cargo/`, `hooks/`) is already here.
+`.editorconfig`, `rust-toolchain.toml`, `rustfmt.toml`, `.cargo/`, `hooks/`) is
+already here.
 
 ## Translations
 

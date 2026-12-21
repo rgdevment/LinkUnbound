@@ -60,7 +60,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
           FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          changed=$(git -c core.quotepath=false diff --no-renames --name-only "$BASE...$HEAD")
+          changed=$(git -c core.quotepath=false diff --no-renames --name-only "origin/$GITHUB_BASE_REF...$HEAD")
           if [ "$FORK" = "true" ] && [ -n "$changed" ] && ! grep -qv '^locales/' <<< "$changed"; then
             echo "only translations, from a fork: the title below is the one that stays"
             exit 0
