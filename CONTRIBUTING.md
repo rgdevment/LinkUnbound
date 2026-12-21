@@ -104,8 +104,9 @@ cargo test --workspace
 npm run lint --prefix app && npm run build --prefix app && npm test --prefix app
 ```
 
-On Linux without a display, put `xvfb-run -a` before `cargo test`. Three more, only
-when you touch what they read:
+`cargo test` includes the end-to-end tests, which start a resident of their own on
+Windows and macOS and never reach the one you may have running. On Linux without a
+display, put `xvfb-run -a` before it. Three more, only when you touch what they read:
 
 | You changed | Run |
 | :-- | :-- |
@@ -148,10 +149,11 @@ If you have only one system, say so in the pull request and CI covers the others
 
 ## Style and tests
 
+**Comments default to none.** Write one only where a future reader would be
+surprised without it: a hidden constraint, a workaround, a subtle invariant. One
+line, never to narrate the code, and no `TODO`.
+
 - **Descriptive names**, in English, in code and comments alike.
-- **No comments**, unless a future reader would be surprised without one: a hidden
-  constraint, a workaround, a subtle invariant. One line, with no `TODO`, `NOTE` or
-  `FIX`. Four comment lines in a row fail the build.
 - **Business logic lives in `crates/linkunbound-core`.** It depends on neither Tauri
   nor any platform API.
 - **The core and the platform crate never print or panic.** The picker inherits the
