@@ -1,8 +1,8 @@
 # Navegadores y perfiles
 
-## Qué detecta tabear
+## Qué detecta TaBear
 
-Al iniciar, tabear le pregunta al sistema qué navegadores hay instalados: el registro en Windows, Launch Services en Mac y las aplicaciones de escritorio en Linux. Cualquier navegador que el sistema conozca aparece, con su ícono. No hay que configurar nada.
+Al iniciar, TaBear le pregunta al sistema qué navegadores hay instalados: el registro en Windows, Launch Services en Mac y las aplicaciones de escritorio en Linux. Cualquier navegador que el sistema conozca aparece, con su ícono. No hay que configurar nada.
 
 <p align="center">
   <picture>
@@ -19,9 +19,9 @@ También lee los **perfiles** de cada navegador, con los nombres que les diste, 
 | **Firefox** y sus parientes (LibreWolf, Waterfox, Zen…) | `profiles.ini` y el gestor nuevo de perfiles de Firefox | Nombre y carpeta |
 | **Safari** | — | Un solo destino: Safari no deja que otra aplicación abra un perfil concreto |
 
-Donde el navegador no trae color, tabear le asigna uno que puedes cambiar. El correo y el nombre de la cuenta nunca se leen. Cada canal lee sus propios perfiles, así que Chrome Beta no ofrece los de Chrome. Un Chromium que agregaste a mano (una copia portable, una instalación de Scoop) también lista sus perfiles, leídos de su `--user-data-dir=` o de la carpeta de datos que está junto al programa.
+Donde el navegador no trae color, TaBear le asigna uno que puedes cambiar. El correo y el nombre de la cuenta nunca se leen. Cada canal lee sus propios perfiles, así que Chrome Beta no ofrece los de Chrome. Un Chromium que agregaste a mano (una copia portable, una instalación de Scoop) también lista sus perfiles, leídos de su `--user-data-dir=` o de la carpeta de datos que está junto al programa.
 
-Un perfil que acabas de crear aparece la próxima vez que se abre el selector: tabear nota que cambió el archivo de perfiles y vuelve a leerlo.
+Un perfil que acabas de crear aparece la próxima vez que se abre el selector: TaBear nota que cambió el archivo de perfiles y vuelve a leerlo.
 
 ## Ajustes › Navegadores
 
@@ -51,7 +51,7 @@ Abre un navegador para ver sus perfiles y opciones. Con cada **perfil** puedes:
 - **Cambiarle el color**, el que lo distingue en el selector cuando no tiene foto.
 - **Darle su propia tecla** (en *Editar*). Si la dejas vacía, usa la que le toca: `1`–`9`, luego `Q W E R T Y`, `A S D F G H` y `Z X C V B N`. Dos perfiles no pueden compartir tecla.
 
-Bajo cada perfil se ve su carpeta y de dónde salió su color: *color de Chrome*, *foto de la cuenta* o *color asignado por tabear*.
+Bajo cada perfil se ve su carpeta y de dónde salió su color: *color de Chrome*, *foto de la cuenta* o *color asignado por TaBear*.
 
 Con el **navegador** puedes:
 
@@ -64,13 +64,13 @@ Un navegador con un solo perfil aparece en el selector solo con su nombre.
 
 ## Crear un perfil
 
-tabear no crea perfiles: los guarda el navegador. En Chromium y Firefox, **Nuevo perfil** abre una guía de tres pasos y su botón abre el gestor de perfiles del propio navegador. Crea el perfil ahí, con el nombre y el color que quieras, y vuelve a la ventana de ajustes: tabear relee los perfiles al recuperar el foco y marca los nuevos con la etiqueta *Nuevo*. Ya están en el selector.
+TaBear no crea perfiles: los guarda el navegador. En Chromium y Firefox, **Nuevo perfil** abre una guía de tres pasos y su botón abre el gestor de perfiles del propio navegador. Crea el perfil ahí, con el nombre y el color que quieras, y vuelve a la ventana de ajustes: TaBear relee los perfiles al recuperar el foco y marca los nuevos con la etiqueta *Nuevo*. Ya están en el selector.
 
 **Administrar en …** abre ese mismo gestor para renombrar o borrar perfiles.
 
 ## Ventanas privadas
 
-tabear conoce el argumento de ventana privada que espera cada familia:
+TaBear conoce el argumento de ventana privada que espera cada familia:
 
 | Familia | Argumento |
 | :-- | :-- |

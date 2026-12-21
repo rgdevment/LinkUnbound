@@ -1,6 +1,6 @@
 # Coming from 1.x
 
-tabear 2.0 is a rewrite of LinkUnbound 1.x: a new picker, a new settings window, rules by app, and its own format for rules and preferences. It doesn't promise to carry over everything from LinkUnbound 1.x. It starts from what it can read and keeps the rest out of the way, so you can always go back.
+TaBear 2.0 is a rewrite of LinkUnbound 1.x: a new picker, a new settings window, rules by app, and its own format for rules and preferences. It doesn't promise to carry over everything from LinkUnbound 1.x. It starts from what it can read and keeps the rest out of the way, so you can always go back.
 
 ## Windows
 
@@ -17,7 +17,7 @@ A Store copy of 1.x kept its files inside its package, and those aren't read: yo
 2.0 has a new bundle identifier (`dev.rgdevment.linkunbound`; 1.x was `com.rgdevment.linkunbound`), so macOS sees them as **two different applications**. Nothing from 1.x is read.
 
 1. Quit 1.x and remove it. If 2.0 notices that 1.x is still installed, **Settings › Defaults** offers **Remove the older version**, which moves it to the Trash.
-2. Open 2.0's settings and set tabear as the default browser again (**Links › Set**).
+2. Open 2.0's settings and set TaBear as the default browser again (**Links › Set**).
 3. If an old entry is left in System Settings › General › Login Items, remove it.
 
 If you installed the previous cask with Homebrew (`linkunbound`), Homebrew migrates it to `tabear` automatically.

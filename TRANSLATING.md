@@ -1,6 +1,6 @@
-# Translating tabear
+# Translating TaBear
 
-You can bring tabear to your language, or fix a translation that reads
+You can bring TaBear to your language, or fix a translation that reads
 wrong, **without writing any code**. A translation is a folder of text files,
 sent as a pull request on GitHub. It takes an afternoon at most, and you can
 stop halfway: what is not translated simply shows in the base language or in
@@ -64,8 +64,8 @@ Inside, the folder has these files:
 | `shell/notices.json` | Notices and messages the app shows. |
 | `shell/update.json` | Update messages. |
 | `shell/installer.json` | The Windows installer and uninstaller. |
-| `shell/macos_system.json` | What macOS shows for tabear: why it asks for your folders, and the name of the files it opens. |
-| `shell/registry.json` | How Windows names tabear in its settings (the app's description and its link type). |
+| `shell/macos_system.json` | What macOS shows for TaBear: why it asks for your folders, and the name of the files it opens. |
+| `shell/registry.json` | How Windows names TaBear in its settings (the app's description and its link type). |
 | `shell/package.json` | How the installed app describes itself to the system: the Microsoft Store package and the app's description. Leave `package_display_name` as it is in English: the Store only accepts a name reserved for the app, so a new one is reserved first. |
 
 The diagnostic report (Settings → About) is not translated: it is always written in English, so whoever reads it in an issue can.
@@ -334,4 +334,4 @@ will help.
   [License and CLA](CONTRIBUTING.md#license-and-cla).
 
 Thank you. A translation is the most useful thing a person who does not code can
-give to tabear.
+give to TaBear.

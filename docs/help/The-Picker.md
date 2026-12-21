@@ -5,7 +5,7 @@ The picker is the small window that appears when a link has no [[rule|Rules]]: n
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-en-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-en-light.png" alt="The picker in the Tabear look, with the Chrome and Firefox profiles grouped under their browser"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-en-light.png" alt="The picker in the TaBear look, with the Chrome and Firefox profiles grouped under their browser"/>
   </picture>
 </p>
 
@@ -20,8 +20,8 @@ The picker is the small window that appears when a link has no [[rule|Rules]]: n
 | Action | What it does |
 | :-- | :-- |
 | Click a browser or a profile, or press its **key** | Opens the link there |
-| **`↑`** **`↓`**, then **`Enter`** | Moves between destinations and opens the one chosen. In Tabear and Tiles they jump from one row of cards to the next |
-| **`←`** **`→`** | In Tabear, Tiles and Compact they move between destinations, profiles included; in the other looks they change the reach |
+| **`↑`** **`↓`**, then **`Enter`** | Moves between destinations and opens the one chosen. In TaBear and Tiles they jump from one row of cards to the next |
+| **`←`** **`→`** | In TaBear, Tiles and Compact they move between destinations, profiles included; in the other looks they change the reach |
 | Hold **`Shift`** while choosing | Opens it in a **private window** |
 | **`Ctrl+P`** (`⌘P` on a Mac), or the **Private** pill | Pins the private window, so you don't have to hold Shift |
 | **`Ctrl+C`** (`⌘C`), or *Copy the address* | Copies the link and opens nothing |
@@ -31,7 +31,7 @@ The picker is the small window that appears when a link has no [[rule|Rules]]: n
 
 Every destination has its key: first `1`–`9`, then `Q W E R T Y`, `A S D F G H` and `Z X C V B N`. The keys follow the order of **Settings › Browsers**, and each profile can have its own on its browser's screen. A profile's key is the same in every look, grouped or not.
 
-A browser without a private mode (or a custom one without its *private window argument*) can't be opened privately; tabear won't guess the switch, because a wrong one makes some browsers open an error page.
+A browser without a private mode (or a custom one without its *private window argument*) can't be opened privately; TaBear won't guess the switch, because a wrong one makes some browsers open an error page.
 
 ## Remembering the choice: reaches
 
@@ -72,10 +72,10 @@ Under **Settings › Appearance › Picker › Look**:
 
 | Look | For | What it looks like |
 | :-- | :-- | :-- |
-| **Tabear** (the default) | Cards and bear | tabear peeks over the picker, looks at the browser you point to and puts on a mask in private. Cards, three to a row |
+| **TaBear** (the default) | Cards and bear | TaBear peeks over the picker, looks at the browser you point to and puts on a mask in private. Cards, three to a row |
 | **Classic** | List | One row per destination, with the profile under the name. It shows nine rows and the rest scroll underneath |
 | **Tiles** | Mosaic | A sheet of tiles that shows every profile at a glance. Handy when you have many |
-| **Compact** | Icons only | The icons in a row, with the profile in a badge and tabear peeking from behind; `←` `→` move between them |
+| **Compact** | Icons only | The icons in a row, with the profile in a badge and TaBear peeking from behind; `←` `→` move between them |
 | **Keys** | For the keyboard | One row per destination with its key drawn large in front; the foot says what each key does |
 | **Text** | No icons | A line per browser, its name in bold and its profiles as words with their keys |
 
@@ -89,7 +89,7 @@ The picker sits on the system's own material: **Acrylic** on Windows 11, **Liqui
 
 ## Updates in the picker
 
-When a new version is available, a strip appears at the top of the picker: *Version 2.x ready*, with **Update** and **Not now**. Pressing Update installs it and tabear restarts on its own. More in [[Updates]].
+When a new version is available, a strip appears at the top of the picker: *Version 2.x ready*, with **Update** and **Not now**. Pressing Update installs it and TaBear restarts on its own. More in [[Updates]].
 
 ## When something fails
 

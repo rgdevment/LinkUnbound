@@ -1,6 +1,6 @@
 # First steps
 
-tabear only sees a link when the system sends it there, so the one thing to do after installing is make it the **default browser**. Opening tabear by hand, from the Start menu or from Applications, brings up its settings window; the **Defaults** page is where that happens. It shows, type by type, which app opens links and web pages today.
+TaBear only sees a link when the system sends it there, so the one thing to do after installing is make it the **default browser**. Opening TaBear by hand, from the Start menu or from Applications, brings up its settings window; the **Defaults** page is where that happens. It shows, type by type, which app opens links and web pages today.
 
 ## Make it the default browser
 
@@ -8,27 +8,27 @@ tabear only sees a link when the system sends it there, so the one thing to do a
 
 Windows doesn't let any application make itself the default: you choose it in Windows' own Settings.
 
-1. In tabear's settings, page **Defaults**, press **Open tabear in Windows Settings**.
-2. Windows opens on tabear's page under Settings › Apps › Default apps, not the general list. Press **Set default**.
-3. On the same Windows page you can also pick it for `.pdf`, `.svg` and other optional types, if you want those to go through the picker too. In tabear, **Change in Windows** next to each type takes you there.
+1. In TaBear's settings, page **Defaults**, press **Open TaBear in Windows Settings**.
+2. Windows opens on TaBear's page under Settings › Apps › Default apps, not the general list. Press **Set default**.
+3. On the same Windows page you can also pick it for `.pdf`, `.svg` and other optional types, if you want those to go through the picker too. In TaBear, **Change in Windows** next to each type takes you there.
 
-Back in tabear, the page checks each type and says *tabear receives all your links*, or how many types are missing.
+Back in TaBear, the page checks each type and says *TaBear receives all your links*, or how many types are missing.
 
 A copy from the Microsoft Store is registered by its package, so it's chosen under Windows **Settings › Apps › Default apps**.
 
 ### macOS
 
-1. In tabear's settings, page **Defaults**, press **Use tabear for everything**.
-2. macOS asks you to confirm just once: choose **Use "tabear"**.
+1. In TaBear's settings, page **Defaults**, press **Use TaBear for everything**.
+2. macOS asks you to confirm just once: choose **Use "TaBear"**.
 
-That's it. Local `.html` and `.xhtml` files also go through tabear; `.svg` only if you choose it for them in Finder.
+That's it. Local `.html` and `.xhtml` files also go through TaBear; `.svg` only if you choose it for them in Finder.
 
 If the button doesn't work, you can do the same from **System Settings › Desktop & Dock › Default web browser**.
 
 ### Linux
 
-1. In tabear's settings, page **Defaults**, press **Set everything now**.
-2. tabear takes the role of web browser for your account at once in your default applications (`mimeapps.list`), for `http`, `https`, `.html` and `.xhtml`, with no dialogs, and remembers the browser that had it.
+1. In TaBear's settings, page **Defaults**, press **Set everything now**.
+2. TaBear takes the role of web browser for your account at once in your default applications (`mimeapps.list`), for `http`, `https`, `.html` and `.xhtml`, with no dialogs, and remembers the browser that had it.
 3. Each type can be set or given back on its own with **Set**. If another program changes it later, the page shows who has it.
 
 No password and no permission is involved: it's a setting of your own account. **Stop being the default browser** gives the links back to the browser that had them.
@@ -45,7 +45,7 @@ When you notice you always answer the same thing for a site or an app, make a [[
 
 ## Where the app lives
 
-tabear runs in the background, in the **system tray** on Windows and Linux and the **menu bar** on a Mac. It doesn't appear in the Dock or the taskbar.
+TaBear runs in the background, in the **system tray** on Windows and Linux and the **menu bar** on a Mac. It doesn't appear in the Dock or the taskbar.
 
 - **Double-click** the icon, or **right-click › Settings**, to open the settings window.
 - **Right-click › Exit** stops it. Closing the settings window does *not* stop it: the part that receives links keeps running.
@@ -53,6 +53,6 @@ tabear runs in the background, in the **system tray** on Windows and Linux and t
 
 On Windows, a new tray icon starts in the hidden area behind the **`^`** arrow at the right of the taskbar. Drag it onto the bar, or turn it on under Windows Settings › Personalization › Taskbar › Other system tray icons.
 
-On Linux, a click on the icon opens Settings. GNOME shows the icon only with the AppIndicator extension, which Ubuntu brings turned on; without it, open tabear from the app list. See [[Troubleshooting|Troubleshooting#linux]].
+On Linux, a click on the icon opens Settings. GNOME shows the icon only with the AppIndicator extension, which Ubuntu brings turned on; without it, open TaBear from the app list. See [[Troubleshooting|Troubleshooting#linux]].
 
 With **Application › Launch at system startup** on, it starts with your session and the first link of the day opens instantly.

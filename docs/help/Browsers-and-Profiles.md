@@ -1,8 +1,8 @@
 # Browsers and profiles
 
-## What tabear detects
+## What TaBear detects
 
-On start, tabear asks the system which browsers are installed: the registry on Windows, Launch Services on a Mac and the desktop applications on Linux. Any browser the system knows about shows up, with its icon. Nothing has to be configured.
+On start, TaBear asks the system which browsers are installed: the registry on Windows, Launch Services on a Mac and the desktop applications on Linux. Any browser the system knows about shows up, with its icon. Nothing has to be configured.
 
 <p align="center">
   <picture>
@@ -19,9 +19,9 @@ It also reads each browser's **profiles**, with the names you gave them, on Wind
 | **Firefox** and its relatives (LibreWolf, Waterfox, Zen…) | `profiles.ini` and Firefox's new profile manager | Name and folder |
 | **Safari** | — | A single destination: Safari doesn't let another app open a specific profile |
 
-Where the browser gives no color, tabear assigns one you can change. The account's email and name are never read. Each channel reads its own profiles, so Chrome Beta doesn't offer Chrome's. A Chromium you added by hand (a portable copy, a Scoop install) lists its profiles too, read from its `--user-data-dir=` or from the data folder next to the program.
+Where the browser gives no color, TaBear assigns one you can change. The account's email and name are never read. Each channel reads its own profiles, so Chrome Beta doesn't offer Chrome's. A Chromium you added by hand (a portable copy, a Scoop install) lists its profiles too, read from its `--user-data-dir=` or from the data folder next to the program.
 
-A profile you just created shows up the next time the picker opens: tabear notices that the profile file changed and reads it again.
+A profile you just created shows up the next time the picker opens: TaBear notices that the profile file changed and reads it again.
 
 ## Settings › Browsers
 
@@ -51,7 +51,7 @@ Open a browser to see its profiles and options. With each **profile** you can:
 - **Change its color**, the one that tells it apart in the picker when it has no picture.
 - **Give it its own key** (under *Edit*). Left empty, it uses the next one in line: `1`–`9`, then `Q W E R T Y`, `A S D F G H` and `Z X C V B N`. Two profiles can't share a key.
 
-Under each profile you see its folder and where its color came from: *color from Chrome*, *account photo* or *color assigned by tabear*.
+Under each profile you see its folder and where its color came from: *color from Chrome*, *account photo* or *color assigned by TaBear*.
 
 With the **browser** you can:
 
@@ -64,13 +64,13 @@ A browser with a single profile shows in the picker with just its name.
 
 ## Creating a profile
 
-tabear doesn't create profiles: the browser keeps them. In Chromium and Firefox, **New profile** opens a three-step guide whose button opens the browser's own profile manager. Create the profile there, with the name and color you like, and come back to the settings window: tabear reads the profiles again when it gets the focus back and marks the new ones with a *New* tag. They're already in the picker.
+TaBear doesn't create profiles: the browser keeps them. In Chromium and Firefox, **New profile** opens a three-step guide whose button opens the browser's own profile manager. Create the profile there, with the name and color you like, and come back to the settings window: TaBear reads the profiles again when it gets the focus back and marks the new ones with a *New* tag. They're already in the picker.
 
 **Manage in …** opens that same manager to rename or delete profiles.
 
 ## Private windows
 
-tabear knows the private-window switch each family expects:
+TaBear knows the private-window switch each family expects:
 
 | Family | Switch |
 | :-- | :-- |
