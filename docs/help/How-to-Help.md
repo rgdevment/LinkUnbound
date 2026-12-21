@@ -33,8 +33,10 @@ tabear is a Cargo workspace (Rust) plus a React settings window on Tauri:
 | Folder | What's in it |
 | :-- | :-- |
 | `crates/linkunbound-core` | Pure Rust: URLs, rules, browsers, preferences, the update feed. No platform APIs |
+| `crates/linkunbound-platform` | What the rest asks of any system: folders, launching, local files |
 | `crates/linkunbound-win` | Windows: registration, detection, icons, startup |
 | `crates/linkunbound-mac` | macOS: Launch Services, Apple Events, icons, login item |
+| `crates/linkunbound-linux` | Linux: desktop entries, portals, Wayland and X11, tray |
 | `crates/linkunbound-shell` | The resident: the Slint picker and notice, tray, single instance |
 | `app/` | The settings window (React) and its Tauri side |
 
@@ -48,18 +50,19 @@ bash scripts/sidecar.sh
 cd app && npm run tauri dev
 ```
 
-Before opening a pull request:
+Every pull request starts from an open issue: [open one](https://github.com/rgdevment/LinkUnbound/issues/new/choose) or pick one, and write `Refs #123` in the description with its number. Before opening it:
 
 ```sh
 cargo fmt --all
-cargo clippy --workspace --all-targets
+cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+bash scripts/rules.sh
 npm run lint --prefix app && npm test --prefix app
 ```
 
-Work on `main` for 2.x; `v1-stable` only takes security and crash fixes for 1.4.x. Commit subjects follow Conventional Commits. The first pull request asks you to sign a one-time [CLA](https://github.com/rgdevment/LinkUnbound/blob/main/CLA.md); you keep the copyright on your work.
+Branch from the latest `main`, as `kind/what`. Commit subjects follow Conventional Commits. The first pull request asks you to sign a one-time [CLA](https://github.com/rgdevment/LinkUnbound/blob/main/CLA.md); you keep the copyright on your work.
 
-Everything else (architecture on each system, conventions, the hooks) is in [CONTRIBUTING.md](https://github.com/rgdevment/LinkUnbound/blob/main/CONTRIBUTING.md).
+Everything else (what each system needs, architecture, conventions, the hooks) is in [CONTRIBUTING.md](https://github.com/rgdevment/LinkUnbound/blob/main/CONTRIBUTING.md).
 
 ## Improve this wiki
 

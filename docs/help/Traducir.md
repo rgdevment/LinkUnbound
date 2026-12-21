@@ -71,7 +71,7 @@ La izquierda (`"save"`) es la **clave**, el nombre que la app le da a ese texto.
    "profiles_other": "{{count}} profiles",
    ```
 
-   La app elige la forma según el número. Escribe en `_one` el texto para exactamente uno y en `_other` el de cualquier otro número. Algunos idiomas necesitan más formas (`_few`, `_many`, `_zero`, `_two`); si el tuyo las necesita, añádelas junto a estas con el mismo patrón. Están [listadas por idioma aquí](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html).
+   La app elige la forma según el número. Escribe en `_one` el texto para exactamente uno y en `_other` el de cualquier otro número. Algunos idiomas necesitan más formas (`_few`, `_many`, `_zero`, `_two`); si el tuyo las necesita, agrégalas junto a estas con el mismo patrón. Están [listadas por idioma aquí](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html).
 6. **Las claves son opcionales.** Borra la línea entera o déjala en inglés: lo que no traduzcas sale en el idioma base (`es-CL` cae en `es`) y, si no, en inglés. Una traducción a medias ya funciona y la puedes terminar tú u otra persona después.
 7. **Sé breve.** El texto cabe dentro de botones y ventanas pequeñas. Si tu traducción es mucho más larga que el inglés, prefiere una redacción más corta.
 8. **Usa un registro neutro**, como hablaría un programa a cualquiera, sin jerga ni palabras regionales.
@@ -89,6 +89,10 @@ El idioma base (`es`) debe existir en `locales`; lo que la variante no diga vien
 
 ---
 
+## Empieza por un issue
+
+Todo pull request parte de un issue abierto, y una comprobación busca el enlace. [Abre uno](https://github.com/rgdevment/LinkUnbound/issues/new/choose): **New translation** para un idioma nuevo o **Translation fix** para corregir un texto. Lleva un minuto, avisa a los demás en qué trabajas y no hace falta que esperes respuesta. Guarda su número para el pull request.
+
 ## Envíalo desde la web de GitHub
 
 No necesitas nada en tu computadora: un navegador y tu cuenta de GitHub.
@@ -100,10 +104,10 @@ No necesitas nada en tu computadora: un navegador y tu cuenta de GitHub.
 3. Vuelve a [`locales`](https://github.com/rgdevment/LinkUnbound/tree/main/locales) y elige **Add file → Create new file**.
 4. En el cuadro del nombre escribe `locales/`, tu código y la ruta del archivo, por ejemplo `locales/de/meta.json`. Cada `/` que escribes crea una carpeta, así que `locales/de/app/settings.json` crea `de` y `app` solo.
 5. Pega el texto y traduce los valores (en `meta.json`, pon el `name`).
-6. Haz clic en **Commit changes…**. Con el **primer** archivo, elige **Create a new branch for this commit and start a pull request**, ponle un nombre a la rama como `add-german` y haz clic en **Propose changes**. En la página siguiente haz clic en **Create pull request**.
-7. Con el resto de archivos, repite los pasos 2 a 5 **en la misma rama**: abre el selector de ramas arriba a la izquierda, elige la tuya (vive en tu fork) y, al hacer clic en **Commit changes…**, deja marcado **Commit directly to the `add-german` branch**. Cada archivo que agregues aparece solo en tu pull request.
+6. Haz clic en **Commit changes…**. Con el **primer** archivo, elige **Create a new branch for this commit and start a pull request**, ponle a la rama el nombre `feat/german` y haz clic en **Propose changes**. En la página siguiente ponle al pull request un título como `feat(i18n): add German`, escribe `Refs #123` en la descripción, con el número de tu issue, y haz clic en **Create pull request**.
+7. Con el resto de archivos, repite los pasos 2 a 5 **en la misma rama**: abre el selector de ramas arriba a la izquierda, elige la tuya (vive en tu fork) y, al hacer clic en **Commit changes…**, deja marcado **Commit directly to the `feat/german` branch**. Cada archivo que agregues aparece solo en tu pull request.
 
-GitHub te pedirá hacer un fork del proyecto la primera vez; acepta, así contribuye quien no es del proyecto. Ponle al pull request un título corto como `feat(i18n): add German`. Un pull request al que aún le faltan archivos está bien: la comprobación **Locales** dice cuáles, y puedes terminar cuando quieras.
+GitHub te pedirá hacer un fork del proyecto la primera vez; acepta, así contribuye quien no es del proyecto. Los nombres que GitHub le da a cada commit (`Create meta.json`) pueden quedar como están: solo el título del pull request llega al historial del proyecto. Un pull request al que aún le faltan archivos está bien: la comprobación **Locales** dice cuáles, y puedes terminar cuando quieras.
 
 Si ya tienes los archivos en tu computadora, hay un atajo: en tu rama elige **Add file → Upload files** y arrastra la carpeta entera.
 
@@ -112,9 +116,10 @@ Si ya tienes los archivos en tu computadora, hay un atajo: en tu rama elige **Ad
 1. Abre el archivo que quieres corregir en la carpeta de tu idioma, por ejemplo `locales/de/shell/picker.json`.
 2. Haz clic en el lápiz (**Edit this file**) arriba a la derecha.
 3. Cambia los valores que suenan mal, y nada más.
-4. Haz clic en **Commit changes…**, escribe un título corto como `fix(i18n): correct the German wording of the update notice`, elige **Create a new branch for this commit and start a pull request**, haz clic en **Propose changes** y luego **Create pull request**.
+4. Haz clic en **Commit changes…**, escribe un título corto como `fix(i18n): correct the German wording of the update notice`, elige **Create a new branch for this commit and start a pull request**, ponle a la rama el nombre `fix/german-wording` y haz clic en **Propose changes**.
+5. Escribe `Refs #123` en la descripción, con el número de tu issue, y haz clic en **Create pull request**.
 
-Si prefieres hablarlo antes, o no estás seguro de que un texto esté mal, abre un [issue de traducción](https://github.com/rgdevment/LinkUnbound/issues/new/choose).
+Si no estás seguro de que un texto esté mal, o prefieres no enviarlo tú, con el issue basta.
 
 ### La primera vez que contribuyes
 
@@ -124,7 +129,7 @@ Cada persona que contribuye firma un acuerdo único ([CLA](https://github.com/rg
 
 ## Qué dicen las comprobaciones
 
-Al abrir el pull request, la comprobación **Locales** lee cada carpeta de `locales`. Si algo falla, marca el archivo y la línea en la pestaña **Files changed** de tu pull request, y la pestaña **Checks** lista todos los mensajes. Se arregla haciendo clic en el lápiz sobre el archivo en tu pull request: la comprobación vuelve a correr sola. Cada mensaje nombra el archivo, la clave y la línea, y dice qué hacer. Los mensajes están en inglés; esta tabla los explica.
+Las comprobaciones de un pull request esperan a que alguien del proyecto las inicie, al abrirlo y después de cada cambio que subas, así que hasta entonces aparecen en espera. La comprobación **Locales** lee cada carpeta de `locales`. Si algo falla, marca el archivo y la línea en la pestaña **Files changed** de tu pull request, y la pestaña **Checks** lista todos los mensajes. Se arregla haciendo clic en el lápiz sobre el archivo en tu pull request: la comprobación vuelve a correr cuando alguien del proyecto la inicia. Cada mensaje nombra el archivo, la clave y la línea, y dice qué hacer. Los mensajes están en inglés; esta tabla los explica.
 
 | Dice | Qué significa | Qué hacer |
 | :-- | :-- | :-- |
@@ -158,9 +163,10 @@ Si un mensaje no se entiende, deja un comentario en tu pull request y alguien de
 ## Reglas del pull request
 
 - **Un idioma por pull request**, y solo archivos de `locales`.
+- **`Refs #123`** en la descripción, con el número de tu issue.
 - Deja el título en inglés, con la forma `feat(i18n): add German` o `fix(i18n): correct the German wording of the update notice`: pasa a ser la línea del historial del proyecto.
-- La descripción puede ser corta, en inglés o en el idioma que traduces. Di qué tradujiste y, en una corrección, qué sonaba mal.
+- El resto de la descripción puede ser corto, en inglés o en el idioma que traduces. Di qué tradujiste y, en una corrección, qué sonaba mal.
 - **No pongas configuración ni notas de ninguna herramienta** en el pull request, solo la traducción.
-- Tu traducción se publica bajo la licencia del proyecto; mira [License and Rights](https://github.com/rgdevment/LinkUnbound/blob/main/CONTRIBUTING.md#license-and-rights).
+- Tu traducción se publica bajo la licencia del proyecto; mira [License and CLA](https://github.com/rgdevment/LinkUnbound/blob/main/CONTRIBUTING.md#license-and-cla).
 
 Gracias. Una traducción es lo más útil que puede dar a tabear una persona que no programa.

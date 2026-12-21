@@ -35,7 +35,7 @@ Cerrar la ventana de ajustes nunca detiene tabear; solo **Salir** en el menú de
 
 1. **Ajustes › Navegadores › Volver a buscar.** Útil si lo instalaste después de tabear.
 2. Revisa que no esté **oculto**, o usa **Mostrar todo** para devolver al selector todo lo que ocultaste.
-3. Si el sistema no lo registra (navegadores portables, versiones de desarrollo), **añádelo a mano**. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
+3. Si el sistema no lo registra (navegadores portables, versiones de desarrollo), **agrégalo a mano**. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
 
 Si un navegador conocido no se detecta, [abre un reporte](https://github.com/rgdevment/LinkUnbound/issues/new) con su nombre y versión.
 

@@ -82,6 +82,9 @@ read_by_a_person() {
   # Not the worktrees and vendored crates a checkout may hold beside what it tracks.
   done < <(find . \( \( -path './.*' ! -path ./.github ! -path './.github/*' \) -o -path ./vendor -o -path ./target -o -name node_modules \) -prune \
     -o -name '*.md' -print | sort)
+  while IFS= read -r doc; do
+    where+=("$doc")
+  done < <(find locales \( -path 'locales/es/*' -o -path 'locales/es-*' \) -name '*.json' | sort)
   grep -niEf .github/not-this-spanish.txt "${where[@]}"
   looked_through \
     "the Spanish a person reads is neutral, with no voseo and nothing peninsular" $? \

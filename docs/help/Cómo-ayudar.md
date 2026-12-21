@@ -33,8 +33,10 @@ tabear es un workspace de Cargo (Rust) más una ventana de ajustes en React sobr
 | Carpeta | Qué contiene |
 | :-- | :-- |
 | `crates/linkunbound-core` | Rust puro: URL, reglas, navegadores, preferencias, el canal de versiones. Sin API de plataforma |
+| `crates/linkunbound-platform` | Lo que el resto le pide a cualquier sistema: carpetas, abrir programas, archivos locales |
 | `crates/linkunbound-win` | Windows: registro, detección, íconos, inicio |
 | `crates/linkunbound-mac` | macOS: Launch Services, Apple Events, íconos, ítem de inicio |
+| `crates/linkunbound-linux` | Linux: entradas de escritorio, portales, Wayland y X11, bandeja |
 | `crates/linkunbound-shell` | El residente: el selector y el aviso en Slint, la bandeja, instancia única |
 | `app/` | La ventana de ajustes (React) y su lado Tauri |
 
@@ -48,18 +50,19 @@ bash scripts/sidecar.sh
 cd app && npm run tauri dev
 ```
 
-Antes de abrir un pull request:
+Todo pull request parte de un issue abierto: [abre uno](https://github.com/rgdevment/LinkUnbound/issues/new/choose) o elige uno, y escribe `Refs #123` en la descripción con su número. Antes de abrirlo:
 
 ```sh
 cargo fmt --all
-cargo clippy --workspace --all-targets
+cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
+bash scripts/rules.sh
 npm run lint --prefix app && npm test --prefix app
 ```
 
-Trabaja sobre `main` para la 2.x; `v1-stable` solo acepta arreglos de seguridad y de cierres inesperados para la 1.4.x. Los commits siguen Conventional Commits. El primer pull request te pide firmar una única vez un [CLA](https://github.com/rgdevment/LinkUnbound/blob/main/CLA.md); conservas los derechos de autor de tu trabajo.
+Crea tu rama desde el último `main`, con la forma `tipo/qué`. Los commits siguen Conventional Commits. El primer pull request te pide firmar una única vez un [CLA](https://github.com/rgdevment/LinkUnbound/blob/main/CLA.md); conservas los derechos de autor de tu trabajo.
 
-Todo lo demás (la arquitectura en cada sistema, las convenciones, los hooks) está en [CONTRIBUTING.md](https://github.com/rgdevment/LinkUnbound/blob/main/CONTRIBUTING.md), en inglés.
+Todo lo demás (lo que necesita cada sistema, la arquitectura, las convenciones, los hooks) está en [CONTRIBUTING.md](https://github.com/rgdevment/LinkUnbound/blob/main/CONTRIBUTING.md), en inglés.
 
 ## Mejora este wiki
 

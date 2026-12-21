@@ -30,4 +30,4 @@ If you installed the previous cask with Homebrew (`linkunbound`), Homebrew migra
 
 ## The 1.x line
 
-1.x lives on the `v1-stable` branch of the repository, frozen at 1.4.x: it only gets security and crash fixes. New features land on 2.x.
+1.x ended at 1.4.x and no longer receives fixes, security ones included. Everything lands on 2.x.

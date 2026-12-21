@@ -376,7 +376,7 @@ jobs:
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
 
-  # The one check the ruleset asks of this workflow: a skip passes only where the scope gave the job nothing to do.
+  # The whole workflow in one answer; the ruleset asks for its jobs by name, not for this one. A skip passes only where the scope gave the job nothing to do.
   gate:
     name: CI / gate
     if: always()

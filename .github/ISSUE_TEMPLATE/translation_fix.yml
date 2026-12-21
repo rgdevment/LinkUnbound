@@ -7,8 +7,9 @@ body:
       value: |
         English or Spanish, whichever you prefer. If you can edit the text yourself, the
         [translation guide](https://github.com/rgdevment/LinkUnbound/blob/main/TRANSLATING.md)
-        shows how to fix it and send it from the GitHub website without writing code. If you
-        would rather just point it out, this form is enough.
+        shows how to fix it and send it from the GitHub website without writing code: open this
+        issue first, and write `Refs #123`, with its number, in the pull request. If you would
+        rather just point it out, this form is enough.
   - type: dropdown
     id: where
     attributes:

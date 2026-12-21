@@ -19,7 +19,7 @@ This is a personal open source project, not a company product. Security here is 
 ### Security Practices
 
 - **Local JSON Storage** — Configuration is stored as plain JSON files in your user profile. No database, no network storage.
-- **Minimal Permissions** — tabear reads the Windows registry to detect installed browsers and writes only its own browser registration and its own `linkunbound://` scheme, under the current user. It never writes the default-browser choice itself; Windows and macOS keep that for the person.
+- **Minimal Permissions** — tabear reads the Windows registry to detect installed browsers and writes only its own browser registration and its own `linkunbound://` scheme, under the current user. On Windows and macOS it never writes the default-browser choice itself: the system keeps that for the person. On Linux, where no system prompt exists, it writes the choice to your account's `mimeapps.list` when you ask for it.
 - **Open Source** — Every line of code is public under GPLv3. You can inspect, audit, and verify everything.
 - **Dependency Updates** — Dependencies are regularly updated to patch known vulnerabilities.
 - **Code Reviews** — All contributions go through review before merging.
@@ -81,16 +81,15 @@ If you discover a security vulnerability in tabear, please report it responsibly
 
 **Do not open a public GitHub issue for security vulnerabilities.**
 
-**Email:** [rgdevment@tisty.app](mailto:rgdevment@tisty.app)
-
-Subject: `[SECURITY] Brief description of the issue`
+1. **Private advisory** *(preferred)*: [open one on GitHub](https://github.com/rgdevment/LinkUnbound/security/advisories/new). Only you and the maintainer see it.
+2. **Email:** [rgdevment@tisty.app](mailto:rgdevment@tisty.app), with the subject `[SECURITY] Brief description of the issue`.
 
 **Include:**
 
 - Description of the vulnerability
 - Impact — what could an attacker do?
 - Steps to reproduce
-- tabear version, and your OS and version (Windows 10/11 or macOS)
+- tabear version, and your OS and version (Windows 10/11, macOS or Linux)
 - Proof of concept (optional)
 - Suggested fix (optional)
 
