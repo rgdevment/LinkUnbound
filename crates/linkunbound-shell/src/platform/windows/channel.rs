@@ -47,7 +47,7 @@ impl Channel for Current {
 
     fn opened(&self, _socket: &str) {}
 
-    /// Written by hand to open for identification only: a squatter must not get this token.
+    /// Written by hand: it opens for identification only, and asks who listens before it tells.
     fn hand_over_at(&self, socket: &str, url: &str) -> bool {
         linkunbound_win::write_line_to_pipe(&format!(r"\\.\pipe\{socket}"), &url.replace('\n', ""))
     }
@@ -103,6 +103,86 @@ mod tests {
             return;
         };
         assert!(!Current.hand_over_at(&name, "https://example.test/"));
+    }
+
+    const PART: &str = "LINKUNBOUND_TEST_PART";
+    const SENT: &str = "https://example.test/from-below";
+
+    /// This same test program, sandboxed: Windows starts a program labelled low at that level.
+    fn sandboxed(name: &str, part: &str) -> (tempfile::TempDir, std::process::Child) {
+        let dir = tempfile::tempdir().expect("a folder");
+        let copy = dir.path().join("sandboxed.exe");
+        std::fs::copy(std::env::current_exe().expect("this program"), &copy).expect("a copy");
+        let labelled = std::process::Command::new("icacls")
+            .arg(&copy)
+            .args(["/setintegritylevel", "low"])
+            .stdout(std::process::Stdio::null())
+            .status()
+            .expect("icacls runs");
+        assert!(labelled.success());
+        let child = std::process::Command::new(&copy)
+            .args(["--exact", "--nocapture"])
+            .arg("platform::windows::channel::tests::the_part_a_sandboxed_copy_plays")
+            .env(PART, format!("{part}:{name}"))
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .expect("the sandboxed copy starts");
+        (dir, child)
+    }
+
+    fn says(child: &mut std::process::Child, wanted: &str) -> bool {
+        use std::io::BufRead as _;
+        let out = child.stdout.as_mut().expect("piped");
+        std::io::BufReader::new(out)
+            .lines()
+            .map_while(Result::ok)
+            .any(|line| line.contains(wanted))
+    }
+
+    /// Plays nothing in a plain run: only the two tests below start it with a part.
+    #[test]
+    fn the_part_a_sandboxed_copy_plays() {
+        let Ok(part) = std::env::var(PART) else {
+            return;
+        };
+        match part.split_once(':').expect("a part and a name") {
+            ("listens", name) => {
+                let _server = crate::single::claim_at(&Current, name, |_| println!("told"))
+                    .expect("the name is free");
+                println!("listening");
+                std::thread::sleep(std::time::Duration::from_secs(60));
+            }
+            (_, name) => println!("handed over: {}", Current.hand_over_at(name, SENT)),
+        }
+    }
+
+    #[test]
+    fn a_link_is_not_handed_down_to_a_sandboxed_listener() {
+        let name = scratch("below");
+        let (_dir, mut child) = sandboxed(&name, "listens");
+        assert!(says(&mut child, "listening"));
+        let handed = Current.hand_over_at(&name, "https://example.test/");
+        let _ = child.kill();
+        let _ = child.wait();
+        assert!(!handed);
+    }
+
+    #[test]
+    fn a_sandboxed_copy_still_hands_its_link_up_to_the_resident() {
+        let name = scratch("above");
+        let (tx, rx) = std::sync::mpsc::channel();
+        let _server = crate::single::claim_at(&Current, &name, move |url| {
+            let _ = tx.send(url);
+        })
+        .expect("the name is free");
+        let (_dir, mut child) = sandboxed(&name, "hands");
+        assert!(says(&mut child, "handed over: true"));
+        let _ = child.wait();
+        assert_eq!(
+            rx.recv_timeout(std::time::Duration::from_secs(5))
+                .as_deref(),
+            Ok(SENT)
+        );
     }
 
     #[test]

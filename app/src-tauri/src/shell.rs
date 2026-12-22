@@ -141,6 +141,17 @@ pub fn open_welcome<R: Runtime>(app: &AppHandle<R>, theme: Theme) {
     }
 }
 
+/// The windows show the app's own pages, or the ones `tauri dev` serves, and nothing else.
+fn is_our_page(url: &tauri::Url, dev: Option<&tauri::Url>) -> bool {
+    let home = match url.scheme() {
+        "tauri" => "localhost",
+        "http" | "https" => "tauri.localhost",
+        _ => return false,
+    };
+    (url.host_str() == Some(home) && url.port().is_none())
+        || dev.is_some_and(|dev| dev.origin() == url.origin())
+}
+
 /// Shown only once the page has painted, so the window never flashes blank.
 fn hidden<'a, R: Runtime, M: Manager<R>>(
     app: &'a M,
@@ -148,10 +159,18 @@ fn hidden<'a, R: Runtime, M: Manager<R>>(
     url: tauri::WebviewUrl,
     theme: Theme,
 ) -> tauri::WebviewWindowBuilder<'a, R, M> {
+    let dev = app
+        .config()
+        .build
+        .dev_url
+        .clone()
+        .filter(|_| tauri::is_dev());
     let builder = tauri::WebviewWindowBuilder::new(app, label, url)
         .title(linkunbound_core::APP_NAME)
         .visible(false)
-        .theme(dressed_as(theme));
+        .theme(dressed_as(theme))
+        .on_navigation(move |url| is_our_page(url, dev.as_ref()))
+        .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny);
     match ground(theme) {
         Some(color) => builder.background_color(color),
         None => builder,
@@ -190,7 +209,70 @@ pub fn reveal<R: Runtime>(window: &tauri::WebviewWindow<R>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{SETTINGS, dressed_as, page_in};
+    use super::{SETTINGS, dressed_as, is_our_page, page_in};
+
+    fn page(said: &str) -> tauri::Url {
+        said.parse().expect(said)
+    }
+
+    #[test]
+    fn the_windows_show_the_pages_of_the_app_and_no_other() {
+        for ours in [
+            "http://tauri.localhost/",
+            "http://tauri.localhost/index.html#browsers",
+            "https://tauri.localhost/",
+            "tauri://localhost/index.html#welcome",
+        ] {
+            assert!(is_our_page(&page(ours), None), "{ours}");
+        }
+        for other in [
+            "https://example.test/",
+            "http://tauri.localhost.example.test/",
+            "http://tauri.localhost@example.test/",
+            "http://tauri.localhost:8080/",
+            "http://localhost:1420/",
+            "tauri://example.test/",
+            "file:///C:/Users/ana/page.html",
+            "data:text/html,x",
+            "about:blank",
+        ] {
+            assert!(!is_our_page(&page(other), None), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_development_run_shows_the_pages_its_server_has_and_no_other_port() {
+        let dev = page("http://localhost:1420");
+        assert!(is_our_page(
+            &page("http://localhost:1420/#rules"),
+            Some(&dev)
+        ));
+        assert!(!is_our_page(&page("http://localhost:1421/"), Some(&dev)));
+        assert!(!is_our_page(&page("https://localhost:1420/"), Some(&dev)));
+    }
+
+    /// Both windows are built by `hidden`, so what it sets holds for the two of them.
+    #[test]
+    fn every_window_is_built_with_its_pages_settled() {
+        let source = include_str!("shell.rs");
+        let shipped = source.split("#[cfg(test)]").next().expect("the code");
+        assert_eq!(shipped.matches("WebviewWindowBuilder::new(").count(), 1);
+        assert!(shipped.contains(".on_navigation(move |url| is_our_page("));
+        assert!(shipped.contains("NewWindowResponse::Deny"));
+    }
+
+    /// Tauri answers a page from elsewhere only when a capability names it under `remote`.
+    #[test]
+    fn no_capability_reaches_past_the_pages_of_the_app() {
+        let capabilities = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
+        let mut read = 0;
+        for file in std::fs::read_dir(capabilities).expect("the capabilities") {
+            let text = std::fs::read_to_string(file.expect("a file").path()).expect("text");
+            assert!(!text.contains("\"remote\""), "{text}");
+            read += 1;
+        }
+        assert!(read > 0);
+    }
 
     #[test]
     fn the_picker_can_send_settings_to_the_browsers() {

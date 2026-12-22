@@ -32,6 +32,15 @@ impl Arrival for Current {
         std::thread::spawn(linkunbound_win::tuck_the_home);
     }
 
+    /// A Store copy stays as it is: started by its path, it could come back without its package.
+    fn started_over_on_the_desktop(&self) -> bool {
+        !linkunbound_win::packaged() && linkunbound_win::started_over_on_the_desktop()
+    }
+
+    fn may_be_the_resident(&self) -> bool {
+        linkunbound_win::runs_where_most_do()
+    }
+
     fn on_session_end(&self, then: fn()) {
         let _ = linkunbound_win::on_session_end(then);
     }
