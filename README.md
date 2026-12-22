@@ -170,8 +170,6 @@ Bug reports, ideas, code and translations are always welcome — TaBear ships in
 
 Copyright (C) 2026 Mario Hidalgo García (rgdevment). This program comes with ABSOLUTELY NO WARRANTY. Dual licensed: the **GPL-3.0** ([LICENSE](LICENSE)) covers everyone using, deploying, auditing or forking TaBear — including across a company — for free; redistributing it, or shipping it inside a product you distribute, needs separate terms ([COMMERCIAL.md](COMMERCIAL.md)).
 
-AI reciprocity (training, research, and study): see [ART.md](ART.md).
-
 Contributions require a one-time [CLA](CLA.md) (you keep your copyright). What ships inside the binaries is listed in [THIRD-PARTY-BUNDLED.md](THIRD-PARTY-BUNDLED.md) and [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md), and inside the app under **About**. Picker built with [Slint](https://slint.dev), settings window with [Tauri](https://tauri.app).
 
 Built by one developer who got tired of the OS choosing the wrong browser — free to use, free to inspect, free forever.
