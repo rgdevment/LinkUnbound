@@ -1,5 +1,56 @@
 [
   {
+    "version": "2.20.0",
+    "headline": {
+      "es": "Enlaces tabear:// y más seguridad",
+      "en": "tabear:// links and stronger security"
+    },
+    "es": [
+      {
+        "title": "Abre enlaces con tabear://",
+        "said": "otras apps y tus scripts pueden mandarle un enlace a TaBear con tabear://open?url=… en Windows, macOS y Linux. La dirección anterior, linkunbound://, sigue funcionando, y ahora también en Linux."
+      },
+      {
+        "title": "Más seguro en Windows",
+        "said": "TaBear entrega tus enlaces solo a su propia copia en marcha, y otro programa con menos permisos ya no puede recibirlos en su lugar. En todos los sistemas, sus ventanas solo muestran sus propias páginas."
+      },
+      {
+        "title": "Actualizaciones más seguras en Linux",
+        "said": "antes de instalar una versión nueva, el sistema comprueba que el paquete sea exactamente el que TaBear verificó."
+      },
+      {
+        "title": "Borrar tus datos los borra todos",
+        "said": "en Windows, desinstalar con la casilla marcada ya no deja registros ni restos de TaBear, y «Restablecer la configuración» también quita las copias de reglas antiguas. Los archivos que pusiste tú se quedan."
+      },
+      {
+        "title": "Una política de privacidad más clara",
+        "said": "la reescribimos para decir con detalle qué guarda TaBear, dónde lo guarda, a qué direcciones se conecta y qué queda al desinstalarlo en cada sistema."
+      }
+    ],
+    "en": [
+      {
+        "title": "Open links with tabear://",
+        "said": "Other apps and your scripts can send a link to TaBear with tabear://open?url=… on Windows, macOS and Linux. The address before it, linkunbound://, still works, and now on Linux too."
+      },
+      {
+        "title": "Safer on Windows",
+        "said": "TaBear hands your links only to its own running copy, and another program with fewer permissions can no longer receive them in its place. On every system, its windows only show its own pages."
+      },
+      {
+        "title": "Safer updates on Linux",
+        "said": "Before a new version is installed, the system checks that the package is exactly the one TaBear verified."
+      },
+      {
+        "title": "Deleting your data deletes all of it",
+        "said": "On Windows, uninstalling with the box ticked no longer leaves logs or leftovers of TaBear behind, and Reset the configuration also takes the copies of old rules. Files you put there yourself stay."
+      },
+      {
+        "title": "A clearer privacy policy",
+        "said": "We rewrote it to say in detail what TaBear stores, where it keeps it, which addresses it connects to and what stays after uninstalling it on each system."
+      }
+    ]
+  },
+  {
     "version": "2.19.2",
     "headline": {
       "es": "Actualizaciones más confiables",
