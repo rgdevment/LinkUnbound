@@ -30,4 +30,15 @@ describe("what is let go over the window", () => {
     expect(letGo("drop", ["text/uri-list", "text/plain"], field).refused).toBe(false);
     expect(letGo("drop", ["Files"], field).refused).toBe(true);
   });
+
+  it("leaves a row the page carries alone, even by an icon that brings a link", () => {
+    const row = document.body.appendChild(document.createElement("div"));
+    row.dispatchEvent(new Event("dragstart", { bubbles: true }));
+    expect(letGo("dragover", ["text/uri-list", "Files", "text/plain"], row)).toEqual({
+      refused: false,
+      effect: "copy",
+    });
+    row.dispatchEvent(new Event("dragend", { bubbles: true }));
+    expect(letGo("dragover", ["text/uri-list"], row).refused).toBe(true);
+  });
 });
