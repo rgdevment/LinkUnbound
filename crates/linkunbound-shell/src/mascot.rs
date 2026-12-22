@@ -75,7 +75,7 @@ impl Mascot {
             .get()
             .unwrap_or_else(|| where_it_is(picker.window()));
         self.lean_on(pose, picker, at);
-        self.mood(0.0, picker.get_private_on());
+        self.mood(picker.get_aim(), picker.get_private_on());
         let _ = self.head.show();
         let _ = self.paws.show();
         stack(&self.head, &self.paws, picker);

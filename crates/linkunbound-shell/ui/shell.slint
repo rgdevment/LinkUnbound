@@ -1,4 +1,4 @@
-import { Destination, Reach, Look } from "contract.slint";
+import { Destination, Reach, Look, Sentence } from "contract.slint";
 import { Palette, Measures } from "tokens.slint";
 import { UpdateStrip, Hair, ReachMenu, Grip } from "parts.slint";
 import { AddressHead, AskHead, RememberFoot, HeadRoom } from "head.slint";
@@ -19,6 +19,10 @@ export { BearHead, BearPaws } from "bear.slint";
 export component Picker inherits Window {
     in property <float> icon-side: 24;
     in property <string> host;
+    // The same address around its domain, which is the part the header lights.
+    in property <string> host-before;
+    in property <string> domain;
+    in property <string> host-after;
     in property <string> trail;
     in property <string> source-line;
     in property <string> remember-label;
@@ -48,6 +52,7 @@ export component Picker inherits Window {
     in property <[int]> orbit-behind;
     // Escape closes an open «+N» list before the picker.
     in-out property <int> orbit-listing: -1;
+    in-out property <int> cards-listing: -1;
     // The shortcuts Keys lists at its foot.
     in property <string> hint-move;
     in property <string> hint-open;
@@ -65,8 +70,11 @@ export component Picker inherits Window {
     in-out property <int> reach-index: 0;
     in-out property <bool> private-on: false;
     in-out property <bool> more-open: false;
-    // The row the arrows rest on, opened by Enter; none until an arrow is pressed.
+    // The one destination lit, which Enter opens: the last one the arrows or the pointer chose.
+    // Past the rows, the card to add a browser, where there is one.
     in-out property <int> chosen-at: -1;
+    // The button of the update strip the keys rest on, or -1 while they are on the rows.
+    in-out property <int> strip-at: -1;
     // Shown from settings over a sample link: a choice puts it away and opens nothing.
     in-out property <bool> preview: false;
 
@@ -114,6 +122,12 @@ export component Picker inherits Window {
     pure callback step-reach(int) -> int;
     /// The row the arrows land on: so many rows along, profiles included, or so many cards.
     pure callback step-row(int, bool) -> int;
+    /// The first destination that can be chosen, or the last.
+    pure callback edge-row(bool) -> int;
+    /// Whether up leaves the rows, with so many cards side by side, or 0 for rows one by one.
+    pure callback at-the-top(int) -> bool;
+    /// What a choice would do: the destination, the reach, in private, and what both stand for.
+    pure callback say(int, int, bool, [Reach], [Destination]) -> Sentence;
     callback dismissed();
     callback copy();
     callback grabbed();
@@ -133,18 +147,29 @@ export component Picker inherits Window {
     default-font-weight: Measures.weight-plain;
     forward-focus: keys;
 
+    // Only Orbit still tells the pointer from the keys.
     property <int> hovered-at: -1;
-    property <int> aimed: root.hovered-at >= 0 ? root.hovered-at : root.chosen-at;
+    property <int> aimed: root.orbit && root.hovered-at >= 0 ? root.hovered-at : root.chosen-at;
+    out property <bool> can-add: root.look == Look.bear && root.count > 0 && root.count < root.columns;
+    out property <bool> on-add: root.can-add && root.chosen-at == root.rows.length;
+    out property <bool> in-strip: root.strip-has(root.strip-at);
+    // What is drawn as chosen: nothing among the rows while the keys are on the strip.
+    property <int> lit-at: root.in-strip ? -1 : root.chosen-at;
+    out property <Sentence> said: root.say(root.lit-at, root.reach-index, root.private-on, root.all-reaches, root.rows);
+    out property <string> read-out:
+        root.in-strip ? (root.strip-at == 0 ? root.update-link : root.strip-at == 1 ? root.update-button : root.update-later)
+        : root.on-add ? root.add + " " + root.add-more
+        : root.said.whole;
     // What is drawn: a browser's profiles share its card or line when grouped.
     property <float> count: root.places;
-    property <int> aimed-card: root.aimed < 0 ? -1 : root.rows[root.aimed].card;
+    property <int> aimed-card: root.aimed < 0 ? -1 : root.on-add ? root.places : root.rows[root.aimed].card;
     property <bool> cards: root.look == Look.bear || root.look == Look.tiles;
     property <bool> classic: root.look == Look.list || root.look == Look.keys || root.look == Look.text;
     property <bool> orbit: root.look == Look.orbit;
     // On a screen too short for the disk at this text size, the whole disk shrinks to fit.
     property <float> orbit-fit: clamp(min((root.room-height - root.strip-room - 52px * Measures.grow) / (420px * Measures.grow), root.room-width / (420px * Measures.grow)), 0.75, 1);
     property <length> orbit-unit: 1px * Measures.grow * root.orbit-fit;
-    property <float> aim:
+    out property <float> aim:
         root.aimed-card < 0 ? 0
         : root.cards ? (Math.mod(root.aimed-card, root.columns) - (root.columns - 1) / 2) * 1.4 / max(1, root.columns - 1)
         : ((root.aimed-card + 0.5) / max(1, root.count) - 0.5) * 2;
@@ -168,7 +193,8 @@ export component Picker inherits Window {
     property <length> list-room: min(max(1, root.rows-shown) * Measures.row + 11px, max(Measures.row + 11px, root.body-most));
     // A fifth reach appears when the click came from a known app, and its label carries that
     // app's name, which no fixed width can be drawn for: the track asks for the room it needs.
-    property <length> track-need: ruler.preferred-width + 60px + root.reaches.length * 18px;
+    // It counts the four of the row even when some are not drawn, so every link measures the same.
+    property <length> track-need: ruler.preferred-width + 60px + 4 * 18px;
     property <length> list-width: min(max(380px * Measures.grow, root.track-need), 560px * Measures.grow);
     ruler := Text {
         text: root.reaches-line;
@@ -192,14 +218,13 @@ export component Picker inherits Window {
     property <length> ask-need: max(ask-ruler.preferred-width, ask-private-ruler.preferred-width) + root.ask-slack + 2 * root.ask-margin;
     ask-ruler := Text {
         text: root.ask;
-        font-size: Measures.text-title;
-        font-weight: Measures.weight-heavy;
+        font-size: Measures.text-body;
         visible: false;
     }
     ask-private-ruler := Text {
         text: root.ask-private;
-        font-size: Measures.text-title;
-        font-weight: Measures.weight-heavy;
+        font-size: Measures.text-body;
+        font-weight: Measures.weight-strong;
         visible: false;
     }
 
@@ -222,9 +247,10 @@ export component Picker inherits Window {
 
     property <float> icons-shown: max(1, root.count);
     property <length> browsers-apart: max(0, root.browsers - 1) * CompactRoom.gap;
-    property <length> compact-address-room: 196px;
-    property <length> compact-width: max(root.compact-address-room + Measures.tools-width + 2 * 10px + 6px, root.icons-shown * 54px - 4px + root.browsers-apart + 20px);
-    property <length> compact-height: 12px + 28px + 6px + 72px + 6px + 20px + 6px + 26px + 10px;
+    // The least a sentence with its site and its browser asks for.
+    property <length> compact-least: 380px * Measures.grow;
+    property <length> compact-width: min(max(root.compact-least, root.icons-shown * 54px - 4px + root.browsers-apart + 20px), root.room-width);
+    property <length> compact-height: 6px + CompactRoom.head + 2px + 72px + 6px + 20px + 6px + 26px + 10px;
 
     property <length> foot-room: HeadRoom.foot;
     property <length> sheet-width:
@@ -232,7 +258,7 @@ export component Picker inherits Window {
         : root.classic ? min(root.list-width, root.room-width)
         : root.cards ? min(max(500px * Measures.grow, root.list-width, root.ask-need, min(root.names-need, 640px * Measures.grow)), root.room-width)
         : root.compact-width;
-    property <length> head-room: root.cards ? HeadRoom.ask : HeadRoom.address;
+    property <length> head-room: root.look == Look.bear ? HeadRoom.ask : HeadRoom.address;
     property <length> body-room:
         root.look == Look.tiles ? root.tiles-room
         : root.cards ? root.cards-room
@@ -272,16 +298,80 @@ export component Picker inherits Window {
         return text != Key.Shift && text != Key.ShiftR && text != Key.Control && text != Key.ControlR
             && text != Key.Alt && text != Key.AltGr && text != Key.Meta && text != Key.MetaR
             && text != Key.CapsLock && text != Key.Tab && text != Key.Backtab && text != Key.Escape
-            && text != Key.LeftArrow && text != Key.RightArrow && text != Key.UpArrow && text != Key.DownArrow;
+            && text != Key.LeftArrow && text != Key.RightArrow && text != Key.UpArrow && text != Key.DownArrow
+            && text != Key.Home && text != Key.End;
+    }
+    // The pointer chose last: what it is on must not scroll away from under it.
+    property <bool> by-pointer: false;
+    function land(at: int) {
+        root.by-pointer = false;
+        root.strip-at = -1;
+        root.chosen-at = at;
     }
     function step-chosen(by: int, by-card: bool) {
-        root.chosen-at = root.step-row(by, by-card);
+        root.land(root.step-row(by, by-card));
     }
+
+    // A pointer that was already there when the window came chooses nothing until it moves.
+    property <bool> pointer-seen: false;
+    property <length> pointer-x;
+    property <length> pointer-y;
+    public function forget-the-pointer() {
+        root.pointer-seen = false;
+    }
+    function point(at: int, x: length, y: length) {
+        if (root.pointer-seen && abs(x - root.pointer-x) < 0.5px && abs(y - root.pointer-y) < 0.5px) {
+            return;
+        }
+        root.pointer-x = x;
+        root.pointer-y = y;
+        if (!root.pointer-seen) {
+            root.pointer-seen = true;
+            return;
+        }
+        root.by-pointer = true;
+        root.strip-at = -1;
+        root.chosen-at = at;
+    }
+
+    pure function strip-has(at: int) -> bool {
+        return root.update-shown
+            && ((at == 0 && root.update-link != "") || (at == 1 && root.update-button != "") || (at == 2 && !root.update-busy));
+    }
+    // What is offered first, then later, then the link.
+    pure function strip-start() -> int {
+        return root.strip-has(1) ? 1 : root.strip-has(2) ? 2 : root.strip-has(0) ? 0 : -1;
+    }
+    function step-strip(by: int) {
+        if (root.strip-has(root.strip-at + by)) {
+            root.strip-at += by;
+        } else if (root.strip-has(root.strip-at + 2 * by)) {
+            root.strip-at += 2 * by;
+        }
+    }
+    function press-strip() {
+        if (root.strip-at == 0) {
+            root.update-link-pressed();
+        } else if (root.strip-at == 1) {
+            root.update-asked();
+        } else {
+            root.update-dismissed();
+        }
+    }
+    // The strip can change under the keys: they go back to the rows rather than to another button.
+    changed update-stage => { root.strip-at = -1; }
+    changed update-button => { root.strip-at = -1; }
+
+    // How many cards lie side by side, for the keys that go line by line. Compact has one line.
+    property <int> across: root.look == Look.compact ? max(1, root.places) : root.cards ? root.columns : 0;
 
     keys := FocusScope {
         // Faded, not hidden: a hidden scope gives up the focus, and the next picker would open
         // without it. What the keys choose meanwhile is refused in Rust.
         opacity: root.away ? 0 : 1;
+        accessible-role: groupbox;
+        accessible-label: root.ask + " " + root.host;
+        accessible-description: root.read-out;
         // Shift is held, not toggled: the mask lights while it is down.
         key-pressed(event) => {
             if (event.text == Key.Backtab || (event.text == Key.Tab && event.modifiers.shift)) {
@@ -299,11 +389,49 @@ export component Picker inherits Window {
                     root.orbit-listing = -1;
                     return accept;
                 }
+                if (root.look == Look.bear && root.cards-listing >= 0) {
+                    root.cards-listing = -1;
+                    return accept;
+                }
                 root.dismissed();
                 return accept;
             }
+            // Held since before the picker came, Return was meant for another window.
+            if (event.text == Key.Return && (event.repeat || root.away)) {
+                return accept;
+            }
+            if (event.text == Key.Return && root.in-strip) {
+                root.press-strip();
+                return accept;
+            }
+            if (event.text == Key.Return && root.on-add) {
+                root.add-browser();
+                return accept;
+            }
             if (event.text == Key.Return && root.chosen-at >= 0) {
-                root.open(root.chosen-at, root.private-on);
+                // The sentence already says that this one opens no private windows.
+                if (!root.private-on || root.rows[root.chosen-at].can-private) {
+                    root.open(root.chosen-at, root.private-on);
+                }
+                return accept;
+            }
+            if (root.in-strip && (event.text == Key.LeftArrow || event.text == Key.RightArrow)) {
+                root.step-strip(event.text == Key.RightArrow ? 1 : -1);
+                return accept;
+            }
+            if (root.in-strip && event.text == Key.UpArrow) {
+                return accept;
+            }
+            if (root.in-strip && event.text == Key.DownArrow) {
+                root.land(root.chosen-at);
+                return accept;
+            }
+            if (event.text == Key.UpArrow && root.strip-start() >= 0 && root.at-the-top(root.across)) {
+                root.strip-at = root.strip-start();
+                return accept;
+            }
+            if (event.text == Key.Home || event.text == Key.End) {
+                root.land(root.edge-row(event.text == Key.End));
                 return accept;
             }
             // Where the icons or the cards lie side by side, the arrows across walk them, profiles
@@ -405,6 +533,7 @@ export component Picker inherits Window {
                 link: root.update-link;
                 far: root.update-far;
                 busy: root.update-busy;
+                at: root.strip-at;
                 asked => { root.update-asked(); }
                 dismissed => { root.update-dismissed(); }
                 link-pressed => { root.update-link-pressed(); }
@@ -420,7 +549,7 @@ export component Picker inherits Window {
             behind: root.orbit-behind;
             listing <=> root.orbit-listing;
             private-on: root.private-on;
-            chosen-at: root.chosen-at;
+            chosen-at: root.lit-at;
             hovered-at: root.hovered-at;
             host: root.host;
             line: root.line;
@@ -493,6 +622,7 @@ export component Picker inherits Window {
                 link: root.update-link;
                 far: root.update-far;
                 busy: root.update-busy;
+                at: root.strip-at;
                 asked => { root.update-asked(); }
                 dismissed => { root.update-dismissed(); }
                 link-pressed => { root.update-link-pressed(); }
@@ -503,12 +633,20 @@ export component Picker inherits Window {
                 height: root.compact-height;
                 rows: root.rows;
                 private-on: root.private-on;
-                chosen-at: root.chosen-at;
-                hovered-at: root.hovered-at;
-                host: root.host;
+                chosen-at: root.lit-at;
+                follow: !root.by-pointer;
+                before: root.host-before;
+                domain: root.domain;
+                after: root.host-after;
                 trail: root.trail;
-                motto: root.problem != "" ? root.problem : root.motto;
-                private-line: root.private-line;
+                line: root.line;
+                line-color: root.line-color;
+                loud: root.private-on || root.problem != "";
+                wrong: root.problem != "";
+                said: root.said;
+                    room: root.sheet-width - 24px;
+                read-out: root.read-out;
+                motto: root.motto;
                 private-label: root.private-label;
                 copied: root.copied;
                 copy-label: root.copy-label;
@@ -517,7 +655,7 @@ export component Picker inherits Window {
                 reach-said: root.reach-said;
                 reach-keeps: root.all-reaches[root.reach-index].keeps;
                 open(i) => { root.open(i, root.private-on); }
-                hovered(i) => { root.hovered-at = i; }
+                pointed(i, x, y) => { root.point(i, x, y); }
                 toggle-private => { root.toggle-private(); }
                 copy => { root.copy(); }
                 close => { root.dismissed(); }
@@ -528,14 +666,18 @@ export component Picker inherits Window {
             if root.look != Look.compact: VerticalLayout {
                 y: root.strip-room;
                 height: parent.height - root.strip-room;
-                if root.cards: AskHead {
+                if root.look == Look.bear: AskHead {
+                    z: 1;
                     ask-margin: root.ask-margin;
                     ask: root.private-on ? root.ask-private : root.ask;
-                    host: root.host;
+                    before: root.host-before;
+                    domain: root.domain;
+                    after: root.host-after;
                     trail: root.trail;
                     line: root.line;
                     line-color: root.line-color;
                     loud: root.private-on || root.problem != "";
+                    wrong: root.problem != "";
                     private-on: root.private-on;
                     private-label: root.private-label;
                     copied: root.copied;
@@ -546,12 +688,16 @@ export component Picker inherits Window {
                     close => { root.dismissed(); }
                     grabbed => { root.grabbed(); }
                 }
-                if !root.cards: AddressHead {
-                    host: root.host;
+                if root.look != Look.bear: AddressHead {
+                    z: 1;
+                    before: root.host-before;
+                    domain: root.domain;
+                    after: root.host-after;
                     trail: root.trail;
                     line: root.line;
                     line-color: root.line-color;
                     loud: root.private-on || root.problem != "";
+                    wrong: root.problem != "";
                     private-on: root.private-on;
                     private-label: root.private-label;
                     copied: root.copied;
@@ -567,15 +713,17 @@ export component Picker inherits Window {
                     height: root.cards-room;
                     room: root.cards-room;
                     grouped: root.grouped;
-                    empty: root.count > 0 && root.count < root.columns ? root.columns - root.count : 0;
+                    empty: root.can-add ? root.columns - root.count : 0;
                     add: root.add;
                     add-more: root.add-more;
+                    listing <=> root.cards-listing;
                     adding => { root.add-browser(); }
                     rows: root.rows;
                     private-on: root.private-on;
-                    chosen-at: root.chosen-at;
+                    chosen-at: root.lit-at;
+                    follow: !root.by-pointer;
                     open(i) => { root.open(i, root.private-on); }
-                    hovered(i) => { root.hovered-at = i; }
+                    pointed(i, x, y) => { root.point(i, x, y); }
                 }
                 if root.look == Look.tiles: TilesLook {
                     height: root.tiles-room;
@@ -584,9 +732,10 @@ export component Picker inherits Window {
                     columns: root.columns;
                     rows: root.rows;
                     private-on: root.private-on;
-                    chosen-at: root.chosen-at;
+                    chosen-at: root.lit-at;
+                    follow: !root.by-pointer;
                     open(i) => { root.open(i, root.private-on); }
-                    hovered(i) => { root.hovered-at = i; }
+                    pointed(i, x, y) => { root.point(i, x, y); }
                 }
                 if root.look == Look.list: ListLook {
                     height: root.list-room;
@@ -594,18 +743,20 @@ export component Picker inherits Window {
                     grouped: root.grouped;
                     rows: root.rows;
                     private-on: root.private-on;
-                    chosen-at: root.chosen-at;
+                    chosen-at: root.lit-at;
+                    follow: !root.by-pointer;
                     open(i) => { root.open(i, root.private-on); }
-                    hovered(i) => { root.hovered-at = i; }
+                    pointed(i, x, y) => { root.point(i, x, y); }
                 }
                 if root.look == Look.keys: KeysLook {
                     height: root.list-room;
                     room: root.list-room;
                     rows: root.rows;
                     private-on: root.private-on;
-                    chosen-at: root.chosen-at;
+                    chosen-at: root.lit-at;
+                    follow: !root.by-pointer;
                     open(i) => { root.open(i, root.private-on); }
-                    hovered(i) => { root.hovered-at = i; }
+                    pointed(i, x, y) => { root.point(i, x, y); }
                 }
                 if root.look == Look.text: TextLook {
                     height: root.list-room;
@@ -613,9 +764,10 @@ export component Picker inherits Window {
                     grouped: root.grouped;
                     rows: root.rows;
                     private-on: root.private-on;
-                    chosen-at: root.chosen-at;
+                    chosen-at: root.lit-at;
+                    follow: !root.by-pointer;
                     open(i) => { root.open(i, root.private-on); }
-                    hovered(i) => { root.hovered-at = i; }
+                    pointed(i, x, y) => { root.point(i, x, y); }
                 }
                 Hair {}
                 if root.look == Look.keys: KeysFoot {
@@ -624,13 +776,20 @@ export component Picker inherits Window {
                     remember-said: root.hint-remember;
                     private-said: root.hint-private;
                     close-said: root.hint-close;
-                    reach-said: root.reach-said;
+                    said: root.said;
+                    room: root.sheet-width - 24px;
+                    read-out: root.read-out;
                     reach-keeps: root.all-reaches[root.reach-index].keeps;
                     private-on: root.private-on;
                     turn-reach => { root.reach-index = root.step-reach(1); }
                 }
                 if root.look != Look.keys: RememberFoot {
                     label: root.remember-label;
+                    said: root.said;
+                    room: root.sheet-width - 24px;
+                    read-out: root.read-out;
+                    keeps: root.all-reaches[root.reach-index].keeps;
+                    private-on: root.private-on;
                     reaches: root.reaches;
                     has-more: root.reaches-more.length > 0;
                     more-said: root.more-said;

@@ -1,6 +1,6 @@
 import { Destination } from "../contract.slint";
 import { Palette, Measures, Words } from "../tokens.slint";
-import { KeyCap } from "../parts.slint";
+import { KeyCap, Aim } from "../parts.slint";
 
 // The measure of a tile, for the sheet to know how tall the tiles are before they are drawn.
 export global TilesRoom {
@@ -62,19 +62,29 @@ component Avatar inherits Rectangle {
 // pointed at or chosen.
 component Chip inherits Rectangle {
     in property <Destination> who;
+    in property <int> at;
     in property <bool> lit;
+    in property <bool> greyed;
+    in property <bool> secret;
     callback open();
-    callback hovered(bool);
+    callback pointed(length, length);
     width: 26px;
     height: 26px;
     border-radius: self.width / 2;
-    background: self.lit || touch.has-hover ? Palette.brand-soft : transparent;
-    accessible-role: button;
+    background: touch.pressed ? Palette.mark(root.secret) : (self.lit ? Palette.mark-soft(root.secret) : transparent);
+    border-width: self.lit ? Measures.ring : 0px;
+    border-color: Palette.mark(root.secret);
+    accessible-role: list-item;
     accessible-label: root.who.short + " · " + root.who.profile + " · " + root.who.key;
+    accessible-enabled: !root.greyed;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.lit;
+    accessible-item-index: root.at;
     accessible-action-default => { root.open(); }
-    touch := TouchArea {
+    touch := Aim {
+        enabled: !root.greyed;
         clicked => { root.open(); }
-        changed has-hover => { root.hovered(self.has-hover); }
+        aimed(x, y) => { root.pointed(x, y); }
     }
     Avatar {
         x: (parent.width - self.width) / 2;
@@ -82,11 +92,12 @@ component Chip inherits Rectangle {
         who: root.who;
         side: 18px;
     }
-    if root.lit || touch.has-hover: cap := KeyCap {
+    if root.lit: cap := KeyCap {
         x: (parent.width - self.width) / 2;
         y: -self.height - 2px;
         key: root.who.key;
         lit: root.lit;
+        secret: root.secret;
     }
 }
 
@@ -103,7 +114,7 @@ component Tile inherits Rectangle {
     // A tile without badges on a line with them sits that much lower, so it holds no hole.
     in property <length> sink;
     callback open(int);
-    callback hovered(int);
+    callback pointed(int, length, length);
     // The tile holds the chosen row, its own or a badge's: the sheet scrolls it into view.
     callback holds-chosen(length);
 
@@ -114,18 +125,11 @@ component Tile inherits Rectangle {
     // Three avatars fit any tile; past three, two and «+N».
     property <int> shown: root.others <= 3 ? root.others : 2;
     property <int> rest: root.others - root.shown;
-    property <int> peek: -1;
     property <bool> greyed: root.private-on && !root.item.can-private;
-    property <bool> lit: (face-touch.has-hover || root.chosen-at == root.at) && !root.greyed;
+    property <bool> own: root.chosen-at == root.at && !root.greyed;
     property <bool> chosen-inside: root.chosen-at >= root.at && root.chosen-at <= root.at + root.others;
     property <bool> chosen-in-rest: root.chosen-at > root.at + root.shown && root.chosen-at <= root.at + root.others;
 
-    changed rows => {
-        self.peek = -1;
-    }
-    changed at => {
-        self.peek = -1;
-    }
     changed chosen-inside => {
         if self.chosen-inside {
             root.holds-chosen(self.height);
@@ -133,22 +137,26 @@ component Tile inherits Rectangle {
     }
 
     border-radius: Measures.r-card;
-    background: root.lit ? Palette.brand-soft : Palette.fill;
-    border-width: root.lit ? 1.5px : (Palette.contrast ? 1px : 0px);
-    border-color: root.lit ? Palette.brand : Palette.row-edge;
+    background: face-touch.pressed ? Palette.mark(root.private-on) : (root.own ? Palette.mark-soft(root.private-on) : Palette.fill);
+    border-width: root.chosen-inside ? Measures.ring : (Palette.contrast ? 1px : 0px);
+    border-color: root.chosen-inside ? Palette.mark(root.private-on) : Palette.row-edge;
     opacity: root.greyed ? 0.42 : 1.0;
-    accessible-role: button;
+    accessible-role: list-item;
     accessible-label: root.item.under != "" ? root.item.title + " · " + root.item.under : root.item.title;
+    accessible-enabled: !root.greyed;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.chosen-at == root.at;
+    accessible-item-index: root.at;
     accessible-action-default => {
         if !root.greyed {
             root.open(root.at);
         }
     }
 
-    face-touch := TouchArea {
+    face-touch := Aim {
         enabled: !root.greyed;
         clicked => { root.open(root.at); }
-        changed has-hover => { root.hovered(self.has-hover ? root.at : -1); }
+        aimed(x, y) => { root.pointed(root.at, x, y); }
     }
 
     Rectangle {
@@ -200,14 +208,14 @@ component Tile inherits Rectangle {
             text: root.item.title;
             font-size: Measures.text-body;
             font-weight: Measures.weight-strong;
-            color: Palette.ink;
+            color: face-touch.pressed ? Palette.mark-ink(root.private-on) : Palette.ink;
             horizontal-alignment: center;
             overflow: elide;
         }
         Text {
-            text: root.peek >= 0 ? root.rows[root.peek].profile : root.chosen-inside && root.chosen-at > root.at ? root.rows[root.chosen-at].profile : root.item.under;
+            text: root.chosen-inside && root.chosen-at > root.at ? root.rows[root.chosen-at].profile : root.item.under;
             font-size: Measures.text-small;
-            color: Palette.dim;
+            color: face-touch.pressed ? Palette.mark-ink(root.private-on) : Palette.dim;
             horizontal-alignment: center;
             overflow: elide;
         }
@@ -217,7 +225,8 @@ component Tile inherits Rectangle {
         x: parent.width - self.width - 6px;
         y: 6px;
         key: root.item.key;
-        lit: root.lit;
+        lit: root.own || face-touch.pressed;
+        secret: root.private-on;
     }
 
     if root.others > 0: HorizontalLayout {
@@ -229,22 +238,24 @@ component Tile inherits Rectangle {
         spacing: 4px;
         for k in root.shown: chip := Chip {
             who: root.rows[root.at + 1 + k];
+            at: root.at + 1 + k;
             lit: root.chosen-at == root.at + 1 + k && !root.greyed;
+            greyed: root.greyed;
+            secret: root.private-on;
             open => {
                 if !root.greyed {
                     root.open(root.at + 1 + k);
                 }
             }
-            hovered(on) => {
-                root.peek = on ? root.at + 1 + k : -1;
-                root.hovered(on ? root.at + 1 + k : -1);
-            }
+            pointed(x, y) => { root.pointed(root.at + 1 + k, x, y); }
         }
         if root.rest > 0: more-box := Rectangle {
             width: plus.preferred-width + 16px;
             height: 26px;
             border-radius: max(2px, Measures.r-card - 3px);
-            background: root.chosen-in-rest || more-touch.has-hover ? Palette.brand-soft : Palette.fill;
+            background: more-touch.pressed ? Palette.key-bg : (root.chosen-in-rest || more-touch.has-hover ? Palette.mark-soft(root.private-on) : Palette.fill);
+            border-width: root.chosen-in-rest ? Measures.ring : 0px;
+            border-color: Palette.mark(root.private-on);
             accessible-role: button;
             accessible-label: "+" + root.rest + " " + Words.more-profiles;
             accessible-action-default => { more.show(); }
@@ -280,13 +291,19 @@ component Tile inherits Rectangle {
                             property <int> it: root.at + 1 + root.shown + n;
                             height: 30px;
                             border-radius: max(2px, Measures.r-card - 3px);
-                            background: line-touch.has-hover || root.chosen-at == self.it ? Palette.brand-soft : transparent;
-                            accessible-role: button;
+                            background: line-touch.pressed ? Palette.key-bg : (root.chosen-at == self.it ? Palette.mark-soft(root.private-on) : transparent);
+                            border-width: root.chosen-at == self.it ? Measures.ring : 0px;
+                            border-color: Palette.mark(root.private-on);
+                            accessible-role: list-item;
                             accessible-label: root.rows[self.it].short + " · " + root.rows[self.it].profile;
+                            accessible-enabled: !root.greyed;
+                            accessible-item-selectable: true;
+                            accessible-item-selected: root.chosen-at == self.it;
+                            accessible-item-index: self.it;
                             accessible-action-default => { root.open(self.it); }
-                            line-touch := TouchArea {
+                            line-touch := Aim {
                                 clicked => { root.open(line.it); }
-                                changed has-hover => { root.hovered(self.has-hover ? line.it : -1); }
+                                aimed(x, y) => { root.pointed(line.it, x, y); }
                             }
                             HorizontalLayout {
                                 padding-left: 6px;
@@ -309,6 +326,7 @@ component Tile inherits Rectangle {
                                     y: (parent.height - self.height) / 2;
                                     key: root.rows[line.it].key;
                                     lit: root.chosen-at == line.it;
+                                    secret: root.private-on;
                                 }
                             }
                         }
@@ -325,6 +343,8 @@ export component TilesLook inherits Rectangle {
     in property <[Destination]> rows;
     in property <bool> private-on;
     in property <int> chosen-at;
+    // Whether the tiles scroll to the chosen one: not when the pointer chose it.
+    in property <bool> follow;
     in property <length> room;
     // Grouped, a browser's first profile takes the tile and the rest follow it as badges.
     in property <bool> grouped;
@@ -333,8 +353,9 @@ export component TilesLook inherits Rectangle {
     in property <string> add;
     in property <string> add-more;
     callback open(int);
-    callback hovered(int);
+    callback pointed(int, length, length);
     callback adding();
+    accessible-role: list;
 
     in property <int> columns: 4;
     property <length> gap: TilesRoom.gap;
@@ -381,8 +402,11 @@ export component TilesLook inherits Rectangle {
                     pad-top: root.pad-top;
                     face: root.face;
                     open(at) => { root.open(at); }
-                    hovered(at) => { root.hovered(at); }
+                    pointed(at, x, y) => { root.pointed(at, x, y); }
                     holds-chosen(tall) => {
+                        if !root.follow {
+                            return;
+                        }
                         sheet.content-y = clamp(sheet.content-y, -(parent.y + 8px) + 8px, root.room - (parent.y + 8px) - tall - 10px);
                     }
                 }

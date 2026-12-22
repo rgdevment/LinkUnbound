@@ -1,6 +1,6 @@
 import { Destination } from "../contract.slint";
 import { Palette, Measures, Words } from "../tokens.slint";
-import { KeyCap, Badge, Dashes, ChipsRoom } from "../parts.slint";
+import { KeyCap, Badge, Dashes, ChipsRoom, Aim } from "../parts.slint";
 
 // How tall the bear's cards stand: the cards of a line measure the same, and a line grows by the
 // row of chips only when one of its browsers offers its other profiles there.
@@ -64,17 +64,26 @@ component Chip inherits Rectangle {
     in property <bool> named;
     in property <bool> lit;
     in property <bool> greyed;
-    out property <bool> hovering: touch.has-hover;
+    in property <bool> secret;
+    in property <int> at;
     callback pressed();
+    callback aimed(length, length);
     height: CardsRoom.chip;
     border-radius: max(0px, Measures.r-card - 3px);
-    background: (self.lit || touch.has-hover) && !self.greyed ? Palette.brand-soft : Palette.fill;
-    accessible-role: button;
+    background: touch.pressed ? Palette.mark(root.secret) : (self.lit && !self.greyed ? Palette.mark-soft(root.secret) : Palette.fill);
+    border-width: self.lit ? Measures.ring : 0px;
+    border-color: Palette.mark(root.secret);
+    accessible-role: list-item;
     accessible-label: root.dest.short + " · " + root.dest.profile;
+    accessible-enabled: !root.greyed;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.lit;
+    accessible-item-index: root.at;
     accessible-action-default => { root.pressed(); }
-    touch := TouchArea {
+    touch := Aim {
         enabled: !root.greyed;
         clicked => { root.pressed(); }
+        aimed(x, y) => { root.aimed(x, y); }
     }
     HorizontalLayout {
         padding-left: root.named ? 5px : 3px;
@@ -92,7 +101,7 @@ component Chip inherits Rectangle {
             horizontal-stretch: 1;
             text: root.dest.profile;
             font-size: Measures.text-label;
-            color: Palette.ink;
+            color: touch.pressed ? Palette.mark-ink(root.secret) : Palette.ink;
             vertical-alignment: center;
             overflow: elide;
         }
@@ -100,6 +109,7 @@ component Chip inherits Rectangle {
             y: (parent.height - self.height) / 2;
             key: root.dest.key;
             lit: root.lit && !root.greyed;
+            secret: root.secret;
         }
     }
 }
@@ -111,6 +121,8 @@ export component CardsLook inherits Rectangle {
     in property <[Destination]> rows;
     in property <bool> private-on;
     in property <int> chosen-at;
+    // Whether the cards scroll to the chosen one: not when the pointer chose it.
+    in property <bool> follow;
     in property <length> room;
     // With one or two browsers the row is filled with a way to add another.
     in property <int> empty;
@@ -119,8 +131,9 @@ export component CardsLook inherits Rectangle {
     // One card per browser, the rest of its profiles as chips; else one card per row.
     in property <bool> grouped;
     callback open(int);
-    callback hovered(int);
+    callback pointed(int, length, length);
     callback adding();
+    accessible-role: AccessibleRole.list;
 
     property <length> pitch-x: (self.width - 2 * 10px + CardsRoom.gap) / 3;
     property <length> card-width: self.pitch-x - CardsRoom.gap;
@@ -129,7 +142,7 @@ export component CardsLook inherits Rectangle {
     // What the words of a card have: its width less the padding, the icon, the key and the gaps.
     property <length> words-room: self.card-width - CardsRoom.beside-name;
     // The row whose «+N» list is open, or -1.
-    property <int> listing: -1;
+    in-out property <int> listing: -1;
     property <length> list-x;
     property <length> list-y;
     // How far over the head the list may rise: the head stands above the cards, in the window.
@@ -167,12 +180,10 @@ export component CardsLook inherits Rectangle {
                 property <bool> shown: !root.grouped || item.first;
                 property <int> chips: root.grouped && item.first ? item.siblings : 0;
                 property <bool> greyed: root.private-on && !item.can-private;
-                // Lit while it or one of its chips is aimed at.
+                // Ringed while it or one of its chips is chosen, and filled only when it is itself.
                 property <bool> holds: root.chosen-at >= i && root.chosen-at <= i + self.chips;
-                property <bool> lit: (face-touch.has-hover || self.holds) && !self.greyed;
-                // While the pointer is on a chip, the card names that chip's profile.
-                property <string> peek: "";
-                // The keys and arrows may aim at a profile kept behind «+N»: the card names it.
+                property <bool> own: root.chosen-at == i && !self.greyed;
+                // A profile chosen among its chips, or kept behind «+N»: the card names it.
                 property <bool> aims-sibling: root.chosen-at > i && root.chosen-at <= i + self.chips;
                 property <int> drawn: ChipsRoom.drawn(self.chips, root.card-width - 12px);
                 property <int> more: self.chips - self.drawn;
@@ -181,7 +192,7 @@ export component CardsLook inherits Rectangle {
                 property <length> stands: CardsRoom.card(item.line-tall || self.chips > 0);
                 height: self.shown ? self.stands + CardsRoom.gap : 0px;
                 changed holds => {
-                    if self.holds && self.shown {
+                    if self.holds && self.shown && root.follow {
                         root.reveal(self.y, self.stands);
                     }
                 }
@@ -190,9 +201,9 @@ export component CardsLook inherits Rectangle {
                     width: root.card-width;
                     height: cell.stands;
                     border-radius: Measures.r-card;
-                    background: parent.lit ? Palette.brand-soft : Palette.chip;
-                    border-width: parent.lit ? 1.5px : (Palette.contrast ? 1px : 0px);
-                    border-color: parent.lit ? Palette.brand : Palette.row-edge;
+                    background: face-touch.pressed ? Palette.mark(root.private-on) : (parent.own ? Palette.mark-soft(root.private-on) : Palette.chip);
+                    border-width: parent.holds ? Measures.ring : (Palette.contrast ? 1px : 0px);
+                    border-color: parent.holds ? Palette.mark(root.private-on) : Palette.row-edge;
                     opacity: parent.greyed ? 0.42 : 1.0;
 
                     // Measured apart, at the size the title would like, to know whether it fits.
@@ -206,20 +217,17 @@ export component CardsLook inherits Rectangle {
                     face := Rectangle {
                         y: 0;
                         height: cell.chips > 0 ? Measures.card : cell.stands;
-                        accessible-role: button;
+                        accessible-role: list-item;
                         accessible-label: item.profile != "" ? item.short + " · " + item.profile : item.short;
+                        accessible-enabled: !cell.greyed;
+                        accessible-item-selectable: true;
+                        accessible-item-selected: root.chosen-at == i;
+                        accessible-item-index: i;
                         accessible-action-default => { root.open(i); }
-                        face-touch := TouchArea {
+                        face-touch := Aim {
                             enabled: !cell.greyed;
                             clicked => { root.open(i); }
-                            // Leaving for one of its chips, the chip says where the pointer is.
-                            changed has-hover => {
-                                if self.has-hover {
-                                    root.hovered(i);
-                                } else if cell.peek == "" {
-                                    root.hovered(-1);
-                                }
-                            }
+                            aimed(x, y) => { root.pointed(i, x, y); }
                         }
                         HorizontalLayout {
                             padding-left: 10px;
@@ -254,20 +262,21 @@ export component CardsLook inherits Rectangle {
                                     text: item.title;
                                     font-size: name-said.preferred-width > root.words-room ? Measures.text-label : Measures.text-body;
                                     font-weight: Measures.weight-strong;
-                                    color: Palette.ink;
+                                    color: face-touch.pressed ? Palette.mark-ink(root.private-on) : Palette.ink;
                                     overflow: elide;
                                 }
-                                if cell.peek != "" || cell.aims-sibling || item.under != "": Text {
-                                    text: cell.peek != "" ? cell.peek : cell.aims-sibling ? root.rows[root.chosen-at].profile : item.under;
+                                if cell.aims-sibling || item.under != "": Text {
+                                    text: cell.aims-sibling ? root.rows[root.chosen-at].profile : item.under;
                                     font-size: Measures.text-small;
-                                    color: Palette.dim;
+                                    color: face-touch.pressed ? Palette.mark-ink(root.private-on) : Palette.dim;
                                     overflow: elide;
                                 }
                             }
                             KeyCap {
                                 y: (parent.height - self.height) / 2;
                                 key: item.key;
-                                lit: cell.lit;
+                                lit: cell.own || face-touch.pressed;
+                                secret: root.private-on;
                             }
                         }
                     }
@@ -280,24 +289,22 @@ export component CardsLook inherits Rectangle {
                         spacing: ChipsRoom.gap;
                         alignment: start;
                         for k in cell.drawn: chip := Chip {
-                            property <int> at: i + 1 + k;
+                            at: i + 1 + k;
                             dest: root.rows[self.at];
                             named: cell.chips == 1;
                             width: self.named ? root.card-width - 12px : self.preferred-width;
                             greyed: cell.greyed;
                             lit: root.chosen-at == self.at;
+                            secret: root.private-on;
                             pressed => { root.open(self.at); }
-                            changed hovering => {
-                                cell.peek = self.hovering ? self.dest.profile : "";
-                                root.hovered(self.hovering ? self.at : (face-touch.has-hover ? i : -1));
-                            }
+                            aimed(x, y) => { root.pointed(self.at, x, y); }
                         }
                         if cell.more > 0: more-box := Rectangle {
                             property <bool> open: root.listing == i;
                             height: CardsRoom.chip;
                             width: max(30px, plus.preferred-width + 16px);
                             border-radius: max(0px, Measures.r-card - 3px);
-                            background: more-touch.has-hover || self.open ? Palette.brand-soft : Palette.fill;
+                            background: more-touch.pressed ? Palette.key-bg : (more-touch.has-hover || self.open ? Palette.brand-soft : Palette.fill);
                             accessible-role: button;
                             accessible-label: item.short + " +" + cell.more + " " + Words.more-profiles;
                             accessible-action-default => { root.listing = self.open ? -1 : i; }
@@ -324,21 +331,28 @@ export component CardsLook inherits Rectangle {
                 }
             }
             for slot in root.empty: Rectangle {
+                // The slots do the same, so the keys rest on the first alone.
+                property <bool> chosen: slot == 0 && root.chosen-at == root.rows.length;
+                property <bool> lit: self.chosen || add-touch.has-hover;
                 width: root.pitch-x;
                 height: root.card-height + CardsRoom.gap;
-                Rectangle {
+                add-slot := Rectangle {
+                    property <bool> parent-lit: parent.lit;
                     width: root.card-width;
                     height: root.card-height;
                     border-radius: Measures.r-card;
-                    background: add-touch.has-hover ? Palette.brand-soft : transparent;
+                    background: add-touch.pressed ? Palette.key-bg : (parent.lit ? Palette.brand-soft : transparent);
+                    border-width: parent.chosen ? Measures.ring : 0px;
+                    border-color: Palette.brand;
                     accessible-role: button;
                     accessible-label: root.add + " " + root.add-more;
                     accessible-action-default => { root.adding(); }
-                    Dashes {
+                    if !parent.chosen: Dashes {
                         ink: add-touch.has-hover ? Palette.brand : Palette.faint;
                     }
-                    add-touch := TouchArea {
+                    add-touch := Aim {
                         clicked => { root.adding(); }
+                        aimed(x, y) => { root.pointed(root.rows.length, x, y); }
                     }
                     HorizontalLayout {
                         padding-left: 12px;
@@ -347,7 +361,7 @@ export component CardsLook inherits Rectangle {
                         Text {
                             text: "+";
                             font-size: Measures.text-mark;
-                            color: add-touch.has-hover ? Palette.brand : Palette.faint;
+                            color: add-slot.parent-lit ? Palette.brand : Palette.faint;
                             vertical-alignment: center;
                         }
                         VerticalLayout {
@@ -357,7 +371,7 @@ export component CardsLook inherits Rectangle {
                                 text: root.add;
                                 font-size: Measures.text-label;
                                 font-weight: Measures.weight-strong;
-                                color: add-touch.has-hover ? Palette.brand : Palette.dim;
+                                color: add-slot.parent-lit ? Palette.brand : Palette.dim;
                                 overflow: elide;
                             }
                             Text {
@@ -404,21 +418,27 @@ export component CardsLook inherits Rectangle {
                     property <int> at: root.listing + 1 + k;
                     property <Destination> dest: root.rows[self.at];
                     property <bool> greyed: root.private-on && !self.dest.can-private;
-                    property <bool> lit: (pick-touch.has-hover || root.chosen-at == self.at) && !self.greyed;
+                    property <bool> chosen: root.chosen-at == self.at;
                     height: 32px;
                     border-radius: Measures.r-ctl;
-                    background: self.lit ? Palette.fill-hover : transparent;
+                    background: pick-touch.pressed ? Palette.key-bg : (self.chosen && !self.greyed ? Palette.mark-soft(root.private-on) : transparent);
+                    border-width: self.chosen ? Measures.ring : 0px;
+                    border-color: Palette.mark(root.private-on);
                     opacity: self.greyed ? 0.42 : 1.0;
-                    accessible-role: button;
+                    accessible-role: list-item;
                     accessible-label: self.dest.short + " · " + self.dest.profile;
+                    accessible-enabled: !self.greyed;
+                    accessible-item-selectable: true;
+                    accessible-item-selected: self.chosen;
+                    accessible-item-index: self.at;
                     accessible-action-default => { root.open(self.at); }
-                    pick-touch := TouchArea {
+                    pick-touch := Aim {
                         enabled: !parent.greyed;
                         clicked => {
                             root.listing = -1;
                             root.open(parent.at);
                         }
-                        changed has-hover => { root.hovered(self.has-hover ? parent.at : -1); }
+                        aimed(x, y) => { root.pointed(parent.at, x, y); }
                     }
                     HorizontalLayout {
                         padding-left: 10px;
@@ -441,7 +461,8 @@ export component CardsLook inherits Rectangle {
                         KeyCap {
                             y: (parent.height - self.height) / 2;
                             key: pick.dest.key;
-                            lit: pick.lit;
+                            lit: pick.chosen && !pick.greyed;
+                            secret: root.private-on;
                         }
                     }
                 }

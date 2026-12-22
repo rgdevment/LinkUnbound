@@ -74,6 +74,18 @@ export global Palette {
     out property <brush> brand-ink: follows-accent ? (light ? ink-on-accent-light : ink-on-accent-dark) : #FFFFFF;
     out property <brush> secret: light ? #7A4FE0 : #B79BFF;
     out property <brush> secret-soft: light ? #7A4FE024 : #B79BFF29;
+    out property <brush> secret-ink: light ? #FFFFFF : #12141B;
+    // What is chosen wears the private colour while it is about to open privately.
+    public pure function mark(private: bool) -> brush {
+        private ? self.secret : self.brand
+    }
+    public pure function mark-soft(private: bool) -> brush {
+        private ? self.secret-soft : self.brand-soft
+    }
+    public pure function mark-ink(private: bool) -> brush {
+        private ? self.secret-ink : self.brand-ink
+    }
+    out property <brush> good: light ? #176F49 : #5FD09C;
     out property <brush> hair: contrast ? (light ? #00000030 : #ffffff33) : (light ? #00000012 : #ffffff17);
     out property <brush> track: contrast ? (light ? #00000014 : #00000055) : (light ? #0000000d : #00000033);
     out property <brush> thumb: light ? #FFFFFF : #ffffff1c;
@@ -99,13 +111,17 @@ export global Measures {
     out property <int> weight-strong: Palette.contrast ? 700 : 600;
     // Already bold, the heaviest stays: Segoe has no face between Bold and Black.
     out property <int> weight-heavy: 700;
+    // The ring around what the keys rest on, the same in every look and under contrast.
+    out property <length> ring: 2px;
     out property <length> text-tiny: 11px * zoom;
     out property <length> text-note: 11.5px * zoom;
     out property <length> text-small: 12px * zoom;
     out property <length> text-label: 12.5px * zoom;
     out property <length> text-body: 13px * zoom;
     out property <length> text-name: 15px * zoom;
+    out property <length> text-host: 16px * zoom;
     out property <length> text-title: 17px * zoom;
+    out property <length> text-domain: 20px * zoom;
     out property <length> text-mark: 22px * zoom;
 }
 
@@ -113,4 +129,7 @@ export global Measures {
 export global Words {
     /// Said after "+3" by a screen reader: what the badge stands for.
     in property <string> more-profiles;
+    /// The keys the buttons of the header answer to.
+    in property <string> shift-key;
+    in property <string> copy-key;
 }

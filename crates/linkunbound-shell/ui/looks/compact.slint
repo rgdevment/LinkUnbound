@@ -1,13 +1,15 @@
-import { Destination } from "../contract.slint";
+import { Destination, Sentence } from "../contract.slint";
 import { Palette, Measures } from "../tokens.slint";
-import { KeyCap, Grip } from "../parts.slint";
-import { Tools } from "../head.slint";
+import { KeyCap, Grip, Aim } from "../parts.slint";
+import { Tools, Address, SentenceLine } from "../head.slint";
 
 // The room each icon takes and the gap with its hair between two browsers. The sheet must be
 // wide enough for them: cells × (cell + 4px) − 4px, plus gap for each browser after the first.
 export global CompactRoom {
     out property <length> cell: 50px;
     out property <length> gap: 12px;
+    // The address in two lines, which grows with the letters.
+    out property <length> head: 38px * Measures.grow;
 }
 
 // The browser's icon with the profile's badge at its foot: the account's picture when there is
@@ -81,9 +83,9 @@ component ProfileIcon inherits Rectangle {
     }
 }
 
-// Only icons, one per profile: the address in a small line, the keys under the icons with a hair
-// between browsers, the name of the one aimed at under them, and what to remember in a pill that
-// Tab turns.
+// Only icons, one per profile: the address in two lines, the keys under the icons with a hair
+// between browsers, what the choice is about to do under them, and what to remember in a pill
+// that Tab turns.
 export component CompactLook inherits Rectangle {
     in property <[Destination]> rows;
     // Compact never groups: rows come flat, one per profile, and each browser's icons stand
@@ -91,26 +93,34 @@ export component CompactLook inherits Rectangle {
     in property <bool> grouped: false;
     in property <bool> private-on;
     in property <int> chosen-at;
-    in property <int> hovered-at;
-    in property <string> host;
+    // Whether the icons scroll to the chosen one: not when the pointer chose it.
+    in property <bool> follow;
+    in property <string> before;
+    in property <string> domain;
+    in property <string> after;
     in property <string> trail;
+    in property <string> line;
+    in property <brush> line-color;
+    in property <bool> loud;
+    in property <bool> wrong;
     in property <string> motto;
-    in property <string> private-line;
     in property <string> private-label;
     in property <bool> copied;
     in property <string> copy-label;
     in property <string> close-label;
+    in property <Sentence> said;
+    in property <length> room;
+    in property <string> read-out;
     in property <string> remember-label;
     in property <string> reach-said;
     in property <bool> reach-keeps;
     callback open(int);
-    callback hovered(int);
+    callback pointed(int, length, length);
     callback toggle-private();
     callback copy();
     callback close();
     callback turn-reach();
     callback grabbed();
-    property <int> aimed: root.hovered-at >= 0 ? root.hovered-at : root.chosen-at;
 
     // The short name of the browser and its profile, as the picker names a destination.
     pure function named(item: Destination) -> string {
@@ -119,9 +129,12 @@ export component CompactLook inherits Rectangle {
         }
         return (item.short != "" ? item.short : item.name) + " · " + item.profile;
     }
+    changed rows => {
+        strip.content-x = 0;
+    }
 
     Grip {
-        height: 40px;
+        height: 44px * Measures.grow;
         y: 0;
         grabbed => { root.grabbed(); }
     }
@@ -129,32 +142,30 @@ export component CompactLook inherits Rectangle {
     VerticalLayout {
         padding-left: 10px;
         padding-right: 10px;
-        padding-top: 12px;
+        padding-top: 6px;
         padding-bottom: 10px;
-        spacing: 6px;
-        HorizontalLayout {
-            height: 28px;
-            spacing: 6px;
-            HorizontalLayout {
-                horizontal-stretch: 1;
-                alignment: start;
-                padding-left: 4px;
-                Text {
-                    text: root.host;
-                    font-size: Measures.text-label;
-                    font-weight: Measures.weight-strong;
-                    color: Palette.ink;
-                    vertical-alignment: center;
-                }
-                Text {
-                    text: root.trail;
-                    font-size: Measures.text-label;
-                    color: Palette.dimmer;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
+        spacing: 0px;
+        Rectangle {
+            z: 1;
+            height: CompactRoom.head;
+            Address {
+                x: 4px;
+                width: parent.width - 4px - Measures.tools-width - 8px;
+                height: parent.height;
+                room: self.width;
+                size: Measures.text-name;
+                before: root.before;
+                domain: root.domain;
+                after: root.after;
+                trail: root.trail;
+                line: root.line;
+                line-color: root.line-color;
+                loud: root.loud;
+                wrong: root.wrong;
             }
             Tools {
+                x: parent.width - self.width;
+                y: (parent.height - self.height) / 2;
                 private-on: root.private-on;
                 private-label: root.private-label;
                 copied: root.copied;
@@ -165,79 +176,110 @@ export component CompactLook inherits Rectangle {
                 close => { root.close(); }
             }
         }
-        HorizontalLayout {
-            alignment: center;
-            spacing: 4px;
+        Rectangle { height: 2px; }
+        // Wider than the screen, the icons scroll under the sheet.
+        strip := Flickable {
             height: 72px;
-            // One icon per profile; a browser's first one leaves a gap with a hair in it.
-            for item[i] in root.rows: cell := Rectangle {
-                property <bool> greyed: root.private-on && !item.can-private;
-                property <length> gap: item.first && i > 0 ? CompactRoom.gap : 0px;
-                width: self.gap + CompactRoom.cell;
-                if cell.gap > 0: Rectangle {
-                    // Midway between the two icons, counting the row's own 4px spacing.
-                    x: cell.gap / 2 - 2px;
-                    y: 12px;
-                    width: 1px;
-                    height: parent.height - 24px;
-                    background: Palette.hair;
-                }
-                Rectangle {
-                    x: cell.gap;
-                    width: CompactRoom.cell;
-                    border-radius: Measures.r-card;
-                    background: i == root.chosen-at ? Palette.brand-soft : (touch.has-hover ? Palette.hover : transparent);
-                    border-width: i == root.chosen-at ? 1.5px : 0px;
-                    border-color: Palette.brand;
-                    opacity: cell.greyed ? 0.4 : 1.0;
-                    accessible-role: button;
-                    accessible-label: root.named(item);
-                    accessible-action-default => { root.open(i); }
-                    touch := TouchArea {
-                        enabled: !cell.greyed;
-                        clicked => { root.open(i); }
-                        changed has-hover => { root.hovered(self.has-hover ? i : -1); }
+            content-width: max(self.width, icons.preferred-width);
+            content-height: self.height;
+            accessible-role: list;
+            icons := HorizontalLayout {
+                width: strip.content-width;
+                height: 72px;
+                alignment: center;
+                spacing: 4px;
+                // One icon per profile; a browser's first one leaves a gap with a hair in it.
+                for item[i] in root.rows: cell := Rectangle {
+                    property <bool> greyed: root.private-on && !item.can-private;
+                    property <bool> chosen: i == root.chosen-at;
+                    property <length> gap: item.first && i > 0 ? CompactRoom.gap : 0px;
+                    width: self.gap + CompactRoom.cell;
+                    changed chosen => {
+                        if self.chosen && root.follow {
+                            strip.content-x = clamp(strip.content-x, -(self.x + self.gap), strip.width - (self.x + self.width));
+                        }
                     }
-                    // The badge hangs below the icon; the key keeps 2px clear of it.
-                    ProfileIcon {
-                        x: (parent.width - self.width) / 2;
-                        y: 8px;
-                        icon: item.icon;
-                        mine: item.profile != "";
-                        initial: item.initial;
-                        tone: item.color;
-                        picture: item.picture;
-                        secret: root.private-on && item.can-private;
+                    if cell.gap > 0: Rectangle {
+                        // Midway between the two icons, counting the row's own 4px spacing.
+                        x: cell.gap / 2 - 2px;
+                        y: 12px;
+                        width: 1px;
+                        height: parent.height - 24px;
+                        background: Palette.hair;
                     }
-                    KeyCap {
-                        x: (parent.width - self.width) / 2;
-                        y: 48px;
-                        key: item.key;
-                        lit: i == root.chosen-at;
+                    icon-box := Rectangle {
+                        x: cell.gap;
+                        width: CompactRoom.cell;
+                        border-radius: Measures.r-card;
+                        background: touch.pressed ? Palette.mark(root.private-on) : (cell.chosen && !cell.greyed ? Palette.mark-soft(root.private-on) : transparent);
+                        border-width: cell.chosen ? Measures.ring : (Palette.contrast ? 1px : 0px);
+                        border-color: cell.chosen ? Palette.mark(root.private-on) : Palette.row-edge;
+                        opacity: cell.greyed ? 0.4 : 1.0;
+                        accessible-role: list-item;
+                        accessible-label: root.named(item);
+                        accessible-enabled: !cell.greyed;
+                        accessible-item-selectable: true;
+                        accessible-item-selected: cell.chosen;
+                        accessible-item-index: i;
+                        accessible-action-default => { root.open(i); }
+                        touch := Aim {
+                            enabled: !cell.greyed;
+                            clicked => { root.open(i); }
+                            aimed(x, y) => { root.pointed(i, x, y); }
+                        }
+                        // The badge hangs below the icon; the key keeps 2px clear of it.
+                        ProfileIcon {
+                            x: (parent.width - self.width) / 2;
+                            y: 8px;
+                            icon: item.icon;
+                            mine: item.profile != "";
+                            initial: item.initial;
+                            tone: item.color;
+                            picture: item.picture;
+                            secret: root.private-on && item.can-private;
+                        }
+                        KeyCap {
+                            x: (parent.width - self.width) / 2;
+                            y: 48px;
+                            key: item.key;
+                            lit: (cell.chosen || touch.pressed) && !cell.greyed;
+                            secret: root.private-on;
+                        }
                     }
                 }
             }
         }
-        Text {
+        Rectangle { height: 6px; }
+        if root.rows.length > 0: SentenceLine {
+            room: root.room;
+            said: root.said;
+            read-out: root.read-out;
+            keeps: root.reach-keeps;
+            private-on: root.private-on;
+            centered: true;
+            shows-tab: false;
+        }
+        if root.rows.length == 0: Text {
             height: 20px;
             horizontal-alignment: center;
             vertical-alignment: center;
             overflow: elide;
             font-size: Measures.text-body;
-            text: root.private-on ? root.private-line
-                : root.aimed >= 0 && root.aimed < root.rows.length
-                    ? root.named(root.rows[root.aimed])
-                    : root.motto;
-            color: root.private-on ? Palette.secret : (root.aimed >= 0 ? Palette.ink : Palette.dim);
-            font-italic: !root.private-on && root.aimed < 0;
+            text: root.motto;
+            color: Palette.dim;
+            font-italic: true;
         }
+        Rectangle { height: 6px; }
         HorizontalLayout {
             alignment: center;
             height: 26px;
             Rectangle {
                 width: pill.preferred-width + 24px;
                 border-radius: 13px;
-                background: turn.has-hover ? Palette.hover : Palette.track;
+                background: turn.pressed ? Palette.key-bg : (turn.has-hover ? Palette.hover : Palette.track);
+                accessible-role: button;
+                accessible-label: root.remember-label + ": " + root.reach-said;
+                accessible-action-default => { root.turn-reach(); }
                 pill := HorizontalLayout {
                     x: 12px;
                     spacing: 5px;

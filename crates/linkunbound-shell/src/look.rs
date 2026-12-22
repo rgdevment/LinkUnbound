@@ -282,6 +282,7 @@ fn place_for(
     // The margin holds the shadow, not the sheet: the sheet's edge is what sits by the pointer,
     // and the transparent rim may hang past the screen without anyone seeing it.
     let (at_x, at_y) = (at_x - halo, at_y - halo);
+    picker.invoke_forget_the_pointer();
     PLACED.set(Some(place::Placed {
         pointer: (cx, cy),
         scale: picker.window().scale_factor(),

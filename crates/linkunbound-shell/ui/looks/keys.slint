@@ -1,7 +1,7 @@
-import { Destination } from "../contract.slint";
+import { Destination, Sentence } from "../contract.slint";
 import { Palette, Measures } from "../tokens.slint";
-import { KeyCap, Badge } from "../parts.slint";
-import { HeadRoom } from "../head.slint";
+import { KeyCap, Badge, Aim } from "../parts.slint";
+import { HeadRoom, SentenceLine } from "../head.slint";
 
 // Keys: made for the keyboard. One column, one row per destination, each with its key drawn large
 // in front; the chosen row is lit, and the foot says which keys do what.
@@ -10,12 +10,13 @@ import { HeadRoom } from "../head.slint";
 component BigKey inherits Rectangle {
     in property <string> key;
     in property <bool> lit;
+    in property <bool> secret;
     // The row does not grow with the letters, so the key never stands taller than its row allows.
     height: min(28px * Measures.zoom, Measures.row - 10px);
     width: max(self.height + 4px, words.preferred-width + 14px);
     border-radius: Measures.r-key + 2px;
     visible: root.key != "";
-    background: root.lit ? Palette.brand : Palette.key-bg;
+    background: root.lit ? Palette.mark(root.secret) : Palette.key-bg;
     Rectangle {
         x: 3px;
         y: 1px;
@@ -28,7 +29,7 @@ component BigKey inherits Rectangle {
         text: root.key;
         font-size: min(14px * Measures.zoom, root.height / 2);
         font-weight: Measures.weight-strong;
-        color: root.lit ? Palette.brand-ink : Palette.key-ink;
+        color: root.lit ? Palette.mark-ink(root.secret) : Palette.key-ink;
         horizontal-alignment: center;
         vertical-alignment: center;
         width: 100%;
@@ -63,11 +64,14 @@ export component KeysLook inherits Rectangle {
     in property <[Destination]> rows;
     in property <bool> private-on;
     in property <int> chosen-at;
+    // Whether the rows scroll to the chosen one: not when the pointer chose it.
+    in property <bool> follow;
     in property <length> room;
     // Declared like every look's, and not followed: Keys is always one row per profile.
     in property <bool> grouped: false;
     callback open(int);
-    callback hovered(int);
+    callback pointed(int, length, length);
+    accessible-role: AccessibleRole.list;
 
     // The arrows choose rows the window may not show: the chosen one is brought into sight, and a
     // new link starts from the top.
@@ -75,31 +79,37 @@ export component KeysLook inherits Rectangle {
         list.content-y = 0;
     }
     changed chosen-at => {
+        if !root.follow {
+            return;
+        }
         list.content-y = root.chosen-at < 0 ? 0 : clamp(list.content-y, -(root.chosen-at * Measures.row), root.room - (root.chosen-at * Measures.row + Measures.row + 11px));
     }
     list := Flickable {
         height: root.room;
-        content-height: root.rows.length * Measures.row + 12px;
+        content-height: root.rows.length * Measures.row + 11px;
         VerticalLayout {
             padding: 6px;
             spacing: 1px;
             for item[i] in root.rows: Rectangle {
                 property <bool> greyed: root.private-on && !item.can-private;
-                property <bool> chosen: i == root.chosen-at && !self.greyed;
-                property <bool> marked: self.chosen && Palette.contrast;
+                property <bool> chosen: i == root.chosen-at;
                 height: Measures.row - 1px;
                 border-radius: Measures.r-ctl;
-                background: self.chosen ? Palette.brand-soft : (touch.has-hover && !self.greyed ? Palette.hover : transparent);
-                border-width: self.marked ? 1.5px : (Palette.contrast ? 1px : 0px);
-                border-color: self.marked ? Palette.brand : Palette.row-edge;
+                background: touch.pressed ? Palette.mark(root.private-on) : (self.chosen && !self.greyed ? Palette.mark-soft(root.private-on) : transparent);
+                border-width: self.chosen ? Measures.ring : (Palette.contrast ? 1px : 0px);
+                border-color: self.chosen ? Palette.mark(root.private-on) : Palette.row-edge;
                 opacity: self.greyed ? 0.45 : 1.0;
-                accessible-role: button;
+                accessible-role: list-item;
                 accessible-label: item.under != "" ? item.title + " · " + item.under : item.title;
+                accessible-enabled: !self.greyed;
+                accessible-item-selectable: true;
+                accessible-item-selected: self.chosen;
+                accessible-item-index: i;
                 accessible-action-default => { root.open(i); }
-                touch := TouchArea {
+                touch := Aim {
                     enabled: !parent.greyed;
                     clicked => { root.open(i); }
-                    changed has-hover => { root.hovered(self.has-hover ? i : -1); }
+                    aimed(x, y) => { root.pointed(i, x, y); }
                 }
                 HorizontalLayout {
                     padding-left: 8px;
@@ -112,7 +122,8 @@ export component KeysLook inherits Rectangle {
                             x: 0;
                             y: (parent.height - self.height) / 2;
                             key: item.key;
-                            lit: i == root.chosen-at && !(root.private-on && !item.can-private);
+                            lit: (i == root.chosen-at || touch.pressed) && !(root.private-on && !item.can-private);
+                            secret: root.private-on;
                         }
                     }
                     Rectangle {
@@ -147,7 +158,7 @@ export component KeysLook inherits Rectangle {
                                 text: item.title;
                                 font-size: Measures.text-name;
                                 font-weight: Measures.weight-strong;
-                                color: Palette.ink;
+                                color: touch.pressed ? Palette.mark-ink(root.private-on) : Palette.ink;
                                 vertical-alignment: bottom;
                                 overflow: elide;
                             }
@@ -155,7 +166,7 @@ export component KeysLook inherits Rectangle {
                                 horizontal-stretch: 1;
                                 text: item.under;
                                 font-size: Measures.text-small;
-                                color: Palette.dim;
+                                color: touch.pressed ? Palette.mark-ink(root.private-on) : Palette.dim;
                                 vertical-alignment: bottom;
                                 overflow: elide;
                             }
@@ -216,8 +227,10 @@ export component KeysFoot inherits Rectangle {
     in property <string> remember-said;
     in property <string> private-said;
     in property <string> close-said;
-    // The reach Tab lands on, and whether it keeps the choice.
-    in property <string> reach-said;
+    // What the choice is about to do, which Tab changes, and whether it keeps it.
+    in property <Sentence> said;
+    in property <length> room;
+    in property <string> read-out;
     in property <bool> reach-keeps;
     in property <bool> private-on;
     callback turn-reach();
@@ -263,23 +276,20 @@ export component KeysFoot inherits Rectangle {
         }
         // Tab turns the reach; a click on the line does the same.
         Rectangle {
-            accessible-role: button;
-            accessible-label: root.remember-said + ": " + root.reach-said;
-            accessible-action-default => { root.turn-reach(); }
             height: 20px;
-            HorizontalLayout {
-                spacing: 5px;
-                alignment: start;
-                KeyCap { key: "Tab"; }
-                Said { text: root.remember-said + ":"; }
-                Said {
-                    text: root.reach-said;
-                    font-weight: Measures.weight-strong;
-                    color: root.reach-keeps ? Palette.brand : Palette.ink;
-                    overflow: elide;
-                }
+            border-radius: Measures.r-ctl;
+            background: turn.pressed ? Palette.key-bg : transparent;
+            SentenceLine {
+                room: root.room;
+                said: root.said;
+                read-out: root.read-out;
+                keeps: root.reach-keeps;
+                private-on: root.private-on;
             }
-            TouchArea {
+            turn := TouchArea {
+                accessible-role: button;
+                accessible-label: root.remember-said;
+                accessible-action-default => { root.turn-reach(); }
                 clicked => { root.turn-reach(); }
             }
         }
