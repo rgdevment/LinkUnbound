@@ -24,9 +24,7 @@ either() { grep -qE "$1" <<< "$2" && echo true || echo false; }
 
 # A path not known to stay out of Rust's way counts as Rust, so a new one runs the whole suite.
 outside_rust='^(app/src/|app/(\.gitignore|biome\.json|index\.html|package(-lock)?\.json|stryker\.config\.json|tsconfig(\.node)?\.json|vite\.config\.ts)$|hooks/|packaging/|resources/|docs/help/|(AGENTS|CLA|CODE_OF_CONDUCT|COMMERCIAL|CONTRIBUTING|PRIVACY|README|RELEASING|SECURITY|TRANSLATING)\.md$|package(-lock)?\.json$|\.markdownlint-cli2\.jsonc$|\.editorconfig$|\.github/(FUNDING|dependabot|labeler)\.yml$|\.github/pull_request_template\.md$|\.github/ISSUE_TEMPLATE/|\.github/(not-this-spanish|oversized)\.txt$|\.github/workflows/(bundle|caches|cla|cla-recheck|commits|contributors|feed|issue-first|mutants-sweep|outside-ci|release|rules)\.yml$)'
-news_the_resident_embeds='app/src/news\.json'
-first=$( { grep -x "$news_the_resident_embeds" <<< "$changed"; grep -vE "$outside_rust" <<< "$changed"; } \
-  | grep -v '^$' | head -1 || true)
+first=$(grep -vE "$outside_rust" <<< "$changed" | grep -v '^$' | head -1 || true)
 echo "the first path Rust has to answer for: ${first:-none}" >&2
 
 # Every flag below names the paths it knows; a path none of them knows runs everything, not only Rust.
@@ -41,12 +39,15 @@ ci='^\.github/workflows/ci\.yml$'
 
 rust=$([ -n "$first" ] && echo true || echo false)
 # markdown.test.ts reads the notices the release ships, so they are the picker's to answer for too.
-picker=$(either "^app/([^/]+|src/.*)$|^THIRD-PARTY-(BUNDLED|LICENSES)\.md$|$ci" "$changed")
+window="^app/([^/]+|src/.*)$|^THIRD-PARTY-(BUNDLED|LICENSES)\.md$|$ci"
+picker=$(either "$window" "$changed")
 echo "rust=$rust"
 echo "picker=$picker"
 echo "deps=$(either "(^|/)(Cargo\.(toml|lock)|package(-lock)?\.json)$|^deny\.toml$|$ci" "$changed")"
 packaging=$(either '^(app/src-tauri/(nsis/|installer\.nsi$|Info\.plist|tauri\.conf\.json|Cargo\.toml|build\.rs)|app/package-lock\.json$|locales/|scripts/((sidecar|digest|check-installer|check-linux-packages)\.sh|bundle-texts\.mjs)|Cargo\.toml$|\.github/workflows/(bundle|release)\.yml$|\.github/actions/bundler/)' "$present")
 # What the code says is what the installer and the bundle carry, so a branch that moves either builds them.
-if [ "$rust" = true ] || [ "$picker" = true ]; then packaging=true; fi
+# The news is only text: the window's tests read it, and main builds and tests it whole when it lands.
+code=$(grep -vx 'app/src/news\.json' <<< "$changed" || true)
+if [ "$rust" = true ] || [ "$(either "$window" "$code")" = true ]; then packaging=true; fi
 echo "packaging=$packaging"
 echo "notices=$(either '^(scripts/third-party\.mjs|THIRD-PARTY-(BUNDLED|LICENSES)\.md|scripts/licences/.*|Cargo\.(lock|toml)|.*/Cargo\.toml|app/package(-lock)?\.json|app/src/.*|app/index\.html|app/vite\.config\.ts|\.github/workflows/rules\.yml)$' "$present")"
