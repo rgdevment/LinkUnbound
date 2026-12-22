@@ -19,6 +19,8 @@ export interface Platform {
   readonly blursBehind: boolean;
   /// Whether tabear looks for its own releases rather than leaving them to a package manager.
   readonly offersUpdates: boolean;
+  /// The key that goes with a letter in a shortcut, as a keyboard event names it and as it is written.
+  readonly command: { readonly held: "ctrlKey" | "metaKey"; readonly said: string };
   /// The corners of the window, a card, a control, a key and a button, in pixels: the redesign's
   /// `r-win`, `r-card`, `r-ctl` and `r-key`, and macOS draws its buttons as capsules.
   readonly corners: Corners;
