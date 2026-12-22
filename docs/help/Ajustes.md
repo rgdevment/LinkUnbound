@@ -88,7 +88,7 @@ El idioma automático es español si tu sistema está en cualquier variante de e
 
 Las dos acciones que destruyen algo, cada una con confirmación:
 
-- **Restablecer la configuración**: borra todas las reglas y todos los navegadores, incluidos los que agregaste, y vuelve a buscar navegadores. No se puede deshacer.
+- **Restablecer la configuración**: borra todas las reglas y todos los navegadores, incluidos los que agregaste y las copias de versiones anteriores, y vuelve a buscar navegadores. No se puede deshacer.
 - **Quitar TaBear de Windows**: deja de ofrecerse como navegador; es posible que tengas que elegir otro predeterminado en la Configuración de Windows. En Mac es **Dejar de ser el navegador predeterminado**: los enlaces vuelven al navegador que los tenía antes (Safari si no recuerda ninguno), después de que macOS te pida confirmación. En Linux también es **Dejar de ser el navegador predeterminado**: los enlaces vuelven al navegador que los tenía antes.
 
 ## Acerca de

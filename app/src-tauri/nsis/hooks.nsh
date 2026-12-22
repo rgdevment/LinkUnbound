@@ -290,7 +290,12 @@ FunctionEnd
   Delete "${DIR}\global_hotkey"
   Delete "${DIR}\picked"
   Delete "${DIR}\apps-seen.json"
+  Delete "${DIR}\shortcut-state"
+  Delete "${DIR}\shortcut-asked"
   Delete "${DIR}\errors.log"
+  Delete "${DIR}\tabear.log"
+  Delete "${DIR}\tabear.log.1"
+  Delete "${DIR}\runs.json"
   Delete "${DIR}\rules.1x.json"
   Delete "${DIR}\browsers.1x.json"
   Delete "${DIR}\preferences.unread.json"
@@ -299,6 +304,7 @@ FunctionEnd
   Delete "${DIR}\browsers.lock"
   Delete "${DIR}\update.json"
   Delete "${DIR}\updating.json"
+  Delete "${DIR}\feed.json"
   Delete "${DIR}\.sources.json"
   Delete "${DIR}\.sources.lock"
   Delete "${DIR}\.tucked"
@@ -314,6 +320,19 @@ FunctionEnd
   ; Rules and browsers are the person's: wanting the program gone is not wanting the choices
   ; gone. Only what the program keeps for itself is swept.
   ${If} $UpdateMode <> 1
+    ; The webview's cache holds nothing the person would recognise. Its processes outlive the window
+    ; for a moment and hold the files, so it is asked for again until they let go.
+    StrCpy $R7 0
+    ${Do}
+      RMDir /r "$LOCALAPPDATA\${BUNDLEID}"
+      ${If} ${FileExists} "$LOCALAPPDATA\${BUNDLEID}\*.*"
+        Sleep 500
+        IntOp $R7 $R7 + 1
+      ${Else}
+        ${ExitDo}
+      ${EndIf}
+    ${LoopUntil} $R7 >= 10
+
     Delete "$LOCALAPPDATA\${HOMENAME}\update.json"
     Delete "$LOCALAPPDATA\${HOMENAME}\updating.json"
 
@@ -325,8 +344,7 @@ FunctionEnd
       RMDir /r "$PROFILE\.tabear\icons"
       RMDir /r "$LOCALAPPDATA\${HOMENAME}\icons"
 
-      ; The template's own checkbox deletes ${BUNDLEID}, which holds the webview cache and nothing
-      ; a person would recognise. What they were answering about is this.
+      ; The template's own checkbox deletes ${BUNDLEID} alone. What they were answering about is this.
       ${If} $DeleteAppDataCheckboxState = 1
         !insertmacro ForgetSettingsIn "$PROFILE\.tabear"
         !insertmacro ForgetSettingsIn "$LOCALAPPDATA\${HOMENAME}"

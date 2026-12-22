@@ -88,7 +88,7 @@ The automatic language is Spanish if your system is in any Spanish, and English 
 
 The two actions that destroy something, each with a confirmation:
 
-- **Reset the configuration**: deletes every rule and every browser, including the ones you added, then looks for browsers again. It can't be undone.
+- **Reset the configuration**: deletes every rule and every browser, including the ones you added and the copies kept from earlier versions, then looks for browsers again. It can't be undone.
 - **Remove TaBear from Windows**: it stops offering itself as a browser; you may have to choose another default in Windows Settings. On a Mac it's **Stop being the default browser**: links go back to the browser that had them before (Safari if none is remembered), after macOS asks you to confirm. On Linux it's **Stop being the default browser** too: links go back to the browser that had them before.
 
 ## About

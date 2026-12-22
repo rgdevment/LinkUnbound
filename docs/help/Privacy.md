@@ -65,11 +65,11 @@ An app that sends a link through `tabear://` gets nothing back: not which browse
 ## Removing everything
 
 1. **Settings › Maintenance › Remove TaBear from Windows** (on a Mac and on Linux, *Stop being the default browser*), so links go back to another browser.
-2. Uninstall: Windows Settings › Apps (`winget uninstall rgdevment.LinkUnbound`), drag `tabear.app` to the Trash (`brew uninstall --cask tabear`), or on Linux `sudo apt remove tabear` or `sudo dnf remove tabear`.
+2. Uninstall: Windows Settings › Apps (`winget uninstall rgdevment.LinkUnbound`), drag `tabear.app` to the Trash (`brew uninstall --cask tabear`), or on Linux `sudo apt remove tabear` or `sudo dnf remove tabear`. On Windows, tick **Delete the application data** in the uninstaller: it does step 3 for you, unless a Microsoft Store copy that shares the folder is still installed.
 3. Delete the data folder above and the settings window's own storage: `%LOCALAPPDATA%\dev.rgdevment.linkunbound\` on Windows, `~/.local/share/dev.rgdevment.linkunbound/` on Linux, and the folders named `dev.rgdevment.linkunbound` in `~/Library/WebKit/` and `~/Library/Caches/` on a Mac. On Windows, also `%LOCALAPPDATA%\LinkUnbound\`, and `%APPDATA%\LinkUnbound\` if a very old version left it.
 4. On a Mac, optionally: `~/Library/Preferences/dev.rgdevment.linkunbound.plist`, and the login item under System Settings › General › Login Items.
 5. On Linux, optionally: `~/.config/autostart/dev.rgdevment.linkunbound.desktop`, if you had turned on *Launch at system startup*.
 
 After that, nothing of TaBear is left on your system.
 
-**Settings › Maintenance › Reset the configuration** is the in-between option: it deletes every rule and browser without uninstalling.
+**Settings › Maintenance › Reset the configuration** is the in-between option: it deletes every rule and browser, with the copies kept from earlier versions, without uninstalling.

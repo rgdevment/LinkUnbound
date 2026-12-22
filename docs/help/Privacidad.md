@@ -65,11 +65,11 @@ Una aplicación que envía un enlace por `tabear://` no recibe nada de vuelta: n
 ## Borrarlo todo
 
 1. **Ajustes › Mantenimiento › Quitar TaBear de Windows** (en Mac y en Linux, *Dejar de ser el navegador predeterminado*), para que los enlaces vuelvan a otro navegador.
-2. Desinstala: Configuración de Windows › Aplicaciones (`winget uninstall rgdevment.LinkUnbound`), arrastra `tabear.app` a la papelera (`brew uninstall --cask tabear`), o en Linux `sudo apt remove tabear` o `sudo dnf remove tabear`.
+2. Desinstala: Configuración de Windows › Aplicaciones (`winget uninstall rgdevment.LinkUnbound`), arrastra `tabear.app` a la papelera (`brew uninstall --cask tabear`), o en Linux `sudo apt remove tabear` o `sudo dnf remove tabear`. En Windows, marca **Eliminar los datos de la aplicación** en el desinstalador: hace el paso 3 por ti, salvo que siga instalada una copia de Microsoft Store, que comparte la carpeta.
 3. Borra la carpeta de datos de arriba y lo que guarda la ventana de ajustes: `%LOCALAPPDATA%\dev.rgdevment.linkunbound\` en Windows, `~/.local/share/dev.rgdevment.linkunbound/` en Linux, y las carpetas llamadas `dev.rgdevment.linkunbound` en `~/Library/WebKit/` y `~/Library/Caches/` en Mac. En Windows, también `%LOCALAPPDATA%\LinkUnbound\`, y `%APPDATA%\LinkUnbound\` si una versión muy antigua la dejó.
 4. En Mac, si quieres: `~/Library/Preferences/dev.rgdevment.linkunbound.plist` y el ítem de inicio en Ajustes del Sistema › General › Ítems de inicio.
 5. En Linux, si quieres: `~/.config/autostart/dev.rgdevment.linkunbound.desktop`, si habías activado *Iniciar con el sistema*.
 
 Después de eso, no queda nada de TaBear en tu sistema.
 
-**Ajustes › Mantenimiento › Restablecer la configuración** es la opción intermedia: borra todas las reglas y navegadores sin desinstalar.
+**Ajustes › Mantenimiento › Restablecer la configuración** es la opción intermedia: borra todas las reglas y navegadores, con las copias de versiones anteriores, sin desinstalar.
