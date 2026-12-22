@@ -47,7 +47,7 @@ export default defineConfig({
       ? [...configDefaults.exclude, ...READS_SOURCES]
       : configDefaults.exclude,
     env: { TZ: "UTC" },
-    css: { include: [/index[.]css/] },
+    css: { include: [/(index|focus)[.]css/] },
     coverage: {
       provider: "v8" as const,
       reporter: ["text-summary", "lcov"],

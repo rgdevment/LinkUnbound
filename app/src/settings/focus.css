@@ -1,0 +1,21 @@
+/* One ring for whatever holds focus. An outline, not a shadow: forced colours erase shadows. */
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Inside a box that clips, a ring drawn outside would lose its edges. */
+[data-ring="inside"]:focus-visible {
+  outline-offset: -2px;
+}
+
+/* On a ground that is not the panel's, the brand may not stand out: the text's colour does. */
+[data-ring="text"]:focus-visible {
+  outline-color: currentColor;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
