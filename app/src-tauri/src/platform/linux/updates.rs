@@ -1,12 +1,18 @@
 use crate::platform::Updates;
 use linkunbound_platform::System;
 use std::io::Write as _;
-use std::process::{Command, ExitStatus, Stdio};
+use std::process::{Command, Output, Stdio};
 use tauri::utils::config::BundleType;
 use tauri::{AppHandle, Runtime};
 
-/// GNOME's agent answers a dismissed dialog with 126; KDE's with 127, which also means no agent.
+/// GNOME's agent says the dialog was dismissed; KDE's only that nobody was authorized.
 const DISMISSED: i32 = 126;
+
+/// pkexec's own failures, and a program the root step could not find.
+const NOT_RUN: i32 = 127;
+
+/// pkexec never translates it, and says something else when no agent could ask.
+const NOT_AUTHORIZED: &str = "Error executing command as another user: Not authorized";
 
 impl Updates for System {
     const CHECKS_FOR_A_MOUNT: bool = false;
@@ -94,20 +100,35 @@ fn print_of(bytes: &[u8]) -> String {
 }
 
 /// A dismissed password closes the other end before a byte is read: the status says so, not the write.
-fn handed_to_root(kind: &str, bytes: &[u8]) -> std::io::Result<ExitStatus> {
-    let mut root = elevated(kind, bytes).stdin(Stdio::piped()).spawn()?;
+fn handed_to_root(kind: &str, bytes: &[u8]) -> std::io::Result<Output> {
+    let mut root = elevated(kind, bytes)
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
     if let Some(mut package) = root.stdin.take() {
         let _ = package.write_all(bytes);
     }
-    root.wait()
+    let ran = root.wait_with_output()?;
+    let _ = std::io::stderr().write_all(&ran.stderr);
+    Ok(ran)
 }
 
-fn answered(ran: std::io::Result<ExitStatus>) -> Result<(), String> {
+fn answered(ran: std::io::Result<Output>) -> Result<(), String> {
     match ran {
-        Ok(status) if status.success() => Ok(()),
-        Ok(status) if status.code() == Some(DISMISSED) => Err("updateStopped".to_owned()),
-        Ok(status) => Err(crate::update::not_installed(&status)),
+        Ok(ran) if ran.status.success() => Ok(()),
+        Ok(ran) if dismissed(&ran) => Err("updateStopped".to_owned()),
+        Ok(ran) => Err(crate::update::not_installed(&ran.status)),
         Err(why) => Err(crate::update::not_installed(&why)),
+    }
+}
+
+fn dismissed(ran: &Output) -> bool {
+    match ran.status.code() {
+        Some(DISMISSED) => true,
+        Some(NOT_RUN) => String::from_utf8_lossy(&ran.stderr)
+            .lines()
+            .any(|line| line == NOT_AUTHORIZED),
+        _ => false,
     }
 }
 
@@ -124,7 +145,7 @@ mod tests {
     use crate::platform::fake::{self, OtherLike};
     use crate::platform::{Current, Updates};
     use std::os::unix::process::ExitStatusExt;
-    use std::process::ExitStatus;
+    use std::process::{ExitStatus, Output};
     use tauri::utils::config::BundleType;
 
     #[test]
@@ -238,18 +259,57 @@ mod tests {
         assert_eq!((code, said.as_str()), (Some(2), ""));
     }
 
-    fn exited(code: i32) -> std::io::Result<ExitStatus> {
-        Ok(ExitStatus::from_raw(code << 8))
+    fn exited(code: i32, said: &str) -> std::io::Result<Output> {
+        Ok(Output {
+            status: ExitStatus::from_raw(code << 8),
+            stdout: Vec::new(),
+            stderr: said.as_bytes().to_vec(),
+        })
     }
 
     #[test]
-    fn a_dismissed_password_stops_the_update_and_anything_else_says_it_did_not_install() {
-        assert_eq!(answered(exited(0)), Ok(()));
-        assert_eq!(answered(exited(126)), Err("updateStopped".to_owned()));
-        for code in [1, 127] {
+    fn a_dismissed_password_stops_the_update_on_gnome_and_on_kde() {
+        assert_eq!(answered(exited(0, "")), Ok(()));
+        for (code, said) in [
+            (
+                126,
+                "Error executing command as another user: Request dismissed\n",
+            ),
+            (
+                127,
+                "Error executing command as another user: Not authorized\n\nThis incident has been reported.\n",
+            ),
+        ] {
+            assert_eq!(
+                answered(exited(code, said)),
+                Err("updateStopped".to_owned()),
+                "{code} {said}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_password_nobody_could_ask_for_and_a_failed_install_say_it_did_not_install() {
+        for (code, said) in [
+            (
+                127,
+                "Error executing command as another user: No authentication agent found.\n",
+            ),
+            (
+                127,
+                "Error creating textual authentication agent: Error opening current controlling terminal for the process (`/dev/tty'): No such device or address\n",
+            ),
+            (127, "tabear-update: 14: /usr/bin/dpkg: not found\n"),
+            (127, ""),
+            (
+                1,
+                "error: Failed dependencies: Error executing command as another user: Not authorized\n",
+            ),
+        ] {
             assert!(
-                answered(exited(code)).is_err_and(|why| why.starts_with("updateNotInstalled:")),
-                "{code}"
+                answered(exited(code, said))
+                    .is_err_and(|why| why.starts_with("updateNotInstalled:")),
+                "{code} {said}"
             );
         }
         let missing = std::io::Error::new(std::io::ErrorKind::NotFound, "pkexec");
