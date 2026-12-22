@@ -99,7 +99,7 @@ Linux support is new and has only been tested in virtual machines (Ubuntu 24.04 
 - **Microsoft SafeLinks unwrapped** — stripped before any rule is evaluated, so routing matches the real destination and the picker shows where you are actually headed.
 - **Profiles auto-detected** — Chrome, Edge, Brave, Vivaldi and the other Chromium browsers, and Firefox and its relatives, appear with their profiles, grouped or each as its own choice; `Shift` opens a private window, and you can add any custom browser by hand.
 - **Keyboard-first picker** — opens beside your cursor (on Wayland, where your desktop places it) in one of six looks, from cards to a plain list (`1`–`9` to pick, `Shift` for private, `Ctrl+C` to copy, `Esc` to dismiss).
-- **Accepts links from other apps** — send any `http`/`https` link through `linkunbound://open?url=…` even when TaBear is not the system default ([integration guide](https://www.tabear.app/docs/links-from-other-apps/)).
+- **Accepts links from other apps** — send any `http`/`https` link through `tabear://open?url=…` even when TaBear is not the system default ([integration guide](https://www.tabear.app/docs/links-from-other-apps/)).
 
 ![Browser rules in TaBear: Teams, Slack, Atlassian and Figma routed to Vivaldi Work, GitHub and Google Sheets to Chrome Personal, Proton Mail and YouTube to Firefox](resources/assets/store/screenshots/en/03-rules.png)
 
@@ -135,7 +135,7 @@ If you only ever use one browser, you do not need a picker. Full comparison at [
 - [How it works](https://www.tabear.app/docs/how-it-works/) — from your click to the browser, SafeLinks, what it cannot intercept
 - [Rules](https://www.tabear.app/docs/rules/) — the four reaches, which rule wins, the Undo notice
 - [Browsers & profiles](https://www.tabear.app/docs/browsers-and-profiles/) — auto-detection, profiles, custom browsers
-- [Links from other apps](https://www.tabear.app/docs/links-from-other-apps/) — calling `linkunbound://open?url=…` from another app
+- [Links from other apps](https://www.tabear.app/docs/links-from-other-apps/) — calling `tabear://open?url=…` from another app
 - [Migrating from 1.x](https://www.tabear.app/docs/coming-from-1x/) — upgrading cleanly on Windows and macOS
 - [FAQ](https://www.tabear.app/docs/faq/) & [Troubleshooting](https://www.tabear.app/docs/troubleshooting/) — common questions, tray icon, Teams/Outlook Edge links
 
