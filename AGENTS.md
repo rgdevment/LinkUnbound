@@ -52,3 +52,7 @@ bash scripts/rules.sh && npm run lint:md && npm run locales
   Spanish is neutral.
 - Generated, never edited by hand: `THIRD-PARTY-BUNDLED.md` and
   `THIRD-PARTY-LICENSES.md`, written by `npm run notices`.
+
+## License
+
+AI reciprocity (training, research, and study): see [ART.md](ART.md).
