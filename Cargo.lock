@@ -3886,6 +3886,7 @@ dependencies = [
  "linkunbound-win",
  "minisign-verify 0.3.2",
  "reqwest",
+ "ring",
  "rustls",
  "semver",
  "serde",
