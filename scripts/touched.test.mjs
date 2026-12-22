@@ -113,11 +113,16 @@ test("the picker sources raise picker, packaging and notices, not Rust", () => {
   assert.deepEqual(flags, only("picker", "packaging", "notices"));
 });
 
-test("news.json is embedded by the resident, so it is Rust's", () => {
-  const flags = flagsOf({ write: ["app/src/news.json"] });
-  assert.equal(flags.rust, true);
-  assert.equal(flags.picker, true);
-  assert.equal(flags.packaging, true);
+test("the news alone is read by the window's tests, and builds no installer", () => {
+  assert.deepEqual(flagsOf({ write: ["app/src/news.json"] }), only("picker", "notices"));
+  assert.deepEqual(flagsOf({ write: ["app/src/news.json", "docs/help/Home.md"] }), only("picker", "notices"));
+});
+
+test("the news beside code is judged by the code", () => {
+  const window = flagsOf({ write: ["app/src/news.json", "app/src/App.tsx"] });
+  assert.deepEqual(window, only("picker", "packaging", "notices"));
+  const core = flagsOf({ write: ["app/src/news.json", "crates/linkunbound-core/src/lib.rs"] });
+  assert.deepEqual(core, only("rust", "picker", "packaging", "notices"));
 });
 
 test("the bundled notices answer to the picker and to Rust", () => {
