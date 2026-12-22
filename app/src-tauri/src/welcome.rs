@@ -31,7 +31,7 @@ fn mark() {
 
 /// Closing it however it closes is having seen it; the window marks itself on its way out.
 pub fn on_closed(window: &tauri::Window, event: &tauri::WindowEvent) {
-    if window.label() == shell::WELCOME && matches!(event, tauri::WindowEvent::Destroyed) {
+    if shell::is_welcome(window.label()) && matches!(event, tauri::WindowEvent::Destroyed) {
         mark();
     }
 }

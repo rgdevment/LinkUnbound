@@ -25,13 +25,74 @@ pub fn ground(theme: Theme) -> Option<tauri::window::Color> {
 }
 
 pub fn repaint<R: Runtime>(app: &AppHandle<R>, theme: Theme) {
-    for label in [SETTINGS, WELCOME] {
-        if let Some(window) = app.get_webview_window(label) {
-            let _ = window.set_theme(dressed_as(theme));
-            let _ = window.set_background_color(ground(theme));
-            Current.dress(&window, dressed_as(theme).map(|t| t == tauri::Theme::Dark));
-        }
+    for window in [app.get_webview_window(SETTINGS), welcome(app)]
+        .into_iter()
+        .flatten()
+    {
+        let _ = window.set_theme(dressed_as(theme));
+        let _ = window.set_background_color(ground(theme));
+        Current.dress(&window, dressed_as(theme).map(|t| t == tauri::Theme::Dark));
     }
+}
+
+/// Tauri only logs a webview that failed and keeps its window; asking that window is what tells.
+fn exists<R: Runtime>(window: &tauri::WebviewWindow<R>) -> bool {
+    window.is_visible().is_ok()
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Next {
+    Show,
+    /// Not before the update under way is done with this process.
+    Stay,
+    /// Only a new process can have settings again: the next one asked for starts clean.
+    Leave,
+}
+
+fn next(exists: bool, updating: bool) -> Next {
+    match (exists, updating) {
+        (true, _) => Next::Show,
+        (false, true) => Next::Stay,
+        (false, false) => Next::Leave,
+    }
+}
+
+fn can_show<R: Runtime>(app: &AppHandle<R>, settings: &tauri::WebviewWindow<R>) -> bool {
+    let updating = app.state::<crate::Updating>().0.is_held();
+    let next = next(exists(settings), updating);
+    if next == Next::Leave {
+        linkunbound_core::note(
+            &linkunbound_core::data_dir(),
+            "window",
+            "settings could not be created; closing so the next try starts clean",
+        );
+        app.exit(1);
+    }
+    next == Next::Show
+}
+
+#[must_use]
+pub fn is_welcome(label: &str) -> bool {
+    label
+        .strip_prefix(WELCOME)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('-'))
+}
+
+fn welcome<R: Runtime>(app: &AppHandle<R>) -> Option<tauri::WebviewWindow<R>> {
+    app.webview_windows()
+        .into_values()
+        .find(|window| is_welcome(window.label()) && exists(window))
+}
+
+/// A welcome that failed keeps its label, so the one built after it needs another.
+fn free_welcome(taken: impl Fn(&str) -> bool) -> String {
+    let mut label = WELCOME.to_owned();
+    let mut count = 1;
+    while taken(&label) {
+        count += 1;
+        label = format!("{WELCOME}-{count}");
+    }
+    label
 }
 
 /// Set while the webview is being built. A second instance's knock, or the global shortcut,
@@ -70,6 +131,9 @@ pub fn open_settings<R: Runtime>(
     leave: Option<&str>,
 ) {
     if let Some(window) = app.get_webview_window(SETTINGS) {
+        if !can_show(app, &window) {
+            return;
+        }
         if let Some(page) = page {
             let _ = window.eval(format!("location.hash = '{page}'"));
         }
@@ -77,8 +141,7 @@ pub fn open_settings<R: Runtime>(
         let _ = window.unminimize();
         let _ = window.set_focus();
         // A first run's welcome, still unanswered, stays over settings and takes the leave.
-        let front = app
-            .get_webview_window(WELCOME)
+        let front = welcome(app)
             .filter(|welcome| welcome.is_visible().unwrap_or(false))
             .unwrap_or(window);
         Current.bring_forward(&front, leave);
@@ -104,8 +167,11 @@ fn build_settings<R: Runtime>(app: &AppHandle<R>, theme: Theme, page: Option<&st
         // WebView2 keeps the page's own drag and drop for itself while files may be dropped.
         .disable_drag_drop_handler();
     if let Ok(window) = builder.build() {
+        if !can_show(app, &window) {
+            return;
+        }
         dressed(&window, theme);
-        if let Some(welcome) = app.get_webview_window(WELCOME) {
+        if let Some(welcome) = welcome(app) {
             Current.keep_over(&welcome, &window);
         }
     }
@@ -113,7 +179,18 @@ fn build_settings<R: Runtime>(app: &AppHandle<R>, theme: Theme, page: Option<&st
 
 /// Over settings on a first run, and again whenever the person asks for it there.
 pub fn open_welcome<R: Runtime>(app: &AppHandle<R>, theme: Theme) {
-    if let Some(window) = app.get_webview_window(WELCOME) {
+    if BUILDING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let _building = Building;
+    // Settings failed and the process is on its way out: another webview would only hold it up.
+    if app
+        .get_webview_window(SETTINGS)
+        .is_some_and(|settings| !exists(&settings))
+    {
+        return;
+    }
+    if let Some(window) = welcome(app) {
         // Still painting: it shows itself when done, never as a blank sheet.
         if !window.is_visible().unwrap_or(false) {
             return;
@@ -123,12 +200,9 @@ pub fn open_welcome<R: Runtime>(app: &AppHandle<R>, theme: Theme) {
         let _ = window.set_focus();
         return;
     }
-    if BUILDING.swap(true, Ordering::AcqRel) {
-        return;
-    }
-    let _building = Building;
     let url = tauri::WebviewUrl::App("index.html#welcome".into());
-    let builder = hidden(app, WELCOME, url, theme)
+    let label = free_welcome(|label| app.get_webview_window(label).is_some());
+    let builder = hidden(app, &label, url, theme)
         .inner_size(600.0, 460.0)
         .resizable(false)
         .maximizable(false)
@@ -200,7 +274,7 @@ pub fn reveal<R: Runtime>(window: &tauri::WebviewWindow<R>) {
     let _ = window.set_focus();
     // Settings may paint after the welcome, and must not cover it when it does.
     if window.label() == SETTINGS
-        && let Some(welcome) = window.app_handle().get_webview_window(WELCOME)
+        && let Some(welcome) = welcome(window.app_handle())
         && welcome.is_visible().unwrap_or(false)
     {
         let _ = welcome.set_focus();
@@ -209,7 +283,9 @@ pub fn reveal<R: Runtime>(window: &tauri::WebviewWindow<R>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{SETTINGS, dressed_as, is_our_page, page_in};
+    use super::{
+        Next, SETTINGS, WELCOME, dressed_as, free_welcome, is_our_page, is_welcome, next, page_in,
+    };
 
     fn page(said: &str) -> tauri::Url {
         said.parse().expect(said)
@@ -249,6 +325,42 @@ mod tests {
         ));
         assert!(!is_our_page(&page("http://localhost:1421/"), Some(&dev)));
         assert!(!is_our_page(&page("https://localhost:1420/"), Some(&dev)));
+    }
+
+    #[test]
+    fn settings_that_never_came_ends_the_process_unless_an_update_is_using_it() {
+        assert_eq!(next(true, false), Next::Show);
+        assert_eq!(next(true, true), Next::Show);
+        assert_eq!(next(false, true), Next::Stay);
+        assert_eq!(next(false, false), Next::Leave);
+    }
+
+    /// The runtime cannot be made to fail here, so what is held is that nobody trusts `build`.
+    #[test]
+    fn settings_is_asked_whether_it_exists_before_it_is_shown_and_after_it_is_built() {
+        let source = include_str!("shell.rs");
+        let shipped = source.split("#[cfg(test)]").next().expect("the code");
+        for (from, before) in [
+            ("pub fn open_settings", "window.show()"),
+            ("fn build_settings", "dressed(&window"),
+        ] {
+            let body = shipped.split(from).nth(1).expect(from);
+            let asked = body.split(before).next().expect(before);
+            assert!(asked.contains("if !can_show(app, &window)"), "{from}");
+        }
+    }
+
+    #[test]
+    fn a_welcome_that_failed_leaves_its_label_and_the_next_one_takes_another() {
+        let label = |taken: &[&str]| free_welcome(|one| taken.contains(&one));
+        assert_eq!(label(&[SETTINGS]), WELCOME);
+        assert_eq!(label(&[SETTINGS, WELCOME]), "welcome-2");
+        assert_eq!(label(&[WELCOME, "welcome-2"]), "welcome-3");
+        assert!(is_welcome(WELCOME) && is_welcome("welcome-2"));
+        assert!(!is_welcome(SETTINGS) && !is_welcome("welcomed"));
+
+        let capabilities = include_str!("../capabilities/default.json");
+        assert!(capabilities.contains("\"welcome-*\""));
     }
 
     /// Both windows are built by `hidden`, so what it sets holds for the two of them.

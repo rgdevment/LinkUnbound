@@ -4,7 +4,8 @@
   "description": "The settings window and the welcome. The picker is Slint and needs no webview capability.",
   "windows": [
     "settings",
-    "welcome"
+    "welcome",
+    "welcome-*"
   ],
   "permissions": [
     "core:default",
