@@ -10,7 +10,7 @@
 // Taken out rather than deleted: it comes back with the Linux host.
 #![cfg(any(windows, target_os = "macos"))]
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
@@ -20,6 +20,7 @@ use linkunbound_core::{
 };
 
 const FAKE: &str = "fake";
+const ON_WINDOWS: bool = cfg!(windows);
 // Far above what any run needs: under coverage and mutation a start takes many seconds, and
 // the wait ends the moment the condition holds, so a generous bound costs nothing.
 const GIVE_UP_AFTER: Duration = Duration::from_secs(120);
@@ -85,9 +86,13 @@ impl Sandbox {
     }
 
     fn command(&self) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_linkunbound-shell"));
+        self.command_of(Path::new(env!("CARGO_BIN_EXE_linkunbound-shell")))
+    }
+
+    fn command_of(&self, program: &Path) -> Command {
+        let mut command = Command::new(program);
         command
-            .env("LINKUNBOUND_E2E_SOCKET", self.socket())
+            .env(NAME, self.socket())
             .env("LINKUNBOUND_FAKE_BROWSER_OUT", self.root.join("seen"))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -105,7 +110,7 @@ impl Sandbox {
 
     /// A pipe name on Windows, a short path elsewhere: `sun_path` holds barely a hundred bytes.
     fn socket(&self) -> String {
-        if cfg!(windows) {
+        if ON_WINDOWS {
             format!(
                 "lub-e2e-{}",
                 self.root.file_name().unwrap().to_string_lossy()
@@ -127,8 +132,12 @@ impl Sandbox {
     /// The first copy with this link: nothing runs, so it stays as the resident. Returns once it
     /// listens, because a second copy started before that would take its place.
     fn start_resident(&mut self, args: &[&str]) {
+        self.start_resident_from(Path::new(env!("CARGO_BIN_EXE_linkunbound-shell")), args);
+    }
+
+    fn start_resident_from(&mut self, program: &Path, args: &[&str]) {
         let child = self
-            .command()
+            .command_of(program)
             .args(args)
             .spawn()
             .expect("the resident starts");
@@ -323,6 +332,49 @@ fn a_link_for_no_rule_never_reaches_the_browser() {
         world.launches(1),
         vec![vec!["https://example.com/after".to_owned()]]
     );
+}
+
+const NAME: &str = "LINKUNBOUND_E2E_SOCKET";
+
+/// Plays nothing in a plain run: the test below starts it sandboxed, with a name to hold.
+#[test]
+fn the_part_a_sandboxed_listener_plays() {
+    if std::env::var_os(NAME).is_none() {
+        return;
+    }
+    let _server = linkunbound_shell::single::claim(|_| {}).expect("the name is free");
+    std::thread::sleep(GIVE_UP_AFTER);
+}
+
+/// Somebody sandboxed got the name first: they are not told, and the link reaches its browser.
+#[test]
+fn a_link_nobody_trusted_takes_is_opened_by_the_copy_that_brought_it() {
+    if !ON_WINDOWS {
+        return;
+    }
+    let mut world = Sandbox::new();
+    world.configure(
+        browser(Vec::new(), Vec::new()),
+        vec![rule_for("example.com", None, false)],
+    );
+    let copy = world.root.join("sandboxed.exe");
+    std::fs::copy(std::env::current_exe().expect("this program"), &copy).expect("a copy");
+    let labelled = Command::new("icacls")
+        .arg(&copy)
+        .args(["/setintegritylevel", "low"])
+        .stdout(Stdio::null())
+        .status()
+        .expect("icacls runs");
+    assert!(labelled.success());
+    world.start_resident_from(&copy, &["--exact", "the_part_a_sandboxed_listener_plays"]);
+
+    world.send("https://example.com/kept");
+
+    assert_eq!(
+        world.launches(1),
+        vec![vec!["https://example.com/kept".to_owned()]]
+    );
+    assert!(world.resident_is_alive());
 }
 
 #[test]

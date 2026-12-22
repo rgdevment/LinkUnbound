@@ -29,6 +29,17 @@ pub trait Arrival {
     fn leave_for_settings(&self) -> Option<String>;
     fn settles_in(&self) {}
 
+    /// Whether this copy, started with more rights than the desktop has, started again without
+    /// them: what it opens would otherwise run with them too.
+    fn started_over_on_the_desktop(&self) -> bool {
+        false
+    }
+
+    /// Whether the other copies would tell this one their links, were it the resident.
+    fn may_be_the_resident(&self) -> bool {
+        true
+    }
+
     fn on_session_end(&self, _then: fn()) {}
 
     /// For a platform whose stack walk does not say where the program's image starts.

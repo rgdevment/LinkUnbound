@@ -14,7 +14,7 @@ use linkunbound_shell::platform::{
 use linkunbound_shell::shortcut::{Holding, let_go};
 use linkunbound_shell::tray::{Asked, Tray, TrayHost as _};
 use linkunbound_shell::waking::{Reaction, reaction_to, wants_no_window};
-use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint, single};
+use linkunbound_shell::{Listed, Notice, Picker, Reaches, dress, opener, paint};
 use slint::{ComponentHandle, Model};
 
 mod away;
@@ -33,6 +33,7 @@ mod notice;
 mod offer;
 mod preview;
 mod redrawn;
+mod seat;
 use by_rule::{ByRule, Fired, answered_by_rule, fire};
 use detected::catalogue;
 use folders::store;
@@ -541,29 +542,9 @@ fn main() -> Result<(), slint::PlatformError> {
     // window: the startup task passes this, the Start menu tile does not.
     let hushed = wants_no_window(&args, incoming.as_deref());
 
-    let _server = match single::claim(held::handed_to_the_loop) {
-        Some(server) => server,
-        None => {
-            let Some(url) = incoming.as_deref() else {
-                // A second copy at sign-in, or the one the installer relaunched before the old
-                // resident had let go: nobody asked for a window.
-                if !hushed {
-                    open_settings();
-                }
-                return Ok(());
-            };
-            if single::hand_over(url) {
-                return Ok(());
-            }
-            // A resident that will not take the link is one that is no longer there: the socket it
-            // held is free again, and leaving here dropped a click already made.
-            match single::claim(held::handed_to_the_loop) {
-                Some(server) => server,
-                None => return Ok(()),
-            }
-        }
+    let Some(stays) = seat::taken(incoming.as_deref(), hushed) else {
+        return Ok(());
     };
-    life::settled();
 
     // Nothing was running, so this copy stays as the resident — and a person who started it by
     // hand, with no link and no tray icon to click, would otherwise see nothing happen at all.
@@ -735,7 +716,9 @@ fn main() -> Result<(), slint::PlatformError> {
     }
 
     let spoken = Language::chosen(&store().prefs().locale).strings();
-    let tray = linkunbound_shell::tray::install(&spoken);
+    let tray = stays
+        .then(|| linkunbound_shell::tray::install(&spoken))
+        .flatten();
     let (asks, tray_inbox) = channel::<Asked>();
 
     let state = Rc::new(Ui {
@@ -760,20 +743,27 @@ fn main() -> Result<(), slint::PlatformError> {
         shown_over: Cell::new(None),
         put_up: Cell::new(None),
         appeared: Cell::new(None),
-        shortcut: Some(Holding::here(&store())),
+        shortcut: stays.then(|| Holding::here(&store())),
         launch_decided: Cell::new(false),
     });
     // Applied here rather than only on a later change: the tray was built
     // visible and the theme never left settings at all.
     state.obey(&store().prefs());
     notice::after_the_bear(&state);
-    state.keep_looking();
+    if stays {
+        state.keep_looking();
+    }
     UI.with_borrow_mut(|slot| *slot = Some(Rc::clone(&state)));
 
     // Deferred into the loop rather than presented here: before it runs there is no window
     // handle, so the picker would open with a taskbar button and without the keyboard.
     if let Some(url) = incoming {
-        let _ = slint::invoke_from_event_loop(move || arrived(url));
+        let _ = slint::invoke_from_event_loop(move || {
+            arrived(url);
+            if !stays {
+                seat::leave_once_answered();
+            }
+        });
     }
     held::release_to_the_loop();
 
@@ -818,10 +808,14 @@ fn main() -> Result<(), slint::PlatformError> {
     );
 
     let ran = slint::run_event_loop_until_quit();
-    let_go(&Current, &store());
-    linkunbound_shell::shortcut::put_down(&Current);
+    if stays {
+        let_go(&Current, &store());
+        linkunbound_shell::shortcut::put_down(&Current);
+    }
     linkunbound_shell::leave::put_down(&UI, pump);
-    life::left();
+    if stays {
+        life::left();
+    }
     ran
 }
 
