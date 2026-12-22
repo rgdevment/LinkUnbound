@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The design check is full of sample classes, and Tailwind would ship every one it finds. */
+@source not "./tests/design";
 
 /* The theme is a choice, not just what the system reports. */
 @custom-variant dark (&:where(.dark, .dark *));

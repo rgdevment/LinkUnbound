@@ -17,7 +17,7 @@ import {
   type TextSize,
   type Theme,
 } from "./look";
-import { Card, Choice, Line, Section, Switch } from "./parts";
+import { Button, Card, Choice, Line, Problem, Section, Switch, Text } from "./parts";
 
 const THEMES: { id: Theme; label: Key }[] = [
   { id: "system", label: "themeAuto" },
@@ -80,8 +80,10 @@ function StyleCards({
   const t = useWords();
   const label = t("pickerLook");
   return (
-    <fieldset className="border-hair px-3.5 py-[11px]">
-      <legend className="float-left mb-2.5 w-full text-md font-medium">{label}</legend>
+    <fieldset className="px-3.5 py-[11px]">
+      <Text as="legend" kind="title" className="float-left mb-2.5 w-full">
+        {label}
+      </Text>
       {/* Three across at every width the window allows, so the six looks make two even rows. */}
       <div className="clear-left grid grid-cols-3 gap-2">
         {STYLES.map((style) => {
@@ -107,15 +109,12 @@ function StyleCards({
               >
                 <StyleThumb style={style} />
                 <span className="flex flex-col px-0.5 pb-0.5">
-                  <span className={`text-sm ${chosen ? "font-semibold text-ink" : "font-medium"}`}>
+                  <Text as="span" kind="title">
                     {t(name)}
-                  </span>
-                  <span
-                    id={`style-note-${style}`}
-                    className={`text-xs ${chosen ? "text-ink2" : "text-mut"}`}
-                  >
+                  </Text>
+                  <Text as="span" kind="note" id={`style-note-${style}`}>
                     {t(note)}
-                  </span>
+                  </Text>
                 </span>
               </span>
             </label>
@@ -180,9 +179,7 @@ export default function Appearance() {
 
   return (
     <>
-      {problem && (
-        <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{problem}</p>
-      )}
+      {problem && <Problem>{problem}</Problem>}
 
       <LookPreview look={look} onPreview={preview} />
 
@@ -258,13 +255,9 @@ export default function Appearance() {
       </Section>
 
       <div>
-        <button
-          type="button"
-          onClick={() => settle(invoke<Look>("appearance_reset"), look)}
-          className="rounded-md border border-edge px-3 py-1.5 text-sm"
-        >
+        <Button small onClick={() => settle(invoke<Look>("appearance_reset"), look)}>
           {t("lookReset")}
-        </button>
+        </Button>
       </div>
     </>
   );
