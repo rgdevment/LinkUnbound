@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Live from "./Live";
@@ -836,6 +836,58 @@ describe("rules", () => {
       await press(button("Cancelar"));
       expect(screen.getByRole("form")).toBeInTheDocument();
       expect(button("Cancelar")).toHaveFocus();
+    });
+
+    it("lets no other form take its place while it saves, and says there why it was refused", async () => {
+      let refuse = (_why: string) => {};
+      const pending = new Promise((_, reject) => {
+        refuse = reject;
+      });
+      answers([SITE, LINK], { rules_add: () => pending });
+      await loaded();
+      await press(addButton());
+      await userEvent.keyboard("a.test{Enter}");
+      await userEvent.click(editOf("github.com"));
+      await userEvent.click(addButton());
+      expect(screen.getByRole("form", { name: "Nueva regla" })).toBeInTheDocument();
+      expect(value()).toHaveValue("a.test");
+      refuse("ruleExists");
+      expect(await screen.findByRole("alert")).toHaveTextContent("Ya hay una regla");
+      await userEvent.click(editOf("github.com"));
+      expect(screen.getByRole("form", { name: /github.com/ })).toBeInTheDocument();
+    });
+
+    it("opens another form once the last one is saved", async () => {
+      await loaded();
+      await press(addButton());
+      await userEvent.keyboard("a.test{Enter}");
+      await userEvent.click(editOf("github.com"));
+      expect(screen.getByRole("form", { name: /github.com/ })).toBeInTheDocument();
+    });
+
+    it.each([
+      ["«Agregar regla»", () => addButton()],
+      ["the pencil", () => editOf("github.com")],
+    ])(
+      "stays closed when Enter is held on «Cancelar» and goes back to %s",
+      async (_from, opener) => {
+        await loaded();
+        await press(opener());
+        await press(button("Cancelar"), "{Enter>3/}");
+        expect(screen.queryByRole("form")).toBeNull();
+        expect(opener()).toHaveFocus();
+      },
+    );
+
+    it("stays closed when Enter is held in the field to save", async () => {
+      await loaded();
+      await press(addButton());
+      await userEvent.keyboard("a.test{Enter}");
+      await waitFor(() => expect(addButton()).toHaveFocus());
+      // The browser presses the button for a repeat that nobody stopped.
+      expect(fireEvent.keyDown(addButton(), { key: "Enter", repeat: true })).toBe(false);
+      expect(screen.queryByRole("form")).toBeNull();
+      expect(calls("rules_add")).toHaveLength(1);
     });
 
     it("opens for Enter held down, and does not send itself", async () => {

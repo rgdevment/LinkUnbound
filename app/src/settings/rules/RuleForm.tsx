@@ -8,6 +8,7 @@ import { Button, Input, Problem, Text } from "../parts";
 import AppPicker from "./AppPicker";
 import DestinationPicker from "./DestinationPicker";
 import Glyph from "./Glyph";
+import { ignoreHeldEnter } from "./held";
 import { covers, type Destination, isApp, named, type RuleView, unnamed } from "./types";
 
 export type FormKind =
@@ -77,12 +78,14 @@ export default function RuleForm({
   choices,
   start,
   editing,
+  onSaving,
   onSaved,
   onCancel,
 }: Readonly<{
   choices: Destination[];
   start?: Draft;
   editing?: RuleView;
+  onSaving?: (saving: boolean) => void;
   onSaved: (rules: RuleView[]) => void;
   onCancel: () => void;
 }>) {
@@ -96,7 +99,11 @@ export default function RuleForm({
     return choices[0] ? named(choices[0].browserId, choices[0].profileId) : "";
   });
   const [isPrivate, setPrivate] = useState(editing?.private ?? false);
-  const [saving, setSaving] = useState(false);
+  const [saving, setBusy] = useState(false);
+  const setSaving = (now: boolean) => {
+    setBusy(now);
+    onSaving?.(now);
+  };
   const [refusal, setRefusal] = useState<string | null>(null);
   const { label: kindLabel, hint } = KINDS.find((k) => k.id === kind) ?? KINDS[0];
   const apps = useAppsFor(kind, value);
@@ -137,7 +144,7 @@ export default function RuleForm({
       // A list open inside keeps its own Escape.
       onKeyDown={(e) => {
         // Still held from opening the form or from picking an app: it would send it.
-        if (e.key === "Enter" && e.repeat) e.preventDefault();
+        ignoreHeldEnter(e);
         if (e.key !== "Escape") return;
         e.preventDefault();
         leave();

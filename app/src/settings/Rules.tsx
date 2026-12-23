@@ -16,6 +16,7 @@ import {
   Text,
 } from "./parts";
 import Glyph from "./rules/Glyph";
+import { ignoreHeldEnter } from "./rules/held";
 import ProbeAnswer from "./rules/ProbeAnswer";
 import { looksLikeLink, useProbe } from "./rules/probe";
 import RuleForm, { type Draft, draftOf } from "./rules/RuleForm";
@@ -91,6 +92,7 @@ export default function Rules() {
   const addButton = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const landing = useRef<Landing | null>(null);
+  const saving = useRef(false);
 
   // On every render, because what it waits for may come with any of them.
   useLayoutEffect(() => {
@@ -180,6 +182,14 @@ export default function Rules() {
       })
       .catch(refused);
 
+  // The answer of a save closes the form it came from, or says there why it was refused.
+  const open = (next: Form) => {
+    if (!saving.current) setForm(next);
+  };
+  const onSaving = (now: boolean) => {
+    saving.current = now;
+  };
+
   const cancel = () => {
     if (form?.editing) landing.current = { row: form.editing.id, part: "edit" };
     else if (form) landing.current = form.openedBy === "answer" ? "answer" : "add";
@@ -247,6 +257,7 @@ export default function Rules() {
           choices={choices}
           start={form.start}
           editing={rule}
+          onSaving={onSaving}
           onSaved={saved}
           onCancel={cancel}
         />
@@ -260,7 +271,7 @@ export default function Rules() {
         isNew={added.includes(rule.id)}
         choices={choices}
         onRetarget={(key) => retarget(rule, key)}
-        onEdit={() => setForm({ start: draftOf(rule), editing: rule, openedBy: "row" })}
+        onEdit={() => open({ start: draftOf(rule), editing: rule, openedBy: "row" })}
         onRemove={() => remove(rule)}
       />
     );
@@ -275,7 +286,8 @@ export default function Rules() {
           ref={addButton}
           kind="primary"
           small
-          onClick={() => setForm({ start: { kind: "site", value: "" }, openedBy: "add" })}
+          onClick={() => open({ start: { kind: "site", value: "" }, openedBy: "add" })}
+          onKeyDown={ignoreHeldEnter}
         >
           <Glyph name="plus" />
           {t("ruleAdd")}
@@ -291,6 +303,7 @@ export default function Rules() {
               key={`${form.start.kind}:${form.start.value}`}
               choices={choices}
               start={form.start}
+              onSaving={onSaving}
               onSaved={saved}
               onCancel={cancel}
             />
@@ -343,7 +356,7 @@ export default function Rules() {
           <ProbeAnswer
             answer={answer}
             choices={choices}
-            onCreate={(start) => setForm({ start, openedBy: "answer" })}
+            onCreate={(start) => open({ start, openedBy: "answer" })}
           />
         )}
         <KeepFocus>

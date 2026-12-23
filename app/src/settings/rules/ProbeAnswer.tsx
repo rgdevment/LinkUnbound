@@ -1,6 +1,7 @@
 import { useWords } from "../../i18n";
 import { Button, Card, Problem, Text } from "../parts";
 import Glyph from "./Glyph";
+import { ignoreHeldEnter } from "./held";
 import type { Answer } from "./probe";
 import type { Draft } from "./RuleForm";
 import { Where } from "./RuleRow";
@@ -83,6 +84,7 @@ export default function ProbeAnswer({
                     kind="ghost"
                     small
                     title={create}
+                    onKeyDown={ignoreHeldEnter}
                     onClick={() =>
                       onCreate(
                         probe.file_type

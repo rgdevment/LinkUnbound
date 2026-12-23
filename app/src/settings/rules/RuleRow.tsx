@@ -4,6 +4,7 @@ import DestinationFace from "../DestinationFace";
 import { IconButton, Match, Tag, Text } from "../parts";
 import DestinationPicker from "./DestinationPicker";
 import Glyph from "./Glyph";
+import { ignoreHeldEnter } from "./held";
 import { covers, type Destination, FAMILY_LABEL, named, offeredFor, type RuleView } from "./types";
 
 export function marked(text: string, query: string): ReactNode {
@@ -142,6 +143,7 @@ export default function RuleRow({
             aria-label={t("ruleEdit", { target: what })}
             title={t("ruleEdit", { target: what })}
             onClick={onEdit}
+            onKeyDown={ignoreHeldEnter}
           >
             <Glyph name="pencil" />
           </IconButton>
@@ -151,7 +153,7 @@ export default function RuleRow({
             title={t("ruleRemove", { target: what })}
             // The next rule takes its place: a double click or a held Enter would delete that one too.
             onClick={(e) => e.detail < 2 && onRemove()}
-            onKeyDown={(e) => e.repeat && e.key === "Enter" && e.preventDefault()}
+            onKeyDown={ignoreHeldEnter}
           >
             <Glyph name="trash" />
           </IconButton>
