@@ -553,6 +553,23 @@ describe("the own update source", () => {
     expect(invoke).toHaveBeenCalledWith("update_source_set", { source: null });
   });
 
+  it("keeps what is typed as soon as the field appears", async () => {
+    invoke.mockImplementation(() => Promise.resolve(settingsOf("https://a.example.org/")));
+    const typed = new Promise<HTMLElement>((done) => {
+      const arrival = new MutationObserver(() => {
+        const box = screen.queryByRole("textbox");
+        if (!box) return;
+        arrival.disconnect();
+        fireEvent.change(box, { target: { value: "https://b.example.org/" } });
+        done(box);
+      });
+      arrival.observe(document.body, { childList: true, subtree: true });
+    });
+    mount();
+    expect(await typed).toHaveValue("https://b.example.org/");
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
+  });
+
   it("does not save a draft made only of blanks", async () => {
     answers();
     mount();
