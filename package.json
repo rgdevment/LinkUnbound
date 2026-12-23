@@ -1,11 +1,11 @@
 {
   "name": "linkunbound",
   "private": true,
-  "packageManager": "pnpm@12.15.0",
+  "packageManager": "pnpm@12.29.0",
   "repository": "github:rgdevment/LinkUnbound",
   "devDependencies": {
-    "js-yaml": "^5.5.0",
-    "markdownlint-cli2": "^0.24.0"
+    "js-yaml": "^5.6.0",
+    "markdownlint-cli2": "^0.24.2"
   },
   "scripts": {
     "prepare": "git config --local --get core.hooksPath || git config core.hooksPath hooks || echo the hooks are not set: this is not a git clone",
