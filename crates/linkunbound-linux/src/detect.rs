@@ -1,3 +1,4 @@
+use crate::launchers::{self, Launcher, Launchers};
 use crate::profiles::{self, Homes, Packaged};
 use freedesktop_desktop_entry::DesktopEntry;
 use linkunbound_core::{Browser, id_for, private_flag_for};
@@ -121,13 +122,20 @@ fn locales_from_env() -> Vec<String> {
 }
 
 pub fn installed_browsers() -> Vec<Browser> {
-    browsers_in(&Places::from_env())
+    let (browsers, launchers) = scan(&Places::from_env());
+    launchers::remember(launchers);
+    browsers
 }
 
-pub(crate) fn browsers_in(places: &Places) -> Vec<Browser> {
+pub(crate) fn launchers() -> Launchers {
+    scan(&Places::from_env()).1
+}
+
+pub(crate) fn scan(places: &Places) -> (Vec<Browser>, Launchers) {
     let mut firsts: HashMap<String, First> = HashMap::new();
     let mut found: Vec<Browser> = Vec::new();
     let mut runs: Vec<(String, Vec<String>)> = Vec::new();
+    let mut launchers: Vec<Launcher> = Vec::new();
     for dir in &places.data_dirs_first_wins {
         let shelf = shelf_of(dir);
         for (id, file) in entries_below(&dir.join("applications")) {
@@ -140,6 +148,13 @@ pub(crate) fn browsers_in(places: &Places) -> Vec<Browser> {
                 continue;
             }
             let deleted = entry.as_ref().is_some_and(DesktopEntry::hidden);
+            if !deleted
+                && let Some((program, args)) = &command
+                && let Some(entry) = &entry
+                && let Some(icon) = icon_of(entry)
+            {
+                launchers.push(Launcher::new(program, args, is_a_browser(entry), icon));
+            }
             let browser = entry.and_then(|e| browser_of(&id, &e, places));
             let first = firsts.entry(id).or_insert(First {
                 shelf,
@@ -159,7 +174,19 @@ pub(crate) fn browsers_in(places: &Places) -> Vec<Browser> {
         }
     }
     found.sort_by_key(|b| b.name.to_lowercase());
-    found
+    let launchers = Launchers {
+        path: places.path.clone(),
+        entries: launchers,
+    };
+    (found, launchers)
+}
+
+fn icon_of(entry: &DesktopEntry) -> Option<String> {
+    entry
+        .icon()
+        .map(str::trim)
+        .filter(|i| !i.is_empty())
+        .map(str::to_owned)
 }
 
 fn entries_below(applications: &Path) -> Vec<(String, PathBuf)> {
@@ -239,11 +266,7 @@ fn browser_of(id: &str, entry: &DesktopEntry, places: &Places) -> Option<Browser
         profile_sources: found.sources,
         extra_args,
         private_flag,
-        icon_path: entry
-            .icon()
-            .map(str::trim)
-            .filter(|i| !i.is_empty())
-            .map(str::to_owned),
+        icon_path: icon_of(entry),
         ..Default::default()
     })
 }
@@ -398,7 +421,7 @@ fn runs(file: &Path) -> bool {
     std::fs::metadata(file).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
 }
 
-fn running_program(program: &str, args: &[String]) -> String {
+pub(crate) fn running_program(program: &str, args: &[String]) -> String {
     if base_name(program) != "env" {
         return program.to_owned();
     }
@@ -415,7 +438,7 @@ fn running_program(program: &str, args: &[String]) -> String {
     program.to_owned()
 }
 
-fn base_name(program: &str) -> &str {
+pub(crate) fn base_name(program: &str) -> &str {
     program.rsplit('/').next().unwrap_or(program)
 }
 
@@ -431,6 +454,10 @@ mod tests {
 
     const STATE: &str =
         r#"{"profile":{"info_cache":{"Profile 1":{"name":"Work"},"Default":{"name":"Personal"}}}}"#;
+
+    fn browsers_in(places: &Places) -> Vec<Browser> {
+        scan(places).0
+    }
 
     fn root_of(name: &str) -> PathBuf {
         std::env::temp_dir().join(format!("linkunbound-linux-{name}-{}", std::process::id()))

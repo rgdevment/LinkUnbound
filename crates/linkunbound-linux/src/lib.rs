@@ -13,6 +13,7 @@ pub mod fonts;
 pub mod icons;
 mod image;
 pub mod keyboard;
+mod launchers;
 pub mod link_source;
 pub mod placing;
 pub mod portal;
