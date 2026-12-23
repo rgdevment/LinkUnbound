@@ -19,13 +19,13 @@ const notes = "https://example.com/releases/v2.19.0";
 
 function files(v) {
   return {
-    "windows-x86_64": `tabear-installer-${v}-windows-x86_64.exe`,
+    "windows-x86_64": `tabear-update-${v}-windows-x86_64.exe`,
     "darwin-aarch64": `tabear-${v}-macos-aarch64.app.tar.gz`,
     "darwin-x86_64": `tabear-${v}-macos-x86_64.app.tar.gz`,
-    "linux-x86_64-deb": `tabear-${v}-linux-x86_64.deb`,
-    "linux-aarch64-deb": `tabear-${v}-linux-aarch64.deb`,
-    "linux-x86_64-rpm": `tabear-${v}-linux-x86_64.rpm`,
-    "linux-aarch64-rpm": `tabear-${v}-linux-aarch64.rpm`,
+    "linux-x86_64-deb": `tabear-update-${v}-linux-x86_64.deb`,
+    "linux-aarch64-deb": `tabear-update-${v}-linux-aarch64.deb`,
+    "linux-x86_64-rpm": `tabear-update-${v}-linux-x86_64.rpm`,
+    "linux-aarch64-rpm": `tabear-update-${v}-linux-aarch64.rpm`,
   };
 }
 
