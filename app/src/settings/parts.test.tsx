@@ -38,6 +38,39 @@ describe("settings text", () => {
     expect(field).toHaveFocus();
   });
 
+  it("brings a refusal into sight once, without taking the focus", () => {
+    const scrolled = vi.fn();
+    const had = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element, how) {
+      scrolled(this, how);
+    };
+    try {
+      const line = (said?: string) => (
+        <Line title="Theme" refusal={said ? { id: "why", said } : undefined}>
+          <input aria-label="field" />
+        </Line>
+      );
+      const { rerender } = render(line());
+      screen.getByRole("textbox").focus();
+      expect(scrolled).not.toHaveBeenCalled();
+      rerender(line("It does not work"));
+      rerender(line("It does not work"));
+      expect(scrolled).toHaveBeenCalledTimes(1);
+      const [row, how] = scrolled.mock.calls[0];
+      expect(row).toContainElement(screen.getByRole("alert"));
+      expect(row).toContainElement(screen.getByRole("textbox"));
+      // No behaviour asked for, so nothing is animated.
+      expect(how).toEqual({ block: "nearest" });
+      expect(screen.getByRole("textbox")).toHaveFocus();
+      // The same one again, after a new try, is brought back too.
+      rerender(line());
+      rerender(line("It does not work"));
+      expect(scrolled).toHaveBeenCalledTimes(2);
+    } finally {
+      Element.prototype.scrollIntoView = had;
+    }
+  });
+
   it("gives an enabled choice chip hover classes and a disabled one none", () => {
     const options = [
       { id: "a", label: "lookSize" as const },

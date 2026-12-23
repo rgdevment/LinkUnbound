@@ -1,4 +1,11 @@
-import type { ComponentProps, HTMLAttributes, KeyboardEvent, ReactNode } from "react";
+import {
+  type ComponentProps,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { type Key, useWords } from "../i18n";
 import { bare } from "./focus";
 import Glyph from "./rules/Glyph";
@@ -189,6 +196,12 @@ export function Line({
   refusal?: Refusal;
   children?: ReactNode;
 }) {
+  const row = useRef<HTMLDivElement>(null);
+  const said = refusal?.said;
+  // At once and only as far as it takes: one that already fits scrolls nothing.
+  useLayoutEffect(() => {
+    if (said) row.current?.scrollIntoView?.({ block: "nearest" });
+  }, [said]);
   const name = <Text kind="title">{title}</Text>;
   const more = note && (
     <Text kind="note" className="mt-px">
@@ -197,6 +210,7 @@ export function Line({
   );
   return (
     <div
+      ref={row}
       className={`grid min-h-[52px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-hair px-3.5 py-[11px] not-first:border-t ${
         refusal ? "grid-rows-[auto_1fr]" : ""
       }`}
