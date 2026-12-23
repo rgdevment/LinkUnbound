@@ -101,7 +101,8 @@ function Toast({
   const [focused, setFocused] = useState(false);
   const [pointed, setPointed] = useState(false);
   const left = useRef(said.undo ? STAYS_TO_UNDO : STAYS);
-  const came = useRef<Spot | null>(null);
+  /// Where focus was before it came in here, while it is in here.
+  const came = useRef<{ from: Spot | null } | null>(null);
   const { held, said: command } = platform().command;
   const undoes = said.undo !== undefined;
 
@@ -132,7 +133,7 @@ function Toast({
 
   useEffect(
     () => () => {
-      if (came.current && focusIsLost()) returnTo(came.current);
+      if (came.current && focusIsLost()) returnTo(came.current.from);
     },
     [],
   );
@@ -143,10 +144,14 @@ function Toast({
       onPointerEnter={() => setPointed(true)}
       onPointerLeave={() => setPointed(false)}
       onFocus={(event: FocusEvent) => {
-        came.current ??= spotOf(event.relatedTarget as Element | null);
+        came.current ??= { from: spotOf(event.relatedTarget as Element | null) };
         setFocused(true);
       }}
-      onBlur={() => setFocused(false)}
+      onBlur={(event: FocusEvent) => {
+        // Switching to another window blurs it too, but the focus is still here on the way back.
+        if (document.activeElement !== event.target) came.current = null;
+        setFocused(false);
+      }}
       className="fixed bottom-4 left-1/2 z-40 flex w-max max-w-[min(390px,calc(100%-32px))] -translate-x-1/2 items-center gap-3 rounded-card bg-ink py-2.5 pr-2.5 pl-3.5 text-panel shadow-lg"
     >
       <div className="min-w-0 flex-1">

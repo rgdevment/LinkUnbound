@@ -167,6 +167,22 @@ describe("undoing", () => {
     expect(screen.getByLabelText("choice")).toHaveFocus();
   });
 
+  it("takes it to the title when it came from nowhere", async () => {
+    const user = await shown({ ...DELETED, undo: () => {} });
+    act(() => (document.activeElement as HTMLElement).blur());
+    await user.click(undoButton());
+    expect(screen.getByRole("heading", { name: "Rules" })).toHaveFocus();
+  });
+
+  it("remembers the last place it came from, not the first", async () => {
+    const user = await shown({ ...DELETED, undo: () => {} });
+    act(() => undoButton().focus());
+    act(() => screen.getByLabelText("search").focus());
+    act(() => undoButton().focus());
+    await user.keyboard("{Enter}");
+    expect(screen.getByLabelText("search")).toHaveFocus();
+  });
+
   it("has no Ctrl Z once the notice is gone", async () => {
     const undo = vi.fn();
     const user = await shown({ ...DELETED, undo });
