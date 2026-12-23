@@ -79,9 +79,9 @@ brew install --cask tabear
 
 ```bash
 # Ubuntu, Debian
-sudo apt install ./tabear-*-linux-x86_64.deb
+sudo apt install ./tabear-[0-9]*-linux-x86_64.deb
 # Fedora
-sudo dnf install ./tabear-*-linux-x86_64.rpm
+sudo dnf install ./tabear-[0-9]*-linux-x86_64.rpm
 ```
 
 On Linux TaBear needs GNOME or KDE Plasma, on Wayland or X11, with WebKitGTK 4.1 at 2.44 or newer: Ubuntu 24.04 or newer, Debian 13 or Fedora. On Wayland, the global shortcut goes through the desktop's GlobalShortcuts portal (GNOME 48 or newer, Plasma 6); on GNOME 46 you set it as a custom shortcut instead. The tray icon is a StatusNotifierItem: Plasma shows it, and GNOME needs the AppIndicator extension, which Ubuntu turns on. If the settings window comes up black with NVIDIA's driver, start TaBear with `LINKUNBOUND_SAFE_GRAPHICS=1` ([troubleshooting](https://www.tabear.app/docs/troubleshooting/)).

@@ -662,6 +662,8 @@ jobs:
             exit 1
           fi
           cp "$setup" "dist/tabear-installer-$v-windows-x86_64.exe"
+          # The same bytes under the name the feed offers, so an update is told apart from a new install.
+          cp "$setup" "dist/tabear-update-$v-windows-x86_64.exe"
           ls -l dist
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -674,7 +676,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: updater-windows
-          path: dist/tabear-installer-*-windows-x86_64.exe
+          path: |
+            dist/tabear-installer-*-windows-x86_64.exe
+            dist/tabear-update-*-windows-x86_64.exe
           retention-days: 7
           if-no-files-found: error
 
@@ -1248,6 +1252,8 @@ jobs:
         run: |
           mkdir -p dist
           cp "$PACKAGE" "dist/tabear-$VERSION-linux-$ARCH.$FORMAT"
+          # The same bytes under the name the feed offers, so an update is told apart from a new install.
+          cp "$PACKAGE" "dist/tabear-update-$VERSION-linux-$ARCH.$FORMAT"
           ls -l dist
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1317,12 +1323,13 @@ jobs:
             echo "::notice::the updater key carries no password; that is fine if it was made without one"
           fi
           v="${{ needs.version.outputs.version }}"
-          ships="dist/tabear-installer-$v-windows-x86_64.exe"
+          ships="dist/tabear-installer-$v-windows-x86_64.exe dist/tabear-update-$v-windows-x86_64.exe"
           if [ "${{ needs.version.outputs.macos }}" = "true" ]; then
             ships="$ships dist/tabear-$v-macos-aarch64.app.tar.gz dist/tabear-$v-macos-x86_64.app.tar.gz"
           fi
           for arch in x86_64 aarch64; do
             ships="$ships dist/tabear-$v-linux-$arch.deb dist/tabear-$v-linux-$arch.rpm"
+            ships="$ships dist/tabear-update-$v-linux-$arch.deb dist/tabear-update-$v-linux-$arch.rpm"
           done
           mkdir -p signatures
           for f in $ships; do
@@ -1460,7 +1467,9 @@ jobs:
         run: |
           v="${{ needs.version.outputs.version }}"
           status=0
-          want="dist/tabear-installer-$v-windows-x86_64.exe"
+          want="dist/tabear-installer-$v-windows-x86_64.exe dist/tabear-update-$v-windows-x86_64.exe"
+          same() { cmp "$1" "$2" || { echo "::error::$2 is not $1 under another name"; status=1; }; }
+          same "dist/tabear-installer-$v-windows-x86_64.exe" "dist/tabear-update-$v-windows-x86_64.exe"
           if [ "${BUILD_MACOS}" = "true" ]; then
             for arch in aarch64 x86_64; do
               want="$want dist/tabear-$v-macos-$arch.app.tar.gz"
@@ -1471,7 +1480,10 @@ jobs:
             done
           fi
           for arch in x86_64 aarch64; do
-            want="$want dist/tabear-$v-linux-$arch.deb dist/tabear-$v-linux-$arch.rpm"
+            for format in deb rpm; do
+              want="$want dist/tabear-$v-linux-$arch.$format dist/tabear-update-$v-linux-$arch.$format"
+              same "dist/tabear-$v-linux-$arch.$format" "dist/tabear-update-$v-linux-$arch.$format"
+            done
           done
           for one in $want; do
             if [ ! -s "$one" ]; then

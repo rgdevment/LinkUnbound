@@ -66,7 +66,7 @@ for os in $(jq -r '.platforms | keys[]' "$channel"); do
   if [[ "$os" =~ ^linux-(x86_64|aarch64)-(deb|rpm)$ ]]; then
     arch=${BASH_REMATCH[1]}
     format=${BASH_REMATCH[2]}
-    if [ "$name" != "tabear-$v-linux-$arch.$format" ]; then
+    if [ "$name" != "tabear-update-$v-linux-$arch.$format" ]; then
       echo "::error::$os is offered $name"
       exit 1
     fi
