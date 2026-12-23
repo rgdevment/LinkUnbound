@@ -450,11 +450,10 @@ body {
 .look-stage[data-style="bear"] .look-picker,
 .look-stage[data-style="sheet"] .look-picker {
   min-width: calc(500px * var(--grow));
-  max-width: calc(640px * var(--grow));
 }
 
-.look-stage[data-style="compact"] .look-picker {
-  max-width: none;
+.look-stage:is([data-style="bear"], [data-style="sheet"], [data-style="compact"]) .look-picker {
+  max-width: calc(640px * var(--grow));
 }
 
 .no-blur .look-picker,
@@ -926,9 +925,18 @@ body {
 .look-stage[data-style="compact"] .look-body {
   height: 74px;
   display: flex;
-  justify-content: center;
   gap: 4px;
+  overflow: hidden;
   padding: 2px 10px 0;
+}
+
+/* Centred while they fit; past that they run out at the end, where the picker scrolls them. */
+.look-slot:first-child {
+  margin-left: auto;
+}
+
+.look-slot:last-child {
+  margin-right: auto;
 }
 
 .look-stage[data-style="compact"] .look-body::before,
