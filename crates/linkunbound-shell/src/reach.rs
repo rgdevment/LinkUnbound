@@ -174,19 +174,29 @@ pub fn in_the_row(index: i32) -> bool {
     IN_THE_ROW.contains(&index)
 }
 
-/// Where the keys land next, stepping over the reaches that are dead for this link: only the
-/// pointer was kept off them, and a rule written on one covered every site the wrapper serves.
-/// Stays put when nothing live lies that way.
+/// Where the keys land next, in the order the track and then its menu draw the reaches, stepping
+/// over the ones that are dead for this link: only the pointer was kept off them, and a rule
+/// written on one covered every site the wrapper serves. Stays put when nothing live lies that way.
 #[must_use]
 pub fn next_live(dead: &[bool], from: i32, delta: i32) -> i32 {
-    let mut at = from;
-    loop {
-        at += delta;
-        let Some(is_dead) = usize::try_from(at).ok().and_then(|i| dead.get(i)) else {
-            return from;
-        };
-        if !is_dead {
-            return at;
-        }
-    }
+    let behind = (0..).take(dead.len()).filter(|&at| !in_the_row(at));
+    let live: Vec<i32> = IN_THE_ROW
+        .into_iter()
+        .chain(behind)
+        .filter(|&at| at == from || is_live(dead, at))
+        .collect();
+    live.iter()
+        .position(|&at| at == from)
+        .and_then(|at| i32::try_from(at).ok())
+        .and_then(|at| usize::try_from(at + delta).ok())
+        .and_then(|at| live.get(at))
+        .copied()
+        .unwrap_or(from)
+}
+
+fn is_live(dead: &[bool], at: i32) -> bool {
+    usize::try_from(at)
+        .ok()
+        .and_then(|at| dead.get(at))
+        .is_some_and(|dead| !dead)
 }

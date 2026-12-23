@@ -1165,9 +1165,11 @@ mod tests {
         assert_eq!(next_live(&wrapped, 0, -1), 0);
         let no_origin = [false, true, true, true];
         assert_eq!(next_live(&no_origin, 0, 1), 0, "every other reach is dead");
-        let plain = [false, false, true, false];
-        assert_eq!(next_live(&plain, 1, 1), 3, "the same-site reach is skipped");
-        assert_eq!(next_live(&plain, 3, -1), 1);
+        let plain = [false, false, true, false, false];
+        assert_eq!(next_live(&plain, 0, 1), 3, "the site is drawn beside once");
+        assert_eq!(next_live(&plain, 3, 1), 1);
+        assert_eq!(next_live(&plain, 1, 1), 4, "the same-site reach is skipped");
+        assert_eq!(next_live(&plain, 4, -1), 1);
         assert_eq!(next_live(&[], 0, 1), 0);
     }
 

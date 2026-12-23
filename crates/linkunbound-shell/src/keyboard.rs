@@ -280,7 +280,7 @@ fn the_side_arrows_walk_the_icons_that_lie_side_by_side_and_the_reaches_elsewher
         let (row, reach) = (window.get_chosen_at(), window.get_reach_index());
         assert_eq!(
             (row, reach),
-            if sideways { (1, 0) } else { (0, 1) },
+            if sideways { (1, 0) } else { (0, 3) },
             "{look:?}"
         );
         press(&window, Key::LeftArrow);
@@ -316,9 +316,9 @@ fn tab_walks_what_is_remembered_both_ways_and_the_sentence_follows_in_every_look
         assert_eq!(
             said,
             [
+                "Todo example.com se abrirá siempre en Chrome · Personal",
                 "Esta dirección exacta se abrirá siempre en Chrome · Personal",
                 "Todo docs.example.com se abrirá siempre en Chrome · Personal",
-                "Todo example.com se abrirá siempre en Chrome · Personal",
                 "Lo que empiece con docs.example.com/guias se abrirá siempre en Chrome · Personal",
                 "Lo que contenga guias se abrirá siempre en Chrome · Personal",
                 "Todo lo que llegue desde Slack se abrirá siempre en Chrome · Personal",
@@ -958,7 +958,7 @@ fn a_screen_reader_hears_the_sentence_and_finds_one_destination_chosen() {
         assert_eq!(live.len(), 1, "{look:?}");
         assert_eq!(
             live[0].accessible_label().as_deref(),
-            Some("Esta dirección exacta se abrirá siempre en Firefox"),
+            Some("Todo example.com se abrirá siempre en Firefox"),
             "{look:?}"
         );
         assert_eq!(selected(&window), [5], "{look:?}");
@@ -981,7 +981,7 @@ fn a_screen_reader_knows_which_reach_is_chosen_in_the_track() {
             .filter(|one| one.accessible_checked() == Some(true))
             .filter_map(|one| one.accessible_label())
             .collect();
-        assert_eq!(checked, ["Esta URL"], "{look:?}");
+        assert_eq!(checked, ["Todo el sitio"], "{look:?}");
     }
 }
 
