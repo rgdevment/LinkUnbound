@@ -212,6 +212,7 @@ export function SortedRow({
 }: ComponentProps<"li"> & { carried?: boolean; lands?: keyof typeof LANDS }) {
   return (
     <li
+      data-lands={lands}
       className={`flex min-h-[52px] cursor-grab items-center gap-3 border-hair px-3.5 py-[11px] transition-[opacity,box-shadow] duration-150 not-first:border-t active:cursor-grabbing ${
         carried ? "opacity-40" : ""
       } ${lands ? LANDS[lands] : ""} ${className}`}
@@ -421,6 +422,7 @@ export function Option({
       tabIndex={-1}
       aria-selected={chosen === true}
       aria-disabled={off || undefined}
+      data-lit={lit || undefined}
       className={`flex cursor-default items-center gap-2 rounded-ctl px-2 py-1.5 text-sm text-ink ${
         lit ? "bg-brand-soft" : ""
       } ${chosen ? "font-semibold" : ""} ${off ? "opacity-50" : ""} ${className}`}
