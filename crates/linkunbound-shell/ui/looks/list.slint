@@ -56,6 +56,7 @@ export component ListLook inherits Rectangle {
     callback open(int);
     callback pointed(int, length, length);
     accessible-role: AccessibleRole.list;
+    accessible-item-count: root.rows.length;
 
     // The first row of the group unfolded into rows, or -1.
     property <int> unfolded: -1;
@@ -134,7 +135,7 @@ export component ListLook inherits Rectangle {
                     accessible-label: item.under != "" ? item.title + " · " + item.under : item.title;
                     accessible-enabled: !row.greyed;
                     accessible-item-selectable: true;
-                    accessible-item-selected: row.chosen;
+                    accessible-item-selected: row.chosen && !row.riding;
                     accessible-item-index: i;
                     accessible-action-default => { root.open(i); }
                     touch := Aim {

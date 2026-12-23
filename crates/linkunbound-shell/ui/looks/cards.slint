@@ -134,6 +134,7 @@ export component CardsLook inherits Rectangle {
     callback pointed(int, length, length);
     callback adding();
     accessible-role: AccessibleRole.list;
+    accessible-item-count: root.rows.length;
 
     property <length> pitch-x: (self.width - 2 * 10px + CardsRoom.gap) / 3;
     property <length> card-width: self.pitch-x - CardsRoom.gap;
@@ -221,7 +222,7 @@ export component CardsLook inherits Rectangle {
                         accessible-label: item.profile != "" ? item.short + " · " + item.profile : item.short;
                         accessible-enabled: !cell.greyed;
                         accessible-item-selectable: true;
-                        accessible-item-selected: root.chosen-at == i;
+                        accessible-item-selected: root.chosen-at == i && cell.shown;
                         accessible-item-index: i;
                         accessible-action-default => { root.open(i); }
                         face-touch := Aim {
@@ -301,13 +302,22 @@ export component CardsLook inherits Rectangle {
                         }
                         if cell.more > 0: more-box := Rectangle {
                             property <bool> open: root.listing == i;
+                            property <bool> hides-chosen: !self.open && root.chosen-at > i + cell.drawn && root.chosen-at <= i + cell.chips;
                             height: CardsRoom.chip;
                             width: max(30px, plus.preferred-width + 16px);
                             border-radius: max(0px, Measures.r-card - 3px);
                             background: more-touch.pressed ? Palette.key-bg : (more-touch.has-hover || self.open ? Palette.brand-soft : Palette.fill);
                             accessible-role: button;
+                            // Chosen among what it hides, it stands for it.
+                            accessible-item-selectable: self.hides-chosen;
+                            accessible-item-selected: self.hides-chosen;
                             accessible-label: item.short + " +" + cell.more + " " + Words.more-profiles;
-                            accessible-action-default => { root.listing = self.open ? -1 : i; }
+                            accessible-action-default => { self.turn(); }
+                            function turn() {
+                                root.list-x = card.absolute-position.x - root.absolute-position.x;
+                                root.list-y = card.absolute-position.y - root.absolute-position.y + cell.stands + 4px;
+                                root.listing = self.open ? -1 : i;
+                            }
                             plus := Text {
                                 text: "+" + cell.more;
                                 font-size: Measures.text-note;
@@ -320,11 +330,7 @@ export component CardsLook inherits Rectangle {
                             }
                             more-touch := TouchArea {
                                 enabled: !cell.greyed;
-                                clicked => {
-                                    root.list-x = card.absolute-position.x - root.absolute-position.x;
-                                    root.list-y = card.absolute-position.y - root.absolute-position.y + cell.stands + 4px;
-                                    root.listing = parent.open ? -1 : i;
-                                }
+                                clicked => { parent.turn(); }
                             }
                         }
                     }
@@ -345,6 +351,8 @@ export component CardsLook inherits Rectangle {
                     border-width: parent.chosen ? Measures.ring : 0px;
                     border-color: Palette.brand;
                     accessible-role: button;
+                    accessible-item-selectable: parent.chosen;
+                    accessible-item-selected: parent.chosen;
                     accessible-label: root.add + " " + root.add-more;
                     accessible-action-default => { root.adding(); }
                     if !parent.chosen: Dashes {

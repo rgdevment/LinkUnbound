@@ -85,6 +85,7 @@ export component TextLook inherits Rectangle {
     callback open(int);
     callback pointed(int, length, length);
     accessible-role: AccessibleRole.list;
+    accessible-item-count: root.rows.length;
 
     // The first row of the browser whose «+N» was pressed; -1 when every line is folded.
     property <int> spread-at: -1;

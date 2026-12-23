@@ -370,6 +370,21 @@ fn wraps_text_input(role: Role) -> bool {
     is_text_input_role(role) || role == Role::SpinButton
 }
 
+// LinkUnbound: the picker keeps the keyboard on one scope and moves a selection among its rows,
+// which hang at any depth, so `accessible-delegate-focus` and its single level cannot name them.
+fn selected_descendent(parent: &ItemRc) -> Option<ItemRc> {
+    i_slint_core::accessibility::accessible_descendents(parent).find_map(|item| {
+        if item
+            .accessible_string_property(AccessibleStringProperty::ItemSelected)
+            .is_some_and(|x| x == "true")
+        {
+            Some(item)
+        } else {
+            selected_descendent(&item)
+        }
+    })
+}
+
 struct NodeCollection {
     next_component_id: u32,
     free_component_ids: Vec<u32>,
@@ -401,23 +416,35 @@ impl NodeCollection {
                     .upgrade()
                     .map(|focus_item| {
                         let parent = nearest_accessible_item(focus_item);
-                        self.focused_node_tracker
-                            .as_ref()
-                            .evaluate(|| {
-                                parent.accessible_string_property(
+                        // LinkUnbound: with no delegate, what is selected inside takes the focus.
+                        let (delegate, selected) =
+                            self.focused_node_tracker.as_ref().evaluate(|| {
+                                let delegate = parent.accessible_string_property(
                                     AccessibleStringProperty::DelegateFocus,
-                                )
-                            })
+                                );
+                                let selected =
+                                    delegate.is_none().then(|| selected_descendent(&parent));
+                                (delegate, selected.flatten())
+                            });
+                        delegate
                             .and_then(|s| s.parse::<usize>().ok())
                             .and_then(|i| {
                                 i_slint_core::accessibility::accessible_descendents(&parent).nth(i)
                             })
+                            // LinkUnbound: AccessKit panics on a focus it was given no node for.
+                            .or_else(|| selected.filter(|item| self.has_node_for(item)))
                             .unwrap_or(parent)
                     })
                     .or_else(|| window_inner.try_component().map(ItemRc::new_root))
                     .map(|focus_item| self.find_node_id_by_item_rc(focus_item))
             })
             .unwrap_or(self.root_node_id)
+    }
+
+    // LinkUnbound: whether the last tree sent holds this item.
+    fn has_node_for(&mut self, item: &ItemRc) -> bool {
+        let id = self.encode_item_node_id(item);
+        self.all_nodes.iter().any(|node| node.id == id)
     }
 
     fn item_rc_for_node_id(&self, id: NodeId) -> Option<ItemRc> {

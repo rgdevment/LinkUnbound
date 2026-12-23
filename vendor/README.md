@@ -54,6 +54,11 @@ attributes hook runs only once, when the adapter is made: every later window, su
 one Wayland makes anew each time the picker comes back, loses tabear's app id and the
 activation token its link arrived with.
 
+**Why (screen readers):** the picker keeps the keyboard on one scope and moves a selection among
+its rows. Slint tells a reader that the scope has the focus, so nothing is said of the row the
+arrows land on. `accessible-delegate-focus` names a child by its place, one level down, and the
+rows hang deeper and at no fixed place.
+
 **What changed:** each change is marked `LinkUnbound:`.
 
 - `winitwindowadapter.rs`, `WinitWindowAdapter::new`: on Wayland the adapter is not
@@ -61,23 +66,30 @@ activation token its link arrived with.
 - `lib.rs` and `winitwindowadapter.rs`: the hook moves from `Backend` to the adapter (a
   shared `Rc` instead of a `Box`) and runs in `ensure_window`, on every window made, instead
   of in `create_window_adapter`.
+- `accesskit.rs`, `NodeCollection::focus_node`: where the focused item names no delegate, the
+  focus a reader is told of is the first item inside it with `accessible-item-selected`, if the
+  tree sent holds a node for it.
+- `winitwindowadapter.rs`, `with_access_kit_adapter_from_weak_window_adapter`: items a change
+  brought in are made before the adapter is borrowed, so the selected one already has its node.
 
 Everything else is the crate as published on crates.io (`.cargo_vcs_info.json` names the
 upstream commit), minus its `Cargo.lock`.
 
-**Changed on:** 2026-12-07, both changes above.
+**Changed on:** 2026-12-07, the two for Linux; 2026-12-23, the two for screen readers.
 
 **Licence:** the copy and the patch on it are distributed under the expression the files
 already carry, `GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0`,
 copyright SixtyFPS GmbH. The three texts are in `LICENSES/`, and every file keeps its copyright
 line and SPDX header untouched; the changed lines are only the ones marked `LinkUnbound:`, in
-`lib.rs` and `winitwindowadapter.rs`. It was already listed in the third-party notices as part
-of Slint.
+`accesskit.rs`, `lib.rs` and `winitwindowadapter.rs`. It was already listed in the third-party
+notices as part of Slint.
 
-**When it goes:** once a released Slint makes Wayland windows on their first `show()` and
-runs the hook on every window it makes. Then delete `vendor/i-slint-backend-winit` and its
-`[patch.crates-io]` entry, and check on a Wayland session that the first link of a session
-opens the picker with the keyboard, and that the browser chosen from it comes to the front.
+**When it goes:** once a released Slint makes Wayland windows on their first `show()`, runs the
+hook on every window it makes, and lets the focused item hand a reader's focus to one at any
+depth. Then delete `vendor/i-slint-backend-winit` and its `[patch.crates-io]` entry, and check
+on a Wayland session that the first link of a session opens the picker with the keyboard, and
+that the browser chosen from it comes to the front. With a screen reader on, check that the
+arrows read out each destination.
 
 **Updating Slint meanwhile:** the patch only applies while Slint asks for
 `i-slint-backend-winit` 1.18.1. On a newer Slint, Cargo warns that it is unused: copy the new

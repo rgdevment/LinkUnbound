@@ -19,10 +19,15 @@ also under About → Licence texts.
 | `react-dom` | 19.3.1 | MIT |
 | `scheduler` | 0.28.0 | MIT |
 
-## In the core (371 crates)
+## In the core (377 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
+| `accesskit_consumer` | 0.38.0 | MIT OR Apache-2.0 |
+| `accesskit_macos` | 0.26.3 | MIT OR Apache-2.0 |
+| `accesskit_windows` | 0.34.0 | MIT OR Apache-2.0 |
+| `accesskit_winit` | 0.33.2 | Apache-2.0 |
+| `accesskit` | 0.24.1 | MIT OR Apache-2.0 |
 | `addr2line` | 0.27.1 | Apache-2.0 OR MIT |
 | `adler2` | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
 | `aho-corasick` | 1.1.5 | Unlicense OR MIT |
@@ -280,6 +285,7 @@ also under About → Licence texts.
 | `socket2` | 0.6.7 | MIT OR Apache-2.0 |
 | `softbuffer` | 0.4.8 | MIT OR Apache-2.0 |
 | `stable_deref_trait` | 1.2.1 | MIT OR Apache-2.0 |
+| `static_assertions` | 1.1.0 | MIT OR Apache-2.0 |
 | `strict-num` | 0.1.1 | MIT |
 | `strum` | 0.28.0 | MIT |
 | `subtle` | 2.6.1 | BSD-3-Clause |

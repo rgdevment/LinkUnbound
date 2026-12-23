@@ -43,6 +43,8 @@ export component OrbitDisk inherits Rectangle {
     in property <int> chosen-at;
     in property <int> hovered-at;
     in property <string> host;
+    // What the choice would do, for a screen reader: no other line of this look says it whole.
+    in property <string> read-out;
     in property <string> line;
     in property <brush> line-color;
     in property <string> private-label;
@@ -86,6 +88,8 @@ export component OrbitDisk inherits Rectangle {
         border-width: 1px;
         border-color: root.private-on ? Palette.secret : Palette.glow;
         clip: true;
+        accessible-role: list;
+        accessible-item-count: root.rows.length;
 
         if !Palette.clear: Rectangle {
             border-radius: parent.border-radius;
@@ -119,6 +123,9 @@ export component OrbitDisk inherits Rectangle {
             }
             Text {
                 property <bool> naming: root.aimed >= 0 && root.aimed < root.rows.length && !root.private-on;
+                accessible-role: text;
+                accessible-label: self.naming || root.line == "" ? root.read-out : root.line + " · " + root.read-out;
+                accessible-live-region: polite;
                 min-height: 32 * root.unit;
                 text: self.naming
                     ? (root.rows[root.aimed].under != "" ? root.rows[root.aimed].title + " · " + root.rows[root.aimed].under : root.rows[root.aimed].title)
@@ -152,7 +159,18 @@ export component OrbitDisk inherits Rectangle {
             border-width: self.lit ? 2px : (Palette.contrast && self.head ? 1px : 0px);
             border-color: self.lit ? Palette.brand : Palette.row-edge;
             opacity: self.greyed ? 0.42 : 1.0;
-            accessible-role: button;
+            accessible-role: list-item;
+            accessible-enabled: !self.greyed;
+            accessible-item-selectable: true;
+            accessible-item-selected: self.lit && (spot.more == 0 || root.listing != spot.lead);
+            accessible-item-index: spot.more > 0 ? spot.lead + self.item.siblings - spot.more + 1 : spot.row;
+            accessible-expandable: spot.more > 0;
+            accessible-expanded: spot.more > 0 && root.listing == spot.lead;
+            accessible-action-expand => {
+                if (spot.more > 0 && !self.greyed) {
+                    root.listing = spot.lead;
+                }
+            }
             accessible-label: spot.more > 0 ? self.item.short + " +" + spot.more + " " + Words.more-profiles : (self.own.profile != "" ? self.own.name + " · " + self.own.profile : self.own.name);
             accessible-action-default => {
                 if (self.greyed) {
@@ -258,7 +276,11 @@ export component OrbitDisk inherits Rectangle {
                             border-width: i == root.chosen-at && !self.greyed ? 1.5px : 0px;
                             border-color: Palette.brand;
                             opacity: self.greyed ? 0.42 : 1.0;
-                            accessible-role: button;
+                            accessible-role: list-item;
+                            accessible-enabled: !self.greyed;
+                            accessible-item-selectable: true;
+                            accessible-item-selected: i == root.chosen-at;
+                            accessible-item-index: i;
                             accessible-label: item.name + " · " + item.profile;
                             accessible-action-default => {
                                 if (!self.greyed) {
@@ -319,6 +341,9 @@ export component OrbitDisk inherits Rectangle {
                 width: pill.preferred-width + 24px;
                 border-radius: self.height / 2;
                 background: turn.has-hover ? Palette.hover : Palette.track;
+                accessible-role: button;
+                accessible-label: root.remember-label + ": " + root.reach-said;
+                accessible-action-default => { root.turn-reach(); }
                 pill := HorizontalLayout {
                     x: 12px;
                     spacing: 5px;
