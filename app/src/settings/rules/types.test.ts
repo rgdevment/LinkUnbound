@@ -80,6 +80,8 @@ describe("destinations", () => {
   const view = (over: Partial<BrowserView>): BrowserView => ({
     id: "b",
     name: "B",
+    short: "B",
+    profiles: [],
     profile_names: [],
     private: true,
     hidden: false,
@@ -91,14 +93,19 @@ describe("destinations", () => {
     const all = destinationsOf([
       view({
         id: "chrome",
-        name: "Chrome",
+        name: "Google Chrome",
+        short: "Chrome",
+        profiles: [
+          { id: "Default", color: "#1a73e8", initial: "C", picture: null },
+          { id: "P2", color: "#188038", initial: "T", picture: null },
+        ],
         profile_names: [
           ["Default", "Casa"],
           ["P2", "Trabajo"],
         ],
         icon: "data:x",
       }),
-      view({ id: "plain", name: "Plain", private: false }),
+      view({ id: "plain", name: "Plain Viewer", short: "Plain", private: false }),
     ]);
     expect(all).toEqual([
       {
@@ -106,6 +113,7 @@ describe("destinations", () => {
         profileId: "Default",
         label: "Chrome · Casa",
         icon: "data:x",
+        profile: { id: "Default", color: "#1a73e8", initial: "C", picture: null },
         opensPrivately: true,
       },
       {
@@ -113,6 +121,7 @@ describe("destinations", () => {
         profileId: "P2",
         label: "Chrome · Trabajo",
         icon: "data:x",
+        profile: { id: "P2", color: "#188038", initial: "T", picture: null },
         opensPrivately: true,
       },
       {

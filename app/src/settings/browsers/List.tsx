@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { type DragEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useSpoken, useWords, type Words } from "../../i18n";
 import { saidPlainly } from "../../refusal";
+import { BrowserIcon } from "../DestinationFace";
 import {
   Button,
   Card,
@@ -21,7 +22,6 @@ import {
 import { setGrouped, showAll } from "../profiles";
 import Detail from "./Detail";
 import Form from "./Form";
-import { Icon } from "./parts";
 import { BLANK, type BrowserView, type ProfileView, rowsOf } from "./types";
 
 type Layout = "grouped" | "separate";
@@ -339,7 +339,7 @@ export default function Browsers() {
                 className={`${ROW} ${carried === b.id ? "opacity-40" : ""} ${landing?.id === b.id ? (landing.after ? LANDS_AFTER : LANDS_BEFORE) : ""}`}
               >
                 <span className={b.hidden ? "opacity-50" : ""}>
-                  <Icon browser={b} />
+                  <BrowserIcon src={b.icon} />
                 </span>
                 <div className={`min-w-0 flex-1 ${b.hidden ? "opacity-50" : ""}`}>
                   <Text kind="title" className="truncate">

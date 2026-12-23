@@ -1,4 +1,5 @@
 import type { Key } from "../../i18n";
+import type { ProfileMark } from "../DestinationFace";
 
 /// A browser with profiles is one destination per profile, as the picker offers them.
 export type Destination = {
@@ -6,12 +7,16 @@ export type Destination = {
   profileId: string | null;
   label: string;
   icon: string | null;
+  profile?: ProfileMark;
   opensPrivately: boolean;
 };
 
 export type BrowserView = {
   id: string;
   name: string;
+  /// What the picker calls it, and with it every place that says where a link opens.
+  short: string;
+  profiles: (ProfileMark & { id: string })[];
   profile_names: [string, string][];
   private: boolean;
   hidden: boolean;
@@ -104,15 +109,16 @@ export function destinationsOf(all: BrowserView[]): Destination[] {
             .map(([id, name]) => ({
               browserId: b.id,
               profileId: id,
-              label: `${b.name} · ${name}`,
+              label: `${b.short} · ${name}`,
               icon: b.icon,
+              profile: b.profiles.find((p) => p.id === id),
               opensPrivately: b.private,
             }))
         : [
             {
               browserId: b.id,
               profileId: null,
-              label: b.name,
+              label: b.short,
               icon: b.icon,
               opensPrivately: b.private,
             },

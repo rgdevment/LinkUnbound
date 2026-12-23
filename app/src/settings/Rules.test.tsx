@@ -72,6 +72,11 @@ const BROWSERS = [
   {
     id: "chrome",
     name: "Google Chrome",
+    short: "Chrome",
+    profiles: [
+      { id: "Default", color: "#1a73e8", initial: "T", picture: null },
+      { id: "Profile 2", color: "#188038", initial: "T", picture: null },
+    ],
     profile_names: [
       ["Default", "Tu Chrome"],
       ["Profile 2", "Trabajo"],
@@ -83,6 +88,8 @@ const BROWSERS = [
   {
     id: "firefox",
     name: "Mozilla Firefox",
+    short: "Firefox",
+    profiles: [],
     profile_names: [],
     private: true,
     hidden: false,
@@ -90,6 +97,8 @@ const BROWSERS = [
   {
     id: "plain",
     name: "Plain Viewer",
+    short: "Plain",
+    profiles: [],
     profile_names: [],
     private: false,
     hidden: false,
@@ -97,6 +106,8 @@ const BROWSERS = [
   {
     id: "edge",
     name: "Microsoft Edge",
+    short: "Edge",
+    profiles: [{ id: "Default", color: "#e37400", initial: "P", picture: null }],
     profile_names: [["Default", "Personal"]],
     private: true,
     hidden: true,
@@ -154,7 +165,7 @@ describe("rules", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Todo el sitio" }));
     await userEvent.type(screen.getByRole("textbox", { name: "google.com" }), "github.com");
     await userEvent.click(screen.getByRole("button", { name: "Abrir en" }));
-    await userEvent.click(screen.getByRole("option", { name: /Google Chrome · Trabajo/ }));
+    await userEvent.click(screen.getByRole("option", { name: /Chrome · Trabajo/ }));
     await userEvent.click(screen.getByRole("checkbox", { name: "En ventana privada" }));
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
@@ -187,7 +198,7 @@ describe("rules", () => {
     const box = screen.getByRole("combobox", { name: APP_BOX });
     await userEvent.type(box, "teams");
     await userEvent.click(screen.getByRole("button", { name: "Abrir en" }));
-    await userEvent.click(screen.getByRole("option", { name: /Mozilla Firefox/ }));
+    await userEvent.click(screen.getByRole("option", { name: /Firefox/ }));
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect(invoke).toHaveBeenCalledWith("rules_add", {
       kind: "app",
@@ -209,7 +220,7 @@ describe("rules", () => {
     await userEvent.click(box);
     expect(box).toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "Abrir en" }));
-    await userEvent.click(screen.getByRole("option", { name: /Plain Viewer/ }));
+    await userEvent.click(screen.getByRole("option", { name: /Plain/ }));
     expect(box).toBeDisabled();
     expect(box).not.toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
@@ -238,8 +249,7 @@ describe("rules", () => {
     expect(await screen.findByTitle("github.com")).toBeInTheDocument();
     const where = await destination("github.com");
     expect(where).toHaveAttribute("aria-haspopup", "listbox");
-    expect(where).toHaveTextContent("Google Chrome");
-    expect(where).toHaveTextContent("Tu Chrome");
+    expect(where).toHaveTextContent("Chrome · Tu Chrome");
   });
 
   it("keeps the full value of a long address in its title", async () => {
@@ -253,10 +263,10 @@ describe("rules", () => {
     await userEvent.click(await destination("github.com"));
     const options = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual([
-      expect.stringContaining("Google Chrome · Tu Chrome"),
-      expect.stringContaining("Google Chrome · Trabajo"),
-      expect.stringContaining("Mozilla Firefox"),
-      expect.stringContaining("Plain Viewer"),
+      expect.stringContaining("Chrome · Tu Chrome"),
+      expect.stringContaining("Chrome · Trabajo"),
+      expect.stringContaining("Firefox"),
+      expect.stringContaining("Plain"),
     ]);
     await userEvent.click(options[1]);
     expect(invoke).toHaveBeenCalledWith("rules_retarget", {
@@ -270,7 +280,7 @@ describe("rules", () => {
   it("sends no profile for a browser that has none", async () => {
     render(<Rules />);
     await userEvent.click(await destination("github.com"));
-    await userEvent.click(screen.getByRole("option", { name: /Mozilla Firefox/ }));
+    await userEvent.click(screen.getByRole("option", { name: /Firefox/ }));
     expect(invoke).toHaveBeenCalledWith("rules_retarget", {
       id: "site:github.com",
       browserId: "firefox",
@@ -335,7 +345,7 @@ describe("rules", () => {
   it("greys the browsers without a private window in a private rule's picker", async () => {
     render(<Rules />);
     await userEvent.click(await destination("https://mail.proton.me/inbox"));
-    const plain = screen.getByRole("option", { name: /Plain Viewer/ });
+    const plain = screen.getByRole("option", { name: /Plain/ });
     expect(plain).toHaveAttribute("aria-disabled", "true");
     expect(plain).toHaveTextContent("sin ventana privada");
     await userEvent.click(plain);
@@ -545,7 +555,7 @@ describe("rules", () => {
       await userEvent.click(await screen.findByRole("button", { name: /^Sin navegador/ }));
       const row = screen.getByTitle("gitlab.com").closest("li") as HTMLElement;
       await userEvent.click(within(row).getByRole("button", { name: "Elegir otro navegador" }));
-      await userEvent.click(screen.getByRole("option", { name: /Mozilla Firefox/ }));
+      await userEvent.click(screen.getByRole("option", { name: /Firefox/ }));
       expect(await screen.findByTitle("github.com")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /^Todas/ })).toHaveAttribute(
         "aria-pressed",
@@ -567,7 +577,7 @@ describe("rules", () => {
       await userEvent.click(within(row).getByRole("button", { name: "Elegir otro navegador" }));
 
       const list = within(row).getByRole("listbox");
-      await userEvent.click(within(list).getByRole("option", { name: /Mozilla Firefox/ }));
+      await userEvent.click(within(list).getByRole("option", { name: /Firefox/ }));
       expect(invoke).toHaveBeenCalledWith("rules_retarget", {
         id: "site:gitlab.com",
         browserId: "firefox",
@@ -599,7 +609,7 @@ describe("rules", () => {
       expect(within(form).getByRole("radio", { name: "Todo el sitio" })).toBeChecked();
       expect(within(form).getByRole("textbox", { name: "google.com" })).toHaveValue("github.com");
       expect(within(form).getByRole("button", { name: "Abrir en" })).toHaveTextContent(
-        "Google Chrome · Tu Chrome",
+        "Chrome · Tu Chrome",
       );
       expect(within(form).getByText(/conserva su lugar/)).toBeInTheDocument();
     });
@@ -621,7 +631,7 @@ describe("rules", () => {
       await userEvent.type(value, "example.org");
       await userEvent.click(within(form).getByRole("radio", { name: "Este dominio" }));
       await userEvent.click(within(form).getByRole("button", { name: "Abrir en" }));
-      await userEvent.click(within(form).getByRole("option", { name: /Mozilla Firefox/ }));
+      await userEvent.click(within(form).getByRole("option", { name: /Firefox/ }));
       await userEvent.click(within(form).getByRole("checkbox", { name: "En ventana privada" }));
       await userEvent.click(within(form).getByRole("button", { name: "Guardar" }));
 
@@ -692,7 +702,7 @@ describe("rules", () => {
       });
       expect(box).toBeChecked();
       await userEvent.click(within(form).getByRole("button", { name: "Abrir en" }));
-      await userEvent.click(within(form).getByRole("option", { name: /Plain Viewer/ }));
+      await userEvent.click(within(form).getByRole("option", { name: /Plain/ }));
       expect(box).toBeDisabled();
       expect(box).not.toBeChecked();
     });

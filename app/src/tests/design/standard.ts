@@ -569,6 +569,24 @@ export const EXCEPTIONS: Exception[] = [
     why: "where the menu drops, measured on the button",
   },
   {
+    file: "settings/DestinationFace.tsx",
+    tag: "src={profile.picture}",
+    allows: ["box"],
+    why: "a ring of the card's colour parts the badge from the browser's icon",
+  },
+  {
+    file: "settings/DestinationFace.tsx",
+    tag: "fill={profile.color",
+    allows: ["fill"],
+    why: "the colour a profile has in its browser",
+  },
+  {
+    file: "settings/DestinationFace.tsx",
+    tag: 'textAnchor="middle"',
+    allows: ["fill", "text"],
+    why: "a profile's initial on that colour, a drawing with the name written beside it",
+  },
+  {
     file: "settings/browsers/Detail.tsx",
     tag: "style={profile.color",
     allows: ["style", "text-sm", "font-semibold", "text-white", "text"],

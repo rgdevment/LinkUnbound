@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 
 import { useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
 import ConfirmDialog from "../ConfirmDialog";
+import { BrowserIcon } from "../DestinationFace";
 import {
   Button,
   Card,
@@ -19,7 +20,6 @@ import { openProfileManager } from "../profiles";
 import { HELP, keyProblem, typedKey } from "./Form";
 import NewProfile from "./NewProfile";
 import { PALETTE } from "./palette";
-import { Icon } from "./parts";
 import { type BrowserView, type Edit, type ProfileView, rowsOf } from "./types";
 
 type Run = (command: string, params?: Record<string, unknown>) => void;
@@ -671,7 +671,7 @@ export default function Detail({
 
       <Card>
         <div className="flex items-center gap-3 px-3.5 py-3">
-          <Icon browser={browser} />
+          <BrowserIcon src={browser.icon} />
           <div className="min-w-0 flex-1">
             <Text kind="title" className="truncate">
               {browser.name}

@@ -39,8 +39,25 @@ describe("rule row", () => {
     const row = screen.getByRole("listitem");
     expect(within(row).getByText("Esta URL")).toBeInTheDocument();
     expect(within(row).getByTitle(long)).toHaveClass("truncate");
-    expect(within(row).getByText("Google Chrome")).toBeInTheDocument();
-    expect(within(row).getByText("Casa")).toBeInTheDocument();
+    expect(within(row).getByText("Google Chrome · Casa")).toBeInTheDocument();
+  });
+
+  it("names the destination as the catalogue does, with its badge, while it offers it", () => {
+    const offered: Destination = {
+      browserId: RULE.browser_id,
+      profileId: RULE.profile_id,
+      label: "Chrome · Casa",
+      icon: null,
+      profile: { color: "#188038", initial: "C", picture: null },
+      opensPrivately: true,
+    };
+    const { container } = render(
+      <ul>
+        <RuleRow rule={RULE} choices={[offered]} />
+      </ul>,
+    );
+    expect(screen.getByText("Chrome · Casa")).toBeInTheDocument();
+    expect(container.querySelector("circle")).toHaveAttribute("fill", "#188038");
   });
 
   it("keeps the caution of an app's rule for a row with no ground of its own", () => {

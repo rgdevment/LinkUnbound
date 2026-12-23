@@ -1,7 +1,8 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useWords } from "../../i18n";
+import DestinationFace from "../DestinationFace";
 import { Menu, Opener, Option, Text } from "../parts";
-import Glyph, { BrowserIcon } from "./Glyph";
+import Glyph from "./Glyph";
 import { type Destination, named } from "./types";
 
 /// A select can carry no icon, and the icon is how people tell their browsers apart.
@@ -135,8 +136,7 @@ export default function DestinationPicker({
                 onMouseEnter={() => !off && setHovered(at)}
                 className="whitespace-nowrap"
               >
-                <BrowserIcon src={choice.icon} />
-                <span>{choice.label}</span>
+                <DestinationFace {...choice} />
                 {!choice.opensPrivately && (
                   <Text as="span" kind="note" className="ml-auto pl-3">
                     {t("ruleNoPrivate")}

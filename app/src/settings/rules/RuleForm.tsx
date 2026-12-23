@@ -2,10 +2,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { type Key, useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
+import DestinationFace from "../DestinationFace";
 import { Button, Choice, Input, Problem, Text } from "../parts";
 import AppPicker from "./AppPicker";
 import DestinationPicker from "./DestinationPicker";
-import Glyph, { BrowserIcon } from "./Glyph";
+import Glyph from "./Glyph";
 import { covers, type Destination, isApp, named, type RuleView, unnamed } from "./types";
 
 export type FormKind =
@@ -193,18 +194,11 @@ export default function RuleForm({
           onChange={setWhere}
           face={
             destination ? (
-              <>
-                <BrowserIcon src={destination.icon} />
-                <Text as="span" kind="text" className="truncate">
-                  {destination.label}
-                </Text>
-              </>
+              <DestinationFace {...destination} />
             ) : (
               <>
                 <Glyph name="warn" tone="caution" />
-                <Text as="span" kind="text" className="truncate">
-                  {editing?.browser ?? ""}
-                </Text>
+                <DestinationFace label={editing?.browser ?? ""} icon={null} gone />
               </>
             )
           }

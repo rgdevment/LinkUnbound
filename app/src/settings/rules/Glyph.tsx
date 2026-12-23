@@ -41,19 +41,6 @@ export default function Glyph({
   );
 }
 
-/// A browser's own icon, or a quiet square where the system gave none.
-export function BrowserIcon({ src, size = 16 }: Readonly<{ src: string | null; size?: number }>) {
-  return src ? (
-    <img src={src} alt="" width={size} height={size} className="shrink-0" />
-  ) : (
-    <span
-      aria-hidden="true"
-      style={{ width: size, height: size }}
-      className="shrink-0 rounded-key bg-fill-h"
-    />
-  );
-}
-
 export function AppIcon({ src }: Readonly<{ src: string | null }>) {
   return src ? (
     <img src={src} alt="" width={16} height={16} className="shrink-0" />
