@@ -67,10 +67,7 @@ function Shown({ children }: { children: React.ReactNode }) {
   return (
     <Live>
       <Toasts>
-        <main>
-          <h1>Predeterminadas</h1>
-          {children}
-        </main>
+        <main>{children}</main>
       </Toasts>
     </Live>
   );

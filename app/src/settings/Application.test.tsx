@@ -56,7 +56,6 @@ function mount() {
   render(
     <Live>
       <main>
-        <h1>Aplicación</h1>
         <Application startsWithSystem startupIsOurs onSystem={() => {}} onLanguage={() => {}} />
       </main>
     </Live>,

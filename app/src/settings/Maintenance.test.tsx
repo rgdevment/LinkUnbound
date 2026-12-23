@@ -34,7 +34,6 @@ function show() {
     <Live>
       <Toasts>
         <main>
-          <h1>Mantenimiento</h1>
           <Maintenance />
         </main>
       </Toasts>
