@@ -1,6 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Choice, Input, NavItem, Option, Pill, Progress, SortedRow, Switch } from "./parts";
+import {
+  Choice,
+  Input,
+  Match,
+  MenuRow,
+  NavItem,
+  Option,
+  Pill,
+  Progress,
+  SortedRow,
+  Switch,
+} from "./parts";
 
 const css = Object.values(
   import.meta.glob<string>("../index.css", { query: "?raw", import: "default", eager: true }),
@@ -78,6 +89,30 @@ describe("with a contrast theme of the system", () => {
     );
     expect(worn(screen.getByRole("option", { name: "used" }), "outline")).toBe("1px solid");
     expect(worn(screen.getByRole("option", { name: "lit" }), "outline")).toBeUndefined();
+  });
+
+  it("keeps what a search found readable on the lit option", () => {
+    render(
+      <Option lit>
+        <Match>sl</Match>
+      </Option>,
+    );
+    expect(worn(screen.getByText("sl"), "background")).toBe("HighlightText");
+    expect(worn(screen.getByText("sl"), "color")).toBe("Highlight");
+  });
+
+  it("frames the row of a menu that has the focus, by the mouse as well", () => {
+    render(
+      <>
+        <MenuRow>edit</MenuRow>
+        <MenuRow chosen>sort</MenuRow>
+      </>,
+    );
+    for (const row of [screen.getByRole("menuitem"), screen.getByRole("menuitemradio")]) {
+      expect(worn(row, "outline")).toBeUndefined();
+      row.focus();
+      expect(worn(row, "outline")).toBe("2px solid Highlight");
+    }
   });
 
   it.each([

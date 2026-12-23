@@ -133,6 +133,11 @@ option {
   [data-ring="next"]:checked + * * {
     color: inherit;
   }
+  /* What a search found, on a ground that is already the highlight. */
+  [role="option"][data-lit] mark {
+    background: HighlightText;
+    color: Highlight;
+  }
   :disabled [data-ring="next"]:checked + * {
     background: GrayText;
     color: Canvas;
@@ -142,6 +147,12 @@ option {
   [role="option"][aria-selected="true"] {
     outline: 1px solid;
     outline-offset: -3px;
+  }
+
+  /* The mouse moves the focus along a menu too, and that focus gets no ring. */
+  [role^="menuitem"]:focus {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 
   [role="switch"] {
