@@ -208,12 +208,12 @@ export default function Appearance() {
 
   return (
     <>
-      <PageHead title={t("navAppearance")} />
+      <PageHead title={t("navAppearance")}>
+        <Button small onClick={preview}>
+          {t("lookTry")}
+        </Button>
+      </PageHead>
       {problem && <Problem>{problem}</Problem>}
-
-      <Button small className="absolute top-[17px] right-5 z-11" onClick={preview}>
-        {t("lookTry")}
-      </Button>
 
       <div className="grid grid-cols-1 items-start gap-x-5 min-[1080px]:grid-cols-[minmax(0,1fr)_minmax(0,470px)]">
         <LookPreview look={look} browsers={browsers} grouped={grouped} />
