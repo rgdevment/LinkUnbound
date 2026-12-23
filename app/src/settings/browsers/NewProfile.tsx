@@ -7,8 +7,7 @@ import { openProfileManager } from "../profiles";
 import type { BrowserView } from "./types";
 
 type Stage =
-  | { at: "steps"; opening: boolean; problem: string | null }
-  | { at: "waiting"; alone: boolean };
+  { at: "steps"; opening: boolean; problem: string | null } | { at: "waiting"; alone: boolean };
 
 function focusMain(box: HTMLElement | null) {
   box?.querySelector<HTMLElement>("[data-main]")?.focus();
