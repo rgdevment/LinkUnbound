@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { page } from "../../tests/page";
 import NewProfile from "./NewProfile";
 import type { BrowserView } from "./types";
 
@@ -32,12 +33,13 @@ const CHROME = {
 function open(found = 0) {
   const reread = vi.fn();
   const onClose = vi.fn();
-  const view = render(
-    <NewProfile browser={CHROME} found={found} reread={reread} onClose={onClose} />,
-  );
-  return { reread, onClose, ...view };
+  const drawn = (next: number) =>
+    page(<NewProfile browser={CHROME} found={next} reread={reread} onClose={onClose} />);
+  const view = render(drawn(found));
+  return { reread, onClose, again: (next: number) => view.rerender(drawn(next)), ...view };
 }
 
+const status = () => screen.getAllByRole("status").find((one) => one.closest("main"));
 const primary = () => screen.getByRole("button", { name: "Abrir el gestor de Google Chrome" });
 
 async function toWaiting(manager = true) {
@@ -105,16 +107,16 @@ describe("new profile dialog", () => {
     expect(cancel).toHaveFocus();
   });
 
-  it("pulls the focus back in when Tab starts outside the dialog", () => {
+  it.each([
+    ["Tab", "{Tab}", "Cancelar"],
+    ["Shift Tab", "{Shift>}{Tab}{/Shift}", "Abrir el gestor de Google Chrome"],
+  ])("pulls the focus back in when %s starts outside the dialog", async (_, keys, landed) => {
     open();
     const outside = document.createElement("button");
     document.body.append(outside);
     outside.focus();
-    fireEvent.keyDown(document, { key: "Tab" });
-    expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
-    outside.focus();
-    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-    expect(primary()).toHaveFocus();
+    await userEvent.keyboard(keys);
+    expect(screen.getByRole("button", { name: landed })).toHaveFocus();
     outside.remove();
   });
 
@@ -126,14 +128,14 @@ describe("new profile dialog", () => {
       expect(
         screen.getByRole("dialog", { name: "Esperando a Google Chrome…" }),
       ).toBeInTheDocument();
-      expect(screen.getByRole("status")).toHaveTextContent(/vuelve a leer los perfiles/);
+      expect(status()).toHaveTextContent(/vuelve a leer los perfiles/);
       expect(screen.queryByText(/Se abrió Google Chrome/)).not.toBeInTheDocument();
     });
 
     it("says the browser itself opened when there is no manager", async () => {
       open();
       await toWaiting(false);
-      expect(screen.getByRole("status")).toHaveTextContent(
+      expect(status()).toHaveTextContent(
         "Se abrió Google Chrome: administra sus perfiles desde ahí.",
       );
     });
@@ -222,14 +224,10 @@ describe("new profile dialog", () => {
     });
 
     it("closes by itself once a new profile is found", async () => {
-      const reread = vi.fn();
-      const onClose = vi.fn();
-      const { rerender } = render(
-        <NewProfile browser={CHROME} found={0} reread={reread} onClose={onClose} />,
-      );
+      const { onClose, again } = open();
       await toWaiting();
       expect(onClose).not.toHaveBeenCalled();
-      rerender(<NewProfile browser={CHROME} found={1} reread={reread} onClose={onClose} />);
+      again(1);
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
