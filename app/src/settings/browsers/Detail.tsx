@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useWords } from "../../i18n";
 import ConfirmDialog from "../ConfirmDialog";
+import { buttonsIn } from "../focus";
 import KeepFocus from "../KeepFocus";
-import { Card, Input, Problem, Switch, Text } from "../parts";
+import { Card, Input, PageHead, Problem, Switch, Text } from "../parts";
 import { useToast } from "../Toasts";
 import Advanced from "./Advanced";
 import { KeyBox, type Save, useKey } from "./keys";
 import Profiles from "./Profiles";
-import { Head } from "./parts";
 import { type BrowserView, editOf, type Run } from "./types";
 
 function PickerName({ browser, save }: { browser: BrowserView; save: Save }) {
@@ -113,8 +113,9 @@ export default function Detail({
   const t = useWords();
   const toast = useToast();
   const [asking, setAsking] = useState(false);
-  const back = useRef<HTMLButtonElement>(null);
-  useEffect(() => back.current?.focus(), []);
+  const screen = useRef<HTMLDivElement>(null);
+  // The way back is the first button of the screen.
+  useEffect(() => buttonsIn(screen.current)[0]?.focus(), []);
 
   const save: Save = (change) =>
     void run("browsers_update", { id: browser.id, edit: { ...editOf(browser), ...change } });
@@ -129,8 +130,8 @@ export default function Detail({
 
   return (
     // A column of its own: the page only keeps its direct children from shrinking.
-    <div className="flex flex-col gap-4">
-      <Head title={browser.name} back={back} onBack={onBack}>
+    <div ref={screen} className="flex flex-col gap-4">
+      <PageHead title={browser.name} back={{ label: t("browserBack"), onBack }}>
         <Text as="span" kind="note" aria-hidden="true">
           {t("browserShowShort")}
         </Text>
@@ -139,7 +140,7 @@ export default function Detail({
           label={t("browserShow", { browser: browser.name })}
           onChange={(next) => void run("browsers_set_hidden", { id: browser.id, hidden: !next })}
         />
-      </Head>
+      </PageHead>
 
       {problem && <Problem role="alert">{problem}</Problem>}
 

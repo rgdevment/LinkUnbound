@@ -312,6 +312,7 @@ describe("browsers", () => {
     grip(EDGE.name).focus();
     await userEvent.keyboard("{ArrowUp}");
     expect(await alert()).toHaveTextContent("No hay ningún programa en esa ruta");
+    await waitFor(() => expect(said()).toBe("Microsoft Edge, posición 2 de 4"));
     await userEvent.click(toggle(CHROME.name));
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith("browsers_set_hidden", expect.anything()),

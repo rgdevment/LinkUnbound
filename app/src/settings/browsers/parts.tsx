@@ -1,6 +1,3 @@
-import type { ReactNode, Ref } from "react";
-import { useWords } from "../../i18n";
-import { IconButton, Text } from "../parts";
 import type { BrowserView } from "./types";
 
 export function Icon({ browser }: { browser: BrowserView }) {
@@ -36,33 +33,5 @@ export function Chevron({ to }: { to: keyof typeof POINTS }) {
     >
       <path d={POINTS[to]} />
     </svg>
-  );
-}
-
-/// The one title of the screen, with the way back when it has one and what acts on all of it.
-export function Head({
-  title,
-  onBack,
-  back,
-  children,
-}: {
-  title: string;
-  onBack?: () => void;
-  back?: Ref<HTMLButtonElement>;
-  children: ReactNode;
-}) {
-  const t = useWords();
-  return (
-    <div className="flex items-center gap-2">
-      {onBack && (
-        <IconButton ref={back} aria-label={t("browserBack")} onClick={onBack} className="-ml-1.5">
-          <Chevron to="left" />
-        </IconButton>
-      )}
-      <Text as="h1" kind="headline" className="min-w-0 flex-1 truncate" title={title}>
-        {title}
-      </Text>
-      {children}
-    </div>
   );
 }

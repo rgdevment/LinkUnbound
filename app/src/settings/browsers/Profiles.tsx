@@ -10,7 +10,7 @@ import Sorting, { Grip, SortRow } from "../Sorting";
 import { KeyBox, type Save, useKey } from "./keys";
 import NewProfile from "./NewProfile";
 import { PALETTE } from "./palette";
-import type { BrowserView, ProfileView, Run } from "./types";
+import { type BrowserView, orRefused, type ProfileView, type Run } from "./types";
 
 export type Source = "chromium" | "gecko" | "webkit" | "single";
 
@@ -275,7 +275,7 @@ export default function Profiles({
                 label={t("profilesTitle")}
                 rows={profiles}
                 onOrder={(order) =>
-                  run("browsers_reorder_profiles", { id: browser.id, profiles: order })
+                  orRefused(run("browsers_reorder_profiles", { id: browser.id, profiles: order }))
                 }
               >
                 {profiles.map((p) => (

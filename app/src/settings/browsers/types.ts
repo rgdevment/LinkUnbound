@@ -53,6 +53,11 @@ export type Edit = {
 /// Sends a change and says whether it was done; what was refused is said by the page.
 export type Run = (command: string, params?: Record<string, unknown>) => Promise<boolean>;
 
+/// Fails when the change was refused, which is how a sorted list knows its row did not move.
+export async function orRefused(done: Promise<boolean>): Promise<void> {
+  if (!(await done)) throw new Error("refused");
+}
+
 export const BLANK: Edit = {
   name: "",
   exe: "",

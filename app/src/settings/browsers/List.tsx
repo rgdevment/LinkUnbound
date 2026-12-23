@@ -4,14 +4,24 @@ import { useSpoken, useWords, type Words } from "../../i18n";
 import { saidPlainly } from "../../refusal";
 import { returnTo, type Spot, spotOf } from "../focus";
 import KeepFocus from "../KeepFocus";
-import { Button, Card, Choice, IconButton, Problem, Section, Switch, Text } from "../parts";
+import {
+  Button,
+  Card,
+  Choice,
+  IconButton,
+  PageHead,
+  Problem,
+  Section,
+  Switch,
+  Text,
+} from "../parts";
 import { setGrouped, showAll } from "../profiles";
 import Sorting, { Grip, SortRow } from "../Sorting";
 import { useToast } from "../Toasts";
 import Detail from "./Detail";
 import Form from "./Form";
-import { Chevron, Head, Icon } from "./parts";
-import { BLANK, type BrowserView, type Edit, type ProfileView, rowsOf } from "./types";
+import { Chevron, Icon } from "./parts";
+import { BLANK, type BrowserView, type Edit, orRefused, type ProfileView, rowsOf } from "./types";
 
 type Layout = "grouped" | "separate";
 
@@ -195,7 +205,7 @@ export default function Browsers() {
     came.current = null;
   }, [listed]);
 
-  if (list === null) return null;
+  if (list === null) return <PageHead title={t("navBrowsers")} note={t("browsersIntro")} />;
 
   if (opened)
     return (
@@ -256,24 +266,21 @@ export default function Browsers() {
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <Head title={t("navBrowsers")}>
-          <Button kind="ghost" aria-disabled={looking} onClick={lookAgain}>
-            {t("browsersRescan")}
-          </Button>
-          <Button
-            kind="primary"
-            onClick={(event) => {
-              // WebKit does not focus a clicked button, and the form returns to where focus was.
-              event.currentTarget.focus();
-              setAdding(true);
-            }}
-          >
-            {t("browsersAdd")}
-          </Button>
-        </Head>
-        <Text kind="note">{t("browsersIntro")}</Text>
-      </div>
+      <PageHead title={t("navBrowsers")} note={t("browsersIntro")}>
+        <Button kind="ghost" aria-disabled={looking} onClick={lookAgain}>
+          {t("browsersRescan")}
+        </Button>
+        <Button
+          kind="primary"
+          onClick={(event) => {
+            // WebKit does not focus a clicked button, and the form returns to where focus was.
+            event.currentTarget.focus();
+            setAdding(true);
+          }}
+        >
+          {t("browsersAdd")}
+        </Button>
+      </PageHead>
 
       {problem && <Problem role="alert">{problem}</Problem>}
 
@@ -307,7 +314,7 @@ export default function Browsers() {
             <Sorting
               label={t("browsersHere")}
               rows={list}
-              onOrder={(ids) => run("browsers_reorder", { ids })}
+              onOrder={(ids) => orRefused(run("browsers_reorder", { ids }))}
             >
               {list.map((b) => (
                 <Row
