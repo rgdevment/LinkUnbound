@@ -261,6 +261,7 @@ pub fn show_rows(window: &Picker, rows: &[Listed]) {
             card: i32::try_from(spot.card).unwrap_or(i32::MAX),
             slot: i32::try_from(spot.slot).unwrap_or(i32::MAX),
             line_tall: lines.holds_tall(*spot),
+            is_app: opener::is_app(&row.browser_id),
         })
         .collect();
     window.set_grouped(together);
@@ -367,6 +368,7 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
             dead: one.dead,
             index: at,
             covers: sentence::covers(words, Reaches::at(at), url, &matched, &site, source).into(),
+            covers_for_app: sentence::covers_for_app(words, Reaches::at(at), url, source).into(),
         })
         .collect();
     window.set_all_reaches(Rc::new(slint::VecModel::from(all.clone())).into());

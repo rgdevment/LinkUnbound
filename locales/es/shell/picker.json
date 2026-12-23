@@ -53,5 +53,6 @@
   "say_what_suffix": "Lo que termine con {{ending}}",
   "say_what_contains": "Lo que contenga {{piece}}",
   "say_what_file_type": "Todo archivo .{{extension}}",
-  "say_what_from_app": "Todo lo que llegue desde {{app}}"
+  "say_what_from_app": "Todo lo que llegue desde {{app}}",
+  "say_what_file_type_from_app": "Todo archivo .{{extension}} que llegue desde {{app}}"
 }

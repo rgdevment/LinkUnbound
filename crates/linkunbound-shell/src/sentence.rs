@@ -15,12 +15,20 @@ use crate::{Picker, Piece, Reaches, Sentence};
 pub fn follow(window: &Picker, words: Strings) {
     window.on_say(move |at, reach, private, reaches, rows| {
         let place = |at: i32| usize::try_from(at).ok();
+        let to = place(at).and_then(|at| rows.row_data(at));
+        let to_an_app = to.as_ref().is_some_and(|to| to.is_app);
         let what = place(reach)
             .and_then(|at| reaches.row_data(at))
             .filter(|reach| !reach.dead)
-            .map(|reach| reach.covers)
+            .map(|reach| {
+                if to_an_app {
+                    reach.covers_for_app
+                } else {
+                    reach.covers
+                }
+            })
             .unwrap_or_default();
-        let going = place(at).and_then(|at| rows.row_data(at)).map(|to| Going {
+        let going = to.map(|to| Going {
             to: if to.profile.is_empty() {
                 to.short.into()
             } else {
@@ -59,6 +67,18 @@ pub fn covers(
             words.say_what_contains(&first_folder_name_of(url).unwrap_or_default())
         }
         Reaches::FromApp => words.say_what_from_app(source.unwrap_or_default()),
+    }
+}
+
+/// What each reach covers when an app opens it: the document's type, whatever the reach.
+#[must_use]
+pub fn covers_for_app(words: &Strings, reach: Reaches, url: &str, source: Option<&str>) -> String {
+    let Some(kind) = local_file_type(url).filter(|_| reach != Reaches::Once) else {
+        return String::new();
+    };
+    match source.filter(|_| reach.binds_to_the_source()) {
+        Some(source) => words.say_what_file_type_from_app(&kind, source),
+        None => words.say_what_file_type(&kind),
     }
 }
 

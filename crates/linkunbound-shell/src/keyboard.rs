@@ -733,6 +733,75 @@ fn the_profiles_kept_behind_a_plus_come_out_when_the_keys_reach_them() {
 }
 
 #[test]
+fn a_line_of_text_spread_by_the_keys_stays_until_it_is_folded() {
+    let mut rows = vec![browser("Chrome", &["a", "b", "c", "d", "e", "f"], true)];
+    rows.extend((0..7).map(|at| browser(&format!("Otro {at}"), &[], true)));
+    let rows = destinations(&rows);
+    let (window, heard) = picker(Look::Text, &rows);
+    for _ in 0..5 {
+        press(&window, Key::DownArrow);
+    }
+    settle();
+    let edge = middle_of(&window, 6);
+    move_to(&window, edge.0, edge.1);
+    move_to(&window, edge.0 + 2.0, edge.1);
+    assert_eq!(selected(&window), [6]);
+    assert_eq!(
+        middle_of(&window, 6),
+        edge,
+        "it did not move under the pointer"
+    );
+
+    let kept = middle_of(&window, 5);
+    move_to(&window, kept.0, kept.1);
+    assert_eq!(window.get_chosen_at(), 5);
+    let (x, y) = plus(&window, "TextLook::kept-box");
+    click(&window, x, y);
+    assert!(
+        drawn_rows(&window).iter().all(|(row, _)| *row != 5),
+        "folded, though a profile it kept is chosen"
+    );
+
+    press(&window, Key::UpArrow);
+    settle();
+    assert_eq!(selected(&window), [4], "the keys bring it out again");
+    press(&window, Key::Return);
+    assert_eq!(*heard.opened.borrow(), [(4, false)]);
+}
+
+#[test]
+fn an_app_says_it_is_remembered_for_the_type_of_the_document() {
+    let mut rows = catalogue();
+    rows.push(Listed {
+        browser_id: "app:irfanview/i_view64.exe".to_owned(),
+        name: "IrfanView".to_owned(),
+        first_of_group: true,
+        ..Default::default()
+    });
+    let (window, _) = picker(Look::List, &rows);
+    let document = "file:///C:/Users/ana/Report.PDF";
+    dress(&window, &spanish(), document, Some("Slack"), &rows);
+    settle();
+    let mut said = Vec::new();
+    for _ in 0..2 {
+        press(&window, Key::Tab);
+        for end in [Key::Home, Key::End] {
+            press(&window, end);
+            said.push(window.get_read_out().to_string());
+        }
+    }
+    assert_eq!(
+        said,
+        [
+            "Todo archivo .pdf se abrirá siempre en Chrome · Personal",
+            "Todo archivo .pdf se abrirá siempre en IrfanView",
+            "Todo lo que llegue desde Slack se abrirá siempre en Chrome · Personal",
+            "Todo archivo .pdf que llegue desde Slack se abrirá siempre en IrfanView",
+        ]
+    );
+}
+
+#[test]
 fn choosing_with_the_pointer_scrolls_nothing() {
     for look in [Look::List, Look::Keys, Look::Text, Look::Bear, Look::Tiles] {
         let (window, _) = picker(look, &crowd(24));
