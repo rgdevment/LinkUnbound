@@ -317,9 +317,9 @@ describe("browser detail", () => {
     });
   });
 
-  it("goes back from the arrow by the title and hides the browser with its switch", async () => {
+  it("goes back from the breadcrumb and hides the browser with its switch", async () => {
     const { run, back } = open(TWO);
-    await userEvent.click(screen.getByRole("button", { name: "Volver a Navegadores" }));
+    await userEvent.click(screen.getByRole("button", { name: "Navegadores" }));
     expect(back).toHaveBeenCalled();
     await userEvent.click(
       screen.getByRole("switch", { name: "Mostrar Google Chrome en el selector" }),
@@ -389,9 +389,9 @@ describe("browser detail", () => {
     });
   });
 
-  it("is headed by the browser's name", () => {
+  it("draws the crumb as a level two heading", () => {
     open(TWO);
-    expect(screen.getByRole("heading", { level: 1, name: "Google Chrome" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /Google Chrome/ })).toBeInTheDocument();
   });
 
   describe("picker name", () => {
