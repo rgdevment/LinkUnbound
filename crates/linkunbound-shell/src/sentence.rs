@@ -1,5 +1,5 @@
 //! What a choice is about to do, in one sentence: how far it reaches and where it opens. It is
-//! handed over in pieces, so the picker weighs the names and cuts the address before the browser.
+//! handed over in pieces, so the picker weighs the names and cuts the browser before the reach.
 
 use std::rc::Rc;
 
@@ -103,10 +103,16 @@ pub fn sentence(words: &Strings, what: &str, going: Option<&Going>, private: boo
     };
     let to = going.map_or("", |going| going.to.as_str());
     let pieces = pieces(template, what, to);
-    let whole: String = pieces.iter().map(|piece| piece.text.as_str()).collect();
+    let said = |which: fn(&Piece) -> bool| -> String {
+        let said = pieces.iter().filter(|piece| which(piece));
+        said.map(|piece| piece.text.as_str()).collect()
+    };
     Sentence {
+        whole: said(|_| true).replace(HELD_SPACE, " ").into(),
+        what: said(|piece| piece.strong && !piece.gives).into(),
+        to: said(|piece| piece.gives).into(),
+        plain: said(|piece| !piece.strong).into(),
         pieces: Rc::new(slint::VecModel::from(pieces)).into(),
-        whole: whole.replace(HELD_SPACE, " ").into(),
     }
 }
 
@@ -122,8 +128,8 @@ fn pieces(template: &str, what: &str, to: &str) -> Vec<Piece> {
             break;
         };
         match name.trim() {
-            "what" => push(&mut found, what, true, true),
-            "browser" => push(&mut found, to, true, false),
+            "what" => push(&mut found, what, true, false),
+            "browser" => push(&mut found, to, true, true),
             _ => {}
         }
         rest = after;
@@ -219,7 +225,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_address_gives_way_and_the_names_carry_the_weight() {
+    fn only_the_destination_gives_way_and_the_names_carry_the_weight() {
         let said = sentence(&spanish(), "Todo example.com", Some(&work()), false);
         let pieces: Vec<_> = said
             .pieces
@@ -229,11 +235,14 @@ mod tests {
         assert_eq!(
             pieces,
             [
-                ("Todo example.com".to_owned(), true, true),
+                ("Todo example.com".to_owned(), true, false),
                 ("\u{a0}se abrirá siempre en\u{a0}".to_owned(), false, false),
-                ("Chrome · Trabajo".to_owned(), true, false),
+                ("Chrome · Trabajo".to_owned(), true, true),
             ]
         );
+        assert_eq!(said.what, "Todo example.com");
+        assert_eq!(said.to, "Chrome · Trabajo");
+        assert_eq!(said.plain, "\u{a0}se abrirá siempre en\u{a0}");
     }
 
     #[test]
@@ -254,10 +263,7 @@ mod tests {
         assert_eq!(said(Reaches::Url), "Esta dirección exacta");
         assert_eq!(said(Reaches::Host), "Todo docs.example.com");
         assert_eq!(said(Reaches::Site), "Todo example.com");
-        assert_eq!(
-            said(Reaches::Prefix),
-            "Lo que empiece con docs.example.com/guias"
-        );
+        assert_eq!(said(Reaches::Prefix), "Todo docs.example.com/guias");
         assert_eq!(said(Reaches::Suffix), "Lo que termine con .pdf");
         assert_eq!(said(Reaches::Contains), "Lo que contenga guias");
         assert_eq!(said(Reaches::FromApp), "Todo lo que llegue desde Slack");

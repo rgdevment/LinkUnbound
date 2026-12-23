@@ -288,6 +288,33 @@ export component SentenceLine inherits Rectangle {
     accessible-role: text;
     accessible-label: root.read-out;
     accessible-live-region: polite;
+
+    // Rounding at fractional scales can shave the exact width and elide the last letter.
+    property <length> slack: 1px;
+    property <length> words-room: root.room - 6px - tab.width - 8px - plain-ruler.preferred-width - root.said.pieces.length * root.slack;
+    // The destination gives way first, down to a few letters; only then the reach.
+    property <length> to-least: min(to-ruler.preferred-width, 64px * Measures.grow);
+    property <length> what-most: max(0px, min(what-ruler.preferred-width, root.words-room - root.to-least));
+    property <length> to-most: max(0px, min(to-ruler.preferred-width, root.words-room - root.what-most));
+    plain-ruler := Text {
+        visible: false;
+        text: root.said.plain;
+        font-size: Measures.text-label;
+        font-weight: Measures.weight-plain;
+    }
+    what-ruler := Text {
+        visible: false;
+        text: root.said.what;
+        font-size: Measures.text-label;
+        font-weight: Measures.weight-strong;
+    }
+    to-ruler := Text {
+        visible: false;
+        text: root.said.to;
+        font-size: Measures.text-label;
+        font-weight: Measures.weight-strong;
+    }
+
     HorizontalLayout {
         spacing: 8px;
         HorizontalLayout {
@@ -300,12 +327,11 @@ export component SentenceLine inherits Rectangle {
                 font-weight: piece.strong ? Measures.weight-strong : Measures.weight-plain;
                 color: !piece.strong ? Palette.dim : !root.keeps ? Palette.ink : Palette.mark(root.private-on);
                 vertical-alignment: center;
-                horizontal-stretch: 0;
-                min-width: piece.gives ? 0px : min(self.preferred-width + 1px, root.room * 0.6);
+                width: (piece.gives ? root.to-most : piece.strong ? root.what-most : self.preferred-width) + root.slack;
                 overflow: elide;
             }
         }
-        KeyCap { key: "Tab"; }
+        tab := KeyCap { key: "Tab"; }
     }
 }
 
@@ -361,6 +387,8 @@ export component RememberFoot inherits Rectangle {
                     accessible-checkable: true;
                     accessible-checked: self.on;
                     accessible-action-default => { root.picked(item.index); }
+                    // Read whole: when the track is short of room, what gives way is behind «Más».
+                    min-width: label.preferred-width + 9px;
                     horizontal-stretch: 1;
                     border-radius: Measures.r-ctl;
                     background: seg.pressed ? Palette.key-bg : (self.on ? Palette.thumb : transparent);
@@ -369,7 +397,7 @@ export component RememberFoot inherits Rectangle {
                     drop-shadow-blur: self.on ? 2px : 0px;
                     drop-shadow-color: #0000002e;
                     drop-shadow-offset-y: 1px;
-                    Text {
+                    label := Text {
                         text: item.label;
                         font-size: Measures.text-label;
                         font-weight: parent.on ? Measures.weight-strong : Measures.weight-plain;
@@ -395,7 +423,9 @@ export component RememberFoot inherits Rectangle {
                     HorizontalLayout {
                         alignment: center;
                         spacing: 5px;
-                        Text {
+                        padding-left: 6px;
+                        padding-right: 6px;
+                        more-label := Text {
                             text: root.more-said;
                             font-size: Measures.text-label;
                             font-weight: root.more-holds ? Measures.weight-strong : Measures.weight-plain;
