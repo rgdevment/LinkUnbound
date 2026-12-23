@@ -62,8 +62,11 @@ export function focusFirst(places: (HTMLElement | null | undefined)[]): boolean 
 
 export function focusTitle(): boolean {
   const title = document.querySelector<HTMLElement>("main h1, main h2");
-  if (title && !title.hasAttribute("tabindex")) title.tabIndex = -1;
-  return focusFirst([title]);
+  if (!title) return false;
+  if (!title.hasAttribute("tabindex")) title.tabIndex = -1;
+  // WebKit focuses no button that is clicked, so a dialog opened that way ends here, page unmoved.
+  title.focus({ preventScroll: true });
+  return document.activeElement === title;
 }
 
 /// Back to the same element, to the same part of its row, of the nearest row left, or the title.
@@ -102,6 +105,8 @@ export function useTrap(box: RefObject<HTMLElement | null>, onEscape: () => void
         leave.current();
         return;
       }
+      // Still held from opening the dialog, or from an answer that is on its way.
+      if (event.key === "Enter" && event.repeat) event.preventDefault();
       if (event.key !== "Tab" || !box.current) return;
       const all = reachable(box.current);
       const at = document.activeElement;

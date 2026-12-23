@@ -68,13 +68,18 @@ export default function Sorting({
 
   const ask = (next: string[], id: string) => {
     const name = rows.find((row) => row.id === id)?.name ?? "";
-    tell(t("movedTo", { name, at: next.indexOf(id) + 1, count: next.length }));
+    const place = (order: string[]) =>
+      tell(t("movedTo", { name, at: order.indexOf(id) + 1, count: order.length }));
+    place(next);
     if (next.every((one, at) => one === now()[at])) return;
     asked.current = next;
     const settled = () => {
       if (asked.current === next) asked.current = null;
     };
-    Promise.resolve(onOrder(next)).then(settled, settled);
+    Promise.resolve(onOrder(next)).then(settled, () => {
+      settled();
+      place(ids);
+    });
   };
 
   const step = (id: string, by: number) => {

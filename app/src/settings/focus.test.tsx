@@ -143,6 +143,17 @@ describe("what opens over the page", () => {
     expect(button("first")).toHaveFocus();
   });
 
+  it("leaves the page where it was when the focus ends on the title", async () => {
+    const user = userEvent.setup();
+    render(<Opens stays={false} />);
+    await user.click(button("open"));
+    const title = screen.getByRole("heading", { name: "Page" });
+    const focused = vi.spyOn(title, "focus");
+    await user.click(button("last"));
+    expect(title).toHaveFocus();
+    expect(focused).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  });
+
   it("hears Escape wherever the focus is", async () => {
     const user = userEvent.setup();
     const onEscape = vi.fn();

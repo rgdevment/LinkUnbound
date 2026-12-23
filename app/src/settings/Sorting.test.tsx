@@ -103,6 +103,7 @@ describe("the handle of a row", () => {
     grip("Chrome").focus();
     await user.keyboard("{ArrowDown}");
     await act(async () => {});
+    expect(said()).toBe("Chrome, posición 1 de 3");
     await user.keyboard("{ArrowDown}");
     expect(asked).toEqual([
       ["f", "c", "e"],

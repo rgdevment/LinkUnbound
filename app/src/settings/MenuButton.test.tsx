@@ -226,6 +226,13 @@ describe("a dialog that asks first", () => {
     },
   );
 
+  it("takes no answer from an Enter that is held down", async () => {
+    const { user, onConfirm } = await asked();
+    await user.keyboard("{Escape}{Enter}{Enter>4/}");
+    expect(cancel()).toHaveFocus();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   it("goes ahead only from its own button", async () => {
     const { user, onConfirm } = await asked();
     await user.tab();
