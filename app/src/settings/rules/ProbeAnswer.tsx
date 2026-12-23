@@ -62,7 +62,9 @@ export default function ProbeAnswer({
                   ) : (
                     <>
                       <Glyph name="warn" size={16} tone="caution" />
-                      {t("probeGone", { browser: probe.winner.browser })}
+                      {probe.winner.browser === null
+                        ? t("probeGoneUnnamed")
+                        : t("probeGone", { browser: probe.winner.browser })}
                     </>
                   )}
                 </Text>

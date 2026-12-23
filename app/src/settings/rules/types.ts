@@ -30,7 +30,8 @@ export type RuleView = {
   profile_id: string | null;
   kind: "any" | "url" | "prefix" | "suffix" | "contains" | "host" | "site" | "file_type";
   covers: string;
-  browser: string;
+  /// Null for one added by hand and since removed: its name is not kept.
+  browser: string | null;
   profile: string | null;
   icon: string | null;
   private: boolean;

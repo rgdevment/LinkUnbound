@@ -109,6 +109,8 @@ export default function RuleForm({
   const apps = useAppsFor(kind, value);
   const offered = kind === "file_type" ? [...choices, ...apps] : choices;
   const destination = offered.find((c) => named(c.browserId, c.profileId) === where);
+  // Not offered any more: named as the rule had it, on screen and in the label of its button.
+  const lost = editing && !destination ? (editing.browser ?? t("ruleBrowserGone")) : null;
   // A browser with no private window cannot be asked for one: the box is greyed rather than the
   // rule refused after the fact.
   const opensPrivately = destination?.opensPrivately ?? true;
@@ -216,7 +218,7 @@ export default function RuleForm({
           {t("ruleNewBrowser")}
         </Text>
         <DestinationPicker
-          label={t("ruleNewBrowser")}
+          label={lost ? `${t("ruleNewBrowser")}: ${lost}` : t("ruleNewBrowser")}
           choices={offered}
           value={where}
           onChange={setWhere}
@@ -226,7 +228,7 @@ export default function RuleForm({
             ) : (
               <>
                 <Glyph name="warn" tone="caution" />
-                <DestinationFace label={editing?.browser ?? ""} icon={null} gone />
+                <DestinationFace label={lost ?? ""} icon={null} gone />
               </>
             )
           }

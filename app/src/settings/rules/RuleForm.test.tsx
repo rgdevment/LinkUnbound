@@ -235,7 +235,23 @@ describe("rule form", () => {
         onCancel={vi.fn()}
       />,
     );
-    expect(screen.getByRole("button", { name: "Abrir en" })).toHaveTextContent("Brave");
+    expect(screen.getByRole("button", { name: "Abrir en: Brave" })).toHaveTextContent("Brave");
+  });
+
+  it("says the browser is gone, on screen and in the button's name, when its own was lost", () => {
+    const editing = { ...RULE, browser_id: "custom-1", browser: null };
+    render(
+      <RuleForm
+        choices={CHOICES}
+        editing={editing}
+        start={draftOf(editing)}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const gone = "Un navegador que ya no está";
+    expect(screen.getByRole("button", { name: `Abrir en: ${gone}` })).toHaveTextContent(gone);
+    expect(document.body.innerHTML).not.toContain("custom-1");
   });
 
   it("does not send a private window the chosen browser cannot open", async () => {

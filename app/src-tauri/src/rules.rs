@@ -11,6 +11,7 @@ use linkunbound_core::{
 use linkunbound_shell::opener;
 use serde::Serialize;
 
+use crate::editing::added_by_hand;
 use crate::{app_icon_data, app_icons_dir, catalogue, icon_data, store};
 
 /// The rule as the settings window shows it: what it covers, where it opens and
@@ -23,7 +24,8 @@ pub struct RuleView {
     profile_id: Option<String>,
     kind: &'static str,
     covers: String,
-    browser: String,
+    /// Nothing for one added by hand and since removed: its name is not kept.
+    browser: Option<String>,
     profile: Option<String>,
     icon: Option<String>,
     private: bool,
@@ -109,7 +111,7 @@ fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
             .as_ref()
             .and_then(|app| app.as_ref().map(|app| app.name.clone()))
             .or_else(|| found.map(|b| b.name.clone()))
-            .unwrap_or_else(|| rule.target.browser_id.clone()),
+            .or_else(|| Some(rule.target.browser_id.clone()).filter(|id| !added_by_hand(id))),
         profile,
         icon: found.and_then(|b| icon_data(&b.exe, &b.id)).or_else(|| {
             app.flatten()
@@ -609,7 +611,7 @@ impl RuleView {
             profile_id: Some("Default".to_owned()),
             kind: "site",
             covers: "example.com".to_owned(),
-            browser: "Browser".to_owned(),
+            browser: Some("Browser".to_owned()),
             profile: Some("Personal".to_owned()),
             icon: Some("data:image/png;base64,AAAA".to_owned()),
             private: true,
@@ -879,7 +881,7 @@ mod tests {
 
         let live = describe(&rule_for("chrome", Some("Default")), &installed);
         assert!(live.resolved);
-        assert_eq!(live.browser, "Google Chrome");
+        assert_eq!(live.browser.as_deref(), Some("Google Chrome"));
         assert_eq!(live.profile.as_deref(), Some("Personal"));
 
         let gone = describe(&rule_for("brave", None), &installed);
@@ -887,7 +889,27 @@ mod tests {
             !gone.resolved,
             "an uninstalled browser must not read as live"
         );
-        assert_eq!(gone.browser, "brave", "and it still names what it was");
+        assert_eq!(
+            gone.browser.as_deref(),
+            Some("brave"),
+            "and it still names what it was"
+        );
+    }
+
+    #[test]
+    fn a_rule_of_a_removed_browser_added_by_hand_does_not_name_it_by_its_id() {
+        // The last two are the ones 1.x gave to a new browser and to a copy.
+        for id in [
+            "custom-1",
+            "custom-my-browser",
+            "custom-chrome-copy-1712345678901",
+        ] {
+            let gone = describe(&rule_for(id, None), &[detected("chrome")]);
+            assert!(!gone.resolved);
+            assert_eq!(gone.browser, None, "{id}");
+        }
+        let there = describe(&rule_for("custom-1", None), &[detected("custom-1")]);
+        assert_eq!(there.browser.as_deref(), Some("Google Chrome"));
     }
 
     #[test]
@@ -1306,7 +1328,10 @@ mod tests {
         );
         let shown = describe(&rule, &[detected("chrome")]);
         assert!(!shown.resolved);
-        assert_eq!(shown.browser, "app:nowhere/no-such-reader.exe");
+        assert_eq!(
+            shown.browser.as_deref(),
+            Some("app:nowhere/no-such-reader.exe")
+        );
         assert!(!shown.profile_gone);
     }
 

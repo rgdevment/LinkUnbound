@@ -26,9 +26,11 @@ export function Where({
   rule,
   choices = [],
 }: Readonly<{ rule: RuleView; choices?: Destination[] }>) {
+  const t = useWords();
   const to = offeredFor(rule, choices);
   if (to) return <DestinationFace {...to} />;
-  const label = rule.profile ? `${rule.browser} · ${rule.profile}` : rule.browser;
+  const browser = rule.browser ?? t("ruleBrowserGone");
+  const label = rule.profile ? `${browser} · ${rule.profile}` : browser;
   return (
     <>
       {!rule.resolved && <Glyph name="warn" tone="caution" />}
@@ -96,9 +98,11 @@ export default function RuleRow({
         {verdict && <Text kind="note">{t(verdict === "wins" ? "probeWins" : "probeAlso")}</Text>}
         {!rule.resolved && (
           <Text kind="caution">
-            {t(rule.profile_gone ? "ruleProfileGoneNote" : "ruleBrokenNote", {
-              browser: rule.browser,
-            })}
+            {rule.browser === null
+              ? t("ruleBrokenNoteUnnamed")
+              : t(rule.profile_gone ? "ruleProfileGoneNote" : "ruleBrokenNote", {
+                  browser: rule.browser,
+                })}
           </Text>
         )}
       </div>
