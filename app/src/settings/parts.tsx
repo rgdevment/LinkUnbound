@@ -1,5 +1,6 @@
-import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, HTMLAttributes, KeyboardEvent, ReactNode } from "react";
 import { type Key, useWords } from "../i18n";
+import { bare } from "./focus";
 import Glyph from "./rules/Glyph";
 
 /// The top of a page: the way back if there is one, its title, what acts on the whole page and a
@@ -565,6 +566,15 @@ export function Choice<T extends string>({
   onPick: (next: T) => void;
 }) {
   const t = useWords();
+  // One stop of Tab, and the arrows inside, is what radios do on their own; the two ends are not.
+  const toEnd = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!bare(event) || !["Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const at = event.key === "Home" ? 0 : options.length - 1;
+    const radios = event.currentTarget.closest("fieldset")?.querySelectorAll("input");
+    radios?.[at]?.focus();
+    if (options[at].id !== value) onPick(options[at].id);
+  };
   return (
     // Relative, so the hidden radios scroll with the page instead of stretching the window.
     <fieldset
@@ -584,6 +594,7 @@ export function Choice<T extends string>({
               className="sr-only"
               checked={chosen}
               onChange={() => onPick(o.id)}
+              onKeyDown={toEnd}
             />
             <span
               className={`rounded-ctl px-[11px] py-[5px] text-sm whitespace-nowrap transition ${

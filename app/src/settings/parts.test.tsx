@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Button, Choice, Line, PageHead, Section, Switch, Tag } from "./parts";
 
@@ -98,6 +98,84 @@ describe("settings text", () => {
     expect(other).not.toHaveClass("contrast:ring-edge");
     fireEvent.click(other);
     expect(onPick).toHaveBeenCalledWith("b");
+  });
+});
+
+const THREE = [
+  { id: "a", label: "themeAuto" as const },
+  { id: "b", label: "themeLight" as const },
+  { id: "c", label: "themeDark" as const },
+];
+
+function Themes({ start, onPick }: { start: string; onPick: (next: string) => void }) {
+  const [value, setValue] = useState(start);
+  return (
+    <>
+      <button type="button">before</button>
+      <Choice
+        options={THREE}
+        value={value}
+        label="Theme"
+        onPick={(next) => {
+          setValue(next);
+          onPick(next);
+        }}
+      />
+      <button type="button">after</button>
+    </>
+  );
+}
+
+describe("a choice from the keyboard", () => {
+  const chosen = () => (document.activeElement as HTMLInputElement).value;
+
+  it("is one stop of Tab, on the option in force, in both directions", async () => {
+    const user = userEvent.setup();
+    render(<Themes start="b" onPick={() => {}} />);
+    await user.tab();
+    await user.tab();
+    expect(chosen()).toBe("b");
+    await user.tab();
+    expect(screen.getByRole("button", { name: "after" })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(chosen()).toBe("b");
+    await user.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "before" })).toHaveFocus();
+  });
+
+  it.each([
+    ["{ArrowRight}", "b", "c"],
+    ["{ArrowDown}", "b", "c"],
+    ["{ArrowLeft}", "b", "a"],
+    ["{ArrowUp}", "b", "a"],
+    ["{ArrowRight}", "c", "a"],
+    ["{ArrowLeft}", "a", "c"],
+    ["{Home}", "c", "a"],
+    ["{End}", "a", "c"],
+  ])("%s from %s chooses %s and takes the focus there", async (key, from, to) => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    render(<Themes start={from} onPick={onPick} />);
+    await user.tab();
+    await user.tab();
+    await user.keyboard(key);
+    expect(onPick.mock.calls).toEqual([[to]]);
+    expect(chosen()).toBe(to);
+    expect(document.activeElement).toBeChecked();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "after" })).toHaveFocus();
+  });
+
+  it("does not choose again the end it is on, nor take a combination", async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn();
+    render(<Themes start="a" onPick={onPick} />);
+    await user.tab();
+    await user.tab();
+    await user.keyboard("{Home}");
+    fireEvent.keyDown(document.activeElement as Element, { key: "End", ctrlKey: true });
+    expect(onPick).not.toHaveBeenCalled();
+    expect(chosen()).toBe("a");
   });
 });
 
