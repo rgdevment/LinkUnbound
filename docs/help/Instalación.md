@@ -73,18 +73,18 @@ Descarga el paquete de tu sistema y de tu máquina desde [GitHub Releases](https
 
 | Archivo | Para |
 | :-- | :-- |
-| `tabear-<versión>-linux-x86_64.deb` | Ubuntu y Debian en Intel o AMD |
-| `tabear-<versión>-linux-aarch64.deb` | Ubuntu y Debian en ARM |
-| `tabear-<versión>-linux-x86_64.rpm` | Fedora en Intel o AMD |
-| `tabear-<versión>-linux-aarch64.rpm` | Fedora en ARM |
+| `…-linux-x86_64.deb` | Ubuntu y Debian en Intel o AMD |
+| `…-linux-aarch64.deb` | Ubuntu y Debian en ARM |
+| `…-linux-x86_64.rpm` | Fedora en Intel o AMD |
+| `…-linux-aarch64.rpm` | Fedora en ARM |
 
 `uname -m` en una terminal te dice cuál es la tuya. Luego instálalo desde la carpeta donde lo descargaste:
 
 ```bash
 # Ubuntu, Debian
-sudo apt install ./tabear-[0-9]*-linux-x86_64.deb
+sudo apt install ./tabear-*-linux-x86_64.deb
 # Fedora
-sudo dnf install ./tabear-[0-9]*-linux-x86_64.rpm
+sudo dnf install ./tabear-*-linux-x86_64.rpm
 ```
 
 El gestor de paquetes trae lo que TaBear necesita, y TaBear aparece en tu lista de apps. Desde ahí se actualiza solo (mira [[Actualizaciones]]). No hay repositorio apt ni dnf, Flatpak ni Snap.

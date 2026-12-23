@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** December 23, 2026
+**Last updated:** December 21, 2026
 
 ## The short version
 
@@ -155,9 +155,6 @@ so whoever took over one of them cannot hold you on an old version.
 
 **Your own source** is an `https` address that serves the same signed files. It
 is asked first and held to the same checks, so a wrong address can only fail.
-
-Updates download from GitHub under a file name of their own, and GitHub shows
-how many times each file was downloaded, without saying who.
 
 ## If TaBear came from the Microsoft Store
 
