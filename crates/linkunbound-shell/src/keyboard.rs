@@ -319,7 +319,7 @@ fn tab_walks_what_is_remembered_both_ways_and_the_sentence_follows_in_every_look
                 "Todo example.com se abrirá siempre en Chrome · Personal",
                 "Esta dirección exacta se abrirá siempre en Chrome · Personal",
                 "Todo docs.example.com se abrirá siempre en Chrome · Personal",
-                "Lo que empiece con docs.example.com/guias se abrirá siempre en Chrome · Personal",
+                "Todo docs.example.com/guias se abrirá siempre en Chrome · Personal",
                 "Lo que contenga guias se abrirá siempre en Chrome · Personal",
                 "Todo lo que llegue desde Slack se abrirá siempre en Chrome · Personal",
             ],

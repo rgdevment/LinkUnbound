@@ -144,6 +144,27 @@ fn a_long_destination_gives_way_before_the_reach_in_every_look() {
     }
 }
 
+#[test]
+fn the_folder_a_rule_starts_with_is_read_whole_in_every_look() {
+    i_slint_backend_testing::init_no_event_loop();
+    for look in LOOKS {
+        for language in ["es", "en"] {
+            let window = picker(look, language, TextSize::Normal, "Firefox · Trabajo");
+            window.set_reach_index(4);
+            let said = window.get_said();
+            assert!(said.what.ends_with("docs.example.com/guias"), "{look:?}");
+            assert_eq!(window.get_read_out(), said.whole, "{look:?}");
+            let wide = drawn(&window, "SentenceLine::said-piece")[0].1;
+            let needs = whole(&said.what, true, TextSize::Normal);
+            assert!(
+                wide + ROUNDING >= needs,
+                "{look:?} {language}: «{}» has {wide} of {needs}",
+                said.what
+            );
+        }
+    }
+}
+
 thread_local!(static WINDOWS: RefCell<Vec<Rc<MinimalSoftwareWindow>>> = const { RefCell::new(Vec::new()) });
 
 struct InMemory;

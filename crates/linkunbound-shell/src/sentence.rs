@@ -263,10 +263,7 @@ mod tests {
         assert_eq!(said(Reaches::Url), "Esta dirección exacta");
         assert_eq!(said(Reaches::Host), "Todo docs.example.com");
         assert_eq!(said(Reaches::Site), "Todo example.com");
-        assert_eq!(
-            said(Reaches::Prefix),
-            "Lo que empiece con docs.example.com/guias"
-        );
+        assert_eq!(said(Reaches::Prefix), "Todo docs.example.com/guias");
         assert_eq!(said(Reaches::Suffix), "Lo que termine con .pdf");
         assert_eq!(said(Reaches::Contains), "Lo que contenga guias");
         assert_eq!(said(Reaches::FromApp), "Todo lo que llegue desde Slack");

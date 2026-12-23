@@ -48,7 +48,7 @@
   "say_never_private": "{{browser}} opens no private windows: choose another",
   "say_what_url": "This exact address",
   "say_what_site": "Everything on {{site}}",
-  "say_what_prefix": "Whatever starts with {{prefix}}",
+  "say_what_prefix": "All of {{prefix}}",
   "say_what_suffix": "Whatever ends with {{ending}}",
   "say_what_contains": "Whatever contains {{piece}}",
   "say_what_file_type": "Every .{{extension}} file",
