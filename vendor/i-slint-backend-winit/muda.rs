@@ -12,6 +12,7 @@ use i_slint_core::menus::MenuVTable;
 use i_slint_core::properties::{PropertyDirtyHandler, PropertyTracker};
 use muda::ContextMenu;
 use std::rc::Weak;
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 use winit::event_loop::EventLoopProxy;
@@ -332,11 +333,12 @@ impl MudaAdapter {
 }
 
 fn key_string_to_key(string: &str) -> muda::accelerator::Key {
-    use muda::accelerator::Key;
+    // LinkUnbound: muda 0.22, the one Tauri uses, as Slint 1.20 has it.
+    use muda::accelerator::{Key, NamedKey};
     macro_rules! key_string_to_code_impl {
         ($($char:literal # $_name:ident # $($_shifted:ident)? $(=> $($muda:ident)? # $($_qt:ident)|* # $($_winit:ident $(($_pos:ident))?)|* # $($_xkb:ident)|*)?;)*) => {
             match string.chars().next() {
-                $($($(Some($char) => Key::$muda,)?)?)*
+                $($($(Some($char) => Key::Named(NamedKey::$muda),)?)?)*
                 _ => Key::Character(string.to_owned()),
             }
         };
@@ -358,7 +360,7 @@ fn keys_to_accelerator(
     let mut modifiers = Modifiers::empty();
     if shortcut.modifiers.control {
         if i_slint_core::is_apple_platform() {
-            modifiers |= Modifiers::SUPER;
+            modifiers |= Modifiers::META;
         } else {
             modifiers |= Modifiers::CONTROL;
         }
@@ -373,12 +375,12 @@ fn keys_to_accelerator(
         if i_slint_core::is_apple_platform() {
             modifiers |= Modifiers::CONTROL;
         } else {
-            modifiers |= Modifiers::SUPER;
+            modifiers |= Modifiers::META;
         }
     }
     let key = key_string_to_key(&shortcut.key);
 
-    Some(KeyAccelerator::new(Some(modifiers), key))
+    Some(KeyAccelerator::new(modifiers, key))
 }
 
 fn install_event_handler_if_necessary(proxy: EventLoopProxy<SlintEvent>) {
@@ -388,9 +390,9 @@ fn install_event_handler_if_necessary(proxy: EventLoopProxy<SlintEvent>) {
     //
     // Arguably, `set_event_handler()` is unsafe
     if !MUDA_SET_EVENT_HANDLER_INSTALLED.load(Ordering::Relaxed) {
-        muda::MenuEvent::set_event_handler(Some(move |e| {
+        muda::MenuEvent::set_event_handler(Some(Arc::new(move |e| {
             let _ = proxy.send_event(SlintEvent(CustomEvent::Muda(e)));
-        }));
+        })));
 
         MUDA_SET_EVENT_HANDLER_INSTALLED.store(true, Ordering::Relaxed);
     }

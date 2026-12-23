@@ -27,16 +27,16 @@ slint = { version = "~1.18", default-features = false, features = [
   "unstable-winit-030",
 ] }
 slint-build = "~1.18"
-tray-icon = "0.24"
+tray-icon = "0.28"
 global-hotkey = "0.10"
-muda = "0.19"
+muda = "0.22"
 interprocess = "2.4"
 # No tray feature: the resident owns the tray, through the `tray-icon` crate.
 # `common-controls-v6` is a default feature, and Cargo unifies features across
 # the workspace: it put a TaskDialogIndirect import into the resident, whose
 # test binaries carry no manifest to satisfy it.
 # tauri 2.12 moves to muda 0.20 while slint stays on 0.19: two muda break the macOS link.
-tauri = { version = "~2.11", default-features = false, features = ["wry", "compression"] }
+tauri = { version = "~2.13", default-features = false, features = ["wry", "compression"] }
 tauri-build = { version = "2", features = [] }
 tauri-plugin-single-instance = "2"
 tauri-plugin-opener = "2"
