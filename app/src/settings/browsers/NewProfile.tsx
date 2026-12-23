@@ -4,6 +4,7 @@ import { saidPlainly } from "../../refusal";
 import { useFocusBack, useTrap } from "../focus";
 import { Button, Dialog, Text } from "../parts";
 import { openProfileManager } from "../profiles";
+import { onReturn } from "../returning";
 import type { BrowserView } from "./types";
 
 type Stage =
@@ -55,8 +56,7 @@ export default function NewProfile({
 
   useEffect(() => {
     if (!waiting) return;
-    window.addEventListener("focus", reread);
-    return () => window.removeEventListener("focus", reread);
+    return onReturn(reread);
   }, [waiting, reread]);
 
   const open = () => {
