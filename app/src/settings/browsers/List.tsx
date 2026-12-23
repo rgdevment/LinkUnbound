@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSpoken, useWords, type Words } from "../../i18n";
 import { saidPlainly } from "../../refusal";
+import { BrowserIcon } from "../DestinationFace";
 import { returnTo, type Spot, spotOf } from "../focus";
 import KeepFocus from "../KeepFocus";
 import {
@@ -20,7 +21,6 @@ import Sorting, { Grip, SortRow } from "../Sorting";
 import { useToast } from "../Toasts";
 import Detail from "./Detail";
 import Form from "./Form";
-import { Chevron, Icon } from "./parts";
 import { BLANK, type BrowserView, type Edit, orRefused, type ProfileView, rowsOf } from "./types";
 
 type Layout = "grouped" | "separate";
@@ -97,6 +97,23 @@ function Avatar({ profile, above }: { profile: ProfileView; above: number }) {
   );
 }
 
+function Chevron() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={16}
+      height={16}
+      aria-hidden="true"
+      className="fill-none stroke-current"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  );
+}
+
 function Row({
   browser: b,
   onShow,
@@ -112,7 +129,7 @@ function Row({
     <SortRow id={b.id}>
       <Grip label={t("sortHandle", { name: b.name })} />
       <span className={b.hidden ? "opacity-50" : ""}>
-        <Icon browser={b} />
+        <BrowserIcon src={b.icon} />
       </span>
       <div className={`min-w-0 flex-1 ${b.hidden ? "opacity-50" : ""}`}>
         <Text kind="title" className="truncate">
@@ -135,7 +152,7 @@ function Row({
         aria-label={t("browsersOpen", { browser: b.name })}
         onClick={(event) => onOpen(event.currentTarget)}
       >
-        <Chevron to="right" />
+        <Chevron />
       </IconButton>
     </SortRow>
   );
