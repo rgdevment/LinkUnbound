@@ -7,7 +7,7 @@ On start, TaBear asks the system which browsers are installed: the registry on W
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-light.png" alt="Settings › Browsers: Chrome, Edge and Firefox with their profiles and the picker layout"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-light.png" alt="Settings › Browsers: Chrome, Edge and Firefox in the picker's order, each with its handle, its profiles and keys, and its switch"/>
   </picture>
 </p>
 
@@ -25,19 +25,21 @@ A profile you just created shows up the next time the picker opens: TaBear notic
 
 ## Settings › Browsers
 
-Settings opens on this page. The list is in the picker's order: drag a browser, or use its arrows, to move it. Each row says how many profiles it shows in the picker (*2 of 3 profiles in the picker*), whether it can open a private window and, if you added it, *Added by you*.
+Settings opens on this page. The list is in the picker's order: drag a browser by its handle to move it, press **`↑`** **`↓`** on the handle, or click it and choose **Move up** or **Move down**. Each row says how many profiles it has and their keys (*4 profiles · keys 1 to 4*) or how many it shows (*2 of 3 profiles*), and, when it applies, *no private window* or *Added by you*. Its switch shows it in the picker or hides it.
 
-At the top is the **Picker layout**:
+Beside the list you choose how the profiles of the same browser are shown:
 
-- **Profiles of the same browser**: **Grouped** (each browser takes one spot, opens its default profile and offers the others beside it) or **Separate** (each profile takes its own spot). See [[The picker|The-Picker#grouped-profiles-and-n]].
-- **Short names in the picker**: *Google Chrome* shows as *Chrome*, with the profile below. A name you write yourself is kept as is; in Settings you always see the full name.
+- **Grouped**: each browser takes one spot, opens its default profile and offers the others beside it. See [[The picker|The-Picker#grouped-profiles-and-n]].
+- **Separate**: each profile takes its own spot.
 
-**Show all** brings back to the picker everything you hid, and **Search again** reads the system again (below).
+The picker uses short names: *Google Chrome* shows as *Chrome*. In Settings you always see the full name, and on each browser's screen you can write another for the picker. **See in the picker**, below the list, shows how it all looks.
+
+**Show all**, when something is hidden, brings it back to the picker, and **Search again** reads the system again (below).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-en-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-en-light.png" alt="Google Chrome's screen: its name in the picker, its four profiles with the default, the keys and the order, and «New profile»"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-en-light.png" alt="Google Chrome's screen: its switch and its name in the picker, its four profiles with their handles, the default and the keys, «New profile» and the advanced options"/>
   </picture>
 </p>
 
@@ -45,19 +47,21 @@ At the top is the **Picker layout**:
 
 Open a browser to see its profiles and options. With each **profile** you can:
 
-- **Move it up or down**: that's the order it takes in the picker.
-- **Hide it** from the picker without deleting it. A profile you never use for links stops taking up a key.
-- **Make it the default**: it's the one the browser opens when profiles are grouped. It carries the *Default* tag.
-- **Change its color**, the one that tells it apart in the picker when it has no picture.
-- **Give it its own key** (under *Edit*). Left empty, it uses the next one in line: `1`–`9`, then `Q W E R T Y`, `A S D F G H` and `Z X C V B N`. Two profiles can't share a key.
+- **Move it up or down** with its handle, as in the list of browsers: that's the order it takes in the picker.
+- **Hide it** from the picker with its switch, without deleting it. A profile you never use for links stops taking up a key.
+- **Make it the default** from its handle's menu, with **Make default**: it's the one the browser opens when profiles are grouped. It carries the *Default* tag.
+- **Change its color** by clicking its circle. It's the one that tells it apart in the picker when it has no picture.
+- **Give it its own key**, in the box on its row. Left empty, it uses the next one in line: `1`–`9`, then `Q W E R T Y`, `A S D F G H` and `Z X C V B N`. Two profiles can't share a key.
 
-Under each profile you see its folder and where its color came from: *color from Chrome*, *account photo* or *color assigned by TaBear*.
+Under each profile you see its folder, and pointing at it tells you where its color came from: *color from Chrome*, *account photo* or *color assigned by TaBear*.
 
 With the **browser** you can:
 
-- **Hide it** from the picker, with all its profiles.
-- **Duplicate it**, to have the same browser twice with different arguments, for example Chrome with `--new-window`.
-- **Edit it**: name, arguments, private window argument, icon and key. A detected browser's executable path belongs to detection; a rescan would put it back.
+- **Hide it** from the picker, with all its profiles, using the switch beside its name.
+- **Change its name in the picker**.
+- **Give it a key**, if it has no profiles.
+- Open **Advanced options** to change its path, extra arguments, private window argument and icon. A detected browser's executable path belongs to detection; a rescan would put it back.
+- **Duplicate it**, there too, to have the same browser twice with different arguments, for example Chrome with `--new-window`.
 - **Remove it**, only if you added it. Rules pointing at it are left without a destination and will ask you again.
 
 A browser with a single profile shows in the picker with just its name.
@@ -83,7 +87,7 @@ A browser it doesn't recognise gets **no** private window rather than a guessed 
 
 ## Adding a browser by hand
 
-**Add a browser**, at the end of the list, asks for:
+**Add a browser**, at the top of the page, asks for:
 
 | Field | What to put |
 | :-- | :-- |

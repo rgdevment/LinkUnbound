@@ -8,11 +8,11 @@ TaBear solo ve un enlace cuando el sistema se lo envía, así que lo único que 
 
 Windows no deja que ninguna aplicación se haga predeterminada por sí misma: la eliges tú en la Configuración de Windows.
 
-1. En los ajustes de TaBear, página **Predeterminadas**, presiona **Abrir TaBear en Configuración de Windows**.
+1. En los ajustes de TaBear, página **Predeterminadas**, presiona **Abrir Configuración de Windows**.
 2. Windows se abre en la página de TaBear en Configuración › Aplicaciones › Aplicaciones predeterminadas, no en la lista general. Presiona **Establecer predeterminado**.
-3. En esa misma página de Windows también puedes elegirlo para `.pdf`, `.svg` y otros tipos opcionales, si quieres que pasen por el selector. En TaBear, **Cambiar en Windows** junto a cada tipo te lleva ahí.
+3. En esa misma página de Windows también puedes elegirlo para `.pdf`, `.svg` y otros tipos opcionales, si quieres que pasen por el selector.
 
-De vuelta en TaBear, la página comprueba cada tipo y dice *TaBear recibe todos tus enlaces*, o cuántos tipos faltan.
+De vuelta en TaBear, la página lo comprueba sola y dice *TaBear recibe todos tus enlaces*, o cuántos tipos faltan.
 
 Una copia de Microsoft Store la registra su paquete, así que se elige en **Configuración › Aplicaciones › Aplicaciones predeterminadas** de Windows.
 
@@ -29,7 +29,7 @@ Si el botón no funciona, puedes hacer lo mismo desde **Ajustes del Sistema › 
 
 1. En los ajustes de TaBear, página **Predeterminadas**, presiona **Fijar todo ahora**.
 2. TaBear toma al instante el puesto de navegador web de tu cuenta en tus aplicaciones predeterminadas (`mimeapps.list`), para `http`, `https`, `.html` y `.xhtml`, sin diálogos, y recuerda el navegador que lo tenía.
-3. Cada tipo se puede fijar o devolver por separado con **Fijar**. Si otro programa lo cambia después, la página muestra quién lo tiene.
+3. Si otro programa cambia un tipo después, la página muestra quién lo tiene.
 
 No hay contraseña ni permiso de por medio: es un ajuste de tu propia cuenta. **Dejar de ser el navegador predeterminado** les devuelve los enlaces al navegador que los tenía.
 
@@ -37,7 +37,7 @@ No hay contraseña ni permiso de por medio: es un ajuste de tu propia cuenta. **
 
 Haz clic en un enlace en cualquier parte: un correo, un chat, un documento, una terminal. El [[selector|El-selector]] aparece junto al puntero y muestra la dirección, la aplicación de donde vino el enlace y tus navegadores con sus perfiles.
 
-- Presiona la tecla de un navegador o perfil (`1`–`9`, y luego letras) o haz clic en él para abrir el enlace ahí.
+- Presiona la tecla de un navegador o perfil (`1`–`9`, y luego letras) o haz clic en él para abrir el enlace ahí. **`Enter`** abre el que está marcado, y las flechas marcan otro.
 - Mantén **Shift** para abrirlo en una ventana privada.
 - Presiona **`Esc`** para cerrar el selector sin abrir nada.
 

@@ -17,7 +17,7 @@ Una copia de la 1.x de la Store guardaba sus archivos dentro de su paquete, y es
 La 2.0 tiene un identificador de paquete nuevo (`dev.rgdevment.linkunbound`; la 1.x era `com.rgdevment.linkunbound`), así que macOS las ve como **dos aplicaciones distintas**. No se lee nada de la 1.x.
 
 1. Cierra la 1.x y quítala. Si la 2.0 nota que la 1.x sigue instalada, **Ajustes › Predeterminadas** ofrece **Quitar la versión anterior**, que la mueve a la papelera.
-2. Abre los ajustes de la 2.0 y vuelve a establecer TaBear como navegador predeterminado (**Enlaces › Establecer**).
+2. Abre los ajustes de la 2.0 y vuelve a establecer TaBear como navegador predeterminado (**Predeterminadas › Usar TaBear para todo**).
 3. Si queda una entrada antigua en Ajustes del Sistema › General › Ítems de inicio, quítala.
 
 Si instalaste el cask anterior con Homebrew (`linkunbound`), Homebrew lo migra a `tabear` automáticamente.

@@ -2,16 +2,18 @@
 
 A rule tells TaBear *"links like this one always open there"*, so it stops asking. You make them from the [[picker|The-Picker]] while you work, or from **Settings › Rules** before you need them.
 
-![The Rules page: Teams, Slack and some sites go to Vivaldi's work profile, others to Chrome or Firefox](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/en/03-rules.png)
+![The Rules page: the rules in groups, in the order they win, with the field to search them or test a link on top](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/en/03-rules.png)
 
-## The four reaches
+## The reaches
 
 | Reach | Written as | Matches |
 | :-- | :-- | :-- |
 | **This URL** | `https://docs.google.com/document/d/abc` | That exact address |
+| **Starts with**, **Ends with**, **Contains** | `https://github.com/my-team`, `.pdf`, `my-team` | The addresses with that piece at the start, at the end or anywhere |
 | **Subdomain** (host) | `docs.google.com` | Every link on that host, and nothing else |
 | **Site** | `google.com` | The site and every subdomain: `mail.google.com`, `drive.google.com`… |
 | **From** (an app) | `Slack` | Every link that app sends, whatever the address |
+| **File type** | `pdf` | The files of that type you open from your computer |
 
 Each rule names a **browser** (and profile) and can ask for a **private window**, if that browser has one.
 
@@ -20,8 +22,9 @@ Each rule names a **browser** (and profile) and can ask for a **private window**
 When several rules match one link:
 
 1. **A rule tied to an app wins over every address rule.** Naming the origin is a deliberate choice: *"everything from Teams goes to Edge"* should not be overruled by a general rule for `github.com`.
-2. Among the rest, **the most precise wins**: an exact URL before a subdomain, and a subdomain before the whole site.
-3. Between two rules of the same kind, the one **higher in the list** answers.
+2. Among the rest, **the most precise wins**: an exact URL first, then a piece of the address, then a subdomain, and last the whole site.
+
+**Settings › Rules** shows them in that same order: if several match, the one higher up wins.
 
 ### Example
 
@@ -47,13 +50,15 @@ If the rule's browser is gone or won't start, the notice says *The rule could no
 
 ## Managing rules in Settings
 
-**Settings › Rules** lists every rule, with how many there are.
+**Settings › Rules** lists every rule, with how many there are, in groups that go in the order they win: *From an application*, *An exact address*, *Part of the address*, *Subdomain*, *The whole site* and *File type*. The rules whose browser or profile is gone come first, under *In need of a browser*.
 
+- **Search or test a link** in the field at the top. Type to filter the list by site, app or browser. Paste a link and TaBear says where it would open and which rule decides; if you have rules for applications, you can also choose which app it comes from.
 - **Change the browser** of a rule from its menu, without touching its reach.
-- **Delete** a rule with its button. The links it covered will ask you again.
+- **Edit** a rule with the pencil.
+- **Delete** a rule with its button. It doesn't ask first: a notice offers **Undo** for ten seconds (or `Ctrl+Z`, `⌘Z` on a Mac). The links it covered will ask you again.
 - **Add a rule** opens a small form:
-  - **When**: *This exact URL*, *This domain*, *The whole site* or *Links from an application*.
-  - The value: an address, a domain, a site, or the app's name as the picker shows it (*Slack*, from «From Slack»).
+  - **When**: *The whole site*, *This subdomain*, *The URL starts with*, *The URL ends with*, *The URL contains*, *This exact URL*, *Links from an application* or *A type of file*.
+  - The value: a site, a subdomain, a piece of the address, a whole address, a type of file, or the app, which you can search for or write as the picker shows it (*Slack*, from «From Slack»).
   - **Open in**: the browser and profile.
   - **In a private window**, if you want it.
 

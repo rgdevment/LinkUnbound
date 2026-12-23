@@ -7,7 +7,7 @@ Al iniciar, TaBear le pregunta al sistema qué navegadores hay instalados: el re
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es-light.png" alt="Ajustes › Navegadores: Chrome, Edge y Firefox con sus perfiles y la organización del selector"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es-light.png" alt="Ajustes › Navegadores: Chrome, Edge y Firefox en el orden del selector, cada uno con su asa, sus perfiles y teclas, y su interruptor"/>
   </picture>
 </p>
 
@@ -25,19 +25,21 @@ Un perfil que acabas de crear aparece la próxima vez que se abre el selector: T
 
 ## Ajustes › Navegadores
 
-Ajustes abre en esta página. La lista va en el orden del selector: arrastra un navegador, o usa sus flechas, para moverlo. Cada fila dice cuántos perfiles muestra en el selector (*2 de 3 perfiles en el selector*), si admite ventana privada y, si lo agregaste tú, *Agregado por ti*.
+Ajustes abre en esta página. La lista va en el orden del selector: arrastra un navegador por su asa para moverlo, presiona **`↑`** **`↓`** en el asa, o haz clic en ella y elige **Subir** o **Bajar**. Cada fila dice cuántos perfiles tiene y sus teclas (*4 perfiles · teclas 1 a 4*) o cuántos muestra (*2 de 3 perfiles*) y, cuando corresponde, *sin ventana privada* o *Agregado por ti*. Su interruptor lo muestra en el selector o lo oculta.
 
-Arriba está la **Organización del selector**:
+Junto a la lista eliges cómo se muestran los perfiles de un mismo navegador:
 
-- **Perfiles de un mismo navegador**: **Agrupados** (cada navegador ocupa un lugar, abre su perfil predeterminado y ofrece los demás al lado) o **Por separado** (cada perfil ocupa su propio lugar). Consulta [[El selector|El-selector#perfiles-agrupados-y-n]].
-- **Nombres cortos en el selector**: *Google Chrome* se muestra como *Chrome*, con el perfil debajo. Un nombre que escribas tú se respeta tal cual; en Ajustes siempre ves el nombre completo.
+- **Agrupados**: cada navegador ocupa un lugar, abre su perfil predeterminado y ofrece los demás al lado. Consulta [[El selector|El-selector#perfiles-agrupados-y-n]].
+- **Por separado**: cada perfil ocupa su propio lugar.
 
-**Mostrar todo** devuelve al selector todo lo que ocultaste, y **Volver a buscar** relee el sistema (más abajo).
+El selector usa nombres cortos: *Google Chrome* se muestra como *Chrome*. En Ajustes siempre ves el nombre completo, y en la pantalla de cada navegador puedes escribir otro para el selector. **Ver en el selector**, bajo la lista, muestra cómo queda todo.
+
+**Mostrar todo**, cuando hay algo oculto, lo devuelve al selector, y **Volver a buscar** relee el sistema (más abajo).
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-es-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-es-light.png" alt="La pantalla de Google Chrome: su nombre en el selector, sus cuatro perfiles con el predeterminado, las teclas y el orden, y «Nuevo perfil»"/>
+    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browser-es-light.png" alt="La pantalla de Google Chrome: su interruptor y su nombre en el selector, sus cuatro perfiles con sus asas, el predeterminado y las teclas, «Nuevo perfil» y las opciones avanzadas"/>
   </picture>
 </p>
 
@@ -45,19 +47,21 @@ Arriba está la **Organización del selector**:
 
 Abre un navegador para ver sus perfiles y opciones. Con cada **perfil** puedes:
 
-- **Subirlo o bajarlo**: es el orden en que aparece en el selector.
-- **Ocultarlo** del selector sin borrarlo. Un perfil que nunca usas para enlaces deja de ocupar una tecla.
-- **Hacerlo predeterminado**: es el que abre el navegador cuando los perfiles van agrupados. Lleva la etiqueta *Predeterminado*.
-- **Cambiarle el color**, el que lo distingue en el selector cuando no tiene foto.
-- **Darle su propia tecla** (en *Editar*). Si la dejas vacía, usa la que le toca: `1`–`9`, luego `Q W E R T Y`, `A S D F G H` y `Z X C V B N`. Dos perfiles no pueden compartir tecla.
+- **Subirlo o bajarlo** con su asa, como en la lista de navegadores: es el orden en que aparece en el selector.
+- **Ocultarlo** del selector con su interruptor, sin borrarlo. Un perfil que nunca usas para enlaces deja de ocupar una tecla.
+- **Hacerlo predeterminado** desde el menú de su asa, con **Hacer predeterminado**: es el que abre el navegador cuando los perfiles van agrupados. Lleva la etiqueta *Predeterminado*.
+- **Cambiarle el color** con un clic en su círculo. Es el que lo distingue en el selector cuando no tiene foto.
+- **Darle su propia tecla**, en la casilla de su fila. Si la dejas vacía, usa la que le toca: `1`–`9`, luego `Q W E R T Y`, `A S D F G H` y `Z X C V B N`. Dos perfiles no pueden compartir tecla.
 
-Bajo cada perfil se ve su carpeta y de dónde salió su color: *color de Chrome*, *foto de la cuenta* o *color asignado por TaBear*.
+Bajo cada perfil se ve su carpeta, y al apuntarlo dice de dónde salió su color: *color de Chrome*, *foto de la cuenta* o *color asignado por TaBear*.
 
 Con el **navegador** puedes:
 
-- **Ocultarlo** del selector, con todos sus perfiles.
-- **Duplicarlo**, para tener el mismo navegador dos veces con argumentos distintos, por ejemplo Chrome con `--new-window`.
-- **Editarlo**: nombre, argumentos, argumento de ventana privada, ícono y tecla. La ruta del ejecutable de un navegador detectado le pertenece a la detección; un nuevo escaneo la restauraría.
+- **Ocultarlo** del selector, con todos sus perfiles, con el interruptor junto a su nombre.
+- **Cambiar su nombre en el selector**.
+- **Darle una tecla**, si no tiene perfiles.
+- Abrir **Opciones avanzadas** para cambiar su ruta, argumentos adicionales, argumento de ventana privada e ícono. La ruta del ejecutable de un navegador detectado le pertenece a la detección; un nuevo escaneo la restauraría.
+- **Duplicarlo**, también ahí, para tener el mismo navegador dos veces con argumentos distintos, por ejemplo Chrome con `--new-window`.
 - **Eliminarlo**, solo si lo agregaste tú. Las reglas que apuntaban a él quedan sin destino y volverán a preguntarte.
 
 Un navegador con un solo perfil aparece en el selector solo con su nombre.
@@ -83,7 +87,7 @@ Un navegador que no reconoce se queda **sin** ventana privada en vez de recibir 
 
 ## Agregar un navegador a mano
 
-**Agregar un navegador**, al final de la lista, pide:
+**Agregar un navegador**, arriba en la página, pide:
 
 | Campo | Qué poner |
 | :-- | :-- |

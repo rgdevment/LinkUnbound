@@ -41,7 +41,7 @@ On a Mac, setting TaBear as the default also records which browser held that rol
 
 TaBear makes one request on its own: reading the signed version number of the latest release. It asks your own source if you set one, then `www.tabear.app` and `rgment.dev` (on Cloudflare, which redirect to GitHub), then GitHub (`raw.githubusercontent.com`), and stops at the first that answers with a file that verifies. Each sees your IP address and the version of TaBear, nothing else. It's read-only, gives up after five seconds a request, and fails silently. Details, your own source and how to turn it off are in [[Updates]].
 
-The only other download is the installer of a new version, when you press **Update**, or on its own if you turned on **Install updates on their own**. A Microsoft Store copy asks the Store instead, while Settings is open, and reads the feed above only when the Store's catalog can't be read.
+The only other download is the installer of a new version, when you press **Update**, or on its own if you turned on **Install them on their own**, in **Settings › Application**. A Microsoft Store copy asks the Store instead, while Settings is open, and reads the feed above only when the Store's catalog can't be read.
 
 ## The log
 
@@ -54,7 +54,7 @@ At about 1 MiB the file becomes `tabear.log.1`, which replaces the one before, a
 
 ## The diagnostic report
 
-**Settings › About › Save report…** writes a single plain text file in English, `tabear-report-<date>.txt`, and the message on screen says exactly where it was saved. It contains the version, your system, the registration status, your browsers' names, your preferences, your rules and the errors of the log. It does **not** contain the addresses you open. It isn't sent anywhere: you decide whether to attach it to an issue.
+**Save report…**, under **Settings › Maintenance › Show report**, writes a single plain text file in English, `tabear-report-<date>.txt`, and the message on screen says exactly where it was saved. It contains the version, your system, the registration status, your browsers' names, your preferences, your rules and the errors of the log. It does **not** contain the addresses you open. It isn't sent anywhere: you decide whether to attach it to an issue.
 
 It does name the sites you have rules for and the apps they're tied to. Read it before posting it publicly.
 

@@ -41,7 +41,7 @@ En Mac, establecer TaBear como predeterminado también anota qué navegador ten�
 
 TaBear hace una sola petición por su cuenta: leer el número firmado de la última versión. Pregunta primero a tu fuente propia si pusiste una, luego a `www.tabear.app` y `rgment.dev` (en Cloudflare, que redirigen a GitHub), luego a GitHub (`raw.githubusercontent.com`), y se detiene en la primera que responde con un archivo que verifica. Cada una ve tu dirección IP y la versión de TaBear, nada más. Es de solo lectura, se rinde a los cinco segundos por petición y falla en silencio. Los detalles, la fuente propia y cómo desactivarla están en [[Actualizaciones]].
 
-La única otra descarga es el instalador de una versión nueva, cuando presionas **Actualizar**, o por su cuenta si activaste **Instalar las actualizaciones solas**. Una copia de Microsoft Store le pregunta a la Store, con los Ajustes abiertos, y solo lee el canal de arriba cuando no puede leer el catálogo de la Store.
+La única otra descarga es el instalador de una versión nueva, cuando presionas **Actualizar**, o por su cuenta si activaste **Instalarlas solas**, en **Ajustes › Aplicación**. Una copia de Microsoft Store le pregunta a la Store, con los Ajustes abiertos, y solo lee el canal de arriba cuando no puede leer el catálogo de la Store.
 
 ## El registro
 
@@ -54,7 +54,7 @@ Al llegar a cerca de 1 MiB, el archivo pasa a ser `tabear.log.1`, que reemplaza 
 
 ## El informe de diagnóstico
 
-**Ajustes › Acerca de › Guardar informe…** escribe un único archivo de texto plano, en inglés, `tabear-report-<fecha>.txt`, y el mensaje en pantalla dice exactamente dónde quedó. Contiene la versión, tu sistema, el estado del registro, los nombres de tus navegadores, tus preferencias, tus reglas y los errores del registro. **No** contiene las direcciones que abres. No se envía a ninguna parte: tú decides si lo adjuntas a un reporte.
+**Guardar informe…**, en **Ajustes › Mantenimiento › Ver informe**, escribe un único archivo de texto plano, en inglés, `tabear-report-<fecha>.txt`, y el mensaje en pantalla dice exactamente dónde quedó. Contiene la versión, tu sistema, el estado del registro, los nombres de tus navegadores, tus preferencias, tus reglas y los errores del registro. **No** contiene las direcciones que abres. No se envía a ninguna parte: tú decides si lo adjuntas a un reporte.
 
 Sí nombra los sitios para los que tienes reglas y las aplicaciones a las que están atadas. Léelo antes de publicarlo.
 

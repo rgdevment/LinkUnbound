@@ -40,7 +40,7 @@ Normalmente por un ajuste de esas aplicaciones; a veces por un canal hacia Edge 
 Documentos web, sí, si eliges TaBear para ellos: `.html`, `.pdf` y otros en Windows; `.html` y `.xhtml` en Mac y en Linux.
 
 **¿Tiene atajos de teclado?**
-En el selector: `1`–`9` y luego letras para elegir, `Shift` para privado, `Ctrl+P` para fijar el modo privado, flechas o `Tab` para el alcance, `Ctrl+C` para copiar, `Esc` para cerrar (`⌘` en vez de `Ctrl` en Mac). En cualquier lugar: `Alt+Shift+L` abre los ajustes (en Linux con Wayland, tu escritorio te pide confirmarlo primero). Consulta [[El selector|El-selector]].
+En el selector: `1`–`9` y luego letras para elegir, las flechas y `Enter` para abrir el que está marcado, `Tab` para cambiar qué se recuerda, `Shift` para privado, `Ctrl+P` para fijar el modo privado, `Ctrl+C` para copiar, `Esc` para cerrar (`⌘` en vez de `Ctrl` en Mac). En cualquier lugar: `Alt+Shift+L` abre los ajustes (en Linux con Wayland, tu escritorio te pide confirmarlo primero). Los ajustes también se usan solo con el teclado: consulta [[Ajustes|Ajustes#usar-tabear-con-el-teclado]] y [[El selector|El-selector#abrir-el-enlace]].
 
 **¿Puedo sincronizar las reglas entre equipos?**
 No viene incluido, a propósito: no hay nube. Las reglas son un archivo de texto (`rules.json`); puedes copiarlo a otro equipo con TaBear cerrado. En otro sistema, las reglas de aplicación pueden no coincidir, porque las aplicaciones se nombran distinto en Windows, macOS y Linux.

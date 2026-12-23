@@ -56,7 +56,7 @@ Así que si `docs.google.com` se abre en Brave cuando esperabas Chrome, revisa s
 
 ## Un navegador no abre en privado
 
-O no tiene modo privado, o TaBear no conoce su argumento. En un navegador personalizado, completa el **Argumento de ventana privada** en **Ajustes › Navegadores**: abre el navegador y elige **Editar**.
+O no tiene modo privado, o TaBear no conoce su argumento. En un navegador personalizado, completa el **Argumento de ventana privada** en **Ajustes › Navegadores**: abre el navegador y luego sus **Opciones avanzadas**.
 
 ## Mensajes que puedes ver
 
@@ -123,8 +123,8 @@ Para saber cuál usas, ejecuta `echo $XDG_SESSION_TYPE`. Donde tu distribución 
 
 ## Armar un informe
 
-1. Abre **Ajustes › Acerca de › Si algo va mal**.
-2. **Guardar informe…** escribe un archivo de texto plano, en inglés, con la versión de TaBear, tu sistema, el estado del registro, tus navegadores, preferencias, reglas y los errores recientes. **No contiene las direcciones que visitas.** El mensaje en pantalla dice dónde quedó.
+1. Abre **Ajustes › Mantenimiento › Si algo va mal** y presiona **Ver informe**.
+2. **Guardar informe…**, dentro del informe, escribe un archivo de texto plano, en inglés, con la versión de TaBear, tu sistema, el estado del registro, tus navegadores, preferencias, reglas y los errores recientes. **No contiene las direcciones que visitas.** El mensaje en pantalla dice dónde quedó. Si prefieres pegarlo, usa **Copiar informe**.
 3. Léelo: es texto plano. Nombra los sitios para los que tienes reglas; quita lo que prefieras no compartir.
 4. [Abre un reporte](https://github.com/rgdevment/LinkUnbound/issues/new) y adjúntalo.
 

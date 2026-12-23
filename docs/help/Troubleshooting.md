@@ -56,7 +56,7 @@ So if `docs.google.com` opens in Brave when you expected Chrome, check whether y
 
 ## A browser won't open in private
 
-Either it has no private mode, or TaBear doesn't know its switch. For a custom browser, set the **Private window argument** under **Settings › Browsers**: open the browser and choose **Edit**.
+Either it has no private mode, or TaBear doesn't know its switch. For a custom browser, set the **Private window argument** under **Settings › Browsers**: open the browser and then its **Advanced options**.
 
 ## Messages you might see
 
@@ -123,8 +123,8 @@ To see which one you're using, run `echo $XDG_SESSION_TYPE`. Where your distribu
 
 ## Putting together a report
 
-1. Open **Settings › About › If something goes wrong**.
-2. **Save report…** writes one plain text file, in English, with TaBear's version, your system, the registration status, your browsers, preferences, rules and the recent errors. **It doesn't contain the addresses you visit.** The message on screen says where it was saved.
+1. Open **Settings › Maintenance › If something goes wrong** and press **Show report**.
+2. **Save report…**, inside the report, writes one plain text file, in English, with TaBear's version, your system, the registration status, your browsers, preferences, rules and the recent errors. **It doesn't contain the addresses you visit.** The message on screen says where it was saved. If you'd rather paste it, use **Copy report**.
 3. Read it: it's plain text. It names the sites you have rules for; remove anything you'd rather not share.
 4. [Open an issue](https://github.com/rgdevment/LinkUnbound/issues/new) and attach it.
 

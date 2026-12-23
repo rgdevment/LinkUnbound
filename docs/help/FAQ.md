@@ -40,7 +40,7 @@ Usually because of a setting in those apps; sometimes because of a channel to Ed
 Web documents, yes, if you choose TaBear for them: `.html`, `.pdf` and others on Windows; `.html` and `.xhtml` on a Mac and on Linux.
 
 **Is there a keyboard shortcut?**
-In the picker: `1`–`9` and then letters to choose, `Shift` for private, `Ctrl+P` to pin private, arrows or `Tab` for the reach, `Ctrl+C` to copy, `Esc` to close (`⌘` instead of `Ctrl` on a Mac). Everywhere: `Alt+Shift+L` opens Settings (on Linux with Wayland, your desktop asks you to confirm it first). See [[The picker|The-Picker]].
+In the picker: `1`–`9` and then letters to choose, the arrows and `Enter` to open the one that is lit, `Tab` to change what is remembered, `Shift` for private, `Ctrl+P` to pin private, `Ctrl+C` to copy, `Esc` to close (`⌘` instead of `Ctrl` on a Mac). Everywhere: `Alt+Shift+L` opens Settings (on Linux with Wayland, your desktop asks you to confirm it first). Settings works with the keyboard alone too: see [[Settings|Settings#using-tabear-with-the-keyboard]] and [[The picker|The-Picker#opening-the-link]].
 
 **Can I sync rules between computers?**
 Not built in, on purpose: there's no cloud. The rules are a plain file (`rules.json`); you can copy it to another computer with TaBear closed. On another system, app rules may not match, since apps are named differently on Windows, macOS and Linux.

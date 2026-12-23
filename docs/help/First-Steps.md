@@ -8,11 +8,11 @@ TaBear only sees a link when the system sends it there, so the one thing to do a
 
 Windows doesn't let any application make itself the default: you choose it in Windows' own Settings.
 
-1. In TaBear's settings, page **Defaults**, press **Open TaBear in Windows Settings**.
+1. In TaBear's settings, page **Defaults**, press **Open Windows Settings**.
 2. Windows opens on TaBear's page under Settings › Apps › Default apps, not the general list. Press **Set default**.
-3. On the same Windows page you can also pick it for `.pdf`, `.svg` and other optional types, if you want those to go through the picker too. In TaBear, **Change in Windows** next to each type takes you there.
+3. On the same Windows page you can also pick it for `.pdf`, `.svg` and other optional types, if you want those to go through the picker too.
 
-Back in TaBear, the page checks each type and says *TaBear receives all your links*, or how many types are missing.
+Back in TaBear, the page checks it on its own and says *TaBear receives all your links*, or how many types are missing.
 
 A copy from the Microsoft Store is registered by its package, so it's chosen under Windows **Settings › Apps › Default apps**.
 
@@ -29,7 +29,7 @@ If the button doesn't work, you can do the same from **System Settings › Deskt
 
 1. In TaBear's settings, page **Defaults**, press **Set everything now**.
 2. TaBear takes the role of web browser for your account at once in your default applications (`mimeapps.list`), for `http`, `https`, `.html` and `.xhtml`, with no dialogs, and remembers the browser that had it.
-3. Each type can be set or given back on its own with **Set**. If another program changes it later, the page shows who has it.
+3. If another program changes a type later, the page shows who has it.
 
 No password and no permission is involved: it's a setting of your own account. **Stop being the default browser** gives the links back to the browser that had them.
 
@@ -37,7 +37,7 @@ No password and no permission is involved: it's a setting of your own account. *
 
 Click a link anywhere: an email, a chat, a document, a terminal. The [[picker|The-Picker]] appears next to the pointer, showing the address, the app the link came from, and your browsers with their profiles.
 
-- Press a browser's or profile's key (`1`–`9`, then letters) or click it to open the link there.
+- Press a browser's or profile's key (`1`–`9`, then letters) or click it to open the link there. **`Enter`** opens the one that is lit, and the arrows light another.
 - Hold **Shift** to open it in a private window.
 - Press **`Esc`** to put the picker away without opening anything.
 
