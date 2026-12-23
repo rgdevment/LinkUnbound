@@ -192,6 +192,11 @@ option {
     background: Highlight;
   }
 
+  /* A drawing, with no words in it: without its own colours nothing of it is left. */
+  [data-thumb] {
+    forced-color-adjust: none;
+  }
+
   [data-lands] {
     position: relative;
   }

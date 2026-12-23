@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { StyleThumb } from "./LookPreview";
 import {
   Choice,
   Input,
@@ -141,6 +142,11 @@ describe("with a contrast theme of the system", () => {
     const bar = screen.getByRole("progressbar");
     expect(worn(bar, "outline")).toBe("1px solid ButtonText");
     expect(worn(bar.firstElementChild as Element, "background")).toBe("Highlight");
+  });
+
+  it("leaves the drawing of each style its own colours, chosen or not", () => {
+    const { container } = render(<StyleThumb style="classic" />);
+    expect(worn(container.firstElementChild as Element, "forced-color-adjust")).toBe("none");
   });
 
   it("draws where a row that is carried would land", () => {
