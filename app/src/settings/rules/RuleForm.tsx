@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { type Key, useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
 import DestinationFace from "../DestinationFace";
-import { Button, Choice, Input, Problem, Text } from "../parts";
+import MenuButton from "../MenuButton";
+import { Button, Input, Problem, Text } from "../parts";
 import AppPicker from "./AppPicker";
 import DestinationPicker from "./DestinationPicker";
 import Glyph from "./Glyph";
@@ -97,7 +98,7 @@ export default function RuleForm({
   const [isPrivate, setPrivate] = useState(editing?.private ?? false);
   const [saving, setSaving] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
-  const hint = KINDS.find((k) => k.id === kind)?.hint ?? "ruleNewValueSite";
+  const { label: kindLabel, hint } = KINDS.find((k) => k.id === kind) ?? KINDS[0];
   const apps = useAppsFor(kind, value);
   const offered = kind === "file_type" ? [...choices, ...apps] : choices;
   const destination = offered.find((c) => named(c.browserId, c.profileId) === where);
@@ -119,17 +120,31 @@ export default function RuleForm({
 
   const valueBox = useRef<HTMLInputElement>(null);
   useEffect(() => valueBox.current?.focus(), []);
-  // Choosing «from an app» opens its list, and the arrows have to walk that list, not the kinds.
+  // Choosing «from an app» opens its list, and the arrows have to walk that list.
   useEffect(() => {
     if (kindChosen && kind === "app") valueBox.current?.focus();
   }, [kind, kindChosen]);
 
+  // What is on its way is saved all the same, so there is nothing left to cancel.
+  const leave = () => {
+    if (!saving) onCancel();
+  };
+
   return (
     <form
       aria-label={editing ? t("ruleEdit", { target: covers(editing) }) : t("ruleNewTitle")}
-      className={`flex flex-col gap-2.5 ${editing ? "p-3" : "p-3.5"}`}
+      className="flex flex-col gap-2.5 p-3.5"
+      // A list open inside keeps its own Escape.
+      onKeyDown={(e) => {
+        // Still held from opening the form or from picking an app: it would send it.
+        if (e.key === "Enter" && e.repeat) e.preventDefault();
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        leave();
+      }}
       onSubmit={(e) => {
         e.preventDefault();
+        if (saving) return;
         const { browserId, profileId } = unnamed(where);
         setSaving(true);
         setRefusal(null);
@@ -150,39 +165,45 @@ export default function RuleForm({
       }}
     >
       {!editing && <Text kind="title">{t("ruleNewTitle")}</Text>}
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Text as="span" kind="note" aria-hidden="true">
           {t("ruleNewKind")}
         </Text>
-        <Choice
-          wrap
-          options={KINDS}
-          value={kind}
-          label={t("ruleNewKind")}
-          onPick={(next) => {
-            setKind(next);
+        <MenuButton
+          look="value"
+          label={`${t("ruleNewKind")}: ${t(kindLabel)}`}
+          items={KINDS.map(({ id, label }) => ({ id, label: t(label), checked: id === kind }))}
+          onPick={(id) => {
+            setKind(id as FormKind);
             setKindChosen(true);
           }}
-        />
+        >
+          <Text as="span" kind="text">
+            {t(kindLabel)}
+          </Text>
+        </MenuButton>
+        <div className="min-w-[220px] flex-1">
+          {kind === "app" ? (
+            <AppPicker
+              label={t(hint)}
+              value={value}
+              onChange={setValue}
+              editingId={editing?.id}
+              startOpen={kindChosen}
+              inputRef={valueBox}
+            />
+          ) : (
+            <Input
+              aria-label={t(hint)}
+              value={value}
+              placeholder={t(hint)}
+              onChange={(e) => setValue(e.target.value)}
+              ref={valueBox}
+              className="w-full"
+            />
+          )}
+        </div>
       </div>
-      {kind === "app" ? (
-        <AppPicker
-          label={t(hint)}
-          value={value}
-          onChange={setValue}
-          editingId={editing?.id}
-          startOpen={kindChosen}
-          inputRef={valueBox}
-        />
-      ) : (
-        <Input
-          aria-label={t(hint)}
-          value={value}
-          placeholder={t(hint)}
-          onChange={(e) => setValue(e.target.value)}
-          ref={valueBox}
-        />
-      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Text as="span" kind="note">
           {t("ruleNewBrowser")}
@@ -217,18 +238,19 @@ export default function RuleForm({
       </div>
       {refusal && <Problem role="alert">{refusal}</Problem>}
       {choices.length === 0 && <Text kind="note">{t("browsersNone")}</Text>}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" kind="primary" small disabled={saving || choices.length === 0}>
-          {t("save")}
-        </Button>
-        <Button small onClick={onCancel}>
+      <div className="flex justify-end gap-2">
+        <Button small aria-disabled={saving} onClick={leave}>
           {t("cancel")}
         </Button>
-        {editing && (
-          <Text kind="note" className="ml-auto">
-            {t("ruleEditKeeps")}
-          </Text>
-        )}
+        <Button
+          type="submit"
+          kind="primary"
+          small
+          aria-disabled={saving}
+          disabled={choices.length === 0}
+        >
+          {t("save")}
+        </Button>
       </div>
     </form>
   );

@@ -5,6 +5,7 @@ import {
   destinationsOf,
   FAMILY_LABEL,
   familyOf,
+  grouped,
   named,
   type RuleView,
   unnamed,
@@ -39,7 +40,7 @@ describe("rule kinds", () => {
     expect(familyOf(rule({ kind: "suffix", covers: ".pdf" }))).toBe("suffix");
     expect(familyOf(rule({ kind: "contains", covers: "utm" }))).toBe("contains");
     expect(familyOf(rule({ kind: "site" }))).toBe("site");
-    expect(familyOf(rule({ kind: "any" }))).toBe("site");
+    expect(familyOf(rule({ kind: "any" }))).toBe("any");
     expect(familyOf(rule({ kind: "file_type", covers: "pdf" }))).toBe("file_type");
   });
 
@@ -62,6 +63,38 @@ describe("rule kinds", () => {
     expect(FAMILY_LABEL.prefix).toBe("kindPrefix");
     expect(FAMILY_LABEL.suffix).toBe("kindSuffix");
     expect(FAMILY_LABEL.contains).toBe("kindContains");
+  });
+});
+
+describe("rule groups", () => {
+  const all = [
+    rule({ id: "any", kind: "any", covers: "" }),
+    rule({ id: "file", kind: "file_type", covers: "pdf" }),
+    rule({ id: "z", kind: "site", covers: "z.test" }),
+    rule({ id: "host", kind: "host" }),
+    rule({ id: "contains", kind: "contains" }),
+    rule({ id: "a", kind: "site", covers: "a.test" }),
+    rule({ id: "url", kind: "url" }),
+    rule({ id: "prefix", kind: "prefix" }),
+    rule({ id: "app", source_app: "teams" }),
+    rule({ id: "suffix", kind: "suffix" }),
+  ];
+
+  it("go from the ones that win to the ones that give way, each in the order it came", () => {
+    expect(grouped(all).map((g) => [g.label, g.rules.map((r) => r.id)])).toEqual([
+      ["groupApp", ["app"]],
+      ["groupUrl", ["url"]],
+      ["groupText", ["contains", "prefix", "suffix"]],
+      ["groupHost", ["host"]],
+      ["groupSite", ["z", "a"]],
+      ["groupFileType", ["file"]],
+      ["kindAny", ["any"]],
+    ]);
+  });
+
+  it("leave out the ones that hold nothing", () => {
+    expect(grouped([rule({})]).map((g) => g.label)).toEqual(["groupSite"]);
+    expect(grouped([])).toEqual([]);
   });
 });
 

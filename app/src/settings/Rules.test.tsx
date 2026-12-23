@@ -1,7 +1,9 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import Live from "./Live";
 import Rules from "./Rules";
+import Toasts from "./Toasts";
 
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({
@@ -116,31 +118,96 @@ const BROWSERS = [
 
 const APP_BOX = "Busca una aplicación o escribe su nombre";
 
-type Answer = () => Promise<unknown>;
+type Rule = { id: string };
+type Args = { id: string; removed: { at: number; rule: Rule } };
+type Answer = (args: Args) => Promise<unknown>;
 
 function answers(list: unknown[], overrides: Record<string, Answer> = {}) {
-  invoke.mockImplementation((cmd: string) => {
-    if (cmd in overrides) return overrides[cmd]();
+  invoke.mockImplementation((cmd: string, args: Args) => {
+    if (cmd in overrides) return overrides[cmd](args);
     if (cmd === "browsers_list") return Promise.resolve(BROWSERS);
     if (cmd === "apps_seen") return Promise.resolve([]);
     return Promise.resolve(list);
   });
 }
 
+/// A list that changes as the commands would change it on disk.
+function store(initial: Rule[], overrides: Record<string, Answer> = {}) {
+  let list = [...initial];
+  answers([], {
+    rules_list: () => Promise.resolve(list),
+    rules_remove: ({ id }) => {
+      const at = list.findIndex((rule) => rule.id === id);
+      const removed = { at, rule: list[at] };
+      list = list.filter((rule) => rule.id !== id);
+      return Promise.resolve({ rules: list, removed });
+    },
+    rules_restore: ({ removed }) => {
+      list = [...list.slice(0, removed.at), removed.rule, ...list.slice(removed.at)];
+      return Promise.resolve(list);
+    },
+    ...overrides,
+  });
+}
+
 const calls = (command: string) => invoke.mock.calls.filter(([c]) => c === command);
 
-/// The list of rules, not the one inside the probe panel.
-function theList() {
-  const found = screen.getAllByRole("list").find((l) => !l.getAttribute("aria-label"));
-  if (!found) throw new Error("no list of rules on screen");
-  return found;
+function Page({ shown = true }: { shown?: boolean }) {
+  return (
+    <Live>
+      <Toasts>
+        <main>{shown && <Rules />}</main>
+      </Toasts>
+    </Live>
+  );
+}
+
+const mount = () => render(<Page />);
+
+const button = (name: string | RegExp) => screen.getByRole("button", { name });
+const addButton = () => button("Agregar regla");
+const editOf = (of: string) => button(`Editar la regla de ${of}`);
+const removeOf = (of: string) => button(`Eliminar la regla de ${of}`);
+const search = () => screen.getByRole("searchbox", { name: "Buscar reglas o probar un enlace" });
+const title = () => screen.getByRole("heading", { level: 1 });
+const value = () => screen.getByRole("textbox", { name: "google.com" });
+const kindButton = () => button(/^Cuándo:/);
+const groups = () => screen.queryAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+const shownRules = () =>
+  [...document.querySelectorAll("li[data-row]")].map((row) => row.getAttribute("data-row"));
+const rowOf = (of: string) => screen.getByTitle(of).closest("li") as HTMLElement;
+const count = () => screen.getAllByRole("status").find((one) => one.tagName === "SPAN");
+const probed = () => document.querySelector("output") as HTMLElement;
+
+async function loaded(of = "github.com") {
+  mount();
+  await screen.findByTitle(of);
 }
 
 async function destination(of: string) {
-  return await screen.findByRole("button", {
-    name: `Navegador para la regla de ${of}`,
-  });
+  return await screen.findByRole("button", { name: `Navegador para la regla de ${of}` });
 }
+
+async function tabTo(target: HTMLElement) {
+  for (let step = 0; step < 60 && document.activeElement !== target; step++) await userEvent.tab();
+  expect(target).toHaveFocus();
+}
+
+async function press(target: HTMLElement, keys = "{Enter}") {
+  await tabTo(target);
+  await userEvent.keyboard(keys);
+}
+
+async function pickKind(name: string) {
+  await userEvent.click(kindButton());
+  await userEvent.click(screen.getByRole("menuitemradio", { name }));
+}
+
+const rule = (id: string, over: Partial<typeof SITE> | Record<string, unknown>) => ({
+  ...SITE,
+  id,
+  ...over,
+});
 
 describe("rules", () => {
   beforeEach(() => {
@@ -150,24 +217,24 @@ describe("rules", () => {
 
   it("explains how rules are made instead of showing an empty box", async () => {
     answers([]);
-    render(<Rules />);
+    mount();
     expect(await screen.findByText(/Todavía no hay ninguna regla/)).toBeInTheDocument();
     expect(screen.getByText(/Solo esta vez/)).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
   /// The empty screen used to send people to the picker and nowhere else; a rule for a site one
   /// has not visited yet is written here, and the same command the picker's choice would write.
   it("adds a rule from the empty screen, the way the picker would write it", async () => {
     answers([], { rules_add: () => Promise.resolve([SITE]) });
-    render(<Rules />);
+    mount();
     await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
 
-    await userEvent.click(screen.getByRole("radio", { name: "Todo el sitio" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "google.com" }), "github.com");
-    await userEvent.click(screen.getByRole("button", { name: "Abrir en" }));
+    await userEvent.type(value(), "github.com");
+    await userEvent.click(button("Abrir en"));
     await userEvent.click(screen.getByRole("option", { name: /Chrome · Trabajo/ }));
     await userEvent.click(screen.getByRole("checkbox", { name: "En ventana privada" }));
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await userEvent.click(button("Guardar"));
 
     expect(invoke).toHaveBeenCalledWith("rules_add", {
       kind: "site",
@@ -178,28 +245,30 @@ describe("rules", () => {
     });
     expect(await screen.findByTitle("github.com")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Guardar" })).toBeNull();
+    expect(within(rowOf("github.com")).getByText("Nueva")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Regla guardada" })).toBeInTheDocument();
   });
 
   it("offers the form above an existing list too", async () => {
-    render(<Rules />);
-    await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
-    expect(screen.getByRole("radio", { name: "Todo el sitio" })).toBeChecked();
-    expect(screen.getByRole("textbox", { name: "google.com" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
-    expect(screen.queryByRole("radio", { name: "Todo el sitio" })).toBeNull();
+    await loaded();
+    await userEvent.click(addButton());
+    expect(kindButton()).toHaveAccessibleName("Cuándo: Todo el sitio");
+    expect(value()).toBeInTheDocument();
+    await userEvent.click(button("Cancelar"));
+    expect(screen.queryByRole("form")).toBeNull();
   });
 
   /// The hint under the kind is the one thing that says what to type: it follows the kind.
   it("changes the hint with the kind, and sends no profile for a browser without one", async () => {
     answers([], { rules_add: () => Promise.resolve([LINK]) });
-    render(<Rules />);
+    mount();
     await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
-    await userEvent.click(screen.getByRole("radio", { name: "Los enlaces de una aplicación" }));
+    await pickKind("Los enlaces de una aplicación");
     const box = screen.getByRole("combobox", { name: APP_BOX });
     await userEvent.type(box, "teams");
-    await userEvent.click(screen.getByRole("button", { name: "Abrir en" }));
+    await userEvent.click(button("Abrir en"));
     await userEvent.click(screen.getByRole("option", { name: /Firefox/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await userEvent.click(button("Guardar"));
     expect(invoke).toHaveBeenCalledWith("rules_add", {
       kind: "app",
       value: "teams",
@@ -213,17 +282,17 @@ describe("rules", () => {
   /// with no private window, and a tick made earlier is not sent along.
   it("cannot ask for a private window from a browser that has none", async () => {
     answers([], { rules_add: () => Promise.resolve([SITE]) });
-    render(<Rules />);
+    mount();
     await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "google.com" }), "github.com");
+    await userEvent.type(value(), "github.com");
     const box = screen.getByRole("checkbox", { name: "En ventana privada" });
     await userEvent.click(box);
     expect(box).toBeChecked();
-    await userEvent.click(screen.getByRole("button", { name: "Abrir en" }));
+    await userEvent.click(button("Abrir en"));
     await userEvent.click(screen.getByRole("option", { name: /Plain/ }));
     expect(box).toBeDisabled();
     expect(box).not.toBeChecked();
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await userEvent.click(button("Guardar"));
     expect(invoke).toHaveBeenCalledWith("rules_add", {
       kind: "site",
       value: "github.com",
@@ -236,30 +305,28 @@ describe("rules", () => {
   /// A refusal stays with the form, worded, so what was typed can be fixed rather than retyped.
   it("keeps the form and says why when the value is refused", async () => {
     answers([], { rules_add: () => Promise.reject("ruleValueNotHost") });
-    render(<Rules />);
+    mount();
     await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "google.com" }), "just words");
-    await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    await userEvent.type(value(), "just words");
+    await userEvent.click(button("Guardar"));
     expect(await screen.findByText(/no es un dominio/)).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "google.com" })).toHaveValue("just words");
+    expect(value()).toHaveValue("just words");
   });
 
   it("names what each rule covers and where it opens", async () => {
-    render(<Rules />);
-    expect(await screen.findByTitle("github.com")).toBeInTheDocument();
+    await loaded();
     const where = await destination("github.com");
-    expect(where).toHaveAttribute("aria-haspopup", "listbox");
     expect(where).toHaveTextContent("Chrome · Tu Chrome");
   });
 
   it("keeps the full value of a long address in its title", async () => {
-    render(<Rules />);
+    mount();
     expect(await screen.findByTitle("https://mail.proton.me/inbox")).toBeInTheDocument();
   });
 
   /// A browser with profiles is one destination per profile, as in the picker.
   it("points a rule at another destination, profile and all", async () => {
-    render(<Rules />);
+    mount();
     await userEvent.click(await destination("github.com"));
     const options = within(screen.getByRole("listbox")).getAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual([
@@ -278,7 +345,7 @@ describe("rules", () => {
   });
 
   it("sends no profile for a browser that has none", async () => {
-    render(<Rules />);
+    mount();
     await userEvent.click(await destination("github.com"));
     await userEvent.click(screen.getByRole("option", { name: /Firefox/ }));
     expect(invoke).toHaveBeenCalledWith("rules_retarget", {
@@ -289,8 +356,8 @@ describe("rules", () => {
   });
 
   it("points a rule at another destination from the keyboard alone", async () => {
-    render(<Rules />);
-    await userEvent.click(await destination("github.com"));
+    await loaded();
+    await press(await destination("github.com"));
     await userEvent.keyboard("{ArrowDown}{Enter}");
     expect(invoke).toHaveBeenCalledWith("rules_retarget", {
       id: "site:github.com",
@@ -302,7 +369,7 @@ describe("rules", () => {
   });
 
   it("closes the list with Escape and changes nothing", async () => {
-    render(<Rules />);
+    mount();
     await userEvent.click(await destination("github.com"));
     await userEvent.keyboard("{ArrowDown}{Escape}");
     expect(screen.queryByRole("listbox")).toBeNull();
@@ -310,18 +377,20 @@ describe("rules", () => {
     expect(await destination("github.com")).toHaveFocus();
   });
 
+  it("keeps the list and says why when a change is refused", async () => {
+    answers([SITE], { rules_retarget: () => Promise.reject("ruleGone") });
+    mount();
+    await userEvent.click(await destination("github.com"));
+    await userEvent.click(screen.getByRole("option", { name: /Firefox/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Esa regla ya no está");
+    expect(screen.getByTitle("github.com")).toBeInTheDocument();
+  });
+
   /// Offering a hidden browser would put it back in the picker; not naming one
   /// a rule already points at shows somebody else's destination instead.
   it("names a destination it does not offer, rather than showing another one", async () => {
-    answers([
-      {
-        ...SITE,
-        browser_id: "edge",
-        profile_id: null,
-        browser: "Microsoft Edge",
-      },
-    ]);
-    render(<Rules />);
+    answers([{ ...SITE, browser_id: "edge", profile_id: null, browser: "Microsoft Edge" }]);
+    mount();
     const picker = await destination("github.com");
     expect(picker).toHaveTextContent("Microsoft Edge");
     await userEvent.click(picker);
@@ -329,21 +398,20 @@ describe("rules", () => {
   });
 
   it("shows a rule bound to an origin by the app it came from", async () => {
-    render(<Rules />);
-    expect(await screen.findByTitle("teams")).toBeInTheDocument();
-    const row = screen.getByTitle("teams").closest("li") as HTMLElement;
-    expect(within(row).getByText("Desde")).toBeInTheDocument();
+    await loaded("teams");
+    const group = screen.getByRole("region", { name: "Desde una aplicación" });
+    expect(within(group).getByTitle("teams")).toBeInTheDocument();
   });
 
   it("marks the rules that open in a private window", async () => {
-    render(<Rules />);
+    mount();
     expect(await screen.findByText("privada")).toBeInTheDocument();
   });
 
   /// In a private rule a browser with no private window would turn the rule into one that never
   /// fires: it is shown, greyed, and cannot be chosen.
   it("greys the browsers without a private window in a private rule's picker", async () => {
-    render(<Rules />);
+    mount();
     await userEvent.click(await destination("https://mail.proton.me/inbox"));
     const plain = screen.getByRole("option", { name: /Plain/ });
     expect(plain).toHaveAttribute("aria-disabled", "true");
@@ -353,240 +421,201 @@ describe("rules", () => {
     expect(screen.getByRole("listbox")).toBeInTheDocument();
   });
 
-  it("asks before removing a rule, and says what is lost", async () => {
-    render(<Rules />);
-    await userEvent.click(
-      await screen.findByRole("button", {
-        name: "Eliminar la regla de github.com",
-      }),
-    );
-    expect(invoke).not.toHaveBeenCalledWith("rules_remove", expect.anything());
-    expect(await screen.findByText(/volverán a preguntarte/)).toBeInTheDocument();
-
-    const ask = screen.getByRole("alertdialog", {
-      name: "Eliminar la regla de github.com",
-    });
-    await userEvent.click(within(ask).getByRole("button", { name: "Eliminar" }));
-    expect(invoke).toHaveBeenCalledWith("rules_remove", {
-      id: "site:github.com",
-    });
-  });
-
-  it("keeps the rule when the question is dismissed", async () => {
-    render(<Rules />);
-    await userEvent.click(
-      await screen.findByRole("button", {
-        name: "Eliminar la regla de github.com",
-      }),
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
-    expect(invoke).not.toHaveBeenCalledWith("rules_remove", expect.anything());
-  });
-
   it("keeps the edit and delete buttons in sight on every row", async () => {
-    render(<Rules />);
-    await screen.findByTitle("github.com");
+    await loaded();
     for (const of of ["github.com", "https://mail.proton.me/inbox", "teams", "gitlab.com"]) {
-      expect(screen.getByRole("button", { name: `Editar la regla de ${of}` })).toBeVisible();
-      expect(screen.getByRole("button", { name: `Eliminar la regla de ${of}` })).toBeVisible();
+      expect(editOf(of)).toBeVisible();
+      expect(removeOf(of)).toBeVisible();
     }
   });
 
-  /// Specificity decides, and two rules precise in the same way cannot both
-  /// exist, so the order is not something the user can act on.
-  it("offers no reordering, because the order decides nothing", async () => {
-    render(<Rules />);
-    await screen.findByTitle("github.com");
+  it("offers no reordering", async () => {
+    await loaded();
     expect(screen.queryByRole("button", { name: /Subir la regla/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Bajar la regla/ })).toBeNull();
   });
 
-  it("says which rule wins instead of implying the order decides", async () => {
-    render(<Rules />);
-    expect(await screen.findByText(/Gana la más específica/)).toBeInTheDocument();
-    expect(screen.getByText(/solo desempata/)).toBeInTheDocument();
-  });
-
-  it("ranks the kinds from the app down to the site, the text kinds after the exact URL", async () => {
-    render(<Rules />);
-    const line = (await screen.findByText(/Gana la más específica/)).closest("p");
-    const said = line?.textContent ?? "";
-    const order = [
-      "Desde",
-      "Esta URL",
-      "Empieza con",
-      "Termina con",
-      "Contiene",
-      "Subdominio",
-      "Sitio",
-    ];
-    const at = order.map((word) => said.indexOf(word));
-    expect(at.every((i) => i >= 0)).toBe(true);
-    expect([...at].sort((x, y) => x - y)).toEqual(at);
+  it("says that the rule higher up wins", async () => {
+    mount();
+    expect(await screen.findByText(/gana la que está más arriba/)).toBeInTheDocument();
   });
 
   it("surfaces a broken store instead of showing no rules at all", async () => {
-    answers([], {
-      rules_list: () => Promise.reject("rules.json could not be read"),
-    });
-    render(<Rules />);
+    answers([], { rules_list: () => Promise.reject("rules.json could not be read") });
+    mount();
     expect(await screen.findByText(/could not be read/)).toBeInTheDocument();
   });
 
-  describe("search and filters", () => {
-    it("titles the list with how many of all the rules the search leaves", async () => {
-      render(<Rules />);
-      expect(await screen.findByRole("heading", { name: "4 reglas" })).toBeInTheDocument();
-      await userEvent.type(screen.getByRole("searchbox"), "git");
-      expect(screen.getByRole("heading", { name: "2 de 4 reglas" })).toBeInTheDocument();
+  describe("groups", () => {
+    const ANY = rule("any", { kind: "any", covers: "", source_app: null });
+
+    it("go from the broken ones and the app down to any link, in the order each came", async () => {
+      answers([
+        ANY,
+        rule("file", { kind: "file_type", covers: "pdf" }),
+        rule("z", { covers: "z.test" }),
+        rule("host", { kind: "host", covers: "a.test" }),
+        rule("contains", { kind: "contains", covers: "utm" }),
+        rule("a", { covers: "a.test" }),
+        LINK,
+        rule("prefix", { kind: "prefix", covers: "https://a.test/" }),
+        FROM_TEAMS,
+        GONE,
+      ]);
+      await loaded("z.test");
+      expect(groups()).toEqual([
+        "Necesitan un navegador",
+        "Desde una aplicación",
+        "Una dirección exacta",
+        "Parte de la dirección",
+        "Subdominio",
+        "Todo el sitio",
+        "Tipo de archivo",
+        "Cualquier enlace",
+      ]);
+      expect(shownRules()).toEqual([
+        GONE.id,
+        FROM_TEAMS.id,
+        LINK.id,
+        "contains",
+        "prefix",
+        "host",
+        "z",
+        "a",
+        "file",
+        "any",
+      ]);
+      const last = screen.getByRole("region", { name: "Cualquier enlace" });
+      expect(within(last).getByTitle("Cualquier enlace")).toBeInTheDocument();
+    });
+
+    it("have no broken one while every rule has its browser", async () => {
+      answers([SITE, LINK]);
+      await loaded();
+      expect(groups()).toEqual(["Una dirección exacta", "Todo el sitio"]);
+    });
+  });
+
+  describe("search", () => {
+    it("counts how many of all the rules the search leaves", async () => {
+      await loaded();
+      expect(screen.getByText(/^4 reglas\. /)).toBeInTheDocument();
+      expect(count()).toBeEmptyDOMElement();
+      await userEvent.type(search(), "git");
+      expect(screen.getByText(/^2 de 4 reglas\. /)).toBeInTheDocument();
+      expect(count()).toHaveTextContent("2 de 4 reglas");
     });
 
     it("puts the cursor in the search from its icon", async () => {
-      render(<Rules />);
-      const search = await screen.findByRole("searchbox");
-      const icon = search.previousElementSibling;
+      await loaded();
+      const icon = search().previousElementSibling;
       if (!icon) throw new Error("no icon beside the search");
       await userEvent.click(icon);
-      expect(search).toHaveFocus();
+      expect(search()).toHaveFocus();
     });
 
     it("marks where the search found a match, whatever the case", async () => {
-      const { container } = render(<Rules />);
-      await userEvent.type(await screen.findByRole("searchbox"), "GIT");
-      const marks = [...container.querySelectorAll("mark")];
+      await loaded();
+      await userEvent.type(search(), "GIT");
+      const marks = [...document.querySelectorAll("mark")];
       expect(marks.map((m) => m.textContent)).toEqual(["git", "git"]);
-      expect(theList()).not.toHaveTextContent("proton");
+      expect(shownRules()).toEqual([GONE.id, SITE.id]);
+    });
+
+    it("filters as it is typed, without testing anything", async () => {
+      await loaded();
+      await tabTo(search());
+      await userEvent.keyboard("google chrome");
+      await new Promise((done) => setTimeout(done, 300));
+      expect(shownRules()).toEqual([SITE.id]);
+      expect(calls("rules_probe")).toHaveLength(0);
+      expect(probed()).toBeNull();
     });
 
     it.each([
       ["teams", "the app", "teams"],
       ["firefox", "the browser", "https://mail.proton.me/inbox"],
       ["tu chrome", "the profile", "github.com"],
-    ])("finds a rule by %s, %s", async (said, _where, title) => {
-      render(<Rules />);
-      await userEvent.type(await screen.findByRole("searchbox"), said);
-      expect(screen.getByRole("heading", { name: "1 de 4 reglas" })).toBeInTheDocument();
-      expect(within(theList()).getByTitle(title)).toBeInTheDocument();
+    ])("finds a rule by %s, %s", async (said, _where, of) => {
+      await loaded();
+      await userEvent.type(search(), said);
+      expect(count()).toHaveTextContent("1 de 4 reglas");
+      expect(screen.getByTitle(of)).toBeInTheDocument();
     });
 
     /// A short name need not be part of the full one: «Nightly» is drawn as «Firefox Nightly».
     it("finds a rule by the short name its row shows", async () => {
       const renamed = BROWSERS.map((b) => (b.id === "firefox" ? { ...b, short: "Zorro" } : b));
       answers([SITE, LINK, FROM_TEAMS, GONE], { browsers_list: () => Promise.resolve(renamed) });
-      render(<Rules />);
-      await userEvent.type(await screen.findByRole("searchbox"), "zorro");
-      expect(within(theList()).getAllByRole("listitem")).toHaveLength(1);
-      expect(within(theList()).getByTitle("https://mail.proton.me/inbox")).toBeInTheDocument();
+      await loaded();
+      await userEvent.type(search(), "zorro");
+      expect(shownRules()).toEqual([LINK.id]);
     });
 
-    it("says nothing matches, and the empty search brings every rule back", async () => {
-      render(<Rules />);
-      await userEvent.type(await screen.findByRole("searchbox"), "zzz");
+    it("finds a rule by its kind", async () => {
+      answers([SITE, rule("contains", { kind: "contains", covers: "utm" })]);
+      await loaded();
+      await userEvent.type(search(), "contiene");
+      expect(shownRules()).toEqual(["contains"]);
+    });
+
+    it("says nothing matches, and clearing brings every rule back with the cursor in the box", async () => {
+      await loaded();
+      await userEvent.type(search(), "zzz");
       expect(screen.getByText("Ninguna regla coincide con la búsqueda")).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Borrar la búsqueda" }));
-      expect(screen.getByRole("searchbox")).toHaveValue("");
-      expect(within(theList()).getAllByRole("listitem")).toHaveLength(4);
+      await press(button("Borrar la búsqueda"));
+      expect(search()).toHaveValue("");
+      expect(search()).toHaveFocus();
+      expect(shownRules()).toHaveLength(4);
     });
 
-    it("counts each kind of rule and keeps only that kind when asked", async () => {
-      render(<Rules />);
-      const chip = async (name: RegExp) => await screen.findByRole("button", { name });
-      expect(await chip(/^Todas/)).toHaveTextContent("Todas4");
-      expect(await chip(/^Desde/)).toHaveTextContent("Desde1");
-      expect(await chip(/^Esta URL/)).toHaveTextContent("Esta URL1");
-      expect(await chip(/^Subdominio/)).toHaveTextContent("Subdominio0");
-      expect(await chip(/^Sitio/)).toHaveTextContent("Sitio2");
-      expect(await chip(/^Empieza con/)).toHaveTextContent("Empieza con0");
-      expect(await chip(/^Termina con/)).toHaveTextContent("Termina con0");
-      expect(await chip(/^Contiene/)).toHaveTextContent("Contiene0");
-
-      await userEvent.click(await chip(/^Sitio/));
-      expect(await chip(/^Sitio/)).toHaveAttribute("aria-pressed", "true");
-      expect(within(theList()).getAllByRole("listitem")).toHaveLength(2);
-      expect(screen.getByRole("heading", { name: "2 de 4 reglas" })).toBeInTheDocument();
+    it("is emptied by Escape, and keeps the cursor", async () => {
+      await loaded();
+      await tabTo(search());
+      await userEvent.keyboard("git{Escape}");
+      expect(search()).toHaveValue("");
+      expect(search()).toHaveFocus();
+      expect(shownRules()).toHaveLength(4);
     });
 
-    it("counts the kinds among what the search leaves", async () => {
-      render(<Rules />);
-      await userEvent.type(await screen.findByRole("searchbox"), "git");
-      expect(screen.getByRole("button", { name: /^Todas/ })).toHaveTextContent("Todas2");
-      expect(screen.getByRole("button", { name: /^Desde/ })).toHaveTextContent("Desde0");
-      expect(screen.getByRole("button", { name: /^Sitio/ })).toHaveTextContent("Sitio2");
-    });
-
-    it("offers the filter for rules without a browser only when one is broken", async () => {
-      answers([SITE, LINK]);
-      render(<Rules />);
-      await screen.findByTitle("github.com");
-      expect(screen.queryByRole("button", { name: /^Sin navegador/ })).toBeNull();
-    });
-
-    it("marks the filter chip that is pressed, and warns on the broken one", async () => {
-      render(<Rules />);
-      const broken = await screen.findByRole("button", {
-        name: /^Sin navegador/,
-      });
-      expect(broken.querySelector("svg")).toHaveClass("text-caution");
-      expect(await screen.findByRole("button", { name: /^Sitio/ })).toHaveClass("text-ink2");
-      await userEvent.click(broken);
-      expect(broken).toHaveClass("bg-brand-soft", "font-semibold");
-    });
-
-    it("gives every Rules control a hover", async () => {
-      render(<Rules />);
-      const add = await screen.findByRole("button", { name: "Agregar regla" });
-      const probe = screen.getByRole("button", { name: /Probar un enlace/ });
-      const chip = await screen.findByRole("button", { name: /^Sitio/ });
-      const broken = screen.getByRole("button", { name: /^Sin navegador/ });
-      for (const control of [add, probe, chip, broken]) {
+    it("gives the controls of the page a hover", async () => {
+      await loaded();
+      await userEvent.type(search(), "git");
+      for (const control of [addButton(), button("Borrar la búsqueda"), removeOf("github.com")]) {
         expect(control.className).toContain("hover:");
       }
-    });
-
-    it("keeps only the rules whose browser is gone when asked", async () => {
-      render(<Rules />);
-      const chip = await screen.findByRole("button", {
-        name: /^Sin navegador/,
-      });
-      expect(chip).toHaveTextContent("Sin navegador1");
-      await userEvent.click(chip);
-      const rows = within(theList()).getAllByRole("listitem");
-      expect(rows).toHaveLength(1);
-      expect(within(rows[0]).getByTitle("gitlab.com")).toBeInTheDocument();
     });
   });
 
   describe("a rule whose browser is gone", () => {
-    it("drops the filter for broken rules once the last one is fixed", async () => {
+    const fixed = () =>
       answers([SITE, GONE], {
-        rules_retarget: () => Promise.resolve([SITE, { ...GONE, resolved: true }]),
+        rules_retarget: () =>
+          Promise.resolve([SITE, { ...GONE, resolved: true, browser: "Mozilla Firefox" }]),
       });
-      render(<Rules />);
-      await userEvent.click(await screen.findByRole("button", { name: /^Sin navegador/ }));
-      const row = screen.getByTitle("gitlab.com").closest("li") as HTMLElement;
-      await userEvent.click(within(row).getByRole("button", { name: "Elegir otro navegador" }));
-      await userEvent.click(screen.getByRole("option", { name: /Firefox/ }));
-      expect(await screen.findByTitle("github.com")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /^Todas/ })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+    const PICK = "Elegir otro navegador para la regla de gitlab.com";
+
+    it("moves to its group once it has a browser, and keeps the focus in its row", async () => {
+      fixed();
+      await loaded("gitlab.com");
+      await press(button(PICK));
+      await userEvent.keyboard("{Enter}");
+      expect(await destination("gitlab.com")).toHaveFocus();
+      expect(groups()).toEqual(["Todo el sitio"]);
       expect(screen.queryByText("Ninguna regla coincide con la búsqueda")).toBeNull();
     });
 
     it("says so in its row, and names the browser it lost", async () => {
-      render(<Rules />);
-      const row = (await screen.findByTitle("gitlab.com")).closest("li") as HTMLElement;
+      await loaded("gitlab.com");
+      const row = rowOf("gitlab.com");
       expect(within(row).getByText(/brave ya no está instalado/)).toBeInTheDocument();
       expect(within(row).getByText(/el selector vuelve a preguntar/)).toBeInTheDocument();
     });
 
     it("opens its own destination list from «Elegir otro navegador»", async () => {
-      render(<Rules />);
-      const row = (await screen.findByTitle("gitlab.com")).closest("li") as HTMLElement;
-      await userEvent.click(within(row).getByRole("button", { name: "Elegir otro navegador" }));
-
-      const list = within(row).getByRole("listbox");
+      await loaded("gitlab.com");
+      await userEvent.click(await screen.findByRole("button", { name: PICK }));
+      const list = within(rowOf("gitlab.com")).getByRole("listbox");
       await userEvent.click(within(list).getByRole("option", { name: /Firefox/ }));
       expect(invoke).toHaveBeenCalledWith("rules_retarget", {
         id: "site:gitlab.com",
@@ -596,50 +625,274 @@ describe("rules", () => {
     });
 
     it("shows the rows that resolve without the note", async () => {
-      render(<Rules />);
-      await screen.findByTitle("github.com");
+      await loaded();
       expect(screen.getAllByText(/ya no está instalado/)).toHaveLength(1);
-      expect(screen.getAllByRole("button", { name: "Elegir otro navegador" })).toHaveLength(1);
+      expect(screen.getAllByRole("button", { name: /^Elegir otro navegador/ })).toHaveLength(1);
+    });
+  });
+
+  describe("deleting", () => {
+    const REMOVE = "rules_remove";
+    const notice = (of = "github.com") =>
+      screen.queryByRole("region", { name: `Regla de ${of} eliminada` });
+
+    beforeEach(() => store([SITE, LINK, FROM_TEAMS]));
+
+    it("does not ask, takes the row away and says the picker will ask again", async () => {
+      await loaded();
+      await press(removeOf("https://mail.proton.me/inbox"));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(invoke).toHaveBeenCalledWith(REMOVE, { id: LINK.id });
+      expect(screen.queryByTitle("https://mail.proton.me/inbox")).toBeNull();
+      expect(notice("https://mail.proton.me/inbox")).toHaveTextContent(/volverá a preguntar/);
+    });
+
+    it("moves the focus to the delete button of the next row", async () => {
+      await loaded();
+      await press(removeOf("https://mail.proton.me/inbox"));
+      expect(removeOf("github.com")).toHaveFocus();
+    });
+
+    it("moves it to the row before when the last one goes", async () => {
+      await loaded();
+      await press(removeOf("github.com"));
+      expect(removeOf("https://mail.proton.me/inbox")).toHaveFocus();
+    });
+
+    it("moves it to the title when no rule is left", async () => {
+      store([SITE]);
+      await loaded();
+      await press(removeOf("github.com"));
+      expect(screen.getByText(/Todavía no hay ninguna regla/)).toBeInTheDocument();
+      expect(title()).toHaveFocus();
+    });
+
+    it.each(["Ctrl Z", "the button"])("puts the rule back in its place with %s", async (how) => {
+      await loaded();
+      const before = shownRules();
+      await press(removeOf("https://mail.proton.me/inbox"));
+      if (how === "Ctrl Z") await userEvent.keyboard("{Control>}z{/Control}");
+      else await press(button(/^Deshacer/));
+      expect(invoke).toHaveBeenCalledWith("rules_restore", { removed: { at: 1, rule: LINK } });
+      expect(shownRules()).toEqual(before);
+      expect(removeOf("https://mail.proton.me/inbox")).toHaveFocus();
+    });
+
+    it("hands back what it was given untouched", async () => {
+      const removed = { at: 7, rule: { opaque: ["as", "on", "disk"] } };
+      answers([SITE], { rules_remove: () => Promise.resolve({ rules: [], removed }) });
+      await loaded();
+      await press(removeOf("github.com"));
+      await userEvent.keyboard("{Control>}z{/Control}");
+      const [, sent] = calls("rules_restore")[0] as [string, { removed: unknown }];
+      expect(sent.removed).toBe(removed);
+    });
+
+    it("says why a rule cannot come back", async () => {
+      store([SITE, LINK], { rules_restore: () => Promise.reject("ruleExists") });
+      await loaded();
+      await press(removeOf("github.com"));
+      await userEvent.keyboard("{Control>}z{/Control}");
+      expect(
+        await screen.findByRole("region", { name: /Ya hay una regla para eso/ }),
+      ).toBeInTheDocument();
+      expect(document.activeElement).not.toBe(document.body);
+    });
+
+    it("says nothing when there was nothing to remove", async () => {
+      answers([SITE], { rules_remove: () => Promise.resolve({ rules: [], removed: null }) });
+      await loaded();
+      await press(removeOf("github.com"));
+      expect(screen.queryByRole("region", { name: /eliminada/ })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Deshacer/ })).toBeNull();
+      expect(title()).toHaveFocus();
+    });
+
+    it("deletes one rule for a double click", async () => {
+      store([SITE, LINK], { rules_remove: () => new Promise(() => {}) });
+      await loaded();
+      await userEvent.dblClick(removeOf("github.com"));
+      expect(calls(REMOVE)).toHaveLength(1);
+    });
+
+    it("deletes one rule for Enter held down", async () => {
+      await loaded();
+      await press(removeOf("teams"), "{Enter>3/}");
+      expect(calls(REMOVE)).toHaveLength(1);
+      expect(shownRules()).toEqual([LINK.id, SITE.id]);
+      expect(removeOf("https://mail.proton.me/inbox")).toHaveFocus();
+    });
+
+    it("updates the list drawn anew when the notice outlived the page", async () => {
+      const { rerender } = mount();
+      await screen.findByTitle("github.com");
+      await press(removeOf("github.com"));
+      rerender(<Page shown={false} />);
+      rerender(<Page />);
+      await screen.findByTitle("teams");
+      expect(screen.queryByTitle("github.com")).toBeNull();
+      await userEvent.keyboard("{Control>}z{/Control}");
+      expect(await screen.findByTitle("github.com")).toBeInTheDocument();
+      expect(removeOf("github.com")).toHaveFocus();
+    });
+
+    it("does not take the focus from an open form when undoing", async () => {
+      await loaded();
+      await press(removeOf("github.com"));
+      await press(addButton());
+      await tabTo(button("Cancelar"));
+      await userEvent.keyboard("{Control>}z{/Control}");
+      expect(await screen.findByTitle("github.com")).toBeInTheDocument();
+      expect(button("Cancelar")).toHaveFocus();
+    });
+  });
+
+  describe("the form and the focus", () => {
+    const MOVED = { ...SITE, id: "site:example.org", covers: "example.org" };
+
+    it("saves with Enter in the field, and goes back to «Agregar regla»", async () => {
+      answers([LINK], { rules_add: () => Promise.resolve([LINK, SITE]) });
+      await loaded("https://mail.proton.me/inbox");
+      await press(addButton());
+      expect(value()).toHaveFocus();
+      await userEvent.keyboard("github.com{Enter}");
+      expect(calls("rules_add")).toHaveLength(1);
+      expect(screen.queryByRole("form")).toBeNull();
+      expect(addButton()).toHaveFocus();
+    });
+
+    it("is cancelled by Escape, and goes back to «Agregar regla»", async () => {
+      await loaded();
+      await press(addButton());
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("form")).toBeNull();
+      expect(addButton()).toHaveFocus();
+    });
+
+    it.each(["kind", "browser"])("leaves Escape to the open %s list", async (which) => {
+      await loaded();
+      await press(addButton());
+      const opener = which === "kind" ? kindButton() : button("Abrir en");
+      await press(opener);
+      expect(screen.getByRole(which === "kind" ? "menu" : "listbox")).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("menu")).toBeNull();
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(screen.getByRole("form", { name: "Nueva regla" })).toBeInTheDocument();
+      expect(opener).toHaveFocus();
+    });
+
+    it("leaves Escape to the open list of applications", async () => {
+      await loaded();
+      await press(addButton());
+      await press(kindButton());
+      await userEvent.keyboard("{End}{ArrowUp}{Enter}");
+      const box = screen.getByRole("combobox", { name: APP_BOX });
+      expect(box).toHaveFocus();
+      expect(await screen.findByRole("listbox")).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(screen.getByRole("form", { name: "Nueva regla" })).toBeInTheDocument();
+      expect(box).toHaveFocus();
+    });
+
+    it("goes back to the pencil of the row when the edit is cancelled", async () => {
+      await loaded();
+      await press(editOf("github.com"));
+      await userEvent.keyboard("{Escape}");
+      expect(editOf("github.com")).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await press(button("Cancelar"));
+      expect(editOf("github.com")).toHaveFocus();
+    });
+
+    it("goes to the pencil of the row after saving, even under another id", async () => {
+      answers([SITE, LINK], { rules_edit: () => Promise.resolve([MOVED, LINK]) });
+      await loaded();
+      await press(editOf("github.com"));
+      await userEvent.clear(value());
+      await userEvent.keyboard("example.org{Enter}");
+      expect(await screen.findByTitle("example.org")).toBeInTheDocument();
+      expect(editOf("example.org")).toHaveFocus();
+    });
+
+    it("keeps the focus on «Guardar» while it saves, and sends it once", async () => {
+      answers([SITE], { rules_add: () => new Promise(() => {}) });
+      await loaded();
+      await press(addButton());
+      await userEvent.keyboard("a.test");
+      await press(button("Guardar"));
+      expect(button("Guardar")).toHaveAttribute("aria-disabled", "true");
+      expect(button("Guardar")).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      expect(calls("rules_add")).toHaveLength(1);
+    });
+
+    it("cannot be cancelled while it saves", async () => {
+      answers([SITE], { rules_add: () => new Promise(() => {}) });
+      await loaded();
+      await press(addButton());
+      await userEvent.keyboard("a.test{Enter}{Escape}");
+      await press(button("Cancelar"));
+      expect(screen.getByRole("form")).toBeInTheDocument();
+      expect(button("Cancelar")).toHaveFocus();
+    });
+
+    it("opens for Enter held down, and does not send itself", async () => {
+      await loaded();
+      await press(addButton(), "{Enter>3/}");
+      expect(screen.getByRole("form")).toBeInTheDocument();
+      expect(calls("rules_add")).toHaveLength(0);
+      await userEvent.keyboard("{Escape}");
+      await press(editOf("github.com"), "{Enter>3/}");
+      expect(screen.getByRole("form")).toBeInTheDocument();
+      expect(calls("rules_edit")).toHaveLength(0);
+    });
+
+    it("stays on its row when the picker saved another rule meanwhile", async () => {
+      answers([SITE, LINK], { rules_edit: () => Promise.resolve([FROM_TEAMS, SITE, LINK]) });
+      await loaded();
+      await press(editOf("github.com"));
+      await userEvent.keyboard("{Enter}");
+      expect(await screen.findByTitle("teams")).toBeInTheDocument();
+      expect(editOf("github.com")).toHaveFocus();
     });
   });
 
   describe("editing a rule in its place", () => {
     async function edit(of: string) {
-      render(<Rules />);
-      await userEvent.click(
-        await screen.findByRole("button", { name: `Editar la regla de ${of}` }),
-      );
-      return await screen.findByRole("form", {
-        name: `Editar la regla de ${of}`,
-      });
+      await loaded(of);
+      await userEvent.click(editOf(of));
+      return await screen.findByRole("form", { name: `Editar la regla de ${of}` });
     }
 
     it("opens the form with what the rule says", async () => {
       const form = await edit("github.com");
-      expect(within(form).getByRole("radio", { name: "Todo el sitio" })).toBeChecked();
+      expect(kindButton()).toHaveAccessibleName("Cuándo: Todo el sitio");
       expect(within(form).getByRole("textbox", { name: "google.com" })).toHaveValue("github.com");
       expect(within(form).getByRole("button", { name: "Abrir en" })).toHaveTextContent(
         "Chrome · Tu Chrome",
       );
-      expect(within(form).getByText(/conserva su lugar/)).toBeInTheDocument();
+    });
+
+    it("keeps the rule being edited on screen whatever is searched", async () => {
+      await edit("github.com");
+      await userEvent.type(search(), "proton");
+      expect(screen.getByRole("form", { name: /Editar la regla/ })).toBeInTheDocument();
     });
 
     it("starts an app rule on the app kind, with the app typed", async () => {
       const form = await edit("teams");
-      expect(
-        within(form).getByRole("radio", {
-          name: "Los enlaces de una aplicación",
-        }),
-      ).toBeChecked();
+      expect(kindButton()).toHaveAccessibleName("Cuándo: Los enlaces de una aplicación");
       expect(within(form).getByRole("combobox", { name: APP_BOX })).toHaveValue("teams");
     });
 
     it("sends the new rule with the id of the one it rewrites", async () => {
       const form = await edit("github.com");
-      const value = within(form).getByRole("textbox", { name: "google.com" });
-      await userEvent.clear(value);
-      await userEvent.type(value, "example.org");
-      await userEvent.click(within(form).getByRole("radio", { name: "Este dominio" }));
+      const box = within(form).getByRole("textbox", { name: "google.com" });
+      await userEvent.clear(box);
+      await userEvent.type(box, "example.org");
+      await pickKind("Este subdominio");
       await userEvent.click(within(form).getByRole("button", { name: "Abrir en" }));
       await userEvent.click(within(form).getByRole("option", { name: /Firefox/ }));
       await userEvent.click(within(form).getByRole("checkbox", { name: "En ventana privada" }));
@@ -657,44 +910,25 @@ describe("rules", () => {
     });
 
     it("closes with the list the command answered", async () => {
-      invoke.mockImplementation((cmd: string) => {
-        if (cmd === "browsers_list") return Promise.resolve(BROWSERS);
-        if (cmd === "rules_edit") return Promise.resolve([{ ...SITE, covers: "example.org" }]);
-        return Promise.resolve([SITE]);
+      answers([SITE], {
+        rules_edit: () => Promise.resolve([{ ...SITE, covers: "example.org" }]),
       });
-      render(<Rules />);
-      await userEvent.click(
-        await screen.findByRole("button", {
-          name: "Editar la regla de github.com",
-        }),
-      );
-      await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+      await edit("github.com");
+      await userEvent.click(button("Guardar"));
       expect(await screen.findByTitle("example.org")).toBeInTheDocument();
     });
 
     /// What was typed stays, with the reason under it, so it can be mended instead of retyped.
     it("keeps the form open and the refusal under it", async () => {
-      invoke.mockImplementation((cmd: string) => {
-        if (cmd === "browsers_list") return Promise.resolve(BROWSERS);
-        if (cmd === "rules_edit") return Promise.reject("ruleExists");
-        return Promise.resolve([SITE, LINK]);
-      });
-      render(<Rules />);
-      await userEvent.click(
-        await screen.findByRole("button", {
-          name: "Editar la regla de github.com",
-        }),
-      );
-      const form = screen.getByRole("form", {
-        name: "Editar la regla de github.com",
-      });
-      const value = within(form).getByRole("textbox", { name: "google.com" });
-      await userEvent.clear(value);
-      await userEvent.type(value, "gitlab.com");
+      answers([SITE, LINK], { rules_edit: () => Promise.reject("ruleExists") });
+      const form = await edit("github.com");
+      const box = within(form).getByRole("textbox", { name: "google.com" });
+      await userEvent.clear(box);
+      await userEvent.type(box, "gitlab.com");
       await userEvent.click(within(form).getByRole("button", { name: "Guardar" }));
 
       expect(await within(form).findByRole("alert")).toHaveTextContent(/Ya hay una regla/);
-      expect(value).toHaveValue("gitlab.com");
+      expect(box).toHaveValue("gitlab.com");
     });
 
     it("leaves the rule alone when the edit is cancelled", async () => {
@@ -707,9 +941,7 @@ describe("rules", () => {
 
     it("greys the private box once the new browser has no private window", async () => {
       const form = await edit("https://mail.proton.me/inbox");
-      const box = within(form).getByRole("checkbox", {
-        name: "En ventana privada",
-      });
+      const box = within(form).getByRole("checkbox", { name: "En ventana privada" });
       expect(box).toBeChecked();
       await userEvent.click(within(form).getByRole("button", { name: "Abrir en" }));
       await userEvent.click(within(form).getByRole("option", { name: /Plain/ }));
@@ -719,120 +951,80 @@ describe("rules", () => {
   });
 
   describe("testing a link", () => {
-    const WINNER_PROBE = {
+    const HOST = { ...GONE, id: "host:github.com", covers: "github.com", kind: "host" as const };
+    const WON = {
       winner: SITE,
       why: "narrower",
-      also: [
-        {
-          ...GONE,
-          id: "host:github.com",
-          covers: "github.com",
-          kind: "host" as const,
-        },
-      ],
+      also: [HOST],
       site: "github.com",
+      file_type: null,
     };
+    const NONE = { winner: null, why: null, also: [], site: "example.org", file_type: null };
 
-    async function open() {
-      render(<Rules />);
-      await userEvent.click(await screen.findByRole("button", { name: "Probar un enlace" }));
-      return screen.getByRole("textbox", { name: "Enlace que quieres probar" });
+    async function test(link: string, list: unknown[] = [SITE], probe: unknown = WON) {
+      answers(list, { rules_probe: () => Promise.resolve(probe) });
+      mount();
+      await userEvent.type(await screen.findByRole("searchbox"), link);
+      await vi.waitFor(() => expect(probed().textContent).not.toBe(""));
     }
 
-    afterEach(() => vi.useRealTimers());
-
-    it("asks only once the typing has paused, and with the last thing typed", async () => {
-      answers([SITE], { rules_probe: () => Promise.resolve(WINNER_PROBE) });
-      const box = await open();
-      vi.useFakeTimers();
-      fireEvent.change(box, { target: { value: "git" } });
-      await act(async () => {
-        vi.advanceTimersByTime(150);
-      });
-      fireEvent.change(box, { target: { value: "github.com/x" } });
-      await act(async () => {
-        vi.advanceTimersByTime(150);
-      });
-      expect(calls("rules_probe")).toHaveLength(0);
-      await act(async () => {
-        vi.advanceTimersByTime(100);
-      });
-      expect(calls("rules_probe")).toEqual([
-        ["rules_probe", { url: "github.com/x", fromApp: null }],
-      ]);
-    });
-
     it("says where the link would open and why that rule answers", async () => {
-      answers([SITE, LINK], {
-        rules_probe: () => Promise.resolve({ ...WINNER_PROBE, why: "alone", also: [] }),
-      });
-      const box = await open();
-      await userEvent.type(box, "https://github.com/rgdevment");
-
-      const status = await screen.findByRole("status");
-      expect(status).toHaveTextContent("Se abriría en");
-      expect(status).toHaveTextContent("Google Chrome");
-      expect(status).toHaveTextContent("Tu Chrome");
-      expect(status).toHaveTextContent("«Sitio · github.com»");
+      await test("https://github.com/rgdevment", [SITE, LINK], { ...WON, why: "alone", also: [] });
+      expect(calls("rules_probe")).toEqual([
+        ["rules_probe", { url: "https://github.com/rgdevment", fromApp: null }],
+      ]);
+      expect(probed()).toHaveTextContent("Se abriría en");
+      expect(probed()).toHaveTextContent("Chrome · Tu Chrome");
+      expect(probed()).toHaveTextContent("«Sitio · github.com»");
     });
 
-    it("tells the reason apart for each way a rule can win", async () => {
-      const reasons = {
-        alone: "es la única regla que coincide",
-        origin: "una regla «Desde» gana sobre las que miran la dirección",
-        narrower: "es más específica que «Sitio · gitlab.com»",
-        earlier: "es tan específica como «Sitio · gitlab.com» y está antes en la lista",
-      };
-      for (const [why, sentence] of Object.entries(reasons)) {
-        invoke.mockReset();
-        answers([SITE, GONE], {
-          rules_probe: () =>
-            Promise.resolve({
-              winner: SITE,
-              why,
-              also: why === "alone" ? [] : [GONE],
-              site: "x",
-            }),
-        });
-        const { unmount } = render(<Rules />);
-        await userEvent.click(await screen.findByRole("button", { name: "Probar un enlace" }));
-        await userEvent.type(
-          screen.getByRole("textbox", { name: "Enlace que quieres probar" }),
-          "a",
-        );
-        expect(await screen.findByText(new RegExp(sentence))).toBeInTheDocument();
-        unmount();
-      }
+    it("lifts the winner in the list and tags the others as also matching", async () => {
+      await test("github.com/x", [HOST, SITE, LINK]);
+      const winner = document.querySelector(`li[data-row="${SITE.id}"]`) as HTMLElement;
+      const other = document.querySelector(`li[data-row="${HOST.id}"]`) as HTMLElement;
+      expect(within(winner).getByText("Gana")).toBeInTheDocument();
+      expect(winner).toHaveClass("bg-brand-soft");
+      expect(within(other).getByText("También coincide")).toBeInTheDocument();
+      expect(screen.getAllByText("Gana")).toHaveLength(1);
+      expect(shownRules()).toEqual([HOST.id, SITE.id]);
     });
 
-    it("lifts the winner in the list and lists the others as also matching", async () => {
-      answers([SITE, LINK, FROM_TEAMS, GONE], {
-        rules_probe: () => Promise.resolve(WINNER_PROBE),
-      });
-      const box = await open();
-      await userEvent.type(box, "github.com");
-      await screen.findByRole("status");
+    /// Hold "github.com" in their text, and the probe does not answer with them.
+    const NAMES = rule("contains:github.com", { kind: "contains", covers: "github.com/x?a#b" });
 
-      const row = within(theList()).getByTitle("github.com").closest("li") as HTMLElement;
-      expect(within(row).getByText("Gana")).toBeInTheDocument();
-      expect(row.className).toContain("bg-brand-soft");
-      expect(within(theList()).getAllByText("Gana")).toHaveLength(1);
+    it.each(["github.com/x?", "github.com/x?a#", "https://git.test/x"])(
+      "shows for %s the rules the probe answers with, and the ones that hold it",
+      async (link) => {
+        await test(link, [NAMES, SITE, LINK]);
+        const holding = link.startsWith("github") ? [NAMES.id] : [];
+        expect(shownRules()).toEqual([...holding, SITE.id]);
+      },
+    );
 
-      const matches = screen.getByRole("list", {
-        name: "Reglas que coinciden",
-      });
-      expect(within(matches).getAllByRole("listitem")).toHaveLength(2);
-      expect(within(matches).getByText("Gana")).toBeInTheDocument();
-      expect(within(matches).getByText("También coincide")).toBeInTheDocument();
+    it("shows for a bare domain those, and the ones that name it, with no verdict", async () => {
+      await test("github.com", [NAMES, SITE, LINK], { ...WON, why: "alone", also: [] });
+      expect(shownRules()).toEqual([NAMES.id, SITE.id]);
+      expect(within(rowOf("Contiene · github.com/x?a#b")).queryByText("Gana")).toBeNull();
+      expect(screen.queryByText("También coincide")).toBeNull();
+      expect(screen.getAllByText("Gana")).toHaveLength(1);
+    });
+
+    it("keeps the rule being edited on screen under a link it does not match", async () => {
+      answers([SITE, LINK], { rules_probe: () => Promise.resolve(NONE) });
+      await loaded();
+      await userEvent.click(editOf("github.com"));
+      await userEvent.type(search(), "example.org/a");
+      await vi.waitFor(() => expect(probed()).toHaveTextContent("Ninguna regla coincide"));
+      expect(shownRules()).toEqual([SITE.id]);
+      expect(screen.getByRole("form", { name: /Editar la regla/ })).toBeInTheDocument();
     });
 
     it("sends the application the link is said to come from", async () => {
-      answers([SITE, FROM_TEAMS], {
-        rules_probe: () => Promise.resolve(WINNER_PROBE),
-      });
-      const box = await open();
-      await userEvent.type(box, "github.com");
-      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Desde" }), "teams");
+      await test("github.com", [SITE, FROM_TEAMS]);
+      await userEvent.selectOptions(
+        screen.getByRole("combobox", { name: "Aplicación de origen" }),
+        "teams",
+      );
       await vi.waitFor(() =>
         expect(invoke).toHaveBeenLastCalledWith("rules_probe", {
           url: "github.com",
@@ -841,103 +1033,87 @@ describe("rules", () => {
       );
     });
 
-    it("offers no application to choose when no rule names one", async () => {
-      answers([SITE], { rules_probe: () => Promise.resolve(WINNER_PROBE) });
-      await open();
-      expect(screen.queryByRole("combobox", { name: "Desde" })).toBeNull();
-    });
-
-    it("offers to create a rule for the site when nothing matches", async () => {
-      answers([SITE], {
-        rules_probe: () =>
-          Promise.resolve({
-            winner: null,
-            why: null,
-            also: [],
-            site: "example.org",
-          }),
-      });
-      const box = await open();
-      await userEvent.type(box, "https://docs.example.org/a");
-
-      expect(await screen.findByText("Ninguna regla coincide")).toBeInTheDocument();
-      expect(screen.getByText(/te preguntará dónde abrirlo/)).toBeInTheDocument();
-      expect(screen.queryByRole("list", { name: "Reglas que coinciden" })).toBeNull();
-
-      await userEvent.click(
-        screen.getByRole("button", {
-          name: "Crear una regla para example.org",
+    it("stops asking about an app once its last rule is gone", async () => {
+      store([SITE, FROM_TEAMS], { rules_probe: () => Promise.resolve(NONE) });
+      await loaded();
+      await userEvent.type(search(), "example.org");
+      await userEvent.selectOptions(screen.getByRole("combobox"), "teams");
+      await userEvent.clear(search());
+      await userEvent.click(removeOf("teams"));
+      await userEvent.type(search(), "example.org");
+      await vi.waitFor(() =>
+        expect(invoke).toHaveBeenLastCalledWith("rules_probe", {
+          url: "example.org",
+          fromApp: null,
         }),
       );
-      const form = screen.getByRole("form", { name: "Nueva regla" });
-      expect(within(form).getByRole("textbox", { name: "google.com" })).toHaveValue("example.org");
-      expect(within(form).getByRole("radio", { name: "Todo el sitio" })).toBeChecked();
+      expect(screen.queryByRole("combobox")).toBeNull();
     });
 
-    it("warns that the winning rule can no longer open where it points", async () => {
-      answers([GONE], {
-        rules_probe: () =>
-          Promise.resolve({
-            winner: GONE,
-            why: "alone",
-            also: [],
-            site: "gitlab.com",
-          }),
+    it("offers no application to choose when no rule names one", async () => {
+      await test("github.com");
+      expect(screen.queryByRole("combobox")).toBeNull();
+    });
+
+    it("offers to create a rule for the site, and goes to the search once saved", async () => {
+      const added = { ...SITE, id: "site:example.org", covers: "example.org" };
+      answers([SITE], {
+        rules_probe: () => Promise.resolve(NONE),
+        rules_add: () => Promise.resolve([SITE, added]),
       });
-      const box = await open();
-      await userEvent.type(box, "gitlab.com");
-      expect(await screen.findByText(/ya no puede abrir el enlace en brave/)).toBeInTheDocument();
-      expect(screen.queryByText("Se abriría en")).toBeNull();
+      await loaded();
+      await userEvent.type(search(), "https://docs.example.org/a");
+      const create = await screen.findByRole("button", {
+        name: "Crear una regla para example.org",
+      });
+      await press(create);
+      expect(kindButton()).toHaveAccessibleName("Cuándo: Todo el sitio");
+      expect(value()).toHaveValue("example.org");
+      await userEvent.keyboard("{Enter}");
+      expect(screen.queryByRole("form")).toBeNull();
+      expect(search()).toHaveFocus();
+      expect(search()).toHaveValue("https://docs.example.org/a");
     });
 
-    it("says why a link that is not one is refused, and clears the lifted rule", async () => {
+    it("goes back to the offer when the new rule is cancelled", async () => {
+      answers([SITE], { rules_probe: () => Promise.resolve(NONE) });
+      await loaded();
+      await userEvent.type(search(), "example.org");
+      const offer = "Crear una regla para example.org";
+      await press(await screen.findByRole("button", { name: offer }));
+      await userEvent.keyboard("{Escape}");
+      expect(button(offer)).toHaveFocus();
+    });
+
+    it("offers a rule for the type of a document", async () => {
+      await test("/home/a/b.pdf", [SITE], { ...NONE, site: "", file_type: "pdf" });
+      await userEvent.click(button("Crear una regla para .pdf"));
+      expect(kindButton()).toHaveAccessibleName("Cuándo: Un tipo de archivo");
+      expect(screen.getByRole("textbox", { name: "pdf, html, svg…" })).toHaveValue("pdf");
+    });
+
+    it("says why a link is refused, and clears the lifted rule", async () => {
       let refuse = false;
       answers([SITE], {
-        rules_probe: () =>
-          refuse ? Promise.reject("ruleValueNotUrl") : Promise.resolve(WINNER_PROBE),
+        rules_probe: () => (refuse ? Promise.reject("ruleValueNotUrl") : Promise.resolve(WON)),
       });
-      const box = await open();
-      await userEvent.type(box, "github.com");
-      await screen.findByRole("status");
-      expect(within(theList()).getByText("Gana")).toBeInTheDocument();
+      await loaded();
+      await userEvent.type(search(), "github.com");
+      expect(await screen.findByText("Gana")).toBeInTheDocument();
 
       refuse = true;
-      await userEvent.type(box, " nope");
+      await userEvent.type(search(), "/nope");
       expect(await screen.findByText(/Eso no es una dirección completa/)).toBeInTheDocument();
-      expect(screen.queryByRole("status")).toBeNull();
-      expect(within(theList()).queryByText("Gana")).toBeNull();
-    });
-
-    it("asks nothing for an empty box", async () => {
-      answers([SITE], { rules_probe: () => Promise.resolve(WINNER_PROBE) });
-      const box = await open();
-      await userEvent.type(box, "a");
-      await screen.findByRole("status");
-      await userEvent.clear(box);
-      await vi.waitFor(() => expect(screen.queryByRole("status")).toBeNull());
-    });
-
-    it("closes the panel, and the rule it lifted goes back to being one of the list", async () => {
-      answers([SITE], { rules_probe: () => Promise.resolve(WINNER_PROBE) });
-      const box = await open();
-      await userEvent.type(box, "github.com");
-      await screen.findByRole("status");
-
-      await userEvent.click(screen.getByRole("button", { name: "Cerrar la prueba" }));
-      expect(screen.queryByRole("textbox", { name: "Enlace que quieres probar" })).toBeNull();
+      expect(screen.queryByText("Se abriría en")).toBeNull();
       expect(screen.queryByText("Gana")).toBeNull();
     });
 
-    it("closes with Escape and toggles from the same button that opened it", async () => {
-      const box = await open();
-      await userEvent.type(box, "{Escape}");
-      expect(screen.queryByRole("textbox", { name: "Enlace que quieres probar" })).toBeNull();
-
-      const opener = screen.getByRole("button", { name: "Probar un enlace" });
-      await userEvent.click(opener);
-      expect(opener).toHaveAttribute("aria-pressed", "true");
-      await userEvent.click(opener);
-      expect(opener).toHaveAttribute("aria-pressed", "false");
+    it("takes the answer and the lifted rule away with the search", async () => {
+      await test("github.com");
+      expect(screen.getByText("Gana")).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      expect(probed()).toBeNull();
+      expect(screen.queryByText("Gana")).toBeNull();
     });
   });
 });

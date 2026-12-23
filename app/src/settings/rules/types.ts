@@ -49,6 +49,11 @@ export type Probe = {
   file_type: string | null;
 };
 
+/// A rule just deleted, as the disk had it: only to be handed back, never read.
+export type Removed = { at: number; rule: unknown };
+
+export type Removal = { rules: RuleView[]; removed: Removed | null };
+
 /// «From» whenever an app is named, whatever else the rule covers.
 export type Family =
   | "app"
@@ -58,11 +63,11 @@ export type Family =
   | "contains"
   | "host"
   | "site"
-  | "file_type";
+  | "file_type"
+  | "any";
 
 export function familyOf(rule: RuleView): Family {
-  if (rule.source_app) return "app";
-  return rule.kind === "any" ? "site" : rule.kind;
+  return rule.source_app ? "app" : rule.kind;
 }
 
 export const FAMILY_LABEL: Record<Family, Key> = {
@@ -74,7 +79,30 @@ export const FAMILY_LABEL: Record<Family, Key> = {
   host: "kindHost",
   site: "kindSite",
   file_type: "kindFileType",
+  any: "kindAny",
 };
+
+/// From the rules that win over the rest to the ones that give way. A site and a type of file weigh
+/// the same and never meet: a document has no site.
+const GROUPS: { label: Key; holds: Family[] }[] = [
+  { label: "groupApp", holds: ["app"] },
+  { label: "groupUrl", holds: ["url"] },
+  { label: "groupText", holds: ["prefix", "suffix", "contains"] },
+  { label: "groupHost", holds: ["host"] },
+  { label: "groupSite", holds: ["site"] },
+  { label: "groupFileType", holds: ["file_type"] },
+  { label: "kindAny", holds: ["any"] },
+];
+
+export type Group = { label: Key; rules: RuleView[] };
+
+/// Rules come ranked, and each group keeps that order.
+export function grouped(rules: RuleView[]): Group[] {
+  return GROUPS.map(({ label, holds }) => ({
+    label,
+    rules: rules.filter((rule) => holds.includes(familyOf(rule))),
+  })).filter((group) => group.rules.length > 0);
+}
 
 export function covers(rule: RuleView): string {
   if (rule.source_app && rule.kind === "any") return rule.source_app;
