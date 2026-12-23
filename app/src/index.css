@@ -381,6 +381,7 @@ body {
 .look-stage {
   --grow: max(1, var(--zoom) * 0.96);
   --look-ring: var(--solid);
+  --look-rim: rgb(255 255 255 / 0.9);
   --look-label: calc(12.5px * var(--zoom));
   --look-small: calc(12px * var(--zoom));
   --look-body: calc(13px * var(--zoom));
@@ -397,6 +398,7 @@ body {
 
 .dark .look-stage {
   --look-ring: var(--card);
+  --look-rim: rgb(255 255 255 / 0.18);
 }
 
 .look-stage[data-style="bear"] {
@@ -445,6 +447,16 @@ body {
   );
   backdrop-filter: blur(24px) saturate(1.4);
   box-shadow: 0 10px 34px rgb(0 0 0 / 0.3);
+}
+
+.look-picker::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 15%;
+  right: 15%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--look-rim), transparent);
 }
 
 .look-stage[data-style="bear"] .look-picker,
@@ -1105,11 +1117,10 @@ body {
 }
 
 .look-track span {
-  min-width: 0;
-  flex: 1;
+  flex: 1 0 auto;
   display: grid;
   place-items: center;
-  overflow: hidden;
+  padding: 0 4.5px;
   border-radius: var(--r-ctl);
 }
 
