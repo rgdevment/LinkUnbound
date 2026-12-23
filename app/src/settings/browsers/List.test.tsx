@@ -387,7 +387,7 @@ describe("browsers", () => {
     const row = rowOf("Con foto");
     expect(row.querySelector('img[src="data:image/png;base64,AAAA"]')).not.toBeNull();
     const initial = screen.getByText("T");
-    expect(initial).toHaveStyle({ background: "#3b74f2" });
+    expect(initial.previousElementSibling).toHaveAttribute("fill", "#3b74f2");
     expect(screen.queryByText("P")).toBeNull();
   });
 
@@ -428,12 +428,10 @@ describe("browsers", () => {
     answers([CHROME_ALL, { ...CHROME, id: "two", name: "Dos", profiles: CHROME.profiles }]);
     show();
     await loaded();
-    const avatars = screen.getAllByText(/^[PT]$/);
-    expect(avatars).toHaveLength(4);
-    expect(avatars[0].className).not.toContain("opacity-35");
-    expect(avatars[1].className).not.toContain("opacity-35");
-    expect(avatars[2].className).not.toContain("opacity-35");
-    expect(avatars[3].className).toContain("opacity-35");
+    const dimmed = screen
+      .getAllByText(/^[PT]$/)
+      .map((initial) => initial.closest(".opacity-35") !== null);
+    expect(dimmed).toEqual([false, false, false, true]);
   });
 
   it("shows no avatars for a browser without profiles", async () => {

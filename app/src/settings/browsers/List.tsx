@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSpoken, useWords, type Words } from "../../i18n";
 import { saidPlainly } from "../../refusal";
-import { BrowserIcon } from "../DestinationFace";
+import { BrowserIcon, ProfileFace } from "../DestinationFace";
 import { returnTo, type Spot, spotOf } from "../focus";
 import KeepFocus from "../KeepFocus";
 import {
@@ -79,20 +79,9 @@ function Avatar({ profile, above }: { profile: ProfileView; above: number }) {
       className="relative -ml-1 h-[22px] w-[22px] shrink-0 rounded-full bg-card shadow-[0_0_0_2px_var(--card)] first:ml-0"
       style={{ zIndex: above }}
     >
-      {profile.picture ? (
-        <img
-          src={profile.picture}
-          alt=""
-          className={`h-full w-full rounded-full object-cover ${profile.hidden ? "opacity-35" : ""}`}
-        />
-      ) : (
-        <span
-          className={`grid h-full w-full place-items-center rounded-full text-xs font-bold text-white ${profile.hidden ? "opacity-35" : ""}`}
-          style={{ background: profile.color }}
-        >
-          {profile.initial}
-        </span>
-      )}
+      <span className={`block ${profile.hidden ? "opacity-35" : ""}`}>
+        <ProfileFace profile={profile} size={22} />
+      </span>
     </span>
   );
 }

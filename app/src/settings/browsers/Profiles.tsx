@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useState } from "react";
 import { useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
+import { ProfileFace } from "../DestinationFace";
 import KeepFocus from "../KeepFocus";
 import { useTell } from "../Live";
 import { Button, Card, Section, Switch, Tag, Text } from "../parts";
@@ -76,20 +77,6 @@ function GuardedNote({
   );
 }
 
-function Badge({ profile }: { profile: ProfileView }) {
-  if (profile.picture)
-    return <img src={profile.picture} alt="" className="h-7 w-7 shrink-0 rounded-full" />;
-  return (
-    <span
-      aria-hidden="true"
-      style={profile.color ? { background: profile.color } : undefined}
-      className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-mut text-sm font-semibold text-white"
-    >
-      {profile.initial}
-    </span>
-  );
-}
-
 const FIRST = "default";
 
 function ProfileRow({
@@ -138,7 +125,7 @@ function ProfileRow({
         }
         className={`shrink-0 cursor-pointer rounded-full ${off ? "opacity-55" : ""}`}
       >
-        <Badge profile={p} />
+        <ProfileFace profile={p} size={28} />
       </button>
       <div className={`min-w-0 flex-1 ${off ? "opacity-55" : ""}`} title={meta}>
         <Text kind="title" className="truncate">
