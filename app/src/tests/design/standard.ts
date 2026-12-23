@@ -641,12 +641,6 @@ export const EXCEPTIONS: Exception[] = [
   },
   {
     file: "settings/Defaults.tsx",
-    tag: "h-[22px] w-[22px]",
-    allows: ["text-xs", "font-bold", "text-brand"],
-    why: "the number of a step, drawn as a mark",
-  },
-  {
-    file: "settings/Defaults.tsx",
     tag: "key={sofar}",
     allows: ["text"],
     why: "a piece of a path, inside the text that holds the whole of it",

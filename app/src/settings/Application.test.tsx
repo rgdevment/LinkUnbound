@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Application from "./Application";
+import Live from "./Live";
 
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({
@@ -52,7 +53,33 @@ function waiting(waits: string, held: string | null = null) {
 }
 
 function mount() {
-  render(<Application startsWithSystem startupIsOurs onSystem={() => {}} onLanguage={() => {}} />);
+  render(
+    <Live>
+      <main>
+        <Application startsWithSystem startupIsOurs onSystem={() => {}} onLanguage={() => {}} />
+      </main>
+    </Live>,
+  );
+}
+
+async function tabTo(target: HTMLElement) {
+  for (let pressed = 0; pressed < 20 && document.activeElement !== target; pressed++) {
+    await userEvent.tab();
+  }
+  expect(target).toHaveFocus();
+}
+
+/// Answers as Rust does: what was saved is what comes back.
+function keeps(held: string | null = "Alt+Shift+L") {
+  invoke.mockImplementation(
+    (_cmd: string, args?: { prefs?: typeof PREFS; source?: string | null }) =>
+      Promise.resolve({
+        prefs: args?.prefs ?? { ...PREFS, update_source: args?.source },
+        shortcut_held: held,
+        shortcut_waits: null,
+        installs_here: true,
+      }),
+  );
 }
 
 describe("on a Mac", () => {
@@ -344,7 +371,7 @@ describe("application settings", () => {
     expect(
       await screen.findByText("El atajo se desconectó y ya no abre TaBear"),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Presiona el botón/)).toBeNull();
+    expect(screen.queryByText(/Presiona una combinación/)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Reconectar" }));
     expect(invoke).toHaveBeenCalledWith("prefs_shortcut_confirm");
   });
@@ -364,7 +391,7 @@ describe("application settings", () => {
       answers(PREFS, "Alt+Shift+L");
       await act(() => vi.advanceTimersByTimeAsync(1500));
       expect(screen.queryByText("El atajo se desconectó y ya no abre TaBear")).toBeNull();
-      expect(screen.getByText(/Presiona el botón/)).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Reconectar" })).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -372,7 +399,8 @@ describe("application settings", () => {
 
   it("reads the shortcut again when the window comes back to the front", async () => {
     mount();
-    expect(await screen.findByText(/Presiona el botón/)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Alt+Shift+L" })).toBeInTheDocument();
+    expect(screen.queryByText("El atajo se desconectó y ya no abre TaBear")).toBeNull();
     waiting("lost");
     await act(async () => {
       window.dispatchEvent(new Event("focus"));
@@ -410,7 +438,7 @@ describe("application settings", () => {
 
       answers(PREFS, "Alt+Shift+L");
       await act(() => vi.advanceTimersByTimeAsync(1500));
-      expect(screen.getByText(/Presiona el botón/)).toBeTruthy();
+      expect(screen.queryByText(/Falta confirmar el atajo/)).toBeNull();
       invoke.mockClear();
       await act(() => vi.advanceTimersByTimeAsync(10_000));
       expect(invoke).not.toHaveBeenCalled();
@@ -458,7 +486,7 @@ describe("on Linux", () => {
     mount();
     await screen.findByRole("combobox", { name: "Idioma de la aplicación" });
     expect(screen.getByText("Actualizaciones")).toBeInTheDocument();
-    expect(screen.queryByText("Instalar las actualizaciones solas")).toBeNull();
+    expect(screen.queryByRole("switch", { name: "Instalar las actualizaciones solas" })).toBeNull();
   });
 });
 
@@ -549,5 +577,136 @@ describe("the own update source", () => {
     await userEvent.type(box, "http://nope");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect(await screen.findByText(/Esa dirección no sirve/)).toBeInTheDocument();
+  });
+});
+
+describe("the two sections", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+    answers();
+  });
+
+  it("are General and Actualizaciones, each holding its own controls", async () => {
+    mount();
+    const general = (await screen.findByRole("heading", { name: "General" })).closest("section");
+    const updates = screen.getByRole("heading", { name: "Actualizaciones" }).closest("section");
+    if (!general || !updates) throw new Error("no section");
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2);
+    expect(within(general).getByRole("combobox")).toBeInTheDocument();
+    expect(within(general).getByRole("button", { name: "Alt+Shift+L" })).toBeInTheDocument();
+    expect(within(general).getAllByRole("switch")).toHaveLength(2);
+    expect(within(updates).getAllByRole("switch")).toHaveLength(2);
+    expect(within(updates).getByRole("textbox")).toBeInTheDocument();
+  });
+});
+
+describe("the shortcut, by keyboard", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+    keeps();
+  });
+
+  async function capturing() {
+    mount();
+    const capture = await screen.findByRole("button", { name: "Alt+Shift+L" });
+    await tabTo(capture);
+    await userEvent.keyboard("{Enter}");
+    expect(capture).toHaveTextContent("Presiona…");
+    return capture;
+  }
+
+  const saved = () => invoke.mock.calls.filter(([cmd]) => cmd === "prefs_set");
+
+  it("says out loud that it is waiting for a combination", async () => {
+    await capturing();
+    const said = screen.getAllByText("Presiona una combinación, o Esc para cancelar");
+    expect(said.some((one) => one.closest('[role="status"]'))).toBe(true);
+  });
+
+  it("lets Tab go on to the next control, keeping the shortcut", async () => {
+    const capture = await capturing();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Quitar" })).toHaveFocus();
+    expect(capture).toHaveTextContent("Alt+Shift+L");
+    expect(saved()).toHaveLength(0);
+  });
+
+  it("lets Shift+Tab go back, keeping the shortcut", async () => {
+    const capture = await capturing();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole("switch", { name: "Iniciar con el sistema" })).toHaveFocus();
+    expect(capture).toHaveTextContent("Alt+Shift+L");
+    expect(saved()).toHaveLength(0);
+  });
+
+  it("is left with Escape, keeping the shortcut and the focus", async () => {
+    const capture = await capturing();
+    await userEvent.keyboard("{Escape}");
+    expect(capture).toHaveTextContent("Alt+Shift+L");
+    expect(capture).toHaveFocus();
+    expect(saved()).toHaveLength(0);
+  });
+
+  it("takes Ctrl+Alt+Tab as a combination like any other", async () => {
+    const capture = await capturing();
+    await userEvent.keyboard("{Control>}{Alt>}{Tab}{/Alt}{/Control}");
+    expect(invoke).toHaveBeenCalledWith("prefs_set", {
+      prefs: { ...PREFS, shortcut: "Control+Alt+Tab" },
+    });
+    expect(await screen.findByRole("button", { name: "Control+Alt+Tab" })).toBe(capture);
+    expect(capture).toHaveFocus();
+  });
+
+  it("hands the focus to the capture button once Quitar is gone", async () => {
+    mount();
+    await tabTo(await screen.findByRole("button", { name: "Quitar" }));
+    await userEvent.keyboard("{Enter}");
+    const capture = await screen.findByRole("button", { name: "Elegir" });
+    expect(screen.queryByRole("button", { name: "Quitar" })).toBeNull();
+    expect(capture).toHaveFocus();
+  });
+
+  it("hands the focus to the capture button once Reconectar is gone", async () => {
+    waiting("lost", "Alt+Shift+L");
+    mount();
+    await tabTo(await screen.findByRole("button", { name: "Reconectar" }));
+    keeps();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.queryByRole("button", { name: "Reconectar" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Alt+Shift+L" })).toHaveFocus();
+  });
+});
+
+describe("saving the source, by keyboard", () => {
+  const source = () => screen.findByRole("textbox", { name: "Fuente propia de actualizaciones" });
+
+  beforeEach(() => {
+    invoke.mockReset();
+    keeps();
+  });
+
+  it("moves the focus to the field when the button turns off", async () => {
+    mount();
+    const box = await source();
+    await tabTo(box);
+    await userEvent.keyboard("https://mirror.example.org/u");
+    await userEvent.tab();
+    const save = screen.getByRole("button", { name: "Guardar" });
+    expect(save).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(invoke).toHaveBeenCalledWith("update_source_set", {
+      source: "https://mirror.example.org/u",
+    });
+    expect(save).toBeDisabled();
+    expect(box).toHaveFocus();
+  });
+
+  it("does nothing on Enter in the field while nothing changed", async () => {
+    mount();
+    const box = await source();
+    await tabTo(box);
+    await userEvent.keyboard("{Enter}");
+    expect(invoke).not.toHaveBeenCalledWith("update_source_set", expect.anything());
+    expect(box).toHaveFocus();
   });
 });

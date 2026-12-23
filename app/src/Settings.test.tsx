@@ -392,10 +392,14 @@ describe("settings", () => {
     );
     await opened();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Abrir TaBear en Configuración de Windows" }),
+      await screen.findByRole("button", { name: "Abrir Configuración de Windows" }),
     );
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("system_open_default_apps"));
-    expect(screen.getByText("TaBear recibe 0 de 1 tipos")).toBeInTheDocument();
+    expect(await screen.findByText("Esperando a Windows…")).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(await screen.findByText("TaBear recibe 0 de 1 tipos")).toBeInTheDocument();
     expect(screen.queryByText(/Algo salió mal/)).toBeNull();
   });
 
@@ -414,7 +418,7 @@ describe("settings", () => {
     );
     await opened();
     const choose = await screen.findByRole("button", {
-      name: "Abrir TaBear en Configuración de Windows",
+      name: "Abrir Configuración de Windows",
     });
     await userEvent.click(choose);
     expect(await screen.findByText(/panel refused/)).toBeInTheDocument();

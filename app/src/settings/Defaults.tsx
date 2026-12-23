@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
 import bear from "../assets/tabear.svg";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { platform } from "../platform";
@@ -7,13 +7,27 @@ import { saidPlainly } from "../refusal";
 import {
   type Association,
   type Health,
+  type Owner,
   receivesEverything,
   type SystemState,
   useChooseUs,
 } from "../system";
-import { type AppChoice, OfferedApps, useFileApps } from "./Apps";
+import { type FileApps, OfferedApps, useFileApps } from "./Apps";
 import ConfirmDialog from "./ConfirmDialog";
-import { Button, Card, Line, Notice, PageHead, Problem, Section, Tag, Text } from "./parts";
+import KeepFocus from "./KeepFocus";
+import {
+  Button,
+  Card,
+  IconButton,
+  Line,
+  Notice,
+  PageHead,
+  Problem,
+  Section,
+  Tag,
+  Text,
+} from "./parts";
+import { useToast } from "./Toasts";
 import { downloadPage } from "./update";
 
 /// Only the one field this screen touches; the rest travels back untouched.
@@ -97,48 +111,49 @@ function Legacy1x({ onRetired }: { onRetired: () => void }) {
       .catch((e: unknown) => setProblem(saidPlainly(language, e)));
   };
 
-  if (away) return null;
-
   return (
-    <div role="status">
-      {found && (
-        <Notice title={t("legacyTitle", { version: found.version ?? "1.x" })}>
-          <Text kind="text" className="mt-1">
-            {t("legacyBody")}
-          </Text>
-          <Text kind="data" className="mt-1 break-words">
-            <Wrappable path={found.path} />
-          </Text>
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Button kind="primary" small onClick={retire}>
-              {t("legacyGo")}
-            </Button>
-            <Button small onClick={() => setAway(true)}>
-              {t("legacyLater")}
-            </Button>
-          </div>
-          {problem && (
-            <div className="mt-2.5">
-              <Text kind="problem">{problem}</Text>
-              <Button
-                small
-                className="mt-1.5"
-                onClick={() => invoke("system_reveal_legacy").catch(noop)}
-              >
-                {t("legacyReveal")}
-              </Button>
-            </div>
+    <KeepFocus>
+      {!away && (
+        <div role="status">
+          {found && (
+            <Notice title={t("legacyTitle", { version: found.version ?? "1.x" })}>
+              <Text kind="text" className="mt-1">
+                {t("legacyBody")}
+              </Text>
+              <Text kind="data" className="mt-1 break-words">
+                <Wrappable path={found.path} />
+              </Text>
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Button kind="primary" small onClick={retire}>
+                  {t("legacyGo")}
+                </Button>
+                <Button small onClick={() => setAway(true)}>
+                  {t("legacyLater")}
+                </Button>
+              </div>
+              {problem && (
+                <div className="mt-2.5">
+                  <Text kind="problem">{problem}</Text>
+                  <Button
+                    small
+                    className="mt-1.5"
+                    onClick={() => invoke("system_reveal_legacy").catch(noop)}
+                  >
+                    {t("legacyReveal")}
+                  </Button>
+                </div>
+              )}
+            </Notice>
           )}
-        </Notice>
+          {retired && <Text kind="good">{t("legacyGone")}</Text>}
+        </div>
       )}
-      {retired && <Text kind="good">{t("legacyGone")}</Text>}
-    </div>
+    </KeepFocus>
   );
 }
+
 /// What a type is, in a word, under its own name: the extension says little to most people.
 const KIND: Record<string, Key> = {
-  http: "defaultsKindLinks",
-  https: "defaultsKindLinks",
   ".htm": "defaultsKindWebFile",
   ".html": "defaultsKindWebFile",
   ".shtml": "defaultsKindWebFile",
@@ -152,27 +167,39 @@ const KIND: Record<string, Key> = {
   ".pdf": "defaultsKindDocument",
 };
 
-function Steps() {
+type Group = { id: "links" | "pages" | "optional"; title: Key; types: Association[] };
+
+/// The types by what they are to a person: what is clicked, what is saved, and what can be left out.
+function groupsOf(associations: Association[]): Group[] {
+  const groupOf = (a: Association): Group["id"] => {
+    if (a.optional) return "optional";
+    return a.scheme.startsWith(".") ? "pages" : "links";
+  };
+  const groups: Omit<Group, "types">[] = [
+    { id: "links", title: "defaultsKindLinks" },
+    { id: "pages", title: "defaultsPages" },
+    { id: "optional", title: "defaultsOptionals" },
+  ];
+  return groups
+    .map((group) => ({ ...group, types: associations.filter((a) => groupOf(a) === group.id) }))
+    .filter((group) => group.types.length > 0);
+}
+
+/// The one application that opens every type of the list, if it is a single one.
+function onlyOwner(types: Association[]): Owner | null {
+  const owner = types[0]?.owner ?? null;
+  return types.every((a) => !a.held && a.owner && a.owner.name === owner?.name) ? owner : null;
+}
+
+function Guide() {
   const t = useWords();
   return (
-    <div className="border-t border-hair px-4 py-3.5">
-      <ol className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2.5">
-        {(["defaultsStep1", "defaultsStep2", "defaultsStep3"] as const).map((step, at) => (
-          <Text as="li" kind="text" key={step} className="flex items-start gap-2.5">
-            <span
-              aria-hidden="true"
-              className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand"
-            >
-              {at + 1}
-            </span>
-            <span>{t(step)}</span>
-          </Text>
-        ))}
-      </ol>
+    <div className="border-t border-hair px-4 py-3">
+      <Text kind="text">{t("defaultsHow")}</Text>
       <Button
         kind="ghost"
         small
-        className="mt-2"
+        className="mt-1 -ml-[9px]"
         onClick={() => invoke("welcome_show").catch(noop)}
       >
         {t("pendingGuide")}
@@ -181,69 +208,132 @@ function Steps() {
   );
 }
 
-function Row({
-  association,
-  onChoose,
-  offered,
-  onOffer,
-}: {
-  association: Association;
-  onChoose: () => void;
-  offered?: AppChoice[];
-  onOffer: (app: AppChoice) => void;
-}) {
+function OpenedBy({ owner }: { owner: Owner }) {
   const t = useWords();
-  const { scheme, held, owner, optional } = association;
-  const kind = KIND[scheme];
-  const under = [kind && t(kind), optional && t("defaultsOptional")].filter(Boolean).join(" · ");
-  // tabear writes only the links and web pages on macOS and Linux; Windows takes each type in
-  // its own panel, so there every row it does not hold can be sent there.
-  const choosable = !held && (platform().choosing === "in-system-settings" || !optional);
   return (
-    <div className="border-hair px-3.5 py-2.5 not-first:border-t">
-      <div className="flex min-h-8 items-center gap-3">
+    <span className="flex min-w-0 items-center gap-2">
+      {owner.icon ? (
+        <img src={owner.icon} alt="" className="h-5 w-5 shrink-0" />
+      ) : (
+        <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-ctl bg-fill-h" />
+      )}
+      <Text as="span" kind="text" className="truncate">
+        {t("defaultsOpenedBy", { app: owner.name })}
+      </Text>
+    </span>
+  );
+}
+
+function WhoOpens({ types }: { types: Association[] }) {
+  const t = useWords();
+  const owner = onlyOwner(types);
+  if (types.every((a) => a.held)) return <Tag tone="good">{t("defaultsByTabear")}</Tag>;
+  if (owner) return <OpenedBy owner={owner} />;
+  const nobody = types.every((a) => !a.held && !a.owner);
+  return (
+    <Text as="span" kind="note">
+      {t(nobody ? "defaultsNoOwner" : "defaultsMixed")}
+    </Text>
+  );
+}
+
+function TypeRow({ association, children }: { association: Association; children?: ReactNode }) {
+  const t = useWords();
+  const { scheme, held, owner } = association;
+  const kind = KIND[scheme];
+  return (
+    <li className="py-1.5">
+      <div className="flex min-h-7 items-center gap-3">
         <div className="w-[150px] shrink-0">
           <Text kind="code">{scheme}</Text>
-          {under && <Text kind="note">{under}</Text>}
+          {kind && <Text kind="note">{t(kind)}</Text>}
         </div>
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          {held ? (
-            <>
-              <img src={bear} alt="" className="h-5 w-5 shrink-0" />
-              <Text as="span" kind="text" className="truncate">
-                {t("defaultsByTabear")}
-              </Text>
-            </>
-          ) : owner ? (
-            <>
-              {owner.icon ? (
-                <img src={owner.icon} alt="" className="h-5 w-5 shrink-0" />
-              ) : (
-                <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-ctl bg-fill-h" />
-              )}
-              <Text as="span" kind="text" className="truncate">
-                {t("defaultsOpenedBy", { app: owner.name })}
-              </Text>
-            </>
-          ) : (
-            <Text as="span" kind="note" className="truncate">
-              {t("defaultsNoOwner")}
+        {held && (
+          <span className="flex min-w-0 items-center gap-2">
+            <img src={bear} alt="" className="h-5 w-5 shrink-0" />
+            <Text as="span" kind="text" className="truncate">
+              {t("defaultsByTabear")}
             </Text>
-          )}
-        </div>
-        {held ? (
-          <Tag tone="good">TaBear</Tag>
-        ) : (
-          choosable && (
-            <Button small onClick={onChoose} aria-label={`${t("defaultsChange")} · ${scheme}`}>
-              {t("defaultsChange")}
-            </Button>
-          )
+          </span>
+        )}
+        {!held && owner && <OpenedBy owner={owner} />}
+        {!held && !owner && (
+          <Text as="span" kind="note" className="truncate">
+            {t("defaultsNoOwner")}
+          </Text>
         )}
       </div>
-      {offered && (
-        <div className="mt-1.5 pl-[162px]">
-          <OfferedApps kind={scheme.slice(1)} apps={offered} onToggle={onOffer} />
+      {children && <div className="mt-1 pl-[162px]">{children}</div>}
+    </li>
+  );
+}
+
+function GroupRow({ group, fileApps }: { group: Group; fileApps: FileApps }) {
+  const t = useWords();
+  const [open, setOpen] = useState(false);
+  const inside = useId();
+  const title = t(group.title);
+  const offeredFor = (scheme: string) =>
+    scheme.startsWith(".") ? fileApps.byKind.get(scheme.slice(1)) : undefined;
+  const offers = group.types.some((a) => offeredFor(a.scheme));
+  return (
+    <div className="border-hair not-first:border-t">
+      <div className="flex min-h-[52px] items-center gap-3 px-3.5 py-[11px]">
+        <div className="min-w-0 flex-1">
+          <Text kind="title">{title}</Text>
+          <div className="mt-1 flex flex-wrap gap-1">
+            {group.types.map((a) => (
+              <Tag key={a.scheme} tone={a.held ? "good" : "plain"}>
+                {a.scheme}
+              </Tag>
+            ))}
+          </div>
+        </div>
+        <WhoOpens types={group.types} />
+        <IconButton
+          aria-expanded={open}
+          aria-controls={open ? inside : undefined}
+          aria-label={t("defaultsEachType", { group: title })}
+          onClick={() => setOpen(!open)}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="size-4"
+          >
+            <path d={open ? "m6 9 6 6 6-6" : "m9 6 6 6-6 6"} />
+          </svg>
+        </IconButton>
+      </div>
+      {open && (
+        <div id={inside} className="border-t border-hair px-3.5 py-2">
+          {offers && (
+            <Text kind="note" className="py-1">
+              {t("defaultsAppsNote")}
+            </Text>
+          )}
+          <ul>
+            {group.types.map((a) => {
+              const apps = offeredFor(a.scheme);
+              const kind = a.scheme.slice(1);
+              return (
+                <TypeRow key={a.scheme} association={a}>
+                  {apps && (
+                    <OfferedApps
+                      kind={kind}
+                      apps={apps}
+                      onToggle={(app) => fileApps.toggle(kind, app)}
+                    />
+                  )}
+                </TypeRow>
+              );
+            })}
+          </ul>
         </div>
       )}
     </div>
@@ -261,31 +351,33 @@ function TeamsAndOutlook() {
   useEffect(() => {
     void invoke<Noticed>("prefs_get").then(setNoticed).catch(noop);
   }, []);
-  if (!noticed || noticed.prefs.edge_warning_dismissed) return null;
   const understood = () => {
+    if (!noticed) return;
     const prefs = { ...noticed.prefs, edge_warning_dismissed: true };
     setNoticed({ prefs });
     void invoke("prefs_set", { prefs }).catch(noop);
   };
   return (
-    <Section title={t("defaultsTeamsTitle")}>
-      <Card>
-        <Line title={t("defaultsTeamsLine")} note={t("defaultsTeamsNote")}>
-          <Button small aria-expanded={open} onClick={() => setOpen(!open)}>
-            {t("defaultsTeamsHow")}
-          </Button>
-        </Line>
-        {open && (
-          <Text as="div" kind="text" className="border-t border-hair px-3.5 py-3 leading-relaxed">
-            <p>{t("edgeBody")}</p>
-            <p className="mt-2">{t("edgeRelief")}</p>
-            <Button small className="mt-3" onClick={understood}>
-              {t("edgeUnderstood")}
+    <KeepFocus>
+      {noticed && !noticed.prefs.edge_warning_dismissed && (
+        <Card>
+          <Line title={t("defaultsTeamsLine")} note={t("defaultsTeamsNote")}>
+            <Button small aria-expanded={open} onClick={() => setOpen(!open)}>
+              {t("defaultsTeamsHow")}
             </Button>
-          </Text>
-        )}
-      </Card>
-    </Section>
+          </Line>
+          {open && (
+            <Text as="div" kind="text" className="border-t border-hair px-3.5 py-3 leading-relaxed">
+              <p>{t("edgeBody")}</p>
+              <p className="mt-2">{t("edgeRelief")}</p>
+              <Button small className="mt-3" onClick={understood}>
+                {t("edgeUnderstood")}
+              </Button>
+            </Text>
+          )}
+        </Card>
+      )}
+    </KeepFocus>
   );
 }
 
@@ -334,24 +426,51 @@ function Known({
   const t = useWords();
   const language = useSpoken();
   const system = platform();
+  const toast = useToast();
   const [leaving, setLeaving] = useState(false);
-  const [checked, setChecked] = useState<string | null>(null);
-  const chosen = useChooseUs(onState);
+  const [progress, setProgress] = useState<"idle" | "choosing" | "waiting" | "checking">("idle");
+  const [unchecked, setUnchecked] = useState<string | null>(null);
+  const inItsPanel = system.choosing === "in-system-settings";
+  const answered = useCallback(
+    (next: SystemState) => {
+      onState(next);
+      setProgress(inItsPanel ? "waiting" : "idle");
+    },
+    [onState, inItsPanel],
+  );
+  const chosen = useChooseUs(answered);
+  const choosing = progress === "choosing" && chosen.problem === null;
+  const waiting = choosing || progress === "waiting";
   const fileApps = useFileApps();
   const choose = () => {
-    setChecked(null);
+    setUnchecked(null);
+    setProgress("choosing");
     chosen.choose(state);
   };
-  // Asked here rather than through `run`, so an answer that changes nothing still says so.
   const check = () => {
-    setChecked(null);
+    setUnchecked(null);
+    setProgress("checking");
     invoke<SystemState>("system_state")
       .then((next) => {
         onState(next);
-        setChecked(t("defaultsOkNote"));
+        if (linksArrive(next)) toast({ title: t("defaultsOkTitle"), note: t("defaultsOkNote") });
       })
-      .catch((e: unknown) => setChecked(saidPlainly(language, e)));
+      .catch((e: unknown) => setUnchecked(saidPlainly(language, e)))
+      .finally(() => setProgress("idle"));
   };
+
+  // Asked here too, though the window asks on every return: the wait ends with the answer, not before.
+  useEffect(() => {
+    if (progress !== "waiting") return;
+    const back = () => {
+      void invoke<SystemState>("system_state")
+        .then(onState)
+        .catch(noop)
+        .finally(() => setProgress((was) => (was === "waiting" ? "idle" : was)));
+    };
+    window.addEventListener("focus", back);
+    return () => window.removeEventListener("focus", back);
+  }, [progress, onState]);
 
   // Optional types never decide whether the links arrive here, as in `receivesEverything`.
   const counted = state.associations.filter((a) => !a.optional);
@@ -368,134 +487,131 @@ function Known({
   const asking = !everything && !ailment;
   // What tabear holds on macOS and Linux it can give back; Windows takes it back in its panel. Being
   // registered is not holding anything: an installed Linux package always is.
-  const givesBack = system.choosing !== "in-system-settings" && (done > 0 || state.is_default);
+  const givesBack = !inItsPanel && (done > 0 || state.is_default);
+  const groups = groupsOf(state.associations);
+
+  const headline = () => {
+    if (everything) return t("defaultsAll");
+    if (waiting) return t("welcomeLinkWaiting");
+    if (counted.length === 0) return t("pendingTitle");
+    return t("defaultsSome", { done, total: counted.length });
+  };
+  const note = () => {
+    if (everything) return t("defaultsAllNote");
+    if (waiting) return t("defaultsWaitingNote");
+    if (counted.length === 0) return t("pendingBody");
+    const lacking = groups.filter((g) => g.id !== "optional" && !g.types.every((a) => a.held));
+    const owner = lacking.length === 1 ? onlyOwner(lacking[0].types) : null;
+    if (!owner) return t("defaultsMissing", { count: missing });
+    const whose = lacking[0].id === "links" ? "defaultsLinksBy" : "defaultsPagesBy";
+    return t(whose, { app: owner.name });
+  };
 
   return (
-    <>
-      {ailment && (
-        <Notice title={t("healthTitle")}>
-          <Text kind="text" className="mt-1">
-            {t(ailment.what)}
-          </Text>
-          {state.registered_path && (
-            <Text kind="data" className="mt-1 break-words">
-              {t("healthPointsAt")}
-              <Wrappable path={state.registered_path} />
+    <KeepFocus>
+      <div className="flex flex-col gap-4">
+        {ailment && (
+          <Notice title={t("healthTitle")}>
+            <Text kind="text" className="mt-1">
+              {t(ailment.what)}
             </Text>
-          )}
-          {remedy && (
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Button
-                kind="primary"
-                small
-                onClick={() =>
-                  run(
-                    remedy.command,
-                    remedy.download ? { url: downloadPage(language) } : remedy.args,
-                  )
-                }
-              >
-                {t(remedy.label)}
-              </Button>
-              {remedy.note && (
-                <Text as="span" kind="note">
-                  {t(remedy.note)}
-                </Text>
-              )}
-            </div>
-          )}
-        </Notice>
-      )}
-
-      <Card>
-        <div role="status" className="flex flex-wrap items-center gap-3.5 p-4">
-          <span
-            aria-hidden="true"
-            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg font-bold ${
-              everything ? "bg-good-soft text-good" : "bg-caution-soft text-caution"
-            }`}
-          >
-            {everything ? "✓" : "!"}
-          </span>
-          <div className="min-w-0 flex-1">
-            <Text kind="headline">
-              {everything
-                ? t("defaultsAll")
-                : counted.length > 0
-                  ? t("defaultsSome", { done, total: counted.length })
-                  : t("pendingTitle")}
-            </Text>
-            <Text kind="note" className="mt-px">
-              {everything
-                ? t("defaultsAllNote")
-                : counted.length > 0
-                  ? t("defaultsMissing", { count: missing })
-                  : t("pendingBody")}
-            </Text>
-          </div>
-          {everything ? (
-            <Button onClick={check}>{t("defaultsCheck")}</Button>
-          ) : (
-            asking && (
-              <Button kind="primary" onClick={choose}>
-                {t("defaultsGo")}
-              </Button>
-            )
-          )}
-        </div>
-        {asking && <Steps />}
-        {everything && checked && (
-          <Text kind="note" role="status" className="border-t border-hair px-4 py-2.5">
-            {checked}
-          </Text>
-        )}
-      </Card>
-      {chosen.problem && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Text kind="problem" role="alert">
-            {chosen.problem}
-          </Text>
-          {/* System Settings is the second way on a Mac, offered once the prompt did not do it. */}
-          {system.choosing === "by-its-own-prompt" && (
-            <Button small onClick={() => run("system_open_default_apps")}>
-              {t("chooseGo")}
-            </Button>
-          )}
-        </div>
-      )}
-
-      {state.associations.length > 0 && (
-        <Section title={t("defaultsTypesTitle")}>
-          {fileApps.problem && <Problem>{fileApps.problem}</Problem>}
-          <Card>
-            {fileApps.byKind.size > 0 && (
-              <Text kind="note" className="px-3.5 py-2.5">
-                {t("defaultsAppsNote")}
+            {state.registered_path && (
+              <Text kind="data" className="mt-1 break-words">
+                {t("healthPointsAt")}
+                <Wrappable path={state.registered_path} />
               </Text>
             )}
-            {state.associations.map((a) => (
-              <Row
-                key={a.scheme}
-                association={a}
-                onChoose={choose}
-                offered={
-                  a.scheme.startsWith(".") ? fileApps.byKind.get(a.scheme.slice(1)) : undefined
-                }
-                onOffer={(app) => fileApps.toggle(a.scheme.slice(1), app)}
-              />
-            ))}
-            <Text kind="note" className="border-t border-hair px-3.5 py-2.5">
-              {t("defaultsMailNote")}
+            {remedy && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Button
+                  kind="primary"
+                  small
+                  onClick={() =>
+                    run(
+                      remedy.command,
+                      remedy.download ? { url: downloadPage(language) } : remedy.args,
+                    )
+                  }
+                >
+                  {t(remedy.label)}
+                </Button>
+                {remedy.note && (
+                  <Text as="span" kind="note">
+                    {t(remedy.note)}
+                  </Text>
+                )}
+              </div>
+            )}
+          </Notice>
+        )}
+
+        <Card>
+          <div className="flex flex-wrap items-center gap-3.5 p-4">
+            <span
+              aria-hidden="true"
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg font-bold ${
+                everything ? "bg-good-soft text-good" : "bg-caution-soft text-caution"
+              }`}
+            >
+              {everything ? "✓" : "!"}
+            </span>
+            <div role="status" className="min-w-0 flex-[1_1_220px]">
+              <Text kind="headline">{headline()}</Text>
+              <Text kind="note" className="mt-px">
+                {note()}
+              </Text>
+            </div>
+            {/* One button for both, so it keeps the focus when what it does changes under it. */}
+            {(everything || asking) && (
+              <Button
+                kind={everything ? "plain" : "primary"}
+                aria-disabled={choosing || progress === "checking"}
+                onClick={everything ? check : choose}
+              >
+                {t(everything ? "defaultsCheck" : "defaultsGo")}
+              </Button>
+            )}
+          </div>
+          {asking && <Guide />}
+        </Card>
+        {unchecked && <Problem role="alert">{unchecked}</Problem>}
+        {chosen.problem && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Text kind="problem" role="alert">
+              {chosen.problem}
             </Text>
-          </Card>
-        </Section>
-      )}
+            {/* System Settings is the second way on a Mac, offered once the prompt did not do it. */}
+            {system.choosing === "by-its-own-prompt" && (
+              <Button small onClick={() => run("system_open_default_apps")}>
+                {t("chooseGo")}
+              </Button>
+            )}
+          </div>
+        )}
 
-      {/* Only Windows reports Edge: the channel the notice is about exists nowhere else. */}
-      {state.edge_installed && <TeamsAndOutlook />}
+        {state.associations.length > 0 && (
+          <Section title={t("defaultsTypesTitle")}>
+            {fileApps.problem && <Problem>{fileApps.problem}</Problem>}
+            <Card>
+              {groups.map((group) => (
+                <GroupRow key={group.id} group={group} fileApps={fileApps} />
+              ))}
+            </Card>
+            <Text kind="note">{t("defaultsMailNote")}</Text>
+          </Section>
+        )}
 
-      {givesBack &&
-        (leaving ? (
+        {/* Only Windows reports Edge: the channel the notice is about exists nowhere else. */}
+        {state.edge_installed && <TeamsAndOutlook />}
+
+        {givesBack && (
+          <div>
+            <Button small onClick={() => setLeaving(true)}>
+              {t("unregisterTitle")}
+            </Button>
+          </div>
+        )}
+        {leaving && (
           <ConfirmDialog
             title={t("unregisterTitle")}
             body={t("unregisterBody")}
@@ -506,14 +622,9 @@ function Known({
             }}
             onCancel={() => setLeaving(false)}
           />
-        ) : (
-          <div>
-            <Button small onClick={() => setLeaving(true)}>
-              {t("unregisterTitle")}
-            </Button>
-          </div>
-        ))}
-    </>
+        )}
+      </div>
+    </KeepFocus>
   );
 }
 
