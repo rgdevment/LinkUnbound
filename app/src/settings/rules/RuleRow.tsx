@@ -39,6 +39,13 @@ export function Where({
   );
 }
 
+function WhyBroken({ rule: { browser, profile_gone } }: Readonly<{ rule: RuleView }>) {
+  const t = useWords();
+  if (browser === null) return <Text kind="caution">{t("ruleBrokenNoteUnnamed")}</Text>;
+  const note = profile_gone ? "ruleProfileGoneNote" : "ruleBrokenNote";
+  return <Text kind="caution">{t(note, { browser })}</Text>;
+}
+
 export type Verdict = "wins" | "also" | null;
 
 /// The actions stay in sight: hidden until hover, nobody finds them by keyboard or touch.
@@ -96,15 +103,7 @@ export default function RuleRow({
           {marked(what, query)}
         </Text>
         {verdict && <Text kind="note">{t(verdict === "wins" ? "probeWins" : "probeAlso")}</Text>}
-        {!rule.resolved && (
-          <Text kind="caution">
-            {rule.browser === null
-              ? t("ruleBrokenNoteUnnamed")
-              : t(rule.profile_gone ? "ruleProfileGoneNote" : "ruleBrokenNote", {
-                  browser: rule.browser,
-                })}
-          </Text>
-        )}
+        {!rule.resolved && <WhyBroken rule={rule} />}
       </div>
       {/* Goes to a line of its own, whole, where it would leave the address no room. */}
       <div className="ml-auto flex max-w-full min-w-0 items-center gap-2">

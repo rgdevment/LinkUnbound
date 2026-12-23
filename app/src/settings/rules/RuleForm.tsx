@@ -99,9 +99,9 @@ export default function RuleForm({
     return choices[0] ? named(choices[0].browserId, choices[0].profileId) : "";
   });
   const [isPrivate, setPrivate] = useState(editing?.private ?? false);
-  const [saving, setBusy] = useState(false);
-  const setSaving = (now: boolean) => {
-    setBusy(now);
+  const [saving, setSaving] = useState(false);
+  const nowSaving = (now: boolean) => {
+    setSaving(now);
     onSaving?.(now);
   };
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -155,7 +155,7 @@ export default function RuleForm({
         e.preventDefault();
         if (saving) return;
         const { browserId, profileId } = unnamed(where);
-        setSaving(true);
+        nowSaving(true);
         setRefusal(null);
         const asked = {
           kind,
@@ -170,7 +170,7 @@ export default function RuleForm({
         )
           .then(onSaved)
           .catch((err: unknown) => setRefusal(saidPlainly(language, err)))
-          .finally(() => setSaving(false));
+          .finally(() => nowSaving(false));
       }}
     >
       {!editing && <Text kind="title">{t("ruleNewTitle")}</Text>}
