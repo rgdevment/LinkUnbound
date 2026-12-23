@@ -32,7 +32,7 @@ export struct Reach {
     covers-for-app: string,
 }
 
-// A sentence in pieces: the names weigh more, and the piece that gives is cut before the others.
+// A sentence in pieces: the names weigh more, and the one that gives is cut before the other.
 export struct Piece {
     text: string,
     strong: bool,
@@ -42,6 +42,10 @@ export struct Piece {
 export struct Sentence {
     pieces: [Piece],
     whole: string,
+    // The same words by what they are, to be measured: the reach, the destination and the rest.
+    what: string,
+    to: string,
+    plain: string,
 }
 
 export enum Look { list, tiles, compact, bear, keys, orbit, text }

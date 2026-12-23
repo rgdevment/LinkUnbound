@@ -416,6 +416,8 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
 #[cfg(test)]
 mod baselines;
 #[cfg(test)]
+mod foot;
+#[cfg(test)]
 mod keyboard;
 
 #[cfg(test)]
