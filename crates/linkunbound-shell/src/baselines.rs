@@ -995,36 +995,41 @@ fn tile_avatars_stay_inside_their_tile() {
     }
 }
 
-/// No key is drawn over an avatar until it is chosen, then only its own.
-#[test]
-fn a_tile_avatar_shows_its_key_only_once_chosen() {
-    let picker = four_tiles(3);
-    assert!(drawn(&picker, "Chip::cap").is_empty());
-    picker.set_chosen_at(2);
-    let caps = drawn(&picker, "Chip::cap");
-    assert_eq!(caps.len(), 1, "{caps:?}");
-    let chips = drawn(&picker, "Tile::chip");
-    let (cx, _, cw, _) = caps[0];
-    assert!(
-        chips
-            .iter()
-            .any(|&(x, _, w, _)| cx + cw / 2.0 >= x && cx + cw / 2.0 <= x + w)
-    );
-    let under = |picker: &crate::Picker| {
-        i_slint_backend_testing::ElementHandle::find_by_element_type_name(picker, "Text")
-            .filter_map(|text| text.accessible_label())
-            .any(|label| label == "p2")
-    };
-    assert!(
-        under(&picker),
-        "the line under the name says the chosen profile"
-    );
+/// The key in the corner of the first tile.
+fn corner_key(picker: &crate::Picker) -> String {
+    let (x, y, w, h) = drawn(picker, "Tile::corner")[0];
+    i_slint_backend_testing::ElementHandle::find_by_element_type_name(picker, "Text")
+        .filter(|text| {
+            let at = text.absolute_position();
+            at.x >= x && at.x < x + w && at.y >= y && at.y < y + h
+        })
+        .find_map(|text| text.accessible_label())
+        .unwrap_or_default()
+        .into()
 }
 
-/// Pointing at a tile avatar chooses it, which shows its key over it, and leaving it for no other
-/// destination changes nothing: Enter still opens the last one pointed at.
+/// A profile chosen among the avatars says its name and its key where the tile says its own.
 #[test]
-fn a_tile_avatar_shows_its_key_once_pointed_at() {
+fn a_tile_says_the_key_of_the_profile_chosen_in_its_corner() {
+    let picker = four_tiles(3);
+    picker.set_chosen_at(0);
+    assert_eq!(corner_key(&picker), "1");
+    picker.set_chosen_at(2);
+    assert_eq!(corner_key(&picker), "3");
+    assert!(
+        i_slint_backend_testing::ElementHandle::find_by_element_type_name(&picker, "Text")
+            .filter_map(|text| text.accessible_label())
+            .any(|label| label == "p2"),
+        "the line under the name says the chosen profile"
+    );
+    picker.set_chosen_at(4);
+    assert_eq!(corner_key(&picker), "1", "another tile is chosen");
+}
+
+/// Pointing at a tile avatar chooses it, and leaving it for no other destination changes nothing:
+/// Enter still opens the last one pointed at.
+#[test]
+fn a_tile_avatar_pointed_at_stays_chosen() {
     use slint::platform::WindowEvent;
     let picker = four_tiles(3);
     let (x, y, w, h) = drawn(&picker, "Tile::chip")[1];
@@ -1034,13 +1039,11 @@ fn a_tile_avatar_shows_its_key_once_pointed_at() {
             .window()
             .dispatch_event(WindowEvent::PointerMoved { position: over });
     }
-    let caps = drawn(&picker, "Chip::cap");
-    assert_eq!(caps.len(), 1, "{caps:?}");
-    assert!(caps[0].0 + caps[0].2 / 2.0 >= x && caps[0].0 + caps[0].2 / 2.0 <= x + w);
+    assert_eq!(corner_key(&picker), "3");
     picker.window().dispatch_event(WindowEvent::PointerMoved {
         position: slint::LogicalPosition::new(1.0, 1.0),
     });
-    assert_eq!(drawn(&picker, "Chip::cap").len(), 1);
+    assert_eq!(corner_key(&picker), "3");
 }
 
 /// Four other profiles show two words and «+2», inside the line at the narrowest sheet.

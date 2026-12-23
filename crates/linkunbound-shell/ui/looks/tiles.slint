@@ -58,8 +58,8 @@ component Avatar inherits Rectangle {
     }
 }
 
-// One of a browser's other profiles under its name: its avatar, and its key over it while it is
-// pointed at or chosen.
+// One of a browser's other profiles under its name: its avatar. Chosen, the tile says its name and
+// its key, where it says its own.
 component Chip inherits Rectangle {
     in property <Destination> who;
     in property <int> at;
@@ -91,13 +91,6 @@ component Chip inherits Rectangle {
         y: (parent.height - self.height) / 2;
         who: root.who;
         side: 18px;
-    }
-    if root.lit: cap := KeyCap {
-        x: (parent.width - self.width) / 2;
-        y: -self.height - 2px;
-        key: root.who.key;
-        lit: root.lit;
-        secret: root.secret;
     }
 }
 
@@ -221,11 +214,11 @@ component Tile inherits Rectangle {
         }
     }
 
-    KeyCap {
+    corner := KeyCap {
         x: parent.width - self.width - 6px;
         y: 6px;
-        key: root.item.key;
-        lit: root.own || face-touch.held;
+        key: root.chosen-inside ? root.rows[root.chosen-at].key : root.item.key;
+        lit: (root.chosen-inside && !root.greyed) || face-touch.held;
         secret: root.private-on;
     }
 
