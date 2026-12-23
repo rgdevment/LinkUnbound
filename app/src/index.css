@@ -114,6 +114,107 @@ option {
   }
 }
 
+/* A contrast theme of the system paints every ground alike, so what a state says with its ground
+   says it here with the system's own colours. Outside the layers, over the utilities. */
+@media (forced-colors: active) {
+  [aria-current="page"],
+  [aria-pressed="true"],
+  [role="option"][data-lit],
+  [data-ring="next"]:checked + * {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    box-shadow: none;
+    color: HighlightText;
+  }
+  [aria-current="page"] *,
+  [aria-pressed="true"] *,
+  [role="option"][data-lit] *,
+  [data-ring="next"]:checked + * * {
+    color: inherit;
+  }
+  /* What a search found, on a ground that is already the highlight. */
+  [role="option"][data-lit] mark {
+    background: HighlightText;
+    color: Highlight;
+  }
+  :disabled [data-ring="next"]:checked + * {
+    background: GrayText;
+    color: Canvas;
+  }
+
+  /* Lit is where the arrows are; chosen, the one in use. Both can fall on the same one. */
+  [role="option"][aria-selected="true"] {
+    outline: 1px solid;
+    outline-offset: -3px;
+  }
+
+  /* The mouse moves the focus along a menu too, and that focus gets no ring. */
+  [role^="menuitem"]:focus {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  [role="switch"] {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+  }
+  [role="switch"] > * {
+    /* The border moves where the thumb is measured from. */
+    translate: -1px -1px;
+    background: ButtonText;
+  }
+  [role="switch"][aria-checked="true"] {
+    border-color: Highlight;
+    background: Highlight;
+  }
+  [role="switch"][aria-checked="true"] > * {
+    background: HighlightText;
+  }
+  [role="switch"]:disabled {
+    border-color: GrayText;
+    opacity: 1;
+  }
+  [role="switch"]:disabled > * {
+    background: GrayText;
+  }
+  [role="switch"][aria-checked="true"]:disabled {
+    background: GrayText;
+  }
+  [role="switch"][aria-checked="true"]:disabled > * {
+    background: Canvas;
+  }
+
+  [role="progressbar"] {
+    outline: 1px solid ButtonText;
+  }
+  [role="progressbar"] > * {
+    background: Highlight;
+  }
+
+  /* A drawing, with no words in it: without its own colours nothing of it is left. */
+  [data-thumb] {
+    forced-color-adjust: none;
+  }
+
+  [data-lands] {
+    position: relative;
+  }
+  [data-lands]::after {
+    position: absolute;
+    inset-inline: 0;
+    height: 3px;
+    background: Highlight;
+    content: "";
+  }
+  [data-lands="before"]::after {
+    top: 0;
+  }
+  [data-lands="after"]::after {
+    bottom: 0;
+  }
+}
+
 html,
 body,
 #root {
