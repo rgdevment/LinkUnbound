@@ -27,6 +27,7 @@ import {
   Tag,
   Text,
 } from "./parts";
+import { onReturn } from "./returning";
 import { useToast } from "./Toasts";
 import { downloadPage } from "./update";
 
@@ -479,8 +480,7 @@ function Known({
         .catch(noop)
         .finally(() => setProgress((was) => (was === "waiting" ? "idle" : was)));
     };
-    window.addEventListener("focus", back);
-    return () => window.removeEventListener("focus", back);
+    return onReturn(back);
   }, [progress, onState]);
 
   // Optional types never decide whether the links arrive here, as in `receivesEverything`.

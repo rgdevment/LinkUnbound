@@ -14,6 +14,7 @@ import News from "./settings/News";
 import OneStop from "./settings/OneStop";
 import { Button, NavItem, Notice, Problem, Text } from "./settings/parts";
 import Rules from "./settings/Rules";
+import { onReturn } from "./settings/returning";
 import Toasts from "./settings/Toasts";
 import { useUpdate } from "./settings/update";
 import type { SystemState } from "./system";
@@ -192,8 +193,7 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
       void invoke<SystemState>("system_state").then(setState).catch(noop);
     };
     ask();
-    window.addEventListener("focus", ask);
-    return () => window.removeEventListener("focus", ask);
+    return onReturn(ask);
   }, []);
 
   useEffect(() => {
