@@ -12,14 +12,7 @@ import { ignoreHeldEnter } from "./held";
 import { covers, type Destination, isApp, named, type RuleView, unnamed } from "./types";
 
 export type FormKind =
-  | "site"
-  | "host"
-  | "prefix"
-  | "suffix"
-  | "contains"
-  | "url"
-  | "app"
-  | "file_type";
+  "site" | "host" | "prefix" | "suffix" | "contains" | "url" | "app" | "file_type";
 
 const KINDS: { id: FormKind; label: Key; hint: Key }[] = [
   { id: "site", label: "ruleNewKindSite", hint: "ruleNewValueSite" },

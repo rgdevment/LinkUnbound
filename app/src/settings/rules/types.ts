@@ -57,15 +57,7 @@ export type Removal = { rules: RuleView[]; removed: Removed | null };
 
 /// «From» whenever an app is named, whatever else the rule covers.
 export type Family =
-  | "app"
-  | "url"
-  | "prefix"
-  | "suffix"
-  | "contains"
-  | "host"
-  | "site"
-  | "file_type"
-  | "any";
+  "app" | "url" | "prefix" | "suffix" | "contains" | "host" | "site" | "file_type" | "any";
 
 export function familyOf(rule: RuleView): Family {
   return rule.source_app ? "app" : rule.kind;

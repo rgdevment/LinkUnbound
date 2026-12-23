@@ -13,13 +13,7 @@ export type Association = {
 };
 
 export type Health =
-  | "fine"
-  | "stale"
-  | "build_tree"
-  | "wrong_binary"
-  | "no_resident"
-  | "mounted"
-  | "not_registered";
+  "fine" | "stale" | "build_tree" | "wrong_binary" | "no_resident" | "mounted" | "not_registered";
 export type SystemState = {
   registered: boolean;
   is_default: boolean;
