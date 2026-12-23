@@ -516,3 +516,34 @@ describe("settings", () => {
     );
   });
 });
+
+describe("the sections, by keyboard", () => {
+  it("are one stop of Tab, walked with the arrows and opened with Enter", async () => {
+    answers(BASE);
+    render(<Settings />);
+    const user = userEvent.setup();
+    const section = (name: string) => screen.getByRole("button", { name });
+    await screen.findByRole("button", { name: "Navegadores" });
+    await user.tab();
+    expect(section("Navegadores")).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(section("Reglas")).toHaveFocus();
+    expect(section("Navegadores")).toHaveAttribute("aria-current", "page");
+    await user.keyboard("{Enter}");
+    expect(section("Reglas")).toHaveAttribute("aria-current", "page");
+    await user.keyboard("{End}");
+    expect(section("Acerca de")).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("navigation")).not.toContainElement(
+      document.activeElement as HTMLElement,
+    );
+  });
+
+  it("have one region that reads out what changes, there from the start", () => {
+    answers(BASE);
+    render(<Settings />);
+    expect(
+      screen.getAllByRole("status").filter((it) => it.className.includes("sr-only")),
+    ).toHaveLength(1);
+  });
+});

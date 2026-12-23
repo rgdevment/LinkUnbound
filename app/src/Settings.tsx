@@ -8,10 +8,13 @@ import Appearance from "./settings/Appearance";
 import Application from "./settings/Application";
 import Browsers from "./settings/Browsers";
 import Defaults, { linksArrive } from "./settings/Defaults";
+import Live from "./settings/Live";
 import Maintenance from "./settings/Maintenance";
 import News from "./settings/News";
+import OneStop from "./settings/OneStop";
 import { Button, NavItem, Notice, Problem, Text } from "./settings/parts";
 import Rules from "./settings/Rules";
+import Toasts from "./settings/Toasts";
 import { useUpdate } from "./settings/update";
 import type { SystemState } from "./system";
 
@@ -143,7 +146,11 @@ export default function Settings() {
 
   return (
     <Speaking value={language}>
-      <Shell onLanguage={setLanguage} />
+      <Live>
+        <Toasts>
+          <Shell onLanguage={setLanguage} />
+        </Toasts>
+      </Live>
     </Speaking>
   );
 }
@@ -217,8 +224,8 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
 
   return (
     <div className="flex h-full bg-panel text-ink">
-      <nav
-        aria-label={t("navLabel")}
+      <OneStop
+        label={t("navLabel")}
         className="flex w-44 shrink-0 flex-col gap-0.5 border-r border-hair bg-card p-2"
       >
         {PAGES.map((p) => (
@@ -245,7 +252,7 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
           )}
           <Tab tab={ABOUT} on={page} onPick={pick} />
         </div>
-      </nav>
+      </OneStop>
 
       {/* A card clips what it holds, so in a full column it would shrink instead of scrolling. */}
       {/* Relative, so nothing placed absolutely inside a page anchors to the window and stretches it. */}
