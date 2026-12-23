@@ -128,7 +128,8 @@ export default function Detail({
   };
 
   return (
-    <>
+    // A column of its own: the page only keeps its direct children from shrinking.
+    <div className="flex flex-col gap-4">
       <Head title={browser.name} back={back} onBack={onBack}>
         <Text as="span" kind="note" aria-hidden="true">
           {t("browserShowShort")}
@@ -176,6 +177,6 @@ export default function Detail({
           onCancel={() => setAsking(false)}
         />
       )}
-    </>
+    </div>
   );
 }

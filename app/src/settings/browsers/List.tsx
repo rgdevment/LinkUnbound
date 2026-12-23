@@ -4,7 +4,7 @@ import { useSpoken, useWords, type Words } from "../../i18n";
 import { saidPlainly } from "../../refusal";
 import { returnTo, type Spot, spotOf } from "../focus";
 import KeepFocus from "../KeepFocus";
-import { Button, Card, Choice, IconButton, Line, Problem, Section, Switch, Text } from "../parts";
+import { Button, Card, Choice, IconButton, Problem, Section, Switch, Text } from "../parts";
 import { setGrouped, showAll } from "../profiles";
 import Sorting, { Grip, SortRow } from "../Sorting";
 import { useToast } from "../Toasts";
@@ -280,13 +280,26 @@ export default function Browsers() {
       <Section
         title={t("browsersHere")}
         aside={
-          <KeepFocus>
-            {anyHidden && (
-              <Button kind="ghost" small onClick={bringAllBack}>
-                {t("browsersShowAll")}
-              </Button>
-            )}
-          </KeepFocus>
+          <>
+            <KeepFocus>
+              {anyHidden && (
+                <Button kind="ghost" small onClick={bringAllBack}>
+                  {t("browsersShowAll")}
+                </Button>
+              )}
+            </KeepFocus>
+            <fieldset
+              aria-label={t("browsersGroupTitle")}
+              title={grouped ? t("browsersGroupOn") : t("browsersGroupOff")}
+            >
+              <Choice
+                options={LAYOUTS}
+                value={grouped ? "grouped" : "separate"}
+                label={t("browsersGroupTitle")}
+                onPick={layOut}
+              />
+            </fieldset>
+          </>
         }
       >
         <Card>
@@ -324,19 +337,6 @@ export default function Browsers() {
               onSave={add}
             />
           )}
-        </Card>
-        <Card>
-          <Line
-            title={t("browsersGroupTitle")}
-            note={grouped ? t("browsersGroupOn") : t("browsersGroupOff")}
-          >
-            <Choice
-              options={LAYOUTS}
-              value={grouped ? "grouped" : "separate"}
-              label={t("browsersGroupTitle")}
-              onPick={layOut}
-            />
-          </Line>
         </Card>
         <Button
           kind="ghost"
