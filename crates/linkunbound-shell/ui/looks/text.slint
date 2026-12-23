@@ -107,7 +107,7 @@ export component TextLook inherits Rectangle {
         if (!root.follow) {
             return;
         }
-        list.content-y = clamp(list.content-y, min(-top, root.room - (top + tall + 6px)), -top);
+        list.content-y = max(-top, min(list.content-y, root.room - (top + tall + 6px)));
     }
 
     list := Flickable {
@@ -136,7 +136,7 @@ export component TextLook inherits Rectangle {
                     : self.own >= 2 && self.head-wide + self.first-wide + self.second-wide + self.more-wide <= self.line-wide ? 2
                     : self.head-wide + self.first-wide + self.more-wide <= self.line-wide ? 1 : 0;
                 property <int> kept: self.own - self.worded;
-                property <bool> spread: self.kept > 0 && (root.spread-at == i || (root.chosen-at > i + self.worded && root.chosen-at <= self.last));
+                property <bool> spread: self.kept > 0 && root.spread-at == i;
                 property <bool> greyed: root.private-on && !item.can-private;
                 // Where the chosen row sits in the line: on the line itself, or on a spread one.
                 property <bool> chosen-below: root.chosen-at > i + self.worded && root.chosen-at <= self.last;
@@ -147,7 +147,11 @@ export component TextLook inherits Rectangle {
                         root.bring(self.y + self.chosen-top, self.chosen-tall);
                     }
                 }
+                // It stays spread once the choice leaves, so nothing moves under the pointer.
                 changed chosen-top => {
+                    if self.chosen-below {
+                        root.spread-at = i;
+                    }
                     if self.holds-chosen {
                         root.bring(self.y + self.chosen-top, self.chosen-tall);
                     }

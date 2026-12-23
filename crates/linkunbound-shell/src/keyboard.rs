@@ -695,6 +695,24 @@ fn the_chosen_destination_scrolls_into_sight_in_every_look() {
 }
 
 #[test]
+fn what_is_already_in_sight_scrolls_nothing() {
+    for look in LOOKS {
+        let (window, _) = picker(look, &crowd(24));
+        let first = middle_of(&window, 0);
+        press(
+            &window,
+            if look == Look::Compact {
+                Key::RightArrow
+            } else {
+                Key::DownArrow
+            },
+        );
+        assert_ne!(window.get_chosen_at(), 0, "{look:?}");
+        assert_eq!(middle_of(&window, 0), first, "{look:?}");
+    }
+}
+
+#[test]
 fn the_profiles_kept_behind_a_plus_come_out_when_the_keys_reach_them() {
     let profiles = ["a", "b", "c", "d", "e", "f"];
     let mut rows = vec![browser("Chrome", &profiles, true)];

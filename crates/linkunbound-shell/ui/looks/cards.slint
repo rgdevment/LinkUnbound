@@ -150,7 +150,7 @@ export component CardsLook inherits Rectangle {
 
     function reveal(top: length, tall: length) {
         // Past the bottom first, then past the top, so a card taller than the room shows its top.
-        cards.content-y = min(max(cards.content-y, root.room - (top + tall + 10px)), -(top - 8px));
+        cards.content-y = max(-(top - 8px), min(cards.content-y, root.room - (top + tall + 10px)));
     }
 
     changed rows => {
