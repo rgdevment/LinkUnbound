@@ -99,9 +99,9 @@ export default function RuleForm({
     return choices[0] ? named(choices[0].browserId, choices[0].profileId) : "";
   });
   const [isPrivate, setPrivate] = useState(editing?.private ?? false);
-  const [saving, setBusy] = useState(false);
-  const setSaving = (now: boolean) => {
-    setBusy(now);
+  const [saving, setSaving] = useState(false);
+  const nowSaving = (now: boolean) => {
+    setSaving(now);
     onSaving?.(now);
   };
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -109,6 +109,8 @@ export default function RuleForm({
   const apps = useAppsFor(kind, value);
   const offered = kind === "file_type" ? [...choices, ...apps] : choices;
   const destination = offered.find((c) => named(c.browserId, c.profileId) === where);
+  // Not offered any more: named as the rule had it, on screen and in the label of its button.
+  const lost = editing && !destination ? (editing.browser ?? t("ruleBrowserGone")) : null;
   // A browser with no private window cannot be asked for one: the box is greyed rather than the
   // rule refused after the fact.
   const opensPrivately = destination?.opensPrivately ?? true;
@@ -153,7 +155,7 @@ export default function RuleForm({
         e.preventDefault();
         if (saving) return;
         const { browserId, profileId } = unnamed(where);
-        setSaving(true);
+        nowSaving(true);
         setRefusal(null);
         const asked = {
           kind,
@@ -168,7 +170,7 @@ export default function RuleForm({
         )
           .then(onSaved)
           .catch((err: unknown) => setRefusal(saidPlainly(language, err)))
-          .finally(() => setSaving(false));
+          .finally(() => nowSaving(false));
       }}
     >
       {!editing && <Text kind="title">{t("ruleNewTitle")}</Text>}
@@ -216,7 +218,7 @@ export default function RuleForm({
           {t("ruleNewBrowser")}
         </Text>
         <DestinationPicker
-          label={t("ruleNewBrowser")}
+          label={lost ? `${t("ruleNewBrowser")}: ${lost}` : t("ruleNewBrowser")}
           choices={offered}
           value={where}
           onChange={setWhere}
@@ -226,7 +228,7 @@ export default function RuleForm({
             ) : (
               <>
                 <Glyph name="warn" tone="caution" />
-                <DestinationFace label={editing?.browser ?? ""} icon={null} gone />
+                <DestinationFace label={lost ?? ""} icon={null} gone />
               </>
             )
           }

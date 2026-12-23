@@ -26,15 +26,24 @@ export function Where({
   rule,
   choices = [],
 }: Readonly<{ rule: RuleView; choices?: Destination[] }>) {
+  const t = useWords();
   const to = offeredFor(rule, choices);
   if (to) return <DestinationFace {...to} />;
-  const label = rule.profile ? `${rule.browser} · ${rule.profile}` : rule.browser;
+  const browser = rule.browser ?? t("ruleBrowserGone");
+  const label = rule.profile ? `${browser} · ${rule.profile}` : browser;
   return (
     <>
       {!rule.resolved && <Glyph name="warn" tone="caution" />}
       <DestinationFace label={label} icon={rule.icon} gone={!rule.resolved && !rule.profile_gone} />
     </>
   );
+}
+
+function WhyBroken({ rule: { browser, profile_gone } }: Readonly<{ rule: RuleView }>) {
+  const t = useWords();
+  if (browser === null) return <Text kind="caution">{t("ruleBrokenNoteUnnamed")}</Text>;
+  const note = profile_gone ? "ruleProfileGoneNote" : "ruleBrokenNote";
+  return <Text kind="caution">{t(note, { browser })}</Text>;
 }
 
 export type Verdict = "wins" | "also" | null;
@@ -94,13 +103,7 @@ export default function RuleRow({
           {marked(what, query)}
         </Text>
         {verdict && <Text kind="note">{t(verdict === "wins" ? "probeWins" : "probeAlso")}</Text>}
-        {!rule.resolved && (
-          <Text kind="caution">
-            {t(rule.profile_gone ? "ruleProfileGoneNote" : "ruleBrokenNote", {
-              browser: rule.browser,
-            })}
-          </Text>
-        )}
+        {!rule.resolved && <WhyBroken rule={rule} />}
       </div>
       {/* Goes to a line of its own, whole, where it would leave the address no room. */}
       <div className="ml-auto flex max-w-full min-w-0 items-center gap-2">

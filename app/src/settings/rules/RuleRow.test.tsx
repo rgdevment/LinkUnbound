@@ -168,6 +168,15 @@ describe("rule row", () => {
     expect(onRetarget).toHaveBeenCalledWith("firefox\0");
   });
 
+  it.each([
+    ["with others to choose", CHOICES],
+    ["with none", []],
+  ])("never shows the id of a removed browser whose name was lost, %s", (_with, choices) => {
+    inList({ rule: { ...BROKEN, browser_id: "custom-1", browser: null }, choices });
+    expect(screen.getByText(/^El navegador de esta regla ya no está/)).toHaveClass("text-caution");
+    expect(screen.getByRole("listitem").innerHTML).not.toMatch(/custom-1|null/);
+  });
+
   it("gives the broken rule's pick button a hover", () => {
     inList({ rule: BROKEN });
     expect(screen.getByRole("button", { name: PICK }).className).toContain("hover:");

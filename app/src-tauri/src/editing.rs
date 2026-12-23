@@ -367,6 +367,11 @@ pub fn free_id(all: &[Browser]) -> String {
         .unwrap_or_else(|| "custom-1".to_owned())
 }
 
+/// Whether a browser added by hand goes by this id: a number here, a name or a date in 1.x.
+pub fn added_by_hand(id: &str) -> bool {
+    id.starts_with("custom-")
+}
+
 pub fn added(
     mut all: Vec<Browser>,
     edit: Edit,

@@ -68,6 +68,14 @@ describe("probe answer", () => {
     expect(screen.queryByText("Se abriría en")).toBeNull();
   });
 
+  it("names no browser when the one of the winning rule lost its name", () => {
+    const winner = { ...RULE, browser_id: "custom-1", browser: null, resolved: false };
+    mount({ probe: { ...NONE, winner, why: "alone" } });
+    const said = screen.getByRole("status");
+    expect(said).toHaveTextContent("es de un navegador que ya no está: el selector te preguntará");
+    expect(said).not.toHaveTextContent(/custom-1|null/);
+  });
+
   it.each([
     [NONE, "a.test", { kind: "site", value: "a.test" }],
     [{ ...NONE, site: "", file_type: "pdf" }, ".pdf", { kind: "file_type", value: "pdf" }],
