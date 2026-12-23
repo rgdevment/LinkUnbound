@@ -628,10 +628,11 @@ describe("choosing", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
-  it("holds the button while asking Windows, then waits until the window has focus", async () => {
+  it("holds the button while asking Windows, then waits for the answer on the way back", async () => {
     const answer = deferred<null>();
-    answers({ system_open_default_apps: () => answer.promise });
-    view(MISSING);
+    const back = deferred<SystemState>();
+    answers({ system_open_default_apps: () => answer.promise, system_state: () => back.promise });
+    const { onState } = view(MISSING);
     const go = button("Abrir Configuración de Windows");
     await press(go);
     expect(go).toHaveAttribute("aria-disabled", "true");
@@ -649,8 +650,10 @@ describe("choosing", () => {
     act(() => {
       window.dispatchEvent(new Event("focus"));
     });
+    expect(screen.getByText("Esperando a Windows…")).toBeInTheDocument();
+    await act(async () => back.give(BASE));
+    expect(onState).toHaveBeenLastCalledWith(BASE);
     expect(screen.queryByText("Esperando a Windows…")).toBeNull();
-    expect(screen.getByText("TaBear recibe 1 de 3 tipos")).toBeInTheDocument();
   });
 
   it.each([

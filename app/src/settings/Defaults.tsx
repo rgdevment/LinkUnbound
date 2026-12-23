@@ -459,12 +459,18 @@ function Known({
       .finally(() => setProgress("idle"));
   };
 
-  // The window around this page asks the system again on every return; here only the wait ends.
+  // Asked here too, though the window asks on every return: the wait ends with the answer, not before.
   useEffect(() => {
-    const back = () => setProgress((was) => (was === "waiting" ? "idle" : was));
+    if (progress !== "waiting") return;
+    const back = () => {
+      void invoke<SystemState>("system_state")
+        .then(onState)
+        .catch(noop)
+        .finally(() => setProgress((was) => (was === "waiting" ? "idle" : was)));
+    };
     window.addEventListener("focus", back);
     return () => window.removeEventListener("focus", back);
-  }, []);
+  }, [progress, onState]);
 
   // Optional types never decide whether the links arrive here, as in `receivesEverything`.
   const counted = state.associations.filter((a) => !a.optional);
