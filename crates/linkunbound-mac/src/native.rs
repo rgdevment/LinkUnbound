@@ -5,7 +5,8 @@ use linkunbound_core::Origin;
 
 use block2::RcBlock;
 use objc2::rc::Retained;
-use objc2::runtime::ProtocolObject;
+use objc2::runtime::{AnyObject, ProtocolObject};
+use objc2::{Message, msg_send, sel};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
     NSApplication, NSApplicationActivationPolicy, NSColor, NSEvent, NSEventModifierFlags,
@@ -14,7 +15,8 @@ use objc2_app_kit::{
     NSWorkspaceDidActivateApplicationNotification,
 };
 use objc2_foundation::{
-    MainThreadMarker, NSNotification, NSObjectProtocol, NSPoint, NSRect, NSString, NSUserDefaults,
+    MainThreadMarker, NSArgumentDomain, NSMutableDictionary, NSNotification, NSObjectProtocol,
+    NSPoint, NSRect, NSString, NSUserDefaults,
 };
 
 /// AppKit measures upwards from the bottom of the primary screen; the picker is
@@ -217,6 +219,58 @@ pub fn dress_window(window: isize, dark: Option<bool>) {
         NSAppearance::appearanceNamed(name)
     });
     unsafe { &*window }.setAppearance(appearance.as_deref());
+}
+
+/// macOS 26 picks a black or white window title by this color; `None` lets the page say its own.
+#[allow(unsafe_code)]
+pub fn color_behind_the_page(window: isize, color: Option<(u8, u8, u8)>) {
+    let window = window as *const NSWindow;
+    if window.is_null() {
+        return;
+    }
+    // SAFETY: the caller hands over a live window on the main thread.
+    let Some(page) = unsafe { &*window }
+        .contentView()
+        .and_then(|content| page_in(&content))
+    else {
+        return;
+    };
+    let color = color.map(|(red, green, blue)| {
+        let part = |byte: u8| f64::from(byte) / 255.0;
+        NSColor::colorWithSRGBRed_green_blue_alpha(part(red), part(green), part(blue), 1.0)
+    });
+    // SAFETY: `page_in` only answers a view that has this setter, which takes a color or nil.
+    let _: () = unsafe { msg_send![&*page, setUnderPageBackgroundColor: color.as_deref()] };
+}
+
+fn page_in(view: &NSView) -> Option<Retained<NSView>> {
+    if view.respondsToSelector(sel!(setUnderPageBackgroundColor:)) {
+        return Some(view.retain());
+    }
+    view.subviews().iter().find_map(|inner| page_in(&inner))
+}
+
+const REWRITES: [&str; 4] = [
+    "NSAutomaticDashSubstitutionEnabled",
+    "NSAutomaticQuoteSubstitutionEnabled",
+    "NSAutomaticTextReplacementEnabled",
+    "NSAutomaticSpellingCorrectionEnabled",
+];
+
+/// Fields turn `--` into `—` whatever their attributes; arguments beat System Settings, unsaved.
+#[allow(unsafe_code)]
+pub fn keep_what_is_typed() {
+    let defaults = NSUserDefaults::standardUserDefaults();
+    // SAFETY: a constant the framework defines and never changes.
+    let arguments = unsafe { NSArgumentDomain };
+    let said = NSMutableDictionary::<NSString, AnyObject>::new();
+    said.addEntriesFromDictionary(&defaults.volatileDomainForName(arguments));
+    for rewrite in REWRITES {
+        said.insert(&*NSString::from_str(rewrite), &NSString::from_str("NO"));
+    }
+    defaults.removeVolatileDomainForName(arguments);
+    // SAFETY: strings under strings, as the command line leaves them.
+    unsafe { defaults.setVolatileDomain_forName(&said, arguments) };
 }
 
 fn is_another_copy_of(pid: i32, me: u32, executable: Option<&str>, wanted: &str) -> bool {
@@ -504,10 +558,55 @@ mod tests {
     }
 
     #[test]
+    #[allow(unsafe_code)]
+    fn what_is_typed_is_kept_by_saying_no_among_the_arguments_and_nothing_is_saved() {
+        use objc2::runtime::AnyObject;
+        use objc2_foundation::{NSArgumentDomain, NSMutableDictionary, NSString, NSUserDefaults};
+
+        let key = NSString::from_str;
+        let defaults = NSUserDefaults::standardUserDefaults();
+        // SAFETY: a constant the framework defines and never changes.
+        let arguments = unsafe { NSArgumentDomain };
+        let said = NSMutableDictionary::<NSString, AnyObject>::new();
+        said.insert(&*key("LinkUnboundUnrelated"), &key("kept"));
+        said.insert(&*key("NSAutomaticDashSubstitutionEnabled"), &key("YES"));
+        defaults.removeVolatileDomainForName(arguments);
+        // SAFETY: strings under strings, as the command line leaves them.
+        unsafe { defaults.setVolatileDomain_forName(&said, arguments) };
+        assert!(defaults.boolForKey(&key("NSAutomaticDashSubstitutionEnabled")));
+
+        super::keep_what_is_typed();
+        super::keep_what_is_typed();
+
+        let among = defaults.volatileDomainForName(arguments);
+        let program = std::env::current_exe().expect("this program");
+        let program = program.file_name().expect("its name").to_string_lossy();
+        let saved = defaults.persistentDomainForName(&key(&program));
+        for rewrite in super::REWRITES {
+            assert!(
+                among.objectForKey(&key(rewrite)).is_some(),
+                "{rewrite} is said"
+            );
+            assert!(!defaults.boolForKey(&key(rewrite)), "{rewrite} is off");
+            assert!(
+                saved
+                    .as_ref()
+                    .is_none_or(|all| all.objectForKey(&key(rewrite)).is_none()),
+                "{rewrite} is not saved"
+            );
+        }
+        assert!(
+            among.objectForKey(&key("LinkUnboundUnrelated")).is_some(),
+            "what was already said stays"
+        );
+    }
+
+    #[test]
     fn a_handle_to_nothing_is_left_alone() {
         super::keep_off_the_taskbar(0, 10.0);
         super::take_the_keyboard(0);
         super::dress_window(0, Some(true));
+        super::color_behind_the_page(0, Some((255, 255, 255)));
         assert!(!super::is_in_front(0));
         assert!(super::window_of(0).is_none());
         super::let_whoever_opens_next_come_forward();

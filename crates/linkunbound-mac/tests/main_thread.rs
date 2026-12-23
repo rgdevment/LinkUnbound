@@ -29,21 +29,22 @@ fn main() {
     use std::rc::Rc;
 
     use linkunbound_mac::{
-        Event, cursor, dress_window, is_in_front, keep_off_the_taskbar,
+        Event, color_behind_the_page, cursor, dress_window, is_in_front, keep_off_the_taskbar,
         let_whoever_opens_next_come_forward, liquid_glass, listen, reduces_transparency,
         take_off_glass, tuck_beside, wear_glass, work_area_at,
     };
-    use objc2::MainThreadOnly;
     use objc2::rc::Retained;
+    use objc2::runtime::{AnyClass, AnyObject};
+    use objc2::{MainThreadOnly, msg_send};
     use objc2_app_kit::{
         NSAppearanceCustomization, NSApplication, NSApplicationActivationPolicy,
-        NSBackingStoreType, NSFloatingWindowLevel, NSGlassEffectView, NSVisualEffectView, NSWindow,
-        NSWindowCollectionBehavior, NSWindowStyleMask,
+        NSBackingStoreType, NSColor, NSFloatingWindowLevel, NSGlassEffectView, NSView,
+        NSVisualEffectView, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
     };
     use objc2_core_services::keyDirectObject;
     use objc2_foundation::{
-        MainThreadMarker, NSAppleEventDescriptor, NSAppleEventManager, NSPoint, NSRect, NSSize,
-        NSString,
+        MainThreadMarker, NSAppleEventDescriptor, NSAppleEventManager, NSBundle, NSPoint, NSRect,
+        NSSize, NSString,
     };
 
     let mtm = MainThreadMarker::new().expect("a harness-less test owns the main thread");
@@ -184,6 +185,46 @@ fn main() {
     assert_eq!(named(&window).as_deref(), Some("NSAppearanceNameAqua"));
     dress_window(window_handle, None);
     assert_eq!(named(&window), None, "following the system again");
+
+    let webkit = NSBundle::bundleWithPath(&NSString::from_str(
+        "/System/Library/Frameworks/WebKit.framework",
+    ))
+    .expect("WebKit");
+    // SAFETY: a system framework, loaded on the main thread and never unloaded.
+    assert!(unsafe { webkit.load() });
+    let class = AnyClass::get(c"WKWebView").expect("WKWebView");
+    // SAFETY: `new` hands over an owned web view, made and dropped on the main thread.
+    let page: Retained<NSView> = unsafe { msg_send![class, new] };
+    color_behind_the_page(window_handle, Some((25, 26, 31)));
+    let holder = NSView::new(mtm);
+    holder.addSubview(&page);
+    window.contentView().expect("content").addSubview(&holder);
+    let srgb = AnyClass::get(c"NSColorSpace").expect("NSColorSpace");
+    let behind = || {
+        // SAFETY: the getter answers a color; it is converted before its components are read.
+        unsafe {
+            let color: Retained<NSColor> = msg_send![&*page, underPageBackgroundColor];
+            let space: Retained<AnyObject> = msg_send![srgb, sRGBColorSpace];
+            let color: Retained<NSColor> = msg_send![&*color, colorUsingColorSpace: &*space];
+            let red: f64 = msg_send![&*color, redComponent];
+            let green: f64 = msg_send![&*color, greenComponent];
+            let blue: f64 = msg_send![&*color, blueComponent];
+            [red, green, blue]
+        }
+    };
+    let is = |bytes: [u8; 3]| {
+        behind()
+            .iter()
+            .zip(bytes)
+            .all(|(part, byte)| (part - f64::from(byte) / 255.0).abs() < 0.01)
+    };
+    for said in [(25, 26, 31), (255, 255, 255), (200, 30, 120)] {
+        color_behind_the_page(window_handle, Some(said));
+        assert!(is(said.into()), "{said:?} reads back as {:?}", behind());
+    }
+    color_behind_the_page(window_handle, None);
+    assert!(!is([200, 30, 120]), "the page says its own again");
+    holder.removeFromSuperview();
 
     assert!(!is_in_front(handle), "never ordered front");
     let_whoever_opens_next_come_forward();
