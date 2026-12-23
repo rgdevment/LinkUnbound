@@ -41,7 +41,14 @@ fn open_on(
         .find(|b| b.id == browser_id)
         .ok_or_else(|| LaunchError::UnknownBrowser(browser_id.to_owned()))?;
 
-    let args = browser.launch(profile_id, private, url)?;
+    let args = if system.takes_only_links(&browser.exe) {
+        if private {
+            return Err(LaunchRefused::PrivateImpossible.into());
+        }
+        vec![url.to_owned()]
+    } else {
+        browser.launch(profile_id, private, url)?
+    };
     system.spawn(&browser.exe, &args, token)?;
     Ok(())
 }
@@ -212,6 +219,37 @@ mod tests {
             err,
             LaunchError::Refused(LaunchRefused::ProfileGone(_))
         ));
+    }
+
+    #[test]
+    fn a_browser_that_takes_only_links_gets_the_link_whatever_was_saved_and_never_a_private_one() {
+        let exe = "definitely-not-a-real-binary";
+        let system = fake::System::<WindowsLike>::new()
+            .with_installed(exe)
+            .with_only_links(exe);
+        let mut browsers = catalogue();
+        browsers[0].extra_args = vec!["--disable-sync".to_owned()];
+        let sent = |profile, private| {
+            open_on(
+                &system,
+                &browsers,
+                "chrome",
+                profile,
+                private,
+                "https://a.test",
+                None,
+            )
+        };
+        for profile in [None, Some("Profile 2"), Some("gone")] {
+            sent(profile, false).expect("the link is opened");
+        }
+        let link = (exe.to_owned(), vec!["https://a.test".to_owned()]);
+        assert_eq!(system.spawned(), vec![link; 3]);
+        assert!(matches!(
+            sent(None, true).unwrap_err(),
+            LaunchError::Refused(LaunchRefused::PrivateImpossible)
+        ));
+        assert_eq!(system.spawned().len(), 3, "nothing opened in plain sight");
     }
 
     /// A path that names nothing has to fail here rather than at the browser, which nothing

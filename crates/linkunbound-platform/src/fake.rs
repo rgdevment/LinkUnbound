@@ -68,6 +68,7 @@ pub struct System<P = OtherLike> {
     data_base: Option<PathBuf>,
     local_roots: Vec<PathBuf>,
     installed: Vec<String>,
+    only_links: Vec<String>,
     spawned: RefCell<Vec<(String, Vec<String>)>>,
     tokens: RefCell<Vec<Option<String>>>,
     forgotten: Cell<usize>,
@@ -81,6 +82,7 @@ impl<P> Default for System<P> {
             data_base: None,
             local_roots: Vec::new(),
             installed: Vec::new(),
+            only_links: Vec::new(),
             spawned: RefCell::new(Vec::new()),
             tokens: RefCell::new(Vec::new()),
             forgotten: Cell::new(0),
@@ -105,6 +107,12 @@ impl<P> System<P> {
     #[must_use]
     pub fn with_local_root(mut self, root: impl Into<PathBuf>) -> Self {
         self.local_roots.push(root.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_only_links(mut self, exe: impl Into<String>) -> Self {
+        self.only_links.push(exe.into());
         self
     }
 
@@ -174,6 +182,10 @@ impl<P> Launching for System<P> {
         } else {
             Err(io::Error::new(io::ErrorKind::NotFound, exe.to_owned()))
         }
+    }
+
+    fn takes_only_links(&self, exe: &str) -> bool {
+        self.only_links.iter().any(|one| one == exe)
     }
 
     fn forget(&self, mut child: Child) {

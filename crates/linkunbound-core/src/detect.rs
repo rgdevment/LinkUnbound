@@ -270,7 +270,7 @@ pub fn chromium_exception_on_windows(exe: &str, roaming: &Path) -> Option<PathBu
 }
 
 #[rustfmt::skip]
-const CHROMIUM_BY_BUNDLE_ID: [(&str, &str); 24] = [
+const CHROMIUM_BY_BUNDLE_ID: [(&str, &str); 23] = [
     ("com.google.Chrome", "Google/Chrome"),
     ("com.google.Chrome.beta", "Google/Chrome Beta"),
     ("com.google.Chrome.dev", "Google/Chrome Dev"),
@@ -287,7 +287,6 @@ const CHROMIUM_BY_BUNDLE_ID: [(&str, &str); 24] = [
     ("com.vivaldi.Vivaldi", "Vivaldi"),
     ("com.vivaldi.Vivaldi.snapshot", "Vivaldi Snapshot"),
     ("org.chromium.Thorium", "Thorium"),
-    ("company.thebrowser.Browser", "Arc/User Data"),
     ("company.thebrowser.dia", "Dia"),
     ("com.operasoftware.Opera", "com.operasoftware.Opera"),
     ("com.operasoftware.OperaGX", "com.operasoftware.OperaGX"),
@@ -350,7 +349,7 @@ type Chromium = (&'static str, &'static str, Option<&'static str>);
 /// for a Beta offers profiles it does not have, and launching one creates it empty. Most specific
 /// first.
 #[rustfmt::skip]
-const CHROMIUM: [Chromium; 23] = [
+const CHROMIUM: [Chromium; 22] = [
     ("google chrome canary", "Google/Chrome Canary", Some(r"Google\Chrome SxS")),
     ("google chrome beta", "Google/Chrome Beta", Some(r"Google\Chrome Beta")),
     ("google chrome dev", "Google/Chrome Dev", Some(r"Google\Chrome Dev")),
@@ -369,29 +368,19 @@ const CHROMIUM: [Chromium; 23] = [
     ("vivaldi snapshot", "Vivaldi Snapshot", Some("Vivaldi Snapshot")),
     ("vivaldi", "Vivaldi", Some("Vivaldi")),
     ("thorium", "Thorium", Some("Thorium")),
-    ("arc", "Arc/User Data", None),
     ("opera gx", "com.operasoftware.OperaGX", None),
     ("opera beta", "com.operasoftware.OperaNext", None),
     ("opera developer", "com.operasoftware.OperaDeveloper", None),
     ("opera", "com.operasoftware.Opera", None),
 ];
 
-/// Below Application Support, for a bundle named this. Matched on the bundle's name, never on
-/// the folder it sits in: a browser under `/Users/marc/Applications` is not Arc.
+/// Below Application Support, for a bundle named this, never for the folder it sits in. Arc is
+/// left out: it takes only links, so its profiles are neither read nor offered.
 #[must_use]
 pub fn chromium_home_on_mac(bundle_name: &str) -> Option<&'static str> {
     let name = bundle_name.to_ascii_lowercase();
     let name = name.strip_suffix(".app").unwrap_or(&name);
-    CHROMIUM
-        .iter()
-        .find(|c| {
-            if c.0 == "arc" {
-                name == "arc"
-            } else {
-                name.contains(c.0)
-            }
-        })
-        .map(|c| c.1)
+    CHROMIUM.iter().find(|c| name.contains(c.0)).map(|c| c.1)
 }
 
 /// Below `%LOCALAPPDATA%`, with `User Data` still to add, for a browser installed at `exe`.
@@ -474,7 +463,7 @@ mod tests {
             ("Google Chrome for Testing.app", Some("Google/Chrome for Testing")),
             ("Chrome.app", Some("Google/Chrome")),
             ("Chromium.app", Some("Chromium")),
-            ("Arc.app", Some("Arc/User Data")),
+            ("Arc.app", None),
             ("Vivaldi Snapshot.app", Some("Vivaldi Snapshot")),
             ("Thorium.app", Some("Thorium")),
             ("Opera Beta.app", Some("com.operasoftware.OperaNext")),
@@ -946,7 +935,7 @@ mod tests {
             ("com.naver.Whale", Some("Naver/Whale")),
             ("ai.perplexity.comet", Some("Comet")),
             ("company.thebrowser.dia", Some("Dia")),
-            ("company.thebrowser.Browser", Some("Arc/User Data")),
+            ("company.thebrowser.Browser", None),
             ("com.google.Chrome.extra", None),
             ("com.google", None),
             ("", None),
