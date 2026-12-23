@@ -124,6 +124,19 @@ describe("Button", () => {
     expect(button).not.toHaveClass("bg-brand");
   });
 
+  it("turns the ghost kind to ink under the pointer, and lets a long label take two lines", () => {
+    const { rerender } = render(<Button kind="ghost">Skip</Button>);
+    const button = screen.getByRole("button", { name: "Skip" });
+    expect(button).toHaveClass("enabled:hover:text-ink", "whitespace-nowrap", "shrink-0");
+    rerender(
+      <Button kind="ghost" wrap>
+        Skip
+      </Button>,
+    );
+    expect(button).not.toHaveClass("whitespace-nowrap");
+    expect(button).not.toHaveClass("shrink-0");
+  });
+
   it("takes the small size and extra classes", () => {
     render(
       <Button small className="extra">

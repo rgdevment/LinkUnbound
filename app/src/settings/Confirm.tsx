@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useWords } from "../i18n";
+import { Button, Card, Text } from "./parts";
 
 /// Shared so the three destructive spots agree on the focus handling a screen
 /// reader needs: take it on mount, release it back where it came from.
@@ -39,27 +40,23 @@ export default function Confirm({
           onCancel();
         }
       }}
-      className="rounded-lg border border-black/[0.12] bg-black/[0.02] p-3.5 dark:border-white/[0.12] dark:bg-white/[0.03]"
     >
-      <p className="text-md font-semibold">{title}</p>
-      <p className="mt-1 text-sm text-muted">{body}</p>
-      <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          ref={first}
-          onClick={onConfirm}
-          className="rounded-md bg-danger px-3 py-1.5 text-sm font-medium text-on-accent"
-        >
-          {go}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md px-3 py-1.5 text-sm text-muted"
-        >
-          {t("cancel")}
-        </button>
-      </div>
+      <Card>
+        <div className="p-3.5">
+          <Text kind="title">{title}</Text>
+          <Text kind="note" className="mt-1">
+            {body}
+          </Text>
+          <div className="mt-3 flex gap-2">
+            <Button kind="destroy" small ref={first} onClick={onConfirm}>
+              {go}
+            </Button>
+            <Button kind="ghost" small onClick={onCancel}>
+              {t("cancel")}
+            </Button>
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }

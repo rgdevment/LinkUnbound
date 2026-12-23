@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { type Key, useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
+import { Button, Choice, Input, Problem, Text } from "../parts";
 import AppPicker from "./AppPicker";
 import DestinationPicker from "./DestinationPicker";
 import Glyph, { BrowserIcon } from "./Glyph";
@@ -122,17 +123,10 @@ export default function RuleForm({
     if (kindChosen && kind === "app") valueBox.current?.focus();
   }, [kind, kindChosen]);
 
-  const field =
-    "rounded-md border border-(--hair) bg-panel px-2.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
-
   return (
     <form
       aria-label={editing ? t("ruleEdit", { target: covers(editing) }) : t("ruleNewTitle")}
-      className={
-        editing
-          ? "flex flex-col gap-2.5 rounded-[inherit] bg-panel p-3 shadow-[inset_0_0_0_1.5px_var(--accent)]"
-          : "flex flex-col gap-2.5 rounded-lg border border-(--hair) bg-card p-3.5"
-      }
+      className={`flex flex-col gap-2.5 ${editing ? "p-3" : "p-3.5"}`}
       onSubmit={(e) => {
         e.preventDefault();
         const { browserId, profileId } = unnamed(where);
@@ -154,33 +148,22 @@ export default function RuleForm({
           .finally(() => setSaving(false));
       }}
     >
-      {!editing && <p className="text-md font-semibold">{t("ruleNewTitle")}</p>}
-      <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0">
-        <legend className="float-left mr-2 text-sm text-muted">{t("ruleNewKind")}</legend>
-        <div className="flex flex-wrap gap-0.5 rounded-md bg-(--tile) p-0.5">
-          {KINDS.map((k) => (
-            <label
-              key={k.id}
-              className={`rounded px-2 py-1 text-sm whitespace-nowrap has-focus-visible:outline-2 has-focus-visible:outline-accent ${
-                kind === k.id ? "bg-panel font-semibold shadow-sm" : "text-ink-2 hover:text-ink"
-              }`}
-            >
-              <input
-                type="radio"
-                name={`rule-kind-${editing?.id ?? "new"}`}
-                value={k.id}
-                checked={kind === k.id}
-                onChange={() => {
-                  setKind(k.id);
-                  setKindChosen(true);
-                }}
-                className="sr-only"
-              />
-              {t(k.label)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {!editing && <Text kind="title">{t("ruleNewTitle")}</Text>}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <Text as="span" kind="note" aria-hidden="true">
+          {t("ruleNewKind")}
+        </Text>
+        <Choice
+          wrap
+          options={KINDS}
+          value={kind}
+          label={t("ruleNewKind")}
+          onPick={(next) => {
+            setKind(next);
+            setKindChosen(true);
+          }}
+        />
+      </div>
       {kind === "app" ? (
         <AppPicker
           label={t(hint)}
@@ -191,17 +174,18 @@ export default function RuleForm({
           inputRef={valueBox}
         />
       ) : (
-        <input
+        <Input
           aria-label={t(hint)}
           value={value}
           placeholder={t(hint)}
           onChange={(e) => setValue(e.target.value)}
           ref={valueBox}
-          className={`${field} min-w-0`}
         />
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-sm text-muted">{t("ruleNewBrowser")}</span>
+        <Text as="span" kind="note">
+          {t("ruleNewBrowser")}
+        </Text>
         <DestinationPicker
           label={t("ruleNewBrowser")}
           choices={offered}
@@ -211,50 +195,46 @@ export default function RuleForm({
             destination ? (
               <>
                 <BrowserIcon src={destination.icon} />
-                <span className="truncate">{destination.label}</span>
+                <Text as="span" kind="text" className="truncate">
+                  {destination.label}
+                </Text>
               </>
             ) : (
               <>
-                <span className="text-caution">
-                  <Glyph name="warn" />
-                </span>
-                <span className="truncate">{editing?.browser ?? ""}</span>
+                <Glyph name="warn" tone="caution" />
+                <Text as="span" kind="text" className="truncate">
+                  {editing?.browser ?? ""}
+                </Text>
               </>
             )
           }
         />
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2">
           <input
             type="checkbox"
             checked={isPrivate && opensPrivately}
             disabled={!opensPrivately}
             onChange={(e) => setPrivate(e.target.checked)}
           />
-          {t("ruleNewPrivate")}
+          <Text as="span" kind="text">
+            {t("ruleNewPrivate")}
+          </Text>
         </label>
       </div>
-      {refusal && (
-        <p role="alert" className="rounded-md bg-(--danger-soft) px-3 py-2 text-sm text-danger">
-          {refusal}
-        </p>
-      )}
-      {choices.length === 0 && <p className="text-sm text-muted">{t("browsersNone")}</p>}
+      {refusal && <Problem role="alert">{refusal}</Problem>}
+      {choices.length === 0 && <Text kind="note">{t("browsersNone")}</Text>}
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="submit"
-          disabled={saving || choices.length === 0}
-          className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-on-accent enabled:hover:bg-accent/85 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
-        >
+        <Button type="submit" kind="primary" small disabled={saving || choices.length === 0}>
           {t("save")}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md border border-(--hair) px-3 py-1.5 text-sm hover:bg-black/[0.04] dark:hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
-        >
+        </Button>
+        <Button small onClick={onCancel}>
           {t("cancel")}
-        </button>
-        {editing && <p className="ml-auto text-xs text-muted">{t("ruleEditKeeps")}</p>}
+        </Button>
+        {editing && (
+          <Text kind="note" className="ml-auto">
+            {t("ruleEditKeeps")}
+          </Text>
+        )}
       </div>
     </form>
   );

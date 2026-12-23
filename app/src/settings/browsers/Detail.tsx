@@ -3,12 +3,12 @@ import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 
 import { useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
 import Confirm from "../Confirm";
-import { Button, Card, Section, Switch, Tag } from "../parts";
+import { Button, Card, IconButton, Input, Problem, Section, Switch, Tag, Text } from "../parts";
 import { openProfileManager } from "../profiles";
 import { HELP, keyProblem, typedKey } from "./Form";
 import NewProfile from "./NewProfile";
 import { PALETTE } from "./palette";
-import { GHOST, Icon } from "./parts";
+import { Icon } from "./parts";
 import { type BrowserView, type Edit, type ProfileView, rowsOf } from "./types";
 
 type Run = (command: string, params?: Record<string, unknown>) => void;
@@ -16,9 +16,6 @@ type Run = (command: string, params?: Record<string, unknown>) => void;
 type Save = (change: Partial<Edit>) => void;
 
 export type Source = "chromium" | "gecko" | "webkit" | "single";
-
-const FIELD =
-  "min-w-0 rounded-ctl border border-edge bg-transparent px-2.5 py-1.5 text-sm text-ink placeholder:text-mut focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand read-only:opacity-60";
 
 /// Gecko keeps a profile by its folder path, Chromium by a bare folder name: nothing else tells them apart yet.
 export function sourceOf(browser: BrowserView, profiles: ProfileView[]): Source {
@@ -45,13 +42,13 @@ function GuardedNote({
   return (
     <div className="flex flex-col gap-2 border-b border-hair px-3.5 py-3">
       <div role="status" className="flex flex-col gap-2">
-        <p className={`m-0 text-md font-medium ${refused ? "text-caution" : ""}`}>
+        <Text kind="title">
           {t(refused ? "profilesRefusedTitle" : "profilesGuardedTitle", { browser: browser.name })}
-        </p>
-        <p className="m-0 text-sm text-mut">
+        </Text>
+        <Text kind="note">
           {t(refused ? "profilesRefusedBody" : "profilesGuardedBody", { browser: browser.name })}{" "}
           {kept ? t("profilesGuardedKept") : t("profilesGuardedNone", { browser: browser.name })}
-        </p>
+        </Text>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {refused ? (
@@ -72,7 +69,9 @@ function GuardedNote({
             <Button small kind="primary" onClick={read}>
               {t("profilesGuardedRead")}
             </Button>
-            <span className="text-sm text-mut">{t("profilesGuardedReadNote")}</span>
+            <Text as="span" kind="note">
+              {t("profilesGuardedReadNote")}
+            </Text>
           </>
         )}
       </div>
@@ -144,7 +143,9 @@ function KeyBox({
 }) {
   const t = useWords();
   return (
-    <input
+    <Input
+      look="keyed"
+      wrong={problem !== null}
       value={value}
       placeholder={shown ?? ""}
       aria-label={label}
@@ -152,9 +153,6 @@ function KeyBox({
       title={t("fieldKeyHint")}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
-      className={`${FIELD} h-7 w-9 shrink-0 px-0 text-center font-mono uppercase disabled:opacity-40 ${
-        problem ? "border-danger" : ""
-      }`}
     />
   );
 }
@@ -182,10 +180,14 @@ function PickerName({ browser, save }: { browser: BrowserView; save: Save }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-hair px-3.5 py-3">
       <label htmlFor={id} className="min-w-48 flex-1">
-        <span className="block text-md font-medium">{t("browserPickerName")}</span>
-        <span className="mt-px block text-sm text-mut">{t("browserPickerNameNote")}</span>
+        <Text as="span" kind="title" className="block">
+          {t("browserPickerName")}
+        </Text>
+        <Text as="span" kind="note" className="mt-px block">
+          {t("browserPickerNameNote")}
+        </Text>
       </label>
-      <input
+      <Input
         id={id}
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -199,7 +201,7 @@ function PickerName({ browser, save }: { browser: BrowserView; save: Save }) {
             setName(browser.short);
           }
         }}
-        className={`${FIELD} w-52`}
+        className="w-52"
       />
     </div>
   );
@@ -219,13 +221,14 @@ function BrowserKey({
   return (
     <div className="flex items-center gap-3 border-t border-hair px-3.5 py-3">
       <div className="min-w-0 flex-1">
-        <p className="text-md font-medium">{t("fieldKey")}</p>
-        <p
-          className={`mt-px text-sm ${problem ? "text-danger" : "text-mut"}`}
+        <Text kind="title">{t("fieldKey")}</Text>
+        <Text
+          kind={problem ? "problem" : "note"}
+          className="mt-px"
           role={problem ? "alert" : undefined}
         >
           {problem ?? t("fieldKeyHint")}
-        </p>
+        </Text>
       </div>
       <KeyBox
         value={key}
@@ -261,19 +264,25 @@ function Advanced({ browser, save }: { browser: BrowserView; save: Save }) {
     icon !== (browser.icon_path ?? "");
   const field = (id: string, label: string, input: ReactNode, note?: string) => (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
+      <label htmlFor={id}>
+        <Text as="span" kind="title">
+          {label}
+        </Text>
       </label>
       {input}
-      {note && <p className="text-xs text-mut">{note}</p>}
+      {note && <Text kind="note">{note}</Text>}
     </div>
   );
   return (
     <details className="group/advanced">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-3.5 py-3 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
-          <span className="block text-md font-medium">{t("fieldAdvanced")}</span>
-          <span className="mt-px block text-sm text-mut">{t("browserAdvancedNote")}</span>
+          <Text as="span" kind="title" className="block">
+            {t("fieldAdvanced")}
+          </Text>
+          <Text as="span" kind="note" className="mt-px block">
+            {t("browserAdvancedNote")}
+          </Text>
         </span>
         <svg
           viewBox="0 0 12 12"
@@ -293,56 +302,53 @@ function Advanced({ browser, save }: { browser: BrowserView; save: Save }) {
         {field(
           ids.exe,
           t("fieldExe"),
-          <input
+          <Input
             id={ids.exe}
             value={exe}
             onChange={(e) => setExe(e.target.value)}
             required
             readOnly={!browser.custom}
-            className={FIELD}
           />,
           browser.custom ? undefined : t("fieldExeDetected"),
         )}
         {field(
           ids.args,
           t("fieldArgsLabel"),
-          <input
+          <Input
             id={ids.args}
             value={args}
             onChange={(e) => setArgs(e.target.value)}
             placeholder={t("fieldArgs")}
-            className={FIELD}
           />,
         )}
         {(browser.custom || browser.private_flag === null) &&
           field(
             ids.priv,
             t("fieldPrivateLabel"),
-            <input
+            <Input
               id={ids.priv}
               value={priv}
               onChange={(e) => setPriv(e.target.value)}
               placeholder={t("fieldPrivate")}
-              className={FIELD}
             />,
             t("fieldPrivateHint"),
           )}
         {field(
           ids.icon,
           t("fieldIconLabel"),
-          <input
+          <Input
             id={ids.icon}
             value={icon}
             onChange={(e) => setIcon(e.target.value)}
             placeholder={t("fieldIcon")}
-            className={FIELD}
           />,
         )}
-        <button
-          type="button"
+        <Button
+          kind="ghost"
+          small
           aria-expanded={helping}
           onClick={() => setHelping((now) => !now)}
-          className="flex cursor-pointer items-center gap-1.5 self-start rounded-ctl text-sm text-brand focus-visible:outline-2 focus-visible:outline-brand"
+          className="self-start"
         >
           <svg
             viewBox="0 0 24 24"
@@ -358,15 +364,17 @@ function Advanced({ browser, save }: { browser: BrowserView; save: Save }) {
             <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" />
           </svg>
           {t("helpTitle")}
-        </button>
+        </Button>
         {helping && (
-          <dl className="m-0 flex flex-col gap-2 rounded-ctl bg-fill px-2.5 py-2 text-xs">
+          <dl className="flex flex-col gap-2 px-2.5 py-2">
             {HELP.map(([said, code]) => (
               <div key={said}>
-                <dt className="text-ink2">{t(said)}</dt>
-                <dd className="m-0">
-                  <code className="text-xs select-all">{t(code)}</code>
-                </dd>
+                <Text as="dt" kind="text">
+                  {t(said)}
+                </Text>
+                <Text as="dd" kind="data" className="select-all">
+                  {t(code)}
+                </Text>
               </div>
             ))}
           </dl>
@@ -435,16 +443,18 @@ function ProfileRow({
         <Badge profile={p} />
       </button>
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 text-md font-medium">
+        <Text kind="title" className="flex items-center gap-2">
           <span className="min-w-0 truncate">{p.name}</span>
           {fresh && <Tag tone="good">{t("profilesTagNew")}</Tag>}
-        </p>
+        </Text>
         {problem ? (
-          <p role="alert" className="mt-px text-sm text-danger">
+          <Text kind="problem" role="alert" className="mt-px">
             {problem}
-          </p>
+          </Text>
         ) : (
-          <p className="mt-px truncate text-sm text-mut">{meta}</p>
+          <Text kind="note" className="mt-px truncate">
+            {meta}
+          </Text>
         )}
       </div>
       {p.is_default ? (
@@ -471,28 +481,24 @@ function ProfileRow({
         />
       )}
       <span className="flex shrink-0 gap-px">
-        <button
-          type="button"
+        <IconButton
           aria-label={t("profilesUp", { profile: p.name })}
           title={t("profilesUp", { profile: p.name })}
           disabled={at === 0}
           ref={arrow(p.id, -1)}
           onClick={() => move(at, -1)}
-          className={GHOST}
         >
           ↑
-        </button>
-        <button
-          type="button"
+        </IconButton>
+        <IconButton
           aria-label={t("profilesDown", { profile: p.name })}
           title={t("profilesDown", { profile: p.name })}
           disabled={at === count - 1}
           ref={arrow(p.id, 1)}
           onClick={() => move(at, 1)}
-          className={GHOST}
         >
           ↓
-        </button>
+        </IconButton>
       </span>
       <Switch
         on={!p.hidden}
@@ -612,17 +618,13 @@ export default function Detail({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">
-        <h2 className="m-0 min-w-0 flex-1 truncate text-md font-semibold">
-          <button
-            type="button"
-            onClick={onBack}
-            className="cursor-pointer text-mut hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
-          >
+        <Text as="h2" kind="title" className="min-w-0 flex-1 truncate">
+          <Button kind="ghost" small onClick={onBack}>
             {t("navBrowsers")}
-          </button>
+          </Button>
           {" › "}
           {browser.name}
-        </h2>
+        </Text>
         <Button
           kind="ghost"
           small
@@ -633,23 +635,19 @@ export default function Detail({
           {t("browserDuplicateShort")}
         </Button>
         {browser.custom && (
-          <button
-            type="button"
+          <Button
+            kind="danger"
+            small
             aria-label={t("browserRemove", { browser: browser.name })}
             title={t("browserRemove", { browser: browser.name })}
             onClick={() => setAsking(true)}
-            className="shrink-0 cursor-pointer rounded-btn px-[9px] py-1 text-sm whitespace-nowrap text-danger transition hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             {t("browserRemoveShort")}
-          </button>
+          </Button>
         )}
       </div>
 
-      {problem && (
-        <p role="alert" className="m-0 rounded-ctl bg-danger/10 px-3 py-2 text-sm text-danger">
-          {problem}
-        </p>
-      )}
+      {problem && <Problem role="alert">{problem}</Problem>}
 
       {asking && (
         <Confirm
@@ -668,17 +666,20 @@ export default function Detail({
         <div className="flex items-center gap-3 px-3.5 py-3">
           <Icon browser={browser} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-md font-medium">{browser.name}</p>
-            <p
-              className="mt-px truncate text-sm text-mut"
+            <Text kind="title" className="truncate">
+              {browser.name}
+            </Text>
+            <Text
+              kind="note"
+              className="mt-px truncate"
               title={browser.custom ? browser.exe : undefined}
             >
               {browser.custom ? browser.exe : facts.join(" · ")}
-            </p>
+            </Text>
           </div>
-          <span aria-hidden="true" className="text-sm text-mut">
+          <Text as="span" kind="note" aria-hidden="true">
             {t("browserShowShort")}
-          </span>
+          </Text>
           <Switch
             on={!browser.hidden}
             label={t("browserShow", { browser: browser.name })}
@@ -696,9 +697,9 @@ export default function Detail({
           {guarded && <GuardedNote browser={browser} kept={profiles.length > 0} run={run} />}
           {profiles.length === 0 ? (
             !guarded && (
-              <p className="m-0 px-3.5 py-3 text-sm text-mut">
+              <Text kind="note" className="px-3.5 py-3">
                 {source === "webkit" ? t("profilesWebkit") : t("profilesSingle")}
-              </p>
+              </Text>
             )
           ) : (
             <ul aria-label={t("profilesTitle")} className="m-0 list-none p-0">
@@ -722,22 +723,19 @@ export default function Detail({
           )}
           {!guarded && (source === "chromium" || source === "gecko") && (
             <div className="flex items-center gap-3 border-t border-hair px-3.5 py-3">
-              <p className="m-0 min-w-0 flex-1 text-sm text-mut">
-                {how()}
+              <div className="min-w-0 flex-1">
+                <Text kind="note">{how()}</Text>
                 {manager && (
-                  <span
-                    role="status"
-                    className={`mt-1 block ${manager.failed ? "text-caution" : "text-ink-2"}`}
-                  >
+                  <Text kind={manager.failed ? "problem" : "text"} role="status" className="mt-1">
                     {manager.said}
-                  </span>
+                  </Text>
                 )}
                 {fresh.length > 0 && !creating && (
-                  <span role="status" className="mt-1 block text-ink-2">
+                  <Text kind="text" role="status" className="mt-1">
                     {t("profilesFound", { count: fresh.length })}. {t("profilesFoundNote")}
-                  </span>
+                  </Text>
                 )}
-              </p>
+              </div>
               <Button small onClick={manage}>
                 {t("profilesManage", { browser: browser.name })}
               </Button>

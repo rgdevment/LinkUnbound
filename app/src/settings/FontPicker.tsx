@@ -2,6 +2,7 @@ import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useSt
 import { useWords } from "../i18n";
 import { familyCss } from "../theme";
 import type { Fonts } from "./look";
+import { Input, Menu, Opener, Option, Text } from "./parts";
 
 type Pickable = { name: string; label: string };
 
@@ -127,11 +128,9 @@ export default function FontPicker({
 
   return (
     <div className="shrink-0">
-      <button
+      <Opener
         ref={opener}
-        type="button"
         aria-label={`${label}: ${current.label}`}
-        aria-haspopup="listbox"
         aria-expanded={open !== null}
         disabled={!fonts}
         style={lettersOf(current)}
@@ -139,20 +138,14 @@ export default function FontPicker({
           if (open) event.preventDefault();
         }}
         onClick={toggle}
-        className="flex max-w-[260px] min-w-[200px] items-center enabled:cursor-pointer disabled:opacity-40 justify-between gap-2 rounded-md border border-edge px-3 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="max-w-[260px] justify-between"
       >
         <span className="truncate">{current.label}</span>
-        <span aria-hidden="true" className="text-muted">
-          ▾
-        </span>
-      </button>
+        <span aria-hidden="true">▾</span>
+      </Opener>
       {open && (
-        <div
-          ref={drop}
-          style={open}
-          className="fixed z-20 flex w-[300px] flex-col rounded-lg border border-hair bg-panel p-1.5 shadow-lg"
-        >
-          <input
+        <Menu ref={drop} style={open} className="fixed flex w-[300px] flex-col">
+          <Input
             type="search"
             role="combobox"
             aria-label={t("lookFontSearch")}
@@ -168,7 +161,7 @@ export default function FontPicker({
             }}
             onKeyDown={steer}
             onBlur={() => close(false)}
-            className="w-full shrink-0 rounded-md border border-accent bg-panel px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-muted"
+            className="w-full shrink-0"
           />
           <div
             id={list}
@@ -178,28 +171,28 @@ export default function FontPicker({
             className="scroller mt-1 max-h-[220px] min-h-0"
           >
             {shown.map((one, at) => (
-              <div
+              <Option
                 key={one.name || "system"}
                 id={`${list}-${at}`}
-                role="option"
-                tabIndex={-1}
-                aria-selected={one.name === current.name}
+                lit={at === lit}
+                chosen={one.name === current.name}
                 style={lettersOf(one)}
                 onMouseEnter={() => setLit(at)}
                 onClick={() => choose(one)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") choose(one);
                 }}
-                className={`flex cursor-pointer items-center gap-2 truncate rounded-md px-2 py-1.5 text-md ${
-                  at === lit ? "bg-accent/[0.13] dark:bg-accent/[0.17]" : ""
-                } ${one.name === current.name ? "font-semibold text-accent" : "text-ink"}`}
               >
-                {one.label}
-              </div>
+                <span className="truncate">{one.label}</span>
+              </Option>
             ))}
-            {shown.length === 0 && <p className="m-2 text-sm text-muted">{t("lookFontNone")}</p>}
+            {shown.length === 0 && (
+              <Text kind="note" className="m-2">
+                {t("lookFontNone")}
+              </Text>
+            )}
           </div>
-        </div>
+        </Menu>
       )}
     </div>
   );

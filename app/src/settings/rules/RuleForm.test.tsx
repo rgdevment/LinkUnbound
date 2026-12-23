@@ -137,9 +137,7 @@ describe("rule form", () => {
       expect(button.className).toContain("hover:");
       expect(button.className).toContain("focus-visible:outline");
     }
-    expect(screen.getByRole("radio", { name: "Este dominio" }).closest("label")).toHaveClass(
-      "hover:text-ink",
-    );
+    expect(screen.getByText("Este dominio")).toHaveClass("hover:text-ink");
   });
 
   it("takes the first browser it is offered and puts the cursor in the value", () => {

@@ -431,6 +431,15 @@ describe("rules", () => {
       expect(screen.getByRole("heading", { name: "2 de 4 reglas" })).toBeInTheDocument();
     });
 
+    it("puts the cursor in the search from its icon", async () => {
+      render(<Rules />);
+      const search = await screen.findByRole("searchbox");
+      const icon = search.previousElementSibling;
+      if (!icon) throw new Error("no icon beside the search");
+      await userEvent.click(icon);
+      expect(search).toHaveFocus();
+    });
+
     it("marks where the search found a match, whatever the case", async () => {
       const { container } = render(<Rules />);
       await userEvent.type(await screen.findByRole("searchbox"), "GIT");
@@ -492,15 +501,15 @@ describe("rules", () => {
       expect(screen.queryByRole("button", { name: /^Sin navegador/ })).toBeNull();
     });
 
-    it("colours the filter chips by token: ink-2 when idle, caution for the broken one", async () => {
+    it("marks the filter chip that is pressed, and warns on the broken one", async () => {
       render(<Rules />);
       const broken = await screen.findByRole("button", {
         name: /^Sin navegador/,
       });
-      expect(broken).toHaveClass("text-caution");
-      expect(await screen.findByRole("button", { name: /^Sitio/ })).toHaveClass("text-ink-2");
+      expect(broken.querySelector("svg")).toHaveClass("text-caution");
+      expect(await screen.findByRole("button", { name: /^Sitio/ })).toHaveClass("text-ink2");
       await userEvent.click(broken);
-      expect(broken).toHaveClass("bg-caution/[0.12]");
+      expect(broken).toHaveClass("bg-brand-soft", "font-semibold");
     });
 
     it("gives every Rules control a hover and a focus ring", async () => {
@@ -787,7 +796,7 @@ describe("rules", () => {
 
       const row = within(theList()).getByTitle("github.com").closest("li") as HTMLElement;
       expect(within(row).getByText("Gana")).toBeInTheDocument();
-      expect(row.className).toContain("bg-(--accent-soft)");
+      expect(row.className).toContain("bg-brand-soft");
       expect(within(theList()).getAllByText("Gana")).toHaveLength(1);
 
       const matches = screen.getByRole("list", {

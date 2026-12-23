@@ -10,6 +10,7 @@ import Browsers from "./settings/Browsers";
 import Defaults, { linksArrive } from "./settings/Defaults";
 import Maintenance from "./settings/Maintenance";
 import News from "./settings/News";
+import { Button, NavItem, Notice, Problem, Text } from "./settings/parts";
 import Rules from "./settings/Rules";
 import { useUpdate } from "./settings/update";
 import type { SystemState } from "./system";
@@ -102,19 +103,18 @@ function BrewRename() {
   if (!cask) return null;
 
   return (
-    <div role="status" className="rounded-lg border border-caution/30 bg-caution/[0.07] p-3.5">
-      <p className="text-md font-semibold text-caution">{t("brewTitle")}</p>
-      <p className="mt-1 text-sm text-ink-2">{t("brewBody")}</p>
-      <p className="mt-2 rounded-md bg-black/[0.05] px-2.5 py-1.5 font-mono text-xs select-all dark:bg-white/[0.06]">
-        brew update && brew reinstall --cask {cask}
-      </p>
-      <button
-        type="button"
-        onClick={() => setCask(null)}
-        className="mt-2.5 rounded-md border border-black/[0.12] px-3 py-1.5 text-sm dark:border-white/[0.12]"
-      >
-        {t("brewLater")}
-      </button>
+    <div role="status">
+      <Notice title={t("brewTitle")}>
+        <Text kind="text" className="mt-1">
+          {t("brewBody")}
+        </Text>
+        <Text kind="data" className="mt-2 select-all">
+          brew update && brew reinstall --cask {cask}
+        </Text>
+        <Button small className="mt-2.5" onClick={() => setCask(null)}>
+          {t("brewLater")}
+        </Button>
+      </Notice>
     </div>
   );
 }
@@ -219,7 +219,7 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
     <div className="flex h-full bg-panel text-ink">
       <nav
         aria-label={t("navLabel")}
-        className="flex w-44 shrink-0 flex-col gap-0.5 border-r border-hair bg-black/[0.02] p-2 dark:bg-white/[0.02]"
+        className="flex w-44 shrink-0 flex-col gap-0.5 border-r border-hair bg-card p-2"
       >
         {PAGES.map((p) => (
           <Tab
@@ -232,15 +232,16 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
         ))}
         <div className="mt-auto flex flex-col gap-0.5">
           {ready && (
-            <button
-              type="button"
+            <Button
+              kind="ghost"
+              small
+              wrap
               onClick={() => pick("about")}
               aria-label={`${t("navAbout")} · ${t("updateWaiting")}`}
-              className="flex items-center gap-1.5 rounded-md bg-accent/[0.11] px-2.5 py-1.5 text-xs font-medium text-accent dark:bg-accent/[0.16]"
             >
-              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand" />
               {t("updateGoTo", { version: ready.version })}
-            </button>
+            </Button>
           )}
           <Tab tab={ABOUT} on={page} onPick={pick} />
         </div>
@@ -250,13 +251,11 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
       {/* Relative, so nothing placed absolutely inside a page anchors to the window and stretches it. */}
       <main className="scroller relative flex min-w-0 flex-1 flex-col gap-4 p-5 [&>*]:shrink-0">
         {page !== "about" && (
-          <h1 className="text-lg font-semibold">
+          <Text as="h1" kind="headline">
             {t(PAGES.find((p) => p.id === page)?.label ?? "navDefaults")}
-          </h1>
+          </Text>
         )}
-        {problem && (
-          <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{problem}</p>
-        )}
+        {problem && <Problem>{problem}</Problem>}
         <BrewRename />
         {page === "defaults" && (
           <Defaults state={state} onState={setState} change={change} run={run} />
@@ -310,16 +309,7 @@ function Tab({
   const t = useWords();
   const here = tab.id === on;
   return (
-    <button
-      type="button"
-      aria-current={here ? "page" : undefined}
-      onClick={() => onPick(tab.id)}
-      className={`flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-left text-md transition ${
-        here
-          ? "bg-accent/[0.11] font-semibold text-accent dark:bg-accent/[0.16]"
-          : "text-muted hover:bg-black/[0.04] hover:text-inherit dark:hover:bg-white/[0.06]"
-      }`}
-    >
+    <NavItem on={here} aria-current={here ? "page" : undefined} onClick={() => onPick(tab.id)}>
       {/* The flag sits on the icon's corner: beside a long name it pushed past the edge on macOS. */}
       <span className="relative shrink-0">
         <svg
@@ -341,7 +331,7 @@ function Tab({
         )}
       </span>
       <span className="min-w-0 flex-1">{t(tab.label)}</span>
-    </button>
+    </NavItem>
   );
 }
 

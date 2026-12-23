@@ -17,14 +17,20 @@ const PATHS = {
 
 export type GlyphName = keyof typeof PATHS;
 
-export default function Glyph({ name, size = 14 }: Readonly<{ name: GlyphName; size?: number }>) {
+const TONES = { same: "", mut: "text-mut", caution: "text-caution", brand: "text-brand" } as const;
+
+export default function Glyph({
+  name,
+  size = 14,
+  tone = "same",
+}: Readonly<{ name: GlyphName; size?: number; tone?: keyof typeof TONES }>) {
   return (
     <svg
       viewBox="0 0 24 24"
       width={size}
       height={size}
       aria-hidden="true"
-      className="shrink-0 fill-none stroke-current"
+      className={`shrink-0 fill-none stroke-current ${TONES[tone]}`}
       strokeWidth={1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -42,7 +48,7 @@ export function BrowserIcon({ src, size = 16 }: Readonly<{ src: string | null; s
     <span
       aria-hidden="true"
       style={{ width: size, height: size }}
-      className="shrink-0 rounded bg-(--tile)"
+      className="shrink-0 rounded-key bg-fill-h"
     />
   );
 }
@@ -51,8 +57,6 @@ export function AppIcon({ src }: Readonly<{ src: string | null }>) {
   return src ? (
     <img src={src} alt="" width={16} height={16} className="shrink-0" />
   ) : (
-    <span aria-hidden="true" className="text-muted">
-      <Glyph name="window" size={16} />
-    </span>
+    <Glyph name="window" size={16} tone="mut" />
   );
 }

@@ -15,7 +15,7 @@ import {
 } from "../i18n";
 import { platform } from "../platform";
 import { saidPlainly } from "../refusal";
-import { Card, Line, Section, Switch } from "./parts";
+import { Button, Card, Input, Line, Problem, Section, Select, Switch, Text } from "./parts";
 
 type Preferences = {
   schema_version: number;
@@ -107,11 +107,6 @@ function heldAsOf(settings: Settings, settling: number): string | null {
   return settling === 0 && !settings.shortcut_waits && differs ? held : null;
 }
 
-function captureLook(capturing: boolean, taken: boolean): string {
-  if (capturing) return "border-accent text-accent";
-  return taken ? "border-danger/40 text-danger" : "border-edge";
-}
-
 function ShortcutLine({
   state,
   capturing,
@@ -128,29 +123,22 @@ function ShortcutLine({
   const t = useWords();
   const { shortcut, waits, taken, heldAs } = state;
   const asking = waits ? ASKING_AGAIN[waits] : undefined;
+  const name = heldAs ?? shortcut ?? t("shortcutNone");
   return (
     <Line title={t("shortcutTitle")} note={shortcutNoteOf(t, state)}>
       <div className="flex shrink-0 items-center gap-2">
         {asking && (
-          <button
-            type="button"
-            onClick={askAgain}
-            className="rounded-md border border-accent px-3 py-1.5 text-sm text-accent"
-          >
+          <Button small onClick={askAgain}>
             {t(asking)}
-          </button>
+          </Button>
         )}
         {waits === "unsupported" && (
-          <button
-            type="button"
-            onClick={() => void navigator.clipboard?.writeText(RESIDENT_COMMAND)}
-            className="rounded-md border border-edge px-3 py-1.5 text-sm"
-          >
+          <Button small onClick={() => void navigator.clipboard?.writeText(RESIDENT_COMMAND)}>
             {t("shortcutCopyCommand")}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
+          small
           disabled={waits === "unsupported"}
           onKeyDown={(e) => {
             if (!capturing) return;
@@ -164,18 +152,22 @@ function ShortcutLine({
           }}
           onClick={() => setCapturing(true)}
           onBlur={() => setCapturing(false)}
-          className={`min-w-[124px] rounded-md border px-3 py-1.5 text-sm ${captureLook(capturing, taken)}`}
+          className="min-w-[124px]"
         >
-          {capturing ? t("shortcutPress") : (heldAs ?? shortcut ?? t("shortcutNone"))}
-        </button>
+          {capturing ? (
+            t("shortcutPress")
+          ) : taken ? (
+            <Text as="span" kind="problem">
+              {name}
+            </Text>
+          ) : (
+            name
+          )}
+        </Button>
         {shortcut && (
-          <button
-            type="button"
-            onClick={() => apply({ shortcut: null })}
-            className="text-sm text-muted"
-          >
+          <Button kind="ghost" small onClick={() => apply({ shortcut: null })}>
             {t("remove")}
-          </button>
+          </Button>
         )}
       </div>
     </Line>
@@ -293,18 +285,15 @@ export default function Application({
 
   return (
     <>
-      {problem && (
-        <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{problem}</p>
-      )}
+      {problem && <Problem>{problem}</Problem>}
 
       <Section title={t("appLanguage")}>
         <Card>
           <Line title={t("appLanguageLine")}>
-            <select
+            <Select
               aria-label={t("appLanguageLine")}
               value={choiceOf(prefs, CODES)}
               onChange={(e) => apply({ language: e.target.value })}
-              className="shrink-0 rounded-md border border-edge bg-card px-2.5 py-1.5 text-sm text-ink"
             >
               <option value={SYSTEM}>{t("localeAuto")}</option>
               {LANGUAGES.map(({ code, name }) => (
@@ -312,7 +301,7 @@ export default function Application({
                   {name}
                 </option>
               ))}
-            </select>
+            </Select>
           </Line>
         </Card>
       </Section>
@@ -403,7 +392,7 @@ function SourceLine({ kept, save }: { kept: string; save: (source: string) => vo
           if (changed) save(draft);
         }}
       >
-        <input
+        <Input
           type="url"
           inputMode="url"
           spellCheck={false}
@@ -411,15 +400,11 @@ function SourceLine({ kept, save }: { kept: string; save: (source: string) => vo
           placeholder="https://"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          className="w-56 rounded-md border border-edge bg-card px-2.5 py-1.5 text-sm text-ink placeholder:text-muted"
+          className="w-56"
         />
-        <button
-          type="submit"
-          disabled={!changed}
-          className="rounded-md border border-edge px-2.5 py-1.5 text-sm text-ink disabled:opacity-50"
-        >
+        <Button type="submit" small disabled={!changed}>
           {t("sourceSave")}
-        </button>
+        </Button>
       </form>
     </Line>
   );

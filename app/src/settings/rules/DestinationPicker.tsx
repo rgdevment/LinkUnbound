@@ -1,5 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useWords } from "../../i18n";
+import { Menu, Opener, Option, Text } from "../parts";
 import Glyph, { BrowserIcon } from "./Glyph";
 import { type Destination, named } from "./types";
 
@@ -94,26 +95,20 @@ export default function DestinationPicker({
 
   return (
     <div ref={box} className="relative min-w-0">
-      <button
-        type="button"
+      <Opener
+        quiet={inline}
         ref={button}
         aria-label={label}
-        aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={
-          inline
-            ? "flex max-w-full items-center gap-1.5 rounded-md border border-transparent px-1.5 py-0.5 text-sm group-hover:border-(--hair) hover:border-(--hair) focus-visible:outline-2 focus-visible:outline-accent"
-            : "flex min-w-[200px] items-center gap-2 rounded-md border border-(--hair) bg-panel px-2.5 py-1.5 text-sm hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
-        }
       >
         {face}
-        <span className="ml-auto text-muted">
-          <Glyph name="chev" size={12} />
+        <span className="ml-auto">
+          <Glyph name="chev" size={12} tone="mut" />
         </span>
-      </button>
+      </Opener>
       {open && (
-        <div
+        <Menu
           ref={list}
           role="listbox"
           aria-label={label}
@@ -124,39 +119,38 @@ export default function DestinationPicker({
             const option = (e.target as HTMLElement).closest<HTMLElement>("[data-at]");
             if (option) pick(Number(option.dataset.at));
           }}
-          className={`absolute top-full z-20 ${inline ? "right-0" : "left-0"} mt-1 max-h-[260px] min-w-[260px] overflow-y-auto rounded-lg border border-(--hair) bg-panel p-1 text-sm shadow-lg outline-none`}
+          className={`absolute top-full ${inline ? "right-0" : "left-0"} mt-1 max-h-[260px] min-w-[260px] overflow-y-auto`}
         >
           {choices.map((choice, at) => {
             const key = named(choice.browserId, choice.profileId);
             const off = !usable(choice);
             return (
-              <div
+              <Option
                 key={key}
                 data-at={at}
                 id={`${id}-${at}`}
-                role="option"
-                aria-selected={key === value}
-                aria-disabled={off || undefined}
-                tabIndex={-1}
+                lit={at === active}
+                off={off}
+                chosen={key === value}
                 onMouseEnter={() => !off && setHovered(at)}
-                className={`flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 whitespace-nowrap ${
-                  at === active ? "bg-(--accent-soft)" : ""
-                } ${off ? "opacity-50" : ""}`}
+                className="whitespace-nowrap"
               >
                 <BrowserIcon src={choice.icon} />
                 <span>{choice.label}</span>
                 {!choice.opensPrivately && (
-                  <span className="ml-auto pl-3 text-xs text-muted">{t("ruleNoPrivate")}</span>
+                  <Text as="span" kind="note" className="ml-auto pl-3">
+                    {t("ruleNoPrivate")}
+                  </Text>
                 )}
                 {key === value && (
-                  <span className={`${choice.opensPrivately ? "ml-auto pl-3" : ""} text-accent`}>
-                    <Glyph name="check" />
+                  <span className={choice.opensPrivately ? "ml-auto pl-3" : ""}>
+                    <Glyph name="check" tone="brand" />
                   </span>
                 )}
-              </div>
+              </Option>
             );
           })}
-        </div>
+        </Menu>
       )}
     </div>
   );

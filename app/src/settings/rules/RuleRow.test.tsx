@@ -43,6 +43,17 @@ describe("rule row", () => {
     expect(within(row).getByText("Casa")).toBeInTheDocument();
   });
 
+  it("keeps the caution of an app's rule for a row with no ground of its own", () => {
+    const rule = { ...RULE, kind: "any" as const, covers: "", source_app: "slack" };
+    const { rerender } = inList(<RuleRow rule={rule} />);
+    expect(screen.getByText("Desde")).toHaveClass("bg-caution-soft");
+    rerender(<RuleRow rule={rule} verdict="wins" />);
+    expect(screen.getByText("Desde")).toHaveClass("bg-fill-h");
+    expect(screen.getByText("Gana")).toHaveClass("bg-fill-h");
+    rerender(<RuleRow rule={{ ...rule, resolved: false }} />);
+    expect(screen.getByText("Desde")).toHaveClass("bg-fill-h");
+  });
+
   it("marks every place the search found, whatever the case, and nothing else", () => {
     const { container } = inList(
       <RuleRow rule={{ ...RULE, covers: "git.github.com/Git" }} query=" GIT " />,
@@ -157,16 +168,14 @@ describe("rule row", () => {
         onRemove={vi.fn()}
       />,
     );
-    expect(screen.getByRole("listitem")).toHaveClass("bg-caution/[0.08]");
-    expect(screen.getByText(/brave ya no está instalado/).parentElement).toHaveClass(
-      "text-caution",
-    );
+    expect(screen.getByRole("listitem")).toHaveClass("bg-caution-soft");
+    expect(screen.getByText(/brave ya no está instalado/)).toHaveClass("text-caution");
     const pick = screen.getByRole("button", { name: "Elegir otro navegador" });
-    expect(pick).toHaveClass("bg-caution", "text-on-accent");
+    expect(pick).toHaveClass("bg-brand", "text-brand-ink");
     expect(pick.className).not.toContain("danger");
   });
 
-  it("colours the app chip with caution and the site chip grey with ink-2", () => {
+  it("colours the app chip with caution and the site chip plain", () => {
     const { rerender } = inList(
       <RuleRow rule={{ ...RULE, kind: "any", covers: "", source_app: "teams" }} />,
     );
@@ -176,14 +185,15 @@ describe("rule row", () => {
         <RuleRow rule={RULE} />
       </ul>,
     );
-    expect(screen.getByText("Sitio")).toHaveClass("text-ink-2");
+    expect(screen.getByText("Sitio")).toHaveClass("text-ink2");
   });
 
-  it("tags the winner on accent text and the others in ink-2", () => {
+  it("tags the winner and the others plain, and only the winner has a ground of its own", () => {
     inList(<RuleRow rule={RULE} verdict="wins" />);
-    expect(screen.getByText("Gana")).toHaveClass("bg-accent", "text-on-accent");
+    expect(screen.getByText("Gana")).toHaveClass("bg-fill-h", "text-ink2");
+    expect(screen.getByRole("listitem")).toHaveClass("bg-brand-soft");
     inList(<RuleRow rule={{ ...RULE, id: "x" }} verdict="also" />);
-    expect(screen.getByText("También coincide")).toHaveClass("text-ink-2");
+    expect(screen.getByText("También coincide")).toHaveClass("text-ink2");
   });
 
   it("blames the profile, not the browser, when only the profile is gone", () => {

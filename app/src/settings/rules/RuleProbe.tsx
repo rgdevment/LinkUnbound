@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
+import { Button, Card, IconButton, Input, Problem, Select, Text } from "../parts";
 import Glyph from "./Glyph";
 import type { Draft } from "./RuleForm";
 import RuleRow, { Where } from "./RuleRow";
@@ -30,6 +31,7 @@ export default function RuleProbe({
   // An app whose last rule went away is no longer offered, so it is no longer asked about.
   const fromApp = apps.includes(from) ? from : "";
   const box = useRef<HTMLInputElement>(null);
+  const origin = useId();
   useEffect(() => box.current?.focus(), []);
 
   // `rules` is a dependency on purpose: a rule added or edited changes the answer.
@@ -73,117 +75,114 @@ export default function RuleProbe({
     return t("probeWhyAlone", { rule: named(winner) });
   };
 
-  const field =
-    "rounded-md border border-(--hair) bg-panel px-2.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
-
   return (
-    <section
-      aria-label={t("probeOpen")}
-      className="flex flex-col gap-2.5 rounded-lg border border-(--hair) bg-card px-3.5 py-3"
-    >
-      <div className="flex items-center gap-2">
-        <Glyph name="flask" size={15} />
-        <p className="flex-1 text-md font-semibold">{t("probeOpen")}</p>
-        <button
-          type="button"
-          aria-label={t("probeClose")}
-          onClick={onClose}
-          className="grid h-[26px] w-[26px] place-items-center rounded-md text-muted hover:bg-(--tile) hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <Glyph name="x" size={13} />
-        </button>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <input
-          ref={box}
-          aria-label={t("probeUrl")}
-          placeholder={t("probePlaceholder")}
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") onClose();
-          }}
-          className={`${field} min-w-[240px] flex-1`}
-        />
-        {apps.length > 0 && (
-          <label className="flex items-center gap-2 text-sm">
-            <span className="text-muted">{t("kindFrom")}</span>
-            <select value={fromApp} onChange={(e) => setFrom(e.target.value)} className={field}>
-              <option value="">{t("probeFromAny")}</option>
-              {apps.map((app) => (
-                <option key={app} value={app}>
-                  {app}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-      {refusal && <p className="text-sm text-danger">{refusal}</p>}
-      {probe && (
-        <output className="flex flex-col gap-1 rounded-md border border-(--hair) bg-panel px-3 py-2.5">
-          {probe.winner ? (
-            <>
-              <span className="flex flex-wrap items-center gap-2 text-md font-semibold">
-                {probe.winner.resolved ? (
-                  <>
-                    {t("probeOpensIn")}
-                    <span className="flex items-center gap-1.5">
-                      <Where rule={probe.winner} />
-                    </span>
-                    {probe.winner.private && (
-                      <span className="text-sm font-normal text-accent">{t("rulePrivate")}</span>
+    <section aria-label={t("probeOpen")}>
+      <Card>
+        <div className="flex flex-col gap-2.5 px-3.5 py-3">
+          <div className="flex items-center gap-2">
+            <Glyph name="flask" size={15} />
+            <Text kind="title" className="flex-1">
+              {t("probeOpen")}
+            </Text>
+            <IconButton aria-label={t("probeClose")} onClick={onClose}>
+              <Glyph name="x" size={13} />
+            </IconButton>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              ref={box}
+              aria-label={t("probeUrl")}
+              placeholder={t("probePlaceholder")}
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") onClose();
+              }}
+              className="min-w-[240px] flex-1"
+            />
+            {apps.length > 0 && (
+              <label htmlFor={origin} className="flex items-center gap-2">
+                <Text as="span" kind="note">
+                  {t("kindFrom")}
+                </Text>
+                <Select id={origin} value={fromApp} onChange={(e) => setFrom(e.target.value)}>
+                  <option value="">{t("probeFromAny")}</option>
+                  {apps.map((app) => (
+                    <option key={app} value={app}>
+                      {app}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            )}
+          </div>
+          {refusal && <Problem>{refusal}</Problem>}
+          {probe && (
+            <output className="flex flex-col gap-1 border-t border-hair pt-2.5">
+              {probe.winner ? (
+                <>
+                  <Text as="span" kind="title" className="flex flex-wrap items-center gap-2">
+                    {probe.winner.resolved ? (
+                      <>
+                        {t("probeOpensIn")}
+                        <span className="flex items-center gap-1.5">
+                          <Where rule={probe.winner} />
+                        </span>
+                        {probe.winner.private && (
+                          <Text as="span" kind="note">
+                            {t("rulePrivate")}
+                          </Text>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <Glyph name="warn" size={16} tone="caution" />
+                        {t("probeGone", { browser: probe.winner.browser })}
+                      </>
                     )}
-                  </>
-                ) : (
-                  <>
-                    <span className="text-caution">
-                      <Glyph name="warn" size={16} />
-                    </span>
-                    {t("probeGone", { browser: probe.winner.browser })}
-                  </>
-                )}
-              </span>
-              <span className="block text-sm text-muted">
-                {reason(probe.winner, probe.why, probe.also[0])}
-              </span>
-            </>
-          ) : (
-            <>
-              <span className="flex items-center gap-2 text-md font-semibold">
-                <Glyph name="info" size={16} />
-                {t("probeNone")}
-              </span>
-              <span className="block text-sm text-muted">
-                {t("probeNoneBody")}{" "}
-                <button
-                  type="button"
-                  onClick={() =>
-                    onCreate(
-                      probe.file_type
-                        ? { kind: "file_type", value: probe.file_type }
-                        : { kind: "site", value: probe.site },
-                    )
-                  }
-                  className="text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  {t("probeCreate", {
-                    target: probe.file_type ? `.${probe.file_type}` : probe.site,
-                  })}
-                </button>
-              </span>
-            </>
+                  </Text>
+                  <Text as="span" kind="note" className="block">
+                    {reason(probe.winner, probe.why, probe.also[0])}
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Text as="span" kind="title" className="flex items-center gap-2">
+                    <Glyph name="info" size={16} />
+                    {t("probeNone")}
+                  </Text>
+                  <Text as="span" kind="note" className="block">
+                    {t("probeNoneBody")}{" "}
+                    <Button
+                      kind="ghost"
+                      small
+                      onClick={() =>
+                        onCreate(
+                          probe.file_type
+                            ? { kind: "file_type", value: probe.file_type }
+                            : { kind: "site", value: probe.site },
+                        )
+                      }
+                    >
+                      {t("probeCreate", {
+                        target: probe.file_type ? `.${probe.file_type}` : probe.site,
+                      })}
+                    </Button>
+                  </Text>
+                </>
+              )}
+            </output>
           )}
-        </output>
-      )}
-      {probe?.winner && (
-        <ul aria-label={t("probeMatches")} className="rounded-md border border-(--hair)">
-          <RuleRow rule={probe.winner} verdict="wins" />
-          {probe.also.map((rule) => (
-            <RuleRow key={rule.id} rule={rule} verdict="also" />
-          ))}
-        </ul>
-      )}
+          {probe?.winner && (
+            <ul aria-label={t("probeMatches")} className="-mx-3.5 -mb-3 border-t border-hair">
+              <RuleRow rule={probe.winner} verdict="wins" />
+              {probe.also.map((rule) => (
+                <RuleRow key={rule.id} rule={rule} verdict="also" />
+              ))}
+            </ul>
+          )}
+        </div>
+      </Card>
     </section>
   );
 }

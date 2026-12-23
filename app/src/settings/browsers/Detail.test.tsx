@@ -295,8 +295,8 @@ describe("browser detail", () => {
       expect(status).toHaveTextContent(
         "Se abrió Google Chrome: administra sus perfiles desde ahí.",
       );
-      expect(status).toHaveClass("text-ink-2");
-      expect(status).not.toHaveClass("text-caution");
+      expect(status).toHaveClass("text-ink2");
+      expect(status).not.toHaveClass("text-danger");
     });
 
     it("says nothing when it opens", async () => {
@@ -313,7 +313,7 @@ describe("browser detail", () => {
       await manage();
       const status = await screen.findByRole("status");
       expect(status).toHaveTextContent("boom");
-      expect(status).toHaveClass("text-caution");
+      expect(status).toHaveClass("text-danger");
     });
   });
 

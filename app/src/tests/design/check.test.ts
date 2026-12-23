@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { checkParts, checkView, told } from "./check";
-import type { Exception } from "./standard";
+import { checkParts, checkSheet, checkView, told } from "./check";
+import { type Exception, STANDARD } from "./standard";
 
 const css = Object.values(
   import.meta.glob<string>("../../index.css", { query: "?raw", import: "default", eager: true }),
@@ -14,12 +14,13 @@ const parts = Object.values(
   }),
 )[0];
 
+const common = [...new Set(STANDARD.map((row) => row.at.split(" ")[0]))];
+const file = (text: string, exceptions: Exception[] = []) =>
+  told(checkView({ file: "View.tsx", css, text }, exceptions));
 const view = (jsx: string, exceptions: Exception[] = [], before = "") =>
-  told(
-    checkView(
-      { file: "View.tsx", css, text: `${before}export const View = () => (\n${jsx}\n);` },
-      exceptions,
-    ),
+  file(
+    `import { ${common.join(", ")} } from "./settings/parts"; ${before}export const View = () => (\n${jsx}\n);`,
+    exceptions,
   );
 
 const partsWith = (from: string, to: string) => {
@@ -42,9 +43,7 @@ describe("a common component that leaves the table", () => {
     ],
     ["absence", "font-semibold text-mut", "has no size, the standard is text-sm (12px)"],
   ])("is told by its %s", (_, classes, said) => {
-    expect(partsWith(`<h2 className="${title}">`, `<h2 className="${classes}">`)).toEqual([
-      `parts.tsx:${lineOf("<h2")} section title ${said}`,
-    ]);
+    expect(partsWith(title, classes)).toEqual([`parts.tsx:${lineOf("<h2")} section title ${said}`]);
   });
 
   it("is read in every branch of a condition", () => {
@@ -59,10 +58,24 @@ describe("a common component that leaves the table", () => {
     expect(said[0]).toContain("note is text-md (13px), the standard is text-sm (12px)");
   });
 
+  it("is read in a branch that has no look at all", () => {
+    const said = partsWith('small ? "px-[9px] py-1 text-sm"', 'small ? ""');
+    expect(said.join()).toContain("small button has no size, the standard is text-sm (12px)");
+    expect(
+      partsWith(
+        ` className="flex-1 ${title}"`,
+        ` className={aside ? "${title}" : "flex-1"}`,
+      ).join(),
+    ).toContain("section title has no size, the standard is text-sm (12px)");
+  });
+
   it("is told by the radius of a card and by a loose colour on hover", () => {
-    expect(partsWith("overflow-hidden rounded-card", "overflow-hidden rounded-btn")[0]).toContain(
-      "card is rounded-btn (5px), the standard is rounded-card (8px)",
-    );
+    expect(
+      partsWith(
+        "`rounded-card border border-hair bg-card contrast",
+        "`rounded-btn border border-hair bg-card contrast",
+      )[0],
+    ).toContain("card is rounded-btn (5px), the standard is rounded-card (8px)");
     expect(partsWith("text-ink enabled:hover:bg-fill-h", "text-ink hover:bg-black/5")[0]).toContain(
       "is hover:bg-black/5, the standard is a colour token",
     );
@@ -86,7 +99,7 @@ describe("a common component that leaves the table", () => {
     expect(partsWith("{title}</h2>", '{title}<b className="text-xs">!</b></h2>')[0]).toContain(
       "Section b is text-xs (11px), the standard is no size at all",
     );
-    expect(partsWith(`<h2 className="${title}">`, "<h2>")).toContain(
+    expect(partsWith(` className="flex-1 ${title}"`, "")).toContain(
       "parts.tsx:1 section title is drawn nowhere, the standard has it at Section h2",
     );
   });
@@ -130,13 +143,22 @@ describe("a view that draws its own look", () => {
   it("cannot pass a title off as another role by its classes", () => {
     const said = view('<p className="text-md text-mut">{t("a")}</p>');
     expect(said).toHaveLength(3);
-    expect(said[1]).toContain("<p> is text-md (13px), the standard is <Text>: text-lg (15px)");
+    expect(said[1]).toContain("<p> is text-md (13px), the standard is <Text>: ");
     expect(said[1]).toContain("text-sm (12px) for text, note");
   });
 
   it("allows one headline", () => {
     const two = '<><Text kind="headline">{a}</Text><Text kind="headline">{b}</Text></>';
     expect(view(two)).toEqual(["View.tsx:2 a second headline, the standard is one in each view"]);
+    const one = '<Text kind="headline">{a}</Text>';
+    expect(view(`<>{open ? ${one} : <div>${one}</div>}</>`)).toEqual([]);
+    expect(view(`<>{open && ${one}}{!open && ${one}}</>`)).toEqual([]);
+    expect(view(`<>{open && ${one}}{busy && ${one}}</>`)).toHaveLength(1);
+    expect(view(`<Text kind="headline">${one}</Text>`)).toHaveLength(1);
+    const returns = (last: string) =>
+      view("<View />", [], `const One = () => { if (open) { return ${one}; } return ${last}; }; `);
+    expect(returns(one)).toEqual([]);
+    expect(returns(`<>${one}${one}</>`)).toHaveLength(1);
   });
 
   it.each([
@@ -144,10 +166,43 @@ describe("a view that draws its own look", () => {
     ['<div role="button">{t("a")}</div>', "<div>", "Button"],
     ['<input type="checkbox" />', "<input>", "Switch"],
     ['<input type="radio" />', "<input>", "Choice"],
-    ["<select />", "<select>", "Choice"],
+    ["<select />", "<select>", "Select"],
+    ['<input type="url" />', "<input>", "Input"],
+    ['<div role="option" />', "<div>", "Option"],
+    ['<input type="text" />', "<input>", "Input"],
+    ["<textarea />", "<textarea>", "Input"],
+    ['<div role="tab" />', "<div>", "NavItem"],
+    ['<div role="menuitem" />', "<div>", "Option"],
+    ['<div role={open ? undefined : "button"} />', "<div>", "Button"],
+    ['<input type={open ? "text" : "checkbox"} />', "<input>", "Switch"],
   ])("is told of a control by hand: %s", (jsx, tag, instead) => {
     expect(view(jsx)).toEqual([
       `View.tsx:2 ${tag} is written by hand, the standard is <${instead}>`,
+    ]);
+  });
+
+  it.each([
+    ["strong", "Strong"],
+    ["b", "Strong"],
+    ["small", "Text"],
+    ["code", "Text"],
+    ["kbd", "Kbd"],
+    ["a", "Button"],
+  ])("is told of <%s>, which brings a look of its own into a text", (tag, instead) => {
+    expect(view(`<Text kind="note"><${tag}>{t("a")}</${tag}></Text>`)).toEqual([
+      `View.tsx:2 <${tag}> is written by hand, the standard is <${instead}>`,
+    ]);
+  });
+
+  it("is told of a common component that does not come from parts", () => {
+    const from = (where: string) =>
+      file(`import { Card } from "${where}";\nexport const View = () => <Card />;`);
+    const said = "<Card> is another one, the standard is the one of settings/parts.tsx";
+    expect(from("./settings/parts")).toEqual([]);
+    expect(from("./settings/browsers/parts")).toEqual([`View.tsx:2 ${said}`]);
+    expect(from("./cards")).toEqual([`View.tsx:2 ${said}`]);
+    expect(file("const Card = () => <div />;\nexport const View = () => <Card />;")).toEqual([
+      `View.tsx:2 ${said}`,
     ]);
   });
 
@@ -163,6 +218,10 @@ describe("a view that draws its own look", () => {
     ]);
     expect(view('<div className="dark:bg-card" />')).toHaveLength(1);
     expect(view('<div className="ring-1 ring-edge" />')).toHaveLength(1);
+    expect(view('<div className="ring-2" />')).toHaveLength(1);
+    expect(view('<div className="border-x border-y border-hair" />')).toHaveLength(1);
+    const either = '<div className={wide ? "border-x border-hair" : "border-y border-hair"} />';
+    expect(view(either)).toEqual([]);
     expect(view('<div className="border-hair not-first:border-t" />')).toEqual([]);
   });
 
@@ -176,6 +235,51 @@ describe("a view that draws its own look", () => {
     expect(view('<Text kind="note">{open && <Card title={<p>a</p>} />}</Text>')[0]).toContain(
       `<p> ${said}`,
     );
+  });
+
+  it("is told of a text that grows by another way", () => {
+    for (const classes of ["scale-125", "[zoom:1.2]"]) {
+      expect(view(`<Text kind="note" className="${classes}">{t("a")}</Text>`)).toEqual([
+        `View.tsx:2 note is ${classes}, the standard is no effect of its own`,
+      ]);
+    }
+  });
+
+  it.each([
+    ["{name ?? <Glyph />}"],
+    ["{name || <Glyph />}"],
+    ['{[<Glyph key="a" />, name]}'],
+    ["{all.map((one) => (one.icon ? <Glyph /> : one.name))}"],
+    ["{all.map((one) => { if (one.icon) return <Glyph />; return one.name; })}"],
+  ])("is told of the words in %s", (child) => {
+    expect(view(`<div>${child}</div>`)).toEqual([
+      'View.tsx:2 <div> holds text with no role, the standard is <Text kind="…">',
+    ]);
+  });
+
+  it.each([
+    ["{props.children}"],
+    ["{all.map(renderRow)}"],
+    ["{renderRow(one)}"],
+    ["{all.map((one) => <Glyph key={one} />)}"],
+    ["{TABS.map((tab) => tab.icon)}"],
+    ['<ul><li><Text kind="note">{t("a")}</Text></li></ul>'],
+    ['<table><tbody><tr><td><Text kind="note">{t("a")}</Text></td></tr></tbody></table>'],
+    ['<span className="sr-only">{t("a")}</span>'],
+  ])("holds no words of its own in %s", (child) => {
+    const before =
+      "const renderRow = (one) => { return <Glyph name={one} />; }; const TABS = [{ icon: <Glyph /> }]; ";
+    expect(view(`<div>${child}</div>`, [], before)).toEqual([]);
+  });
+
+  it("knows a prop that holds elements", () => {
+    const said = (type: string) =>
+      file(`const View = ({ icon }: { icon${type} }) => <div>{icon}</div>;`);
+    expect(said("?: ReactNode | null")).toEqual([]);
+    expect(said(": JSX.Element")).toEqual([]);
+    expect(said(": string")).toHaveLength(1);
+    const looked = "const View = ({ icon }: { icon: ReactNode }) => <div>{NAMES[icon]}</div>;";
+    expect(file(looked)).toHaveLength(1);
   });
 
   it.each([
@@ -207,7 +311,7 @@ describe("a view that draws its own look", () => {
   });
 
   it("is told of the classes our own sheet dresses", () => {
-    expect(view('<div className="mild" />')[0]).toContain("wears .mild of index.css");
+    expect(view('<div className="look-head" />')[0]).toContain("wears .look-head of index.css");
   });
 
   it("reads both sides of a condition, lists and constants", () => {
@@ -223,6 +327,11 @@ describe("a view that draws its own look", () => {
     );
   });
 
+  it("does not take a parameter for a constant of the same name", () => {
+    const text = 'const look = "mt-1"; const View = ({ look }) => <div className={look} />;';
+    expect(file(text)).toEqual(["View.tsx:1 <div> cannot be read: look"]);
+  });
+
   it("does not let through what it cannot read", () => {
     expect(view("<div className={worn} />")).toEqual(["View.tsx:2 <div> cannot be read: worn"]);
     expect(view("<div className={cx(a)} />")).toEqual(["View.tsx:2 <div> cannot be read: cx(a)"]);
@@ -232,9 +341,45 @@ describe("a view that draws its own look", () => {
     expect(view("<div {...worn} />")[0]).toContain("takes props that cannot be read");
   });
 
+  it("lets a state dim what it draws, and nothing else", () => {
+    expect(view('<div className={gone ? "opacity-50" : ""} />')).toEqual([]);
+    expect(view('<div className="opacity-50" />')).toHaveLength(1);
+  });
+
+  it("knows a piece drawn apart from a word", () => {
+    const before = "const icon = <Glyph />;\nconst word = a.b;\n";
+    expect(view("<div>{icon}</div>", [], before)).toEqual([]);
+    expect(view("<div>{word}</div>", [], before)[0]).toContain("holds text with no role");
+  });
+
   it("counts lines past accents and marks", () => {
     const said = view('<Card>\n{/* «así» — ✓ 🐻 */}\n<p className="text-lg" />\n</Card>');
     expect(said[0]).toMatch(/^View\.tsx:4 /);
+  });
+});
+
+describe("the sheet", () => {
+  const said = (rule: string) => told(checkSheet(`${css}\n${rule}`));
+
+  it.each([
+    ["font-size: 15px", "a size of the scale"],
+    ["font-weight: 640", "400, 500 or 600"],
+    ["font-family: Arial", "var(--font)"],
+    ["border-radius: 11px", "a radius"],
+    ["color: #c0362f", "a colour token"],
+    ["color: var(--muted)", "a colour token"],
+    ["border: 1px solid rgb(0 0 0 / 0.1)", "a colour token"],
+  ])("is told of %s", (sets, should) => {
+    expect(said(`.new {\n  ${sets};\n}`)).toEqual([
+      expect.stringContaining(`.new sets ${sets}, the standard is ${should}`),
+    ]);
+  });
+
+  it("passes on tokens, and leaves the picker's miniature alone", () => {
+    expect(said(".new { font-size: var(--text-sm); color: var(--mut); padding: 3px; }")).toEqual(
+      [],
+    );
+    expect(said(".look-new { font-size: 15px; }")).toEqual([]);
   });
 });
 

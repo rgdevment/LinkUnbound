@@ -9,6 +9,7 @@ export type Look = {
   background?: string;
   border?: string;
   shadow?: string;
+  effect?: string;
   padding?: string;
 };
 
@@ -28,6 +29,12 @@ export const STANDARD: Row[] = [
     look: { size: "text-sm", weight: "font-semibold", color: "text-mut" },
   },
 
+  {
+    role: "window title",
+    at: "Text As",
+    when: "display",
+    look: { size: "text-xl", weight: "font-semibold" },
+  },
   {
     role: "headline",
     at: "Text As",
@@ -56,11 +63,19 @@ export const STANDARD: Row[] = [
   },
   { role: "good news", at: "Text As", when: "good", look: { size: "text-sm", color: "text-good" } },
   {
+    role: "caution",
+    at: "Text As",
+    when: "caution",
+    look: { size: "text-sm", color: "text-caution" },
+  },
+  {
     role: "problem",
     at: "Text As",
     when: "problem",
     look: { size: "text-sm", color: "text-danger" },
   },
+
+  { role: "strong words", at: "Strong strong", look: { weight: "font-semibold" } },
 
   {
     role: "notice",
@@ -86,6 +101,35 @@ export const STANDARD: Row[] = [
       radius: "rounded-ctl",
       background: "bg-danger/10",
       padding: "px-3 py-2",
+    },
+  },
+
+  {
+    role: "success notice",
+    at: "Success p",
+    look: {
+      size: "text-sm",
+      color: "text-good",
+      radius: "rounded-ctl",
+      background: "bg-good-soft",
+      padding: "px-3 py-2",
+    },
+  },
+
+  {
+    role: "dialog's backdrop",
+    at: "Dialog div",
+    look: { background: "bg-black/40", padding: "p-6" },
+  },
+  {
+    role: "dialog",
+    at: "Dialog section",
+    look: {
+      radius: "rounded-card",
+      background: "bg-panel",
+      border: "border border-hair",
+      shadow: "shadow-xl",
+      padding: "p-6",
     },
   },
 
@@ -135,6 +179,196 @@ export const STANDARD: Row[] = [
       background: "bg-transparent",
       border: "border border-transparent",
     },
+  },
+
+  {
+    role: "danger button",
+    at: "Button button",
+    when: "danger",
+    look: {
+      color: "text-danger",
+      background: "bg-transparent",
+      border: "border border-transparent",
+    },
+  },
+  {
+    role: "destroy button",
+    at: "Button button",
+    when: "destroy",
+    look: {
+      weight: "font-semibold",
+      color: "text-brand-ink",
+      background: "bg-danger",
+      border: "border border-transparent",
+    },
+  },
+  {
+    role: "icon button",
+    at: "IconButton button",
+    look: { size: "text-sm", color: "text-mut", radius: "rounded-btn" },
+  },
+  {
+    role: "card button",
+    at: "CardButton button",
+    look: {
+      radius: "rounded-card",
+      background: "bg-card",
+      border: "border border-hair",
+      padding: "px-3 py-2.5",
+    },
+  },
+
+  {
+    role: "pill",
+    at: "Pill button",
+    look: { size: "text-sm", radius: "rounded-full", padding: "px-2.5 py-0.5" },
+  },
+  {
+    role: "pressed pill",
+    at: "Pill button",
+    when: "on",
+    look: {
+      weight: "font-semibold",
+      color: "text-ink",
+      background: "bg-brand-soft",
+      border: "border border-brand",
+    },
+  },
+  {
+    role: "pill not pressed",
+    at: "Pill button",
+    when: "not on",
+    look: { color: "text-ink2", border: "border border-hair" },
+  },
+
+  {
+    role: "tab",
+    at: "NavItem button",
+    look: { size: "text-md", radius: "rounded-btn", padding: "px-2.5 py-[7px]" },
+  },
+  {
+    role: "open tab",
+    at: "NavItem button",
+    when: "on",
+    look: { weight: "font-semibold", color: "text-ink", background: "bg-brand-soft" },
+  },
+  { role: "tab not open", at: "NavItem button", when: "not on", look: { color: "text-mut" } },
+
+  {
+    role: "field",
+    at: "Input input",
+    look: {
+      size: "text-sm",
+      color: "text-ink",
+      radius: "rounded-ctl",
+      background: "bg-transparent",
+    },
+  },
+  { role: "field", at: "Input input", when: "framed", look: { padding: "px-2.5 py-1.5" } },
+  {
+    role: "key field",
+    at: "Input input",
+    when: "keyed",
+    look: { font: "font-mono", effect: "uppercase", padding: "px-0" },
+  },
+  {
+    role: "wrong field",
+    at: "Input input",
+    when: "wrong",
+    look: { border: "border border-danger" },
+  },
+  { role: "field", at: "Input input", when: "not wrong", look: { border: "border border-edge" } },
+  {
+    role: "bare field",
+    at: "BareInput input",
+    look: { size: "text-sm", color: "text-ink", background: "bg-transparent" },
+  },
+  {
+    role: "frame of a field",
+    at: "Framed label",
+    look: { radius: "rounded-ctl", border: "border border-edge", padding: "px-2.5 py-1.5" },
+  },
+  {
+    role: "select",
+    at: "Select select",
+    look: {
+      size: "text-sm",
+      color: "text-ink",
+      radius: "rounded-ctl",
+      background: "bg-card",
+      border: "border border-edge",
+      padding: "px-2.5 py-1.5",
+    },
+  },
+  {
+    role: "opener",
+    at: "Opener button",
+    look: { size: "text-sm", color: "text-ink", radius: "rounded-ctl" },
+  },
+  {
+    role: "quiet opener",
+    at: "Opener button",
+    when: "quiet",
+    look: { border: "border border-transparent", padding: "px-1.5 py-0.5" },
+  },
+  {
+    role: "opener",
+    at: "Opener button",
+    when: "not quiet",
+    look: { border: "border border-edge", padding: "px-2.5 py-1.5" },
+  },
+  {
+    role: "menu",
+    at: "Menu div",
+    look: {
+      radius: "rounded-card",
+      background: "bg-panel",
+      border: "border border-hair",
+      shadow: "shadow-lg",
+      padding: "p-1",
+    },
+  },
+  {
+    role: "menu option",
+    at: "Option div",
+    look: { size: "text-sm", color: "text-ink", radius: "rounded-ctl", padding: "px-2 py-1.5" },
+  },
+  { role: "lit option", at: "Option div", when: "lit", look: { background: "bg-brand-soft" } },
+  {
+    role: "chosen menu option",
+    at: "Option div",
+    when: "chosen",
+    look: { weight: "font-semibold" },
+  },
+  { role: "option turned off", at: "Option div", when: "off", look: { effect: "opacity-50" } },
+
+  {
+    role: "key",
+    at: "Kbd kbd",
+    look: {
+      size: "text-xs",
+      weight: "font-semibold",
+      color: "text-key-ink",
+      radius: "rounded-key",
+      background: "bg-key-bg",
+      shadow: "shadow-[inset_0_-1px_0_var(--hair)]",
+      padding: "px-[5px]",
+    },
+  },
+  {
+    role: "match",
+    at: "Match mark",
+    look: { color: "text-ink", radius: "rounded-key", background: "bg-brand-soft" },
+  },
+  {
+    role: "progress",
+    at: "Progress div",
+    look: { radius: "rounded-full", background: "bg-edge" },
+  },
+  {
+    role: "progress so far",
+    at: "Progress span",
+    look: { radius: "rounded-full", background: "bg-brand" },
   },
 
   {
@@ -195,7 +429,7 @@ export const STANDARD: Row[] = [
   {
     role: "chosen option",
     at: "Choice span",
-    when: "o.id === value",
+    when: "chosen",
     look: {
       weight: "font-semibold",
       color: "text-ink",
@@ -206,7 +440,7 @@ export const STANDARD: Row[] = [
   {
     role: "option not chosen",
     at: "Choice span",
-    when: "not o.id === value",
+    when: "not chosen",
     look: { color: "text-mut" },
   },
 ];
@@ -233,33 +467,128 @@ export type Exception = {
 /// Each one names exactly what it lets through, and the check fails once it is no longer needed.
 export const EXCEPTIONS: Exception[] = [
   {
-    file: "Defaults.tsx",
+    file: "Settings.tsx",
+    tag: "h-full bg-panel",
+    allows: ["text-ink", "box"],
+    why: "the window itself, which gives the page its ground and its ink",
+  },
+  {
+    file: "Settings.tsx",
+    tag: "navLabel",
+    allows: ["box"],
+    why: "the window's side bar",
+  },
+  {
+    file: "Welcome.tsx",
+    tag: "h-full flex-col bg-panel",
+    allows: ["text-ink", "box"],
+    why: "the window itself, which gives the page its ground and its ink",
+  },
+  {
+    file: "settings/FontPicker.tsx",
+    tag: "style={lettersOf(current)}",
+    allows: ["style"],
+    why: "a font is chosen by seeing its letters",
+  },
+  {
+    file: "settings/FontPicker.tsx",
+    tag: "style={lettersOf(one)}",
+    allows: ["style"],
+    why: "a font is chosen by seeing its letters",
+  },
+  {
+    file: "settings/FontPicker.tsx",
+    tag: "style={open}",
+    allows: ["style"],
+    why: "where the menu drops, measured on the button",
+  },
+  {
+    file: "settings/browsers/Detail.tsx",
+    tag: "style={profile.color",
+    allows: ["style", "text-sm", "font-semibold", "text-white", "text"],
+    why: "a profile's initial on the colour its browser gives it",
+  },
+  {
+    file: "settings/browsers/Detail.tsx",
+    tag: "profilesColorChange",
+    allows: ["<button>"],
+    why: "the button is the profile's own picture",
+  },
+  {
+    file: "settings/browsers/List.tsx",
+    tag: "-ml-1",
+    allows: ["shadow-[0_0_0_2px_var(--card)]", "box"],
+    why: "a ring of the card's colour parts one picture from the next",
+  },
+  {
+    file: "settings/browsers/List.tsx",
+    tag: "style={{ background: profile.color }}",
+    allows: ["style", "text-xs", "font-bold", "text-white", "text", "box"],
+    why: "a profile's initial on the colour its browser gives it",
+  },
+  {
+    file: "settings/browsers/List.tsx",
+    tag: "{...carry(b)}",
+    allows: [
+      "spread",
+      "shadow-[inset_0_2px_0_var(--brand)]",
+      "shadow-[inset_0_-2px_0_var(--brand)]",
+      "box",
+    ],
+    why: "a row that is dragged, with a line where it would land",
+  },
+  {
+    file: "settings/rules/RuleForm.tsx",
+    tag: "checked={isPrivate",
+    allows: ["<input>"],
+    why: "a tick that is sent with its form, not a setting that acts at once",
+  },
+  {
+    file: "settings/rules/RuleRow.tsx",
+    tag: "first:rounded-t-card",
+    allows: ["box"],
+    why: "a row says it wins or is broken with its ground, in a card that cannot clip its menu",
+  },
+  {
+    file: "settings/Defaults.tsx",
     tag: "h-11 w-11",
     allows: ["text-lg", "font-bold", "text-good", "text-caution", "text"],
     why: "a mark drawn with a letter, hidden from readers, not a text",
   },
   {
-    file: "Defaults.tsx",
+    file: "settings/Defaults.tsx",
     tag: "h-[22px] w-[22px]",
     allows: ["text-xs", "font-bold", "text-brand"],
     why: "the number of a step, drawn as a mark",
   },
   {
-    file: "Defaults.tsx",
+    file: "settings/Defaults.tsx",
     tag: "key={sofar}",
     allows: ["text"],
     why: "a piece of a path, inside the text that holds the whole of it",
   },
   {
-    file: "Appearance.tsx",
+    file: "settings/Appearance.tsx",
     tag: "checked={chosen}",
     allows: ["<input>"],
     why: "the picker's looks are chosen from drawings, which Choice does not hold",
   },
   {
-    file: "Appearance.tsx",
+    file: "settings/Appearance.tsx",
     tag: "peer-focus-visible:outline-brand",
     allows: ["box"],
     why: "the drawing's own frame, which shows the one chosen",
   },
 ];
+
+/// Classes of index.css any screen may wear: a scrollbar, a picture, and the licences, a document
+/// that comes whole and that the sheet dresses.
+export const PLACES = new Set(["scroller", "bear", "notices"]);
+
+/// The styles of the sheet that belong to the files below.
+export const APART_STYLES = /\.look-/;
+
+/// Files drawn apart from the standard, and why.
+export const APART: Record<string, string> = {
+  "settings/LookPreview.tsx": "the picker in miniature, with the picker's own measures",
+};

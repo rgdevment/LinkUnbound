@@ -3,6 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useRef, useState } from "react";
 import bear from "../assets/tabear.svg";
 import { useSpoken, useWords } from "../i18n";
+import { Button, Dialog, Strong, Tag, Text } from "./parts";
 import { headline, toldFor } from "./told";
 import { changelogPage } from "./update";
 
@@ -58,60 +59,53 @@ export default function News() {
   const title = headline(versions[0], language) ?? t("newsTitle");
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6">
-      <div
-        ref={box}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="w-full max-w-md rounded-[10px] border border-black/[0.08] bg-panel p-6 shadow-xl dark:border-white/[0.08] dark:bg-card"
-      >
-        <div className="mb-3 flex flex-col items-center gap-2">
-          <img src={bear} alt="" className="bear h-[64px]" />
-          <span className="flex items-center gap-2 text-xs font-semibold tracking-[0.06em] text-muted uppercase">
-            {t("newsOver")}
-            <span className="rounded-full bg-accent/10 px-2 py-0.5 font-mono tracking-normal text-accent normal-case dark:bg-accent/15">
-              {versions[0]}
-            </span>
-          </span>
-        </div>
-        <h2 className="mb-3 text-center text-lg font-semibold">{title}</h2>
-        <div className="scroller -mr-3 max-h-[46vh] pr-3">
-          {told.map((one, at) => (
-            <section key={one.version} aria-label={one.version}>
-              {at > 0 && <h3 className="mt-4 mb-1 font-mono text-xs text-muted">{one.version}</h3>}
-              <ul>
-                {one.told.map((said) => (
-                  <li
-                    key={`${one.version}-${said.title}`}
-                    className="relative border-b border-black/[0.08] py-2.5 pl-4 text-sm leading-relaxed text-ink-2 last:border-b-0 before:absolute before:top-[16px] before:left-0 before:size-1.5 before:rounded-full before:bg-accent dark:border-white/[0.08]"
-                  >
-                    <b className="font-semibold text-ink">{said.title}</b>: {said.said}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-        <div className="mt-4 flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => void openUrl(changelogPage(language)).catch(noop)}
-            className="text-sm text-accent hover:underline"
-          >
-            {t("newsAll")}
-          </button>
-          <button
-            type="button"
-            ref={ok}
-            onClick={close}
-            className="ml-auto rounded-md bg-accent px-3.5 py-1.5 text-sm font-medium text-on-accent"
-          >
-            {t("newsOk")}
-          </button>
-        </div>
+    <Dialog ref={box} label={title}>
+      <div className="mb-3 flex flex-col items-center gap-2">
+        <img src={bear} alt="" className="bear h-[64px]" />
+        <Text as="span" kind="note" className="flex items-center gap-2">
+          {t("newsOver")}
+          <Tag>{versions[0]}</Tag>
+        </Text>
       </div>
-    </div>
+      <Text as="h2" kind="headline" className="mb-3 text-center">
+        {title}
+      </Text>
+      <div className="scroller -mr-3 max-h-[46vh] pr-3">
+        {told.map((one, at) => (
+          <section key={one.version} aria-label={one.version}>
+            {at > 0 && (
+              <Text as="h3" kind="data" className="mt-4 mb-1">
+                {one.version}
+              </Text>
+            )}
+            <ul className="list-disc pl-4">
+              {one.told.map((said) => (
+                <Text
+                  as="li"
+                  kind="text"
+                  key={`${one.version}-${said.title}`}
+                  className="border-b border-hair py-2.5 leading-relaxed last:border-b-0"
+                >
+                  <Strong>{said.title}</Strong>: {said.said}
+                </Text>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-4">
+        <Button
+          kind="ghost"
+          small
+          onClick={() => void openUrl(changelogPage(language)).catch(noop)}
+        >
+          {t("newsAll")}
+        </Button>
+        <Button kind="primary" small ref={ok} onClick={close}>
+          {t("newsOk")}
+        </Button>
+      </div>
+    </Dialog>
   );
 }
 

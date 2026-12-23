@@ -115,7 +115,7 @@ describe("about", () => {
   it("puts the bear and the motto beside the name", async () => {
     show();
     const name = await screen.findByRole("heading", { name: "TaBear" });
-    expect(name.closest(".brow")?.querySelector("img")).toBeTruthy();
+    expect(name.parentElement?.previousElementSibling?.matches("img")).toBeTruthy();
     expect(screen.getByText("Cada enlace, donde tú decides.")).toBeInTheDocument();
   });
 
@@ -653,7 +653,9 @@ describe("third-party notices", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("No se pudieron leer los avisos de terceros");
-    expect(alert.previousElementSibling).toHaveClass("links");
+    expect(alert.previousElementSibling).toContainElement(
+      screen.getByRole("button", { name: "Avisos de terceros" }),
+    );
     expect(screen.queryByRole("region", { name: "Avisos de terceros" })).not.toBeInTheDocument();
   });
 });
