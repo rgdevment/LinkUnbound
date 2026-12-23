@@ -7,8 +7,8 @@ import { defineConfig, type Plugin } from "vite";
 import { configDefaults } from "vitest/config";
 import { fileProblems } from "./src/localeFiles.ts";
 
-// Stryker instruments the sources in place, and this test reads them as text to find each command.
-const READS_SOURCES = ["src/ipcContract.test.ts"];
+// Stryker instruments the sources in place, and these tests read them as text.
+const READS_SOURCES = ["src/ipcContract.test.ts", "src/tests/design/**"];
 
 /// Fails the build when a language folder lacks a file English has, or has one it does not.
 function localeFiles(): Plugin {

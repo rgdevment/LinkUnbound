@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { type Key, useWords } from "../i18n";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -18,6 +18,43 @@ export function Card({ children }: { children: ReactNode }) {
   );
 }
 
+const TEXT_KINDS = {
+  headline: "text-lg font-semibold",
+  title: "text-md font-medium",
+  code: "font-mono text-md font-medium",
+  text: "text-sm text-ink2",
+  note: "text-sm text-mut",
+  data: "font-mono text-xs text-mut",
+  good: "text-sm text-good",
+  problem: "text-sm text-danger",
+} as const;
+
+export function Text({
+  kind,
+  as: As = "p",
+  className = "",
+  ...rest
+}: HTMLAttributes<HTMLElement> & {
+  kind: keyof typeof TEXT_KINDS;
+  as?: "p" | "span" | "div" | "li" | "legend";
+}) {
+  return <As className={`${TEXT_KINDS[kind]} ${className}`} {...rest} />;
+}
+
+/// Something is wrong and the person can put it right from here.
+export function Notice({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="rounded-card border border-caution/30 bg-caution-soft p-3.5">
+      <p className="text-md font-semibold text-caution">{title}</p>
+      {children}
+    </div>
+  );
+}
+
+export function Problem({ children }: { children: ReactNode }) {
+  return <p className="rounded-ctl bg-danger/10 px-3 py-2 text-sm text-danger">{children}</p>;
+}
+
 export function Line({
   title,
   note,
@@ -30,8 +67,12 @@ export function Line({
   return (
     <div className="flex min-h-[52px] items-center gap-3 border-hair px-3.5 py-[11px] not-first:border-t">
       <div className="min-w-0 flex-1">
-        <p className="text-md font-medium">{title}</p>
-        {note && <p className="mt-px text-sm text-mut">{note}</p>}
+        <Text kind="title">{title}</Text>
+        {note && (
+          <Text kind="note" className="mt-px">
+            {note}
+          </Text>
+        )}
       </div>
       {children}
     </div>

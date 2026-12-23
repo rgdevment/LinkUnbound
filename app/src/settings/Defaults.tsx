@@ -13,7 +13,7 @@ import {
 } from "../system";
 import { type AppChoice, OfferedApps, useFileApps } from "./Apps";
 import Confirm from "./Confirm";
-import { Button, Card, Line, Section, Tag } from "./parts";
+import { Button, Card, Line, Notice, Problem, Section, Tag, Text } from "./parts";
 import { downloadPage } from "./update";
 
 /// Only the one field this screen touches; the rest travels back untouched.
@@ -102,45 +102,36 @@ function Legacy1x({ onRetired }: { onRetired: () => void }) {
   return (
     <div role="status">
       {found && (
-        <div className="rounded-lg border border-caution/30 bg-caution/[0.07] p-3.5">
-          <p className="text-md font-semibold text-caution">
-            {t("legacyTitle", { version: found.version ?? "1.x" })}
-          </p>
-          <p className="mt-1 text-sm text-ink-2">{t("legacyBody")}</p>
-          <p className="mt-1 font-mono text-xs break-words text-muted">
+        <Notice title={t("legacyTitle", { version: found.version ?? "1.x" })}>
+          <Text kind="text" className="mt-1">
+            {t("legacyBody")}
+          </Text>
+          <Text kind="data" className="mt-1 break-words">
             <Wrappable path={found.path} />
-          </p>
+          </Text>
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <button
-              type="button"
-              onClick={retire}
-              className="rounded-md bg-caution px-3 py-1.5 text-sm font-medium text-on-accent"
-            >
+            <Button kind="primary" small onClick={retire}>
               {t("legacyGo")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setAway(true)}
-              className="rounded-md border border-black/[0.12] px-3 py-1.5 text-sm dark:border-white/[0.12]"
-            >
+            </Button>
+            <Button small onClick={() => setAway(true)}>
               {t("legacyLater")}
-            </button>
+            </Button>
           </div>
           {problem && (
             <div className="mt-2.5">
-              <p className="text-sm text-caution">{problem}</p>
-              <button
-                type="button"
+              <Text kind="problem">{problem}</Text>
+              <Button
+                small
+                className="mt-1.5"
                 onClick={() => invoke("system_reveal_legacy").catch(noop)}
-                className="mt-1.5 rounded-md border border-black/[0.12] px-3 py-1.5 text-sm dark:border-white/[0.12]"
               >
                 {t("legacyReveal")}
-              </button>
+              </Button>
             </div>
           )}
-        </div>
+        </Notice>
       )}
-      {retired && <p className="text-sm text-good">{t("legacyGone")}</p>}
+      {retired && <Text kind="good">{t("legacyGone")}</Text>}
     </div>
   );
 }
@@ -167,7 +158,7 @@ function Steps() {
     <div className="border-t border-hair px-4 py-3.5">
       <ol className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2.5">
         {(["defaultsStep1", "defaultsStep2", "defaultsStep3"] as const).map((step, at) => (
-          <li key={step} className="flex items-start gap-2.5 text-sm text-ink2">
+          <Text as="li" kind="text" key={step} className="flex items-start gap-2.5">
             <span
               aria-hidden="true"
               className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand"
@@ -175,7 +166,7 @@ function Steps() {
               {at + 1}
             </span>
             <span>{t(step)}</span>
-          </li>
+          </Text>
         ))}
       </ol>
       <Button
@@ -212,26 +203,32 @@ function Row({
     <div className="border-hair px-3.5 py-2.5 not-first:border-t">
       <div className="flex min-h-8 items-center gap-3">
         <div className="w-[150px] shrink-0">
-          <p className="font-mono text-md font-semibold">{scheme}</p>
-          {under && <p className="text-xs text-faint">{under}</p>}
+          <Text kind="code">{scheme}</Text>
+          {under && <Text kind="note">{under}</Text>}
         </div>
-        <div className="flex min-w-0 flex-1 items-center gap-2 text-ink2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {held ? (
             <>
               <img src={bear} alt="" className="h-5 w-5 shrink-0" />
-              <span className="truncate">{t("defaultsByTabear")}</span>
+              <Text as="span" kind="text" className="truncate">
+                {t("defaultsByTabear")}
+              </Text>
             </>
           ) : owner ? (
             <>
               {owner.icon ? (
                 <img src={owner.icon} alt="" className="h-5 w-5 shrink-0" />
               ) : (
-                <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-[5px] bg-fill-h" />
+                <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-ctl bg-fill-h" />
               )}
-              <span className="truncate">{t("defaultsOpenedBy", { app: owner.name })}</span>
+              <Text as="span" kind="text" className="truncate">
+                {t("defaultsOpenedBy", { app: owner.name })}
+              </Text>
             </>
           ) : (
-            <span className="truncate text-mut">{t("defaultsNoOwner")}</span>
+            <Text as="span" kind="note" className="truncate">
+              {t("defaultsNoOwner")}
+            </Text>
           )}
         </div>
         {held ? (
@@ -279,13 +276,13 @@ function TeamsAndOutlook() {
           </Button>
         </Line>
         {open && (
-          <div className="border-t border-hair px-3.5 py-3 text-sm leading-relaxed text-ink2">
+          <Text as="div" kind="text" className="border-t border-hair px-3.5 py-3 leading-relaxed">
             <p>{t("edgeBody")}</p>
             <p className="mt-2">{t("edgeRelief")}</p>
             <Button small className="mt-3" onClick={understood}>
               {t("edgeUnderstood")}
             </Button>
-          </div>
+          </Text>
         )}
       </Card>
     </Section>
@@ -316,7 +313,9 @@ export default function Defaults({
   // One tree whether the system has answered or not, so the 1.x notice is never mounted twice.
   return (
     <>
-      <p className="-mt-2 text-md text-mut">{t("defaultsIntro")}</p>
+      <Text kind="note" className="-mt-2">
+        {t("defaultsIntro")}
+      </Text>
       <Legacy1x onRetired={() => run("system_state")} />
       {state && <Known state={state} onState={onState} change={change} run={run} />}
     </>
@@ -376,33 +375,38 @@ function Known({
   return (
     <>
       {ailment && (
-        <div className="rounded-lg border border-caution/30 bg-caution/[0.07] p-3.5">
-          <p className="text-md font-semibold text-caution">{t("healthTitle")}</p>
-          <p className="mt-1 text-sm text-ink-2">{t(ailment.what)}</p>
+        <Notice title={t("healthTitle")}>
+          <Text kind="text" className="mt-1">
+            {t(ailment.what)}
+          </Text>
           {state.registered_path && (
-            <p className="mt-1 font-mono text-xs break-words text-muted">
+            <Text kind="data" className="mt-1 break-words">
               {t("healthPointsAt")}
               <Wrappable path={state.registered_path} />
-            </p>
+            </Text>
           )}
           {remedy && (
             <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <button
-                type="button"
+              <Button
+                kind="primary"
+                small
                 onClick={() =>
                   run(
                     remedy.command,
                     remedy.download ? { url: downloadPage(language) } : remedy.args,
                   )
                 }
-                className="rounded-md bg-caution px-3 py-1.5 text-sm font-medium text-on-accent"
               >
                 {t(remedy.label)}
-              </button>
-              {remedy.note && <span className="text-xs text-muted">{t(remedy.note)}</span>}
+              </Button>
+              {remedy.note && (
+                <Text as="span" kind="note">
+                  {t(remedy.note)}
+                </Text>
+              )}
             </div>
           )}
-        </div>
+        </Notice>
       )}
 
       <Card>
@@ -416,20 +420,20 @@ function Known({
             {everything ? "✓" : "!"}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-lg font-semibold">
+            <Text kind="headline">
               {everything
                 ? t("defaultsAll")
                 : counted.length > 0
                   ? t("defaultsSome", { done, total: counted.length })
                   : t("pendingTitle")}
-            </p>
-            <p className="mt-px text-sm text-mut">
+            </Text>
+            <Text kind="note" className="mt-px">
               {everything
                 ? t("defaultsAllNote")
                 : counted.length > 0
                   ? t("defaultsMissing", { count: missing })
                   : t("pendingBody")}
-            </p>
+            </Text>
           </div>
           {everything ? (
             <Button onClick={check}>{t("defaultsCheck")}</Button>
@@ -443,16 +447,16 @@ function Known({
         </div>
         {asking && <Steps />}
         {everything && checked && (
-          <p role="status" className="border-t border-hair px-4 py-2.5 text-sm text-mut">
+          <Text kind="note" role="status" className="border-t border-hair px-4 py-2.5">
             {checked}
-          </p>
+          </Text>
         )}
       </Card>
       {chosen.problem && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <p role="alert" className="text-sm text-danger">
+          <Text kind="problem" role="alert">
             {chosen.problem}
-          </p>
+          </Text>
           {/* System Settings is the second way on a Mac, offered once the prompt did not do it. */}
           {system.choosing === "by-its-own-prompt" && (
             <Button small onClick={() => run("system_open_default_apps")}>
@@ -464,14 +468,12 @@ function Known({
 
       {state.associations.length > 0 && (
         <Section title={t("defaultsTypesTitle")}>
-          {fileApps.problem && (
-            <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
-              {fileApps.problem}
-            </p>
-          )}
+          {fileApps.problem && <Problem>{fileApps.problem}</Problem>}
           <Card>
             {fileApps.byKind.size > 0 && (
-              <p className="border-hair px-3.5 py-2.5 text-sm text-mut">{t("defaultsAppsNote")}</p>
+              <Text kind="note" className="px-3.5 py-2.5">
+                {t("defaultsAppsNote")}
+              </Text>
             )}
             {state.associations.map((a) => (
               <Row
@@ -484,9 +486,9 @@ function Known({
                 onOffer={(app) => fileApps.toggle(a.scheme.slice(1), app)}
               />
             ))}
-            <p className="border-t border-hair px-3.5 py-2.5 text-sm text-mut">
+            <Text kind="note" className="border-t border-hair px-3.5 py-2.5">
               {t("defaultsMailNote")}
-            </p>
+            </Text>
           </Card>
         </Section>
       )}
