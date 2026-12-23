@@ -1,5 +1,96 @@
 [
   {
+    "version": "2.21.0",
+    "headline": {
+      "es": "Un selector más claro y Ajustes más simples",
+      "en": "A clearer picker and simpler Settings"
+    },
+    "es": [
+      {
+        "title": "Elige sin tocar el ratón",
+        "said": "el primer destino ya viene marcado en todos los estilos: pulsa Intro para abrirlo o muévete con las flechas. Inicio y Fin van al primero y al último, y si mueves el ratón, las flechas siguen desde ahí."
+      },
+      {
+        "title": "Sabes qué va a pasar antes de elegir",
+        "said": "el selector destaca el sitio al que vas y te dice en una frase qué hará tu elección, como «Solo esta vez, en Chrome» o «Todo example.com se abrirá siempre en Chrome»."
+      },
+      {
+        "title": "Reglas más fáciles de encontrar y de corregir",
+        "said": "están agrupadas según cuál gana, y un mismo campo las busca o te dice dónde se abriría el enlace que pegues. Al eliminar una ya no te pregunta: tienes 10 segundos para pulsar «Deshacer». Las que se quedaron sin navegador salen primero."
+      },
+      {
+        "title": "Tus navegadores, en el orden que quieras",
+        "said": "arrastra cada navegador o perfil a su lugar, o muévelo con las flechas del teclado desde su asa, los puntos del inicio de la fila. Si haces clic en ella verás «Subir» y «Bajar» y, en los perfiles, «Hacer predeterminado»."
+      },
+      {
+        "title": "Mira el selector mientras lo cambias",
+        "said": "Apariencia lo dibuja con tus propios navegadores y perfiles, y queda a la vista mientras pruebas estilos, temas y tamaños."
+      },
+      {
+        "title": "Ajustes más simples y cómodos con el teclado",
+        "said": "recorrerlos sin ratón es más fácil, y siempre se ve dónde estás. Predeterminadas tiene un solo botón para elegir TaBear, y el informe para pedir ayuda pasó de Acerca de a Mantenimiento."
+      },
+      {
+        "title": "Los errores, donde los ves",
+        "said": "si algo no se puede guardar en Aplicación, Predeterminadas o Mantenimiento, el motivo sale junto a lo que cambiaste. Y lo que escribes en «Fuente propia de actualizaciones» ya no se pierde."
+      },
+      {
+        "title": "Se lee con los temas de contraste de Windows",
+        "said": "Ajustes vuelve a mostrar con claridad qué está activado y qué elegiste."
+      },
+      {
+        "title": "Ajustes vuelve a abrirse",
+        "said": "si su ventana no logra arrancar, basta con abrirla otra vez. Antes no volvía a aparecer."
+      },
+      {
+        "title": "Cancelar la contraseña en Linux con KDE",
+        "said": "si cierras la ventana que la pide al actualizar, TaBear dice que la actualización se detuvo, no que falló."
+      }
+    ],
+    "en": [
+      {
+        "title": "Choose without touching the mouse",
+        "said": "The first destination is already highlighted in every style: press Enter to open it, or move with the arrows. Home and End go to the first and the last, and if you move the mouse, the arrows go on from there."
+      },
+      {
+        "title": "Know what will happen before you choose",
+        "said": "The picker highlights the site you are going to and tells you in a sentence what your choice will do, like «Just this time, in Chrome» or «Everything on example.com will always open in Chrome»."
+      },
+      {
+        "title": "Rules that are easier to find and to fix",
+        "said": "They are grouped by which one wins, and a single box searches them or tells you where the link you paste would open. Deleting one no longer asks: you have 10 seconds to press Undo. The ones left without a browser come first."
+      },
+      {
+        "title": "Your browsers, in the order you like",
+        "said": "Drag each browser or profile into place, or move it with the arrow keys from its handle, the dots at the start of the row. Click it to see Move up and Move down and, for profiles, Make default."
+      },
+      {
+        "title": "See the picker while you change it",
+        "said": "Appearance draws it with your own browsers and profiles, and keeps it in sight while you try styles, themes and sizes."
+      },
+      {
+        "title": "Simpler Settings, comfortable from the keyboard",
+        "said": "Getting around without a mouse is easier, and you always see where you are. Defaults has a single button to choose TaBear, and the report to ask for help moved from About to Maintenance."
+      },
+      {
+        "title": "Errors where you can see them",
+        "said": "If something cannot be saved in Application, Defaults or Maintenance, the reason shows right next to what you changed. And what you type in Own update source is no longer lost."
+      },
+      {
+        "title": "Readable with the contrast themes of Windows",
+        "said": "Settings again shows clearly what is on and what you chose."
+      },
+      {
+        "title": "Settings opens again",
+        "said": "If its window fails to start, just open it once more. Before, it did not come back."
+      },
+      {
+        "title": "Cancelling the password on Linux with KDE",
+        "said": "If you close the window that asks for it during an update, TaBear says the update was stopped, not that it failed."
+      }
+    ]
+  },
+  {
     "version": "2.20.0",
     "headline": {
       "es": "Enlaces tabear:// y más seguridad",
