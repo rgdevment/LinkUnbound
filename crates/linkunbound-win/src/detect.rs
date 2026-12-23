@@ -1,9 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use linkunbound_core::{Browser, RESIDENT, SETTINGS, id_for, private_flag_for};
+use linkunbound_core::{Browser, RESIDENT, SETTINGS, id_for, private_flag_for, program_of};
 use winreg::RegKey;
 use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
 
+use crate::owners::expanded;
 use crate::packaged;
 
 mod profiles;
@@ -28,15 +29,6 @@ fn is_destination(key_name: &str, exe: &str) -> bool {
     !ours && !NOT_DESTINATIONS.contains(&key.as_str())
 }
 
-fn unquote(command: &str) -> String {
-    let trimmed = command.trim();
-    trimmed
-        .strip_prefix('"')
-        .and_then(|rest| rest.split_once('"').map(|(exe, _)| exe))
-        .unwrap_or(trimmed)
-        .to_owned()
-}
-
 /// The same browser is listed under both hives when it was installed for the machine and then
 /// updated for the user, and the picker would offer it twice.
 fn add_unseen(found: &mut Vec<Browser>, browser: Browser) {
@@ -51,10 +43,7 @@ fn read_entry(root: &RegKey, key_name: &str, folders: Folders) -> Option<Browser
         .open_subkey(r"shell\open\command")
         .ok()
         .and_then(|c| c.get_value::<String, _>("").ok())
-        .map(|c| unquote(&c))?;
-    if exe.is_empty() {
-        return None;
-    }
+        .and_then(|c| program_of(&expanded(&c)))?;
     if !is_destination(key_name, &exe) {
         return None;
     }
@@ -371,6 +360,41 @@ mod tests {
         let _ = hkcu.delete_subkey_all(root_path);
     }
 
+    #[test]
+    fn an_expandable_command_without_quotes_names_the_program_in_full() {
+        let root_path = r"Software\LinkUnbound-test\detect-expand";
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let _ = hkcu.delete_subkey_all(root_path);
+        let (root, _) = hkcu.create_subkey(root_path).expect("a place to write");
+
+        let (cmd, _) = root
+            .create_subkey(r"Some\shell\open\command")
+            .expect("the command");
+        let bytes: Vec<u8> = "%SystemRoot%\\Some Browser\\browser.exe -url \"%1\"\0"
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        cmd.set_raw_value(
+            "",
+            &winreg::RegValue {
+                bytes: bytes.into(),
+                vtype: winreg::enums::RegType::REG_EXPAND_SZ,
+            },
+        )
+        .expect("the command line");
+
+        let found = read_entry(&root, "Some", Folders::default()).expect("a browser");
+        let system = std::env::var("SystemRoot").expect("Windows sets it");
+        assert!(found.exe.starts_with(&system), "{}", found.exe);
+        assert!(
+            found.exe.ends_with(r"\Some Browser\browser.exe"),
+            "{}",
+            found.exe
+        );
+
+        let _ = hkcu.delete_subkey_all(root_path);
+    }
+
     fn named(id: &str, name: &str) -> Browser {
         Browser {
             id: id.to_owned(),
@@ -625,19 +649,6 @@ mod tests {
         );
         assert_eq!(readable(""), None);
         assert_eq!(readable("ms-resource:x"), None);
-    }
-
-    #[test]
-    fn a_quoted_command_yields_the_executable_alone() {
-        assert_eq!(
-            unquote("\"C:\\Program Files\\Mozilla Firefox\\firefox.exe\" -osint -url \"%1\""),
-            r"C:\Program Files\Mozilla Firefox\firefox.exe"
-        );
-    }
-
-    #[test]
-    fn an_unquoted_command_survives_too() {
-        assert_eq!(unquote(r"C:\ff\firefox.exe"), r"C:\ff\firefox.exe");
     }
 
     /// A machine set up by hand under throwaway keys and folders: two `StartMenuInternet` lists

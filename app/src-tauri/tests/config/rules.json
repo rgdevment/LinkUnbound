@@ -67,7 +67,7 @@
       "private": false
     },
     {
-      "id": "any@slack",
+      "id": "app:5:slack:any",
       "scope": {
         "kind": "any"
       },

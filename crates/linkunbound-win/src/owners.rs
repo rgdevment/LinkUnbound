@@ -2,9 +2,9 @@ use winreg::RegKey;
 use winreg::enums::{HKEY_CLASSES_ROOT, HKEY_CURRENT_USER};
 
 use crate::registration::{
-    CHOICES_ROOT, chosen, command_target, declared_kinds, prog_id_is_ours, still_held,
-    user_choice_path,
+    CHOICES_ROOT, chosen, declared_kinds, prog_id_is_ours, still_held, user_choice_path,
 };
+use linkunbound_core::program_of;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Association {
@@ -80,7 +80,7 @@ fn owner_of(
             .and_then(non_empty)
     };
     let program = value(class.open_subkey(r"shell\open\command").ok().as_ref(), "")
-        .and_then(|command| command_target(&expanded(&command)));
+        .and_then(|command| program_of(&expanded(&command)));
     let name = value(application.as_ref(), "ApplicationName")
         .and_then(|name| readable(&name))
         .or_else(|| friendly(prog_id))
@@ -127,7 +127,7 @@ fn icon_file(location: &str) -> Option<String> {
 }
 
 /// `REG_EXPAND_SZ` comes back unexpanded; a `%` that names no variable stays as written.
-fn expanded(text: &str) -> String {
+pub(crate) fn expanded(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(start) = rest.find('%') {

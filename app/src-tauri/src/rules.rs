@@ -992,7 +992,7 @@ mod tests {
             Replaced::Done
         );
 
-        assert_eq!(rules.rules[0].id, "site:b.test@slack");
+        assert_eq!(rules.rules[0].id, "app:5:slack:site:b.test");
         assert_eq!(rules.rules[0].source_app.as_deref(), Some("slack"));
     }
 

@@ -89,7 +89,9 @@ pub fn read_rules(raw: &str) -> Result<RuleSet, ConfigError> {
         if found > SCHEMA_VERSION {
             return Err(ConfigError::TooNew { found });
         }
-        return Ok(serde_json::from_value(value)?);
+        let mut set: RuleSet = serde_json::from_value(value)?;
+        set.tell_apart();
+        return Ok(set);
     }
     // Entry by entry, as 1.x read it: one line somebody edited by hand cost every other rule
     // until settings reset the file.
@@ -347,5 +349,79 @@ mod tests {
     fn a_browsers_file_written_by_a_newer_schema_is_refused_instead_of_dropping_fields() {
         let err = read_browsers(r#"{"schema_version": 99, "browsers": []}"#).unwrap_err();
         assert!(matches!(err, ConfigError::TooNew { found: 99 }));
+    }
+
+    fn held(id: &str, scope: Scope, app: Option<&str>, browser: &str) -> crate::Rule {
+        crate::Rule {
+            id: id.to_owned(),
+            scope,
+            source_app: app.map(str::to_owned),
+            target: crate::Target {
+                browser_id: browser.to_owned(),
+                profile_id: None,
+            },
+            private: false,
+        }
+    }
+
+    fn file_of(rules: Vec<crate::Rule>) -> String {
+        write_rules(&RuleSet {
+            schema_version: SCHEMA_VERSION,
+            rules,
+        })
+        .expect("written")
+    }
+
+    #[test]
+    fn two_rules_stored_under_one_id_are_read_under_two_and_keep_them() {
+        let shared = "url:https://x.test/@slack";
+        let stored = vec![
+            held(
+                shared,
+                Scope::Url("https://x.test/@slack".to_owned()),
+                None,
+                "chrome",
+            ),
+            held(
+                shared,
+                Scope::Url("https://x.test/".to_owned()),
+                Some("slack"),
+                "edge",
+            ),
+        ];
+
+        let read = read_rules(&file_of(stored.clone())).expect("read");
+
+        assert_eq!(read.rules.len(), 2);
+        assert_ne!(read.rules[0].id, read.rules[1].id);
+        for (got, was) in read.rules.iter().zip(&stored) {
+            assert_eq!(
+                *got,
+                crate::Rule {
+                    id: got.id.clone(),
+                    ..was.clone()
+                }
+            );
+        }
+        let again = read_rules(&write_rules(&read).expect("written")).expect("read back");
+        assert_eq!(again.rules, read.rules);
+    }
+
+    #[test]
+    fn unique_ids_saved_the_old_way_are_read_back_untouched() {
+        let stored = vec![
+            held(
+                "site:a.test@slack",
+                Scope::Site("a.test".to_owned()),
+                Some("slack"),
+                "chrome",
+            ),
+            held("any@teams", Scope::Any, Some("teams"), "edge"),
+            held("migrated-0", Scope::Site("b.test".to_owned()), None, "ff"),
+        ];
+
+        let read = read_rules(&file_of(stored.clone())).expect("read");
+
+        assert_eq!(read.rules, stored);
     }
 }

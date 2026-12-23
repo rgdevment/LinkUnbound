@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** December 21, 2026
+**Last updated:** December 23, 2026
 
 ## The short version
 
@@ -31,7 +31,7 @@ accounts out of that folder.
 | File | What it holds |
 | :-- | :-- |
 | `rules.json` | Your rules: what each one matches, its browser and profile, the application it is tied to and whether it opens in private |
-| `browsers.json` | Your browsers: name, path, icon, arguments, order and keys, and the name, folder and colour of each profile. On Windows, also the applications you chose for each kind of file |
+| `browsers.json` | Your browsers: name, path, icon, arguments, order and keys, and the name, folder and colour of each profile. On Windows, also the applications you chose for each kind of file. A browser that is no longer found stays here, and is offered nowhere, until you look for browsers again or reset the configuration |
 | `preferences.json` | Your settings, and what TaBear already showed or asked you, so it does not repeat it |
 | `apps-seen.json` | The applications links came from (below) |
 | `picked` | When you last opened a link. Never which one |

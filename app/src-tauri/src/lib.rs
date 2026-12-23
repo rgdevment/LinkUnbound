@@ -28,7 +28,7 @@ use editing::{
     profile_hidden_in, profile_made_default_in, profiles_ordered_in, readable, views, without,
 };
 use linkunbound_core::manager::{Opens, open_profile_manager};
-use linkunbound_core::{Browser, Language, Preferences, Store, Strings, merge};
+use linkunbound_core::{Browser, Language, Preferences, Store, Strings, merge, with_the_unseen};
 use platform::{AppLifecycle, Current, Shop, Updates};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -86,11 +86,15 @@ fn keep(browsers: Vec<Browser>) -> Result<Vec<BrowserView>, String> {
     Ok(browsers_list())
 }
 
+fn keep_in(store: &Store, browsers: Vec<Browser>) -> Result<(), String> {
+    save_in(store, |saved| with_the_unseen(browsers, saved))
+}
+
 /// Refuses to write when the file cannot be read: going ahead erased every
 /// custom browser the moment a switch was touched.
-fn keep_in(store: &Store, browsers: Vec<Browser>) -> Result<(), String> {
+fn save_in(store: &Store, now: impl FnOnce(&[Browser]) -> Vec<Browser>) -> Result<(), String> {
     let mut config = store.browsers().map_err(|e| e.to_string())?;
-    config.browsers = browsers;
+    config.browsers = now(&config.browsers);
     store.save_browsers(&config).map_err(|e| e.to_string())
 }
 
@@ -258,7 +262,8 @@ fn maintenance_rescan() -> Result<Rescanned, String> {
     let saved = store().browsers().map_err(|e| e.to_string())?.browsers;
     let found = rescan::rescanned(system::browsers(), &saved);
     // What was just detected and saved is the list; reading the catalogue again would detect twice.
-    keep_in(&store(), found.browsers.clone())?;
+    // The person asked to look again, so what is not there now is forgotten.
+    save_in(&store(), |_| found.browsers.clone())?;
     Ok(Rescanned {
         browsers: views(&found.browsers),
         added: found.added,

@@ -3,7 +3,7 @@ use winreg::enums::{
     HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE,
 };
 
-use linkunbound_core::{APP_NAME, Language, OWN_SCHEMES, Strings};
+use linkunbound_core::{APP_NAME, Language, OWN_SCHEMES, Strings, program_of};
 
 use crate::RegistrationError;
 
@@ -445,18 +445,8 @@ pub(crate) fn still_held(classes: &RegKey, prog_id: &str) -> bool {
         .open_subkey(r"shell\open\command")
         .and_then(|key| key.get_value::<String, _>(""))
         .map_or(true, |command| {
-            command_target(&command).is_some_and(|exe| std::path::Path::new(&exe).is_file())
+            program_of(&command).is_some_and(|exe| std::path::Path::new(&exe).is_file())
         })
-}
-
-pub(crate) fn command_target(command: &str) -> Option<String> {
-    let command = command.trim();
-    match command.strip_prefix('"') {
-        Some(quoted) => quoted.split('"').next(),
-        None => command.split_whitespace().next(),
-    }
-    .filter(|exe| !exe.is_empty())
-    .map(str::to_owned)
 }
 
 #[cfg(test)]
@@ -1015,20 +1005,6 @@ mod tests {
 
         assert_eq!(chosen(&hkcu, &format!(r"{root}\nothing\UserChoice")), None);
         scrub(&root);
-    }
-
-    #[test]
-    fn the_program_is_read_out_of_the_command_quoted_or_not() {
-        assert_eq!(
-            command_target(r#""C:\Program Files\LinkUnbound\linkunbound-shell.exe" "%1""#),
-            Some(r"C:\Program Files\LinkUnbound\linkunbound-shell.exe".to_owned())
-        );
-        assert_eq!(
-            command_target(r"C:\Tools\picker.exe %1"),
-            Some(r"C:\Tools\picker.exe".to_owned())
-        );
-        assert_eq!(command_target(r#"  "" %1"#), None);
-        assert_eq!(command_target(""), None);
     }
 
     #[test]

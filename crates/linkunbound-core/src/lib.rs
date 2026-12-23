@@ -49,13 +49,14 @@ fn switched<V: AsRef<std::ffi::OsStr>>(name: &str, var: impl Fn(&str) -> Option<
     }
 }
 
-pub use args::{join as join_args, split as split_args};
+pub use args::{join as join_args, program_of, split as split_args};
 pub use binaries::{
     ACTIVATION_TOKEN, BROWSERS, HUSHED, PREVIEW, QUIT, RESIDENT, Registered, SETTINGS,
     activation_token_arg, activation_token_in, link_handler, settings_binary, what_is_registered,
 };
 pub use browser::{
     Browser, KEYS, LaunchRefused, Profile, assigned_keys, merge, picker_keys, usable_key,
+    with_the_unseen,
 };
 pub use config::{
     BrowserConfig, ConfigError, SCHEMA_VERSION, read_browsers, read_rules, write_browsers,
