@@ -570,7 +570,7 @@ export const EXCEPTIONS: Exception[] = [
   },
   {
     file: "settings/DestinationFace.tsx",
-    tag: "src={profile.picture}",
+    tag: "-bottom-[3px]",
     allows: ["box"],
     why: "a ring of the card's colour parts the badge from the browser's icon",
   },

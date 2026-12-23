@@ -4,20 +4,35 @@ import Glyph from "./rules/Glyph";
 
 export type ProfileMark = Pick<ProfileView, "color" | "initial" | "picture">;
 
-const CORNER = "absolute -right-1 -bottom-[3px] size-3 rounded-full ring-2 ring-card";
-
-/// On the corner of the browser's icon, as the picker draws it. Its name is always beside it.
-function Mark({ profile }: Readonly<{ profile: ProfileMark }>) {
-  if (profile.picture) return <img src={profile.picture} alt="" className={CORNER} />;
+/// A profile's round face: its own picture, or its initial on the colour it has in its browser.
+/// Its name is always beside it, or in the label of the button that holds it.
+export function ProfileFace({ profile, size }: Readonly<{ profile: ProfileMark; size: number }>) {
+  if (profile.picture) {
+    return (
+      <img
+        src={profile.picture}
+        alt=""
+        width={size}
+        height={size}
+        className="block shrink-0 rounded-full object-cover"
+      />
+    );
+  }
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={CORNER}>
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      className="block shrink-0"
+    >
       <circle cx="12" cy="12" r="12" fill={profile.color || "var(--mut)"} />
       <text
         x="12"
         y="12"
         dy=".36em"
         textAnchor="middle"
-        fontSize="14"
+        fontSize="13"
         fontWeight="700"
         fill="white"
       >
@@ -40,7 +55,11 @@ export function BrowserIcon({
       ) : (
         <Glyph name="window" size={size} tone="mut" />
       )}
-      {profile && <Mark profile={profile} />}
+      {profile && (
+        <span className="absolute -right-1 -bottom-[3px] rounded-full ring-2 ring-card">
+          <ProfileFace profile={profile} size={12} />
+        </span>
+      )}
     </span>
   );
 }

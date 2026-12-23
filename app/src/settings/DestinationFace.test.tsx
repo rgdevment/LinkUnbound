@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import DestinationFace, { BrowserIcon } from "./DestinationFace";
+import DestinationFace, { BrowserIcon, ProfileFace } from "./DestinationFace";
 
 const ICON = "data:image/png;base64,AA==";
 const PICTURE = "data:image/png;base64,BB==";
@@ -34,6 +34,20 @@ describe("where a link opens", () => {
     const drawn = [...container.querySelectorAll("img")].map((one) => one.getAttribute("src"));
     expect(drawn).toEqual([ICON, PICTURE]);
     expect(container.querySelector("text")).toBeNull();
+  });
+
+  /// The list draws it at 22 px and the detail at 28, where it is the button for its colour.
+  it("draws a profile on its own at the size asked, with no words of its own", () => {
+    const { container, rerender } = render(<ProfileFace profile={WORK} size={28} />);
+    const face = container.firstElementChild;
+    expect(face).toHaveAttribute("width", "28");
+    expect(face).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector("circle")).toHaveAttribute("fill", "#188038");
+    rerender(<ProfileFace profile={{ ...WORK, color: "" }} size={28} />);
+    expect(container.querySelector("circle")).toHaveAttribute("fill", "var(--mut)");
+    rerender(<ProfileFace profile={{ ...WORK, picture: PICTURE }} size={22} />);
+    expect(container.firstElementChild).toHaveAttribute("width", "22");
+    expect(container.firstElementChild).toHaveAttribute("alt", "");
   });
 
   it("draws a window for a browser the system gives no icon for, and no badge without a profile", () => {
