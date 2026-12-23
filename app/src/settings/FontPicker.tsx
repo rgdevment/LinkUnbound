@@ -1,4 +1,5 @@
 import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useWords } from "../i18n";
 import { familyCss } from "../theme";
 import type { Fonts } from "./look";
@@ -72,7 +73,7 @@ export default function FontPicker({
   const close = (refocus: boolean) => {
     setOpen(null);
     setQuery("");
-    if (refocus) opener.current?.focus();
+    if (refocus) opener.current?.focus({ preventScroll: true });
   };
 
   const choose = (one: Pickable) => {
@@ -95,7 +96,7 @@ export default function FontPicker({
   useEffect(() => {
     if (!open) return;
     const away = (event: Event) => {
-      if (!(event.target instanceof Node && drop.current?.contains(event.target))) close(false);
+      if (!(event.target instanceof Node && drop.current?.contains(event.target))) close(true);
     };
     window.addEventListener("scroll", away, true);
     window.addEventListener("resize", away);
@@ -123,6 +124,10 @@ export default function FontPicker({
     } else if (event.key === "Escape") {
       event.preventDefault();
       close(true);
+    } else if (event.key === "Tab") {
+      // Back on the button before the key moves on from it, with the menu gone from its way.
+      if (event.shiftKey) event.preventDefault();
+      flushSync(() => close(true));
     }
   };
 
@@ -160,7 +165,7 @@ export default function FontPicker({
               setLit(0);
             }}
             onKeyDown={steer}
-            onBlur={() => close(false)}
+            onBlur={() => close(!document.hasFocus())}
             className="w-full shrink-0"
           />
           <div

@@ -326,328 +326,890 @@ body {
   color: var(--brand);
 }
 
-/* The picker in miniature: its own sizes, not this window's scale, so it shows what it will draw. */
+/* The picker as its looks draw it, in crates/linkunbound-shell/ui: its own sizes, not this
+   window's scale, so it shows what will open. The colours are this window's own tokens. */
 .look-preview {
-  flex-shrink: 0;
-  margin: 0;
-  overflow: hidden;
-  border: 1px solid var(--hair);
-  border-radius: 8px;
+  position: sticky;
+  top: -4px;
+  z-index: 10;
+  align-self: start;
+  margin: 0 -20px;
+  padding: 0 20px 12px;
+  background: var(--panel);
+  /* It sticks under the page's own padding: this hides what would pass above it. */
+  box-shadow: 0 -16px 0 var(--panel);
 }
 
 .look-desk {
-  display: flex;
-  justify-content: center;
-  padding: 18px;
-  background:
-    radial-gradient(
-      circle at 18% 24%,
-      color-mix(in srgb, var(--caution) 75%, transparent) 0 9%,
-      transparent 24%
-    ),
-    radial-gradient(
-      circle at 84% 72%,
-      color-mix(in srgb, var(--good) 75%, transparent) 0 8%,
-      transparent 26%
-    ),
-    linear-gradient(140deg, var(--accent), var(--accent-dim));
+  height: 238px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: linear-gradient(135deg, #5b87ee, #2347ab);
 }
 
-.look-foot {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-top: 1px solid var(--hair);
-  font-size: var(--text-sm);
-  color: var(--muted);
+.dark .look-desk {
+  background: linear-gradient(135deg, #2c4a99, #121f4d);
 }
 
-.look-foot span {
-  flex: 1;
+.look-desk[data-cut="true"] {
+  place-items: start center;
+  padding-top: 12px;
+}
+
+@media (max-width: 700px), (max-height: 520px) {
+  .look-desk {
+    height: 170px;
+  }
+}
+
+@media (min-width: 1080px) {
+  .look-preview {
+    top: 0;
+    order: 2;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .look-desk {
+    height: 380px;
+  }
+}
+
+.look-stage {
+  --grow: max(1, var(--zoom) * 0.96);
+  --look-ring: var(--solid);
+  --look-label: calc(12.5px * var(--zoom));
+  --look-small: calc(12px * var(--zoom));
+  --look-body: calc(13px * var(--zoom));
+  --look-name: calc(15px * var(--zoom));
+  position: relative;
+  width: max-content;
+  color: var(--ink);
+  font-family: var(--look-font, var(--font)), var(--font);
+  font-size: var(--look-body);
+  font-weight: 400;
+  line-height: normal;
+  white-space: nowrap;
+}
+
+.dark .look-stage {
+  --look-ring: var(--card);
+}
+
+.look-stage[data-style="bear"] {
+  padding-top: 52px;
+}
+
+.look-stage b {
+  font-weight: 600;
+}
+
+.look-stage img,
+.look-stage svg {
+  display: block;
+}
+
+/* Under the sheet, so the glass blurs the half it covers. */
+.look-bear {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 46px);
+  width: 92px;
+  max-width: none;
+}
+
+.look-paws {
+  position: absolute;
+  top: 43px;
+  left: calc(50% - 65px);
+  width: 130px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.look-paws img {
+  width: 30px;
 }
 
 .look-picker {
-  width: calc(380px * max(1, var(--zoom)));
-  max-width: 100%;
-  display: flex;
-  flex-direction: column;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  position: relative;
+  min-width: calc(380px * var(--grow));
+  max-width: calc(560px * var(--grow));
+  border-radius: var(--r-win);
+  background: linear-gradient(
+    color-mix(in srgb, var(--solid) 80%, transparent),
+    color-mix(in srgb, var(--solid2) 83%, transparent)
+  );
   backdrop-filter: blur(24px) saturate(1.4);
   box-shadow: 0 10px 34px rgb(0 0 0 / 0.3);
-  color: var(--ink);
-  font-family:
-    var(--look-font, "Segoe UI Variable Text"), "Segoe UI", -apple-system, BlinkMacSystemFont,
-    system-ui, sans-serif;
-  font-size: calc(15px * var(--zoom));
-  line-height: 1.25;
 }
 
-.no-blur .look-picker {
-  background: var(--panel);
+.look-stage[data-style="bear"] .look-picker,
+.look-stage[data-style="sheet"] .look-picker {
+  min-width: calc(500px * var(--grow));
+}
+
+.look-stage:is([data-style="bear"], [data-style="sheet"], [data-style="compact"]) .look-picker {
+  max-width: calc(640px * var(--grow));
+}
+
+.no-blur .look-picker,
+.look-picker.strong {
+  background: linear-gradient(var(--solid), var(--solid2));
   backdrop-filter: none;
   box-shadow:
     0 10px 34px rgb(0 0 0 / 0.3),
     inset 0 0 0 1px var(--hair);
-}
-
-.look-picker.cards {
-  width: calc(480px * max(1, var(--zoom)));
-}
-
-.look-picker.icons {
-  width: 280px;
 }
 
 .look-picker.strong {
-  background: var(--panel);
-  backdrop-filter: none;
-  box-shadow:
-    0 10px 34px rgb(0 0 0 / 0.3),
-    inset 0 0 0 1px var(--hair);
   font-weight: 500;
 }
 
+.look-picker.strong b,
+.look-picker.strong kbd,
+.look-picker.strong .look-address,
+.look-picker.strong .look-track .on {
+  font-weight: 700;
+}
+
+/* What is below may be cut; only the ruler and Compact's icons say how wide the sheet is. */
+.look-head,
+.look-foot,
+.look-hints,
+.look-stage:not([data-style="compact"]) .look-body {
+  width: 0;
+  min-width: 100%;
+}
+
+.look-ruler {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-size: var(--look-label);
+}
+
+.look-ruler > div {
+  width: max-content;
+  padding: 0 66px;
+}
+
+.look-ruler > .look-names {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  padding: 0 7px;
+  font-size: var(--look-body);
+}
+
+.look-names b {
+  padding: 0 49px;
+}
+
+.look-stage[data-style="sheet"] .look-names b {
+  padding: 0 11px;
+}
+
 .look-picker kbd {
-  min-width: 20px;
   height: 20px;
+  min-width: 20px;
   padding: 0 5px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  color: var(--ink-2);
+  border-radius: var(--r-key);
+  background: var(--key-bg);
+  color: var(--key-ink);
   font: inherit;
-  font-size: calc(11px * var(--zoom));
-  font-variant-numeric: tabular-nums;
-}
-
-.look-icon {
-  width: var(--icon);
-  height: var(--icon);
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-style: normal;
-  font-weight: 700;
-  font-size: calc(var(--icon) * 0.45);
-}
-
-.look-icon.tone-1 {
-  background: var(--good);
-}
-
-.look-icon.tone-2 {
-  background: var(--caution);
-}
-
-.look-head {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 14px 16px;
-}
-
-.look-head b,
-.look-top b {
+  font-size: calc(11.5px * var(--zoom));
   font-weight: 600;
 }
 
-.look-head span,
-.look-ask span {
-  font-size: calc(12px * var(--zoom));
-  color: var(--ink-2);
+.look-picker kbd.lit {
+  background: var(--brand);
+  color: var(--brand-ink);
 }
 
-.look-hair {
-  height: 1px;
-  margin: 0 12px;
+.look-head {
+  height: calc(56px * var(--grow));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 16px;
+}
+
+.look-address {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: calc(16px * var(--zoom));
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.look-address b {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.look-address small {
+  font-size: var(--look-small);
+  color: var(--ink2);
+}
+
+.look-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--faint);
+}
+
+.look-tools svg {
+  width: 28px;
+  height: 28px;
+}
+
+.look-tools i {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
   background: var(--hair);
 }
 
-.look-picker.strong .look-hair {
-  margin: 0;
+.look-head.asks {
+  position: relative;
+  height: calc(104px * var(--grow));
+  flex-direction: column;
+  gap: 1px;
+  padding: 22px 14px 0;
+  text-align: center;
 }
 
-.look-rows {
-  padding: 6px;
+.look-head.asks .look-address {
+  flex: none;
+  font-size: calc(20px * var(--zoom));
+}
+
+.look-head.asks .look-tools {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+}
+
+.look-ask {
+  color: var(--mut);
+}
+
+/* The list stands a hair apart from the head and the foot. */
+.look-body {
+  position: relative;
+  padding: 7px 6px 6px;
+}
+
+.look-body::before,
+.look-body::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hair) 12% 88%, transparent);
+}
+
+.look-body::before {
+  top: 0;
+}
+
+.look-body::after {
+  bottom: 0;
+}
+
+.look-picker.strong .look-body::before,
+.look-picker.strong .look-body::after {
+  left: 0;
+  right: 0;
+  background: var(--hair);
 }
 
 .look-row {
+  position: relative;
   height: calc(var(--row) - 1px);
   margin-bottom: 1px;
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 0 10px;
-  border-radius: 6px;
+  padding: 0 8px 0 10px;
+  border-radius: var(--r-card);
 }
 
-.look-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.look-row em,
-.look-card small {
-  font-style: normal;
-  font-size: calc(12px * var(--zoom));
-  color: var(--ink-2);
-}
-
-.look-row em {
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-}
-
-.look-row.lit,
-.look-card,
-.look-track {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-
-.look-picker.strong .look-row,
-.look-picker.strong .look-card {
+.look-picker.strong :is(.look-row, .look-card, .look-tile, .look-slot):not(.add, .lit) {
   box-shadow: inset 0 0 0 1px var(--hair);
 }
 
-.look-picker.strong .look-row.lit,
-.look-picker .look-card.lit,
-.look-slot.lit {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+.look-picker :is(.look-row, .look-card, .look-tile, .look-slot).lit {
+  background: var(--brand-soft);
+  box-shadow: inset 0 0 0 2px var(--brand);
 }
 
-.look-remember {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 10px 12px 12px;
+.look-icon {
+  position: relative;
+  width: var(--icon);
+  height: var(--icon);
+  flex: none;
+  color: var(--mut);
 }
 
-.look-remember small {
-  font-size: calc(11px * var(--zoom));
-  color: var(--ink-2);
+.look-icon > img,
+.look-icon > svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
-.look-track {
-  height: calc(32px * max(1, var(--zoom)));
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 7px;
-}
-
-.look-track span {
-  flex: 1;
-  min-width: 0;
+.look-avatar {
+  --side: 18px;
+  width: var(--side);
+  height: var(--side);
+  flex: none;
   display: grid;
   place-items: center;
   overflow: hidden;
-  white-space: nowrap;
-  border-radius: 5px;
-  font-size: calc(12px * var(--zoom));
+  border-radius: 50%;
+  color: #ffffff;
+  font-size: calc(var(--side) * 0.56);
+  font-weight: 700;
+  line-height: 1;
 }
 
-.look-track span.on {
-  background: var(--panel);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+.look-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.look-picker.strong .look-track span.on {
-  box-shadow: inset 0 0 0 1px var(--hair);
-  font-weight: 600;
+.look-avatar.on-icon {
+  --side: 16px;
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  box-shadow: 0 0 0 2px var(--look-ring);
 }
 
-.look-ask {
+.look-stage[data-style="classic"] .on-icon {
+  --side: round(calc(var(--icon) * 0.58), 1px);
+  right: -2px;
+}
+
+.look-name {
+  min-width: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
+}
+
+.look-name b,
+.look-name small,
+.look-address > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.look-name small {
+  font-size: var(--look-small);
+  color: var(--mut);
+}
+
+.look-marks {
+  flex: none;
+  display: flex;
+  gap: 3px;
+}
+
+.look-mark,
+.look-more {
+  height: 26px;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 16px;
-  text-align: center;
+  gap: 3px;
+  padding: 0 3px;
+  border-radius: calc(var(--r-card) - 3px);
+  background: var(--fill);
 }
 
-.look-ask b {
-  font-size: calc(17px * var(--zoom));
-  font-weight: 700;
+.look-more {
+  padding: 0 8px;
+  font-size: calc(11.5px * var(--zoom));
+  font-weight: 600;
+  color: var(--mut);
 }
 
-.look-cards {
+.look-stage[data-style="classic"] .look-mark {
+  height: calc(round(calc(var(--icon) * 0.75), 1px) + 8px);
+  gap: 6px;
+  padding: 0 4px 0 5px;
+}
+
+.look-stage[data-style="classic"] .look-mark .look-avatar {
+  --side: calc(round(calc(var(--icon) * 0.75), 1px) - 4px);
+}
+
+.look-stage[data-style="classic"] .look-more {
+  height: calc(round(calc(var(--icon) * 0.75), 1px) + 8px);
+  padding: 0 7px;
+}
+
+.look-stage[data-style="bear"] .look-body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
-  padding: 8px 10px 10px;
+  padding: 9px 10px;
 }
 
 .look-card {
-  height: var(--card);
+  height: var(--card-tall);
   min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 6px 0 8px;
-  border-radius: 8px;
+  flex-direction: column;
+  border-radius: var(--r-card);
+  background: var(--fill);
 }
 
-.look-card .look-icon,
-.look-slot .look-icon {
+.look-card.tall {
+  height: calc(var(--card-tall) + 34px);
+}
+
+.look-face {
+  min-height: var(--card-tall);
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+}
+
+.look-stage:is([data-style="bear"], [data-style="compact"]) .look-icon {
   width: 32px;
   height: 32px;
-  font-size: 14px;
 }
 
-.look-card .look-name {
-  display: flex;
-  flex-direction: column;
+.look-face .look-name {
   gap: 1px;
-  font-size: calc(13px * var(--zoom));
 }
 
-.look-card .look-name b {
+.look-card .look-marks {
+  height: 34px;
+  margin-top: -2px;
+  padding: 0 6px;
+}
+
+.look-card .look-mark:not(.named) .look-avatar {
+  --side: 16px;
+}
+
+.look-mark.named {
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+  padding: 0 4px 0 5px;
+  font-size: var(--look-label);
+}
+
+.look-word {
+  min-width: 0;
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 600;
 }
 
-.look-card kbd {
-  align-self: flex-start;
-  margin-top: 6px;
+.look-card.add {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 12px;
+  border: 1px dashed var(--faint);
+  background: none;
+  color: var(--faint);
 }
 
-.look-top {
-  padding: 12px 14px 0;
-  font-size: calc(12px * var(--zoom));
+.look-plus {
+  font-size: calc(22px * var(--zoom));
 }
 
-.look-icons {
+.look-card.add b {
+  font-size: var(--look-label);
+  color: var(--mut);
+}
+
+.look-card.add small {
+  font-size: calc(11.5px * var(--zoom));
+  color: inherit;
+}
+
+.look-stage[data-style="sheet"] .look-body {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 6px;
+  padding: 9px 10px 5px;
+}
+
+.look-tile {
+  --face: calc(var(--card-tall) * 16 / 52 + 57px + 35px * var(--zoom));
+  position: relative;
+  height: var(--face);
+  min-width: 0;
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  padding: calc(var(--card-tall) * 16 / 52 - 9px) 8px 0;
+  border-radius: var(--r-card);
+  background: var(--fill);
+  text-align: center;
+}
+
+.look-tile.tall {
+  height: calc(var(--face) + 33px);
+}
+
+.look-tile .look-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.look-tile .on-icon {
+  right: -5px;
+  bottom: -4px;
+}
+
+.look-stage[data-style="compact"] .on-icon {
+  right: -5px;
+  bottom: -4px;
+}
+
+.look-tile .look-name {
+  width: 100%;
+  flex: none;
+  margin-top: 8px;
+}
+
+.look-tile .look-marks {
   gap: 4px;
-  padding: 10px;
+  margin-top: 9px;
+}
+
+.look-tile .look-mark {
+  width: 26px;
+  justify-content: center;
+  background: none;
+}
+
+.look-tile > kbd {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.look-stage[data-style="compact"] .look-head {
+  height: calc(6px + 38px * var(--grow));
+  padding: 6px 10px 0 14px;
+}
+
+.look-stage[data-style="compact"] .look-address {
+  font-size: var(--look-name);
+}
+
+.look-stage[data-style="compact"] .look-body {
+  height: 74px;
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+  padding: 2px 10px 0;
+}
+
+/* Centred while they fit; past that they run out at the end, where the picker scrolls them. */
+.look-slot:first-child {
+  margin-left: auto;
+}
+
+.look-slot:last-child {
+  margin-right: auto;
+}
+
+.look-stage[data-style="compact"] .look-body::before,
+.look-stage[data-style="compact"] .look-body::after {
+  content: none;
 }
 
 .look-slot {
+  position: relative;
   width: 50px;
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-radius: var(--r-card);
+}
+
+.look-slot.apart {
+  margin-left: 12px;
+}
+
+.look-slot.apart::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: -8px;
+  width: 1px;
+  background: var(--hair);
+}
+
+.look-stage:is([data-style="keys"], [data-style="text"]) .look-row {
+  border-radius: var(--r-ctl);
+}
+
+.look-stage:is([data-style="keys"], [data-style="text"]) .look-name {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--look-name);
+}
+
+.look-stage[data-style="keys"] .look-row {
+  gap: 12px;
+  padding: 0 10px 0 8px;
+}
+
+.look-stage[data-style="keys"] .look-name b {
+  flex: none;
+  max-width: calc(220px * var(--zoom));
+}
+
+.look-stage[data-style="keys"] .look-row kbd {
+  --tall: min(28px * var(--zoom), var(--row) - 10px);
+  height: var(--tall);
+  min-width: calc(var(--tall) + 4px);
+  padding: 0 7px;
+  border-radius: calc(var(--r-key) + 2px);
+  font-size: min(14px * var(--zoom), var(--tall) / 2);
+}
+
+/* So small a mark takes the profile's colour or picture, never its letter. */
+.look-stage[data-style="keys"] .on-icon {
+  --side: 8px;
+  right: -2.5px;
+  bottom: -1.5px;
+  box-shadow: 0 0 0 1.5px var(--look-ring);
+  font-size: 0;
+}
+
+.look-stage[data-style="text"] .look-body {
+  padding: 7px 8px 11px;
+}
+
+.look-stage[data-style="text"] .look-row {
+  margin: 0;
   gap: 4px;
-  padding: 10px 0 8px;
-  border-radius: 8px;
+  padding: 0;
+}
+
+.look-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+}
+
+.look-stage[data-style="text"] .look-name {
+  gap: 10px;
+}
+
+.look-stage[data-style="text"] .look-name b {
+  min-width: calc(74px * var(--grow));
+  max-width: calc(180px * var(--grow));
+  font-weight: 700;
+}
+
+.look-stage[data-style="text"] .look-name small {
+  max-width: calc(140px * var(--grow));
+  font-size: var(--look-body);
 }
 
 .look-said {
-  padding-bottom: 12px;
-  text-align: center;
-  font-size: calc(13px * var(--zoom));
+  height: calc(30px * var(--grow));
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 7px;
+  color: var(--mut);
+}
+
+.look-said.more {
+  padding: 0 8px;
+  font-weight: 600;
+}
+
+.look-unseen {
+  position: absolute;
+  display: flex;
+  visibility: hidden;
+}
+
+.look-foot {
+  height: calc(74px * var(--grow));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px 10px;
+}
+
+.look-sentence {
+  height: 20px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 3px;
+  font-size: var(--look-label);
+  color: var(--mut);
+}
+
+.look-sentence > span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.look-sentence b {
+  color: var(--ink);
+}
+
+.look-track {
+  height: calc(32px * var(--grow));
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--r-ctl) + 3px);
+  background: var(--track);
+  font-size: var(--look-label);
+  color: var(--mut);
+}
+
+.look-track span {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--r-ctl);
+}
+
+.look-track .on {
+  background: var(--thumb);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.look-picker.strong .look-track .on {
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+.look-hints {
+  height: calc(30px * var(--grow));
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 0 12px;
+  font-size: var(--look-small);
+  color: var(--mut);
+}
+
+.look-hints span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.look-hints svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* A style in a few strokes, beside its name. The second stroke is the one chosen. */
+.look-thumb {
+  width: 44px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  padding: 5px;
+  border-radius: var(--r-key);
+  background: var(--fill-h);
+}
+
+.look-thumb i {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--faint);
+}
+
+.look-thumb i:nth-child(2) {
+  background: var(--brand);
+}
+
+.look-thumb[data-thumb="bear"] {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.look-thumb[data-thumb="bear"] i {
+  height: 9px;
+}
+
+.look-thumb[data-thumb="sheet"] {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.look-thumb[data-thumb="sheet"] i {
+  height: 11px;
+}
+
+.look-thumb[data-thumb="compact"] {
+  grid-template-columns: repeat(4, 7px);
+  justify-content: center;
+}
+
+.look-thumb[data-thumb="compact"] i {
+  height: 7px;
+  border-radius: 50%;
+}
+
+.look-thumb[data-thumb="keys"] i {
+  margin-left: 9px;
+}
+
+.look-thumb[data-thumb="keys"] i::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -9px;
+  width: 6px;
+  height: 4px;
+  border-radius: 1px;
+  background: inherit;
+}
+
+.look-thumb[data-thumb="text"] i:nth-child(even) {
+  width: 60%;
 }

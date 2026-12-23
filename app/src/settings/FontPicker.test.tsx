@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import FontPicker, { matching } from "./FontPicker";
@@ -241,6 +241,48 @@ describe("the font picker", () => {
     await open();
     window.dispatchEvent(new Event("resize"));
     await vi.waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  });
+
+  describe("between two controls", () => {
+    async function openBetween() {
+      render(
+        <>
+          <button type="button">before</button>
+          <FontPicker label="Fuente" fonts={FONTS} chosen={null} onPick={vi.fn()} />
+          <button type="button">after</button>
+        </>,
+      );
+      await userEvent.click(opener(SYSTEM));
+      expect(search()).toHaveFocus();
+    }
+
+    it("closes on Tab and moves on to the control after the button", async () => {
+      await openBetween();
+      // Stands in for the webview, where a scrollable list takes a Tab stop of its own.
+      screen.getByRole("listbox").tabIndex = 0;
+      await userEvent.tab();
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(screen.getByRole("button", { name: "after" })).toHaveFocus();
+    });
+
+    it("closes on Shift Tab and stays on the button", async () => {
+      await openBetween();
+      await userEvent.tab({ shift: true });
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(opener(SYSTEM)).toHaveFocus();
+    });
+
+    it.each([
+      ["the window is resized", () => window.dispatchEvent(new Event("resize"))],
+      ["the page is scrolled", () => document.dispatchEvent(new Event("scroll"))],
+    ])("gives the focus back to the button when %s", async (_case, happens) => {
+      await openBetween();
+      act(() => {
+        happens();
+      });
+      expect(screen.queryByRole("listbox")).toBeNull();
+      expect(opener(SYSTEM)).toHaveFocus();
+    });
   });
 
   it("hangs below the button when there is room", async () => {

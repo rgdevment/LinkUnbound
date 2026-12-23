@@ -659,7 +659,7 @@ export const EXCEPTIONS: Exception[] = [
   },
   {
     file: "settings/Appearance.tsx",
-    tag: "rounded-card border p-1.5",
+    tag: "rounded-card border px-2.5",
     allows: ["box"],
     why: "the drawing's own frame, which shows the one chosen",
   },

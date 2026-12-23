@@ -1,6 +1,7 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CHROME, EDGE, MINE, MINE2, ODD } from "../tests/browsers";
 import { follow } from "../theme";
 import Appearance from "./Appearance";
 import type { Look } from "./look";
@@ -28,7 +29,19 @@ const FONTS = {
 
 const REFUSAL = "the file could not be written";
 
-function answers(start: Look = LOOK, fail?: string, placed = true) {
+const TWO = { ...CHROME, profiles: CHROME.profiles.map((one) => ({ ...one, hidden: false })) };
+const OWN_ICON = "data:image/png;base64,b2Rk";
+const LIST = [TWO, EDGE, { ...ODD, icon: OWN_ICON }, MINE];
+
+type Backend = {
+  fail?: string;
+  placed?: boolean;
+  browsers?: () => Promise<unknown>;
+  grouped?: boolean;
+};
+
+function answers(start: Look = LOOK, backend: Backend = {}) {
+  const { fail, placed = true, browsers = () => Promise.resolve(LIST), grouped = true } = backend;
   let held = start;
   invoke.mockImplementation((cmd: string, args?: { appearance?: Look }) => {
     if (cmd === "appearance_get") return Promise.resolve(held);
@@ -41,7 +54,10 @@ function answers(start: Look = LOOK, fail?: string, placed = true) {
       held = LOOK;
       return Promise.resolve(held);
     }
-    if (cmd === "prefs_get") return Promise.resolve({ prefs: { ...held } });
+    if (cmd === "prefs_get") {
+      return Promise.resolve({ prefs: { ...held, group_profiles: grouped } });
+    }
+    if (cmd === "browsers_list") return browsers();
     if (cmd === "fonts_list") return Promise.resolve(FONTS);
     if (cmd === "appearance_picker_placed") return Promise.resolve(placed);
     return Promise.resolve(null);
@@ -51,6 +67,7 @@ function answers(start: Look = LOOK, fail?: string, placed = true) {
 async function mount() {
   const view = render(<Appearance />);
   await screen.findByRole("group", { name: "Tema" });
+  await waitFor(() => expect(view.container.querySelector(".look-stage")).not.toBeNull());
   return view;
 }
 
@@ -60,8 +77,17 @@ function group(name: string) {
   return within(screen.getByRole("group", { name }));
 }
 
-function miniature(container: HTMLElement) {
-  return container.querySelector<HTMLElement>(".look-picker") as HTMLElement;
+const one = (container: HTMLElement, selector: string) =>
+  container.querySelector<HTMLElement>(selector) as HTMLElement;
+
+const miniature = (container: HTMLElement) => one(container, ".look-picker");
+const stage = (container: HTMLElement) => one(container, ".look-stage");
+const body = (container: HTMLElement) => one(container, ".look-body");
+
+function drawn(container: HTMLElement, selector: string) {
+  return [...body(container).querySelectorAll(selector)]
+    .filter((found) => !found.closest(".look-unseen"))
+    .map((found) => found.textContent);
 }
 
 describe("appearance settings", () => {
@@ -161,7 +187,7 @@ describe("appearance settings", () => {
 
   it("asks the shell to show the picker over a sample link", async () => {
     await mount();
-    await userEvent.click(screen.getByRole("button", { name: "Vista previa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Probar el selector" }));
     expect(invoke).toHaveBeenCalledWith("picker_preview");
   });
 
@@ -173,7 +199,7 @@ describe("appearance settings", () => {
     await waitFor(() => expect(mosaic).toBeChecked());
     expect(previews()).toBe(0);
 
-    await userEvent.click(screen.getByRole("button", { name: "Vista previa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Probar el selector" }));
     expect(previews()).toBe(1);
     await userEvent.click(group("Estilo").getByRole("radio", { name: "TaBear" }));
     await waitFor(() => expect(previews()).toBe(2));
@@ -182,16 +208,16 @@ describe("appearance settings", () => {
   });
 
   it("does not redraw the preview when the change was refused", async () => {
-    answers(LOOK, REFUSAL);
+    answers(LOOK, { fail: REFUSAL });
     await mount();
-    await userEvent.click(screen.getByRole("button", { name: "Vista previa" }));
+    await userEvent.click(screen.getByRole("button", { name: "Probar el selector" }));
     await userEvent.click(group("Tamaño del texto").getByRole("radio", { name: "Grande" }));
     await screen.findByText(/could not be written/);
     expect(previews()).toBe(1);
   });
 
   it("surfaces the backend refusal rather than looking like it worked", async () => {
-    answers(LOOK, REFUSAL);
+    answers(LOOK, { fail: REFUSAL });
     await mount();
     await userEvent.click(group("Tema").getByRole("radio", { name: "Claro" }));
     expect(await screen.findByText(/could not be written/)).toBeInTheDocument();
@@ -200,7 +226,7 @@ describe("appearance settings", () => {
   describe("when a change is refused", () => {
     it("puts the pressed control back on its old value and keeps the rest", async () => {
       const held: Look = { ...LOOK, theme: "light", text_size: "small" };
-      answers(held, REFUSAL);
+      answers(held, { fail: REFUSAL });
       await mount();
       await userEvent.click(group("Tamaño del texto").getByRole("radio", { name: "Grande" }));
       await screen.findByText(/could not be written/);
@@ -211,7 +237,7 @@ describe("appearance settings", () => {
     });
 
     it("puts the switch back off", async () => {
-      answers(LOOK, REFUSAL);
+      answers(LOOK, { fail: REFUSAL });
       await mount();
       const contrast = screen.getByRole("switch", { name: "Contraste alto" });
       await userEvent.click(contrast);
@@ -220,21 +246,20 @@ describe("appearance settings", () => {
     });
 
     it("draws the miniature as it was", async () => {
-      answers(LOOK, REFUSAL);
+      answers(LOOK, { fail: REFUSAL });
       const { container } = await mount();
       await userEvent.click(group("Estilo").getByRole("radio", { name: "Compacto" }));
       await userEvent.click(screen.getByRole("switch", { name: "Contraste alto" }));
       await userEvent.click(group("Tamaño del texto").getByRole("radio", { name: "Grande" }));
       await screen.findByText(/could not be written/);
 
-      const picker = miniature(container);
-      expect(picker).toHaveAttribute("data-shape", "cards");
-      expect(picker).not.toHaveClass("strong");
-      expect(picker.style.getPropertyValue("--zoom")).toBe("1");
+      expect(stage(container)).toHaveAttribute("data-style", "bear");
+      expect(miniature(container)).not.toHaveClass("strong");
+      expect(stage(container).style.getPropertyValue("--zoom")).toBe("1");
     });
 
     it("lets go of the refusal once a later change is accepted", async () => {
-      answers(LOOK, REFUSAL);
+      answers(LOOK, { fail: REFUSAL });
       await mount();
       await userEvent.click(group("Tema").getByRole("radio", { name: "Oscuro" }));
       await screen.findByText(/could not be written/);
@@ -387,9 +412,10 @@ describe("appearance settings", () => {
       expect(names).toHaveLength(6);
     });
 
-    it("lays the six styles out in three columns", async () => {
+    it("lays the styles in three columns, two where the preview takes half the page", async () => {
       await mount();
-      expect(group("Estilo").getAllByRole("radio")[0].closest(".grid-cols-3")).not.toBeNull();
+      const grid = group("Estilo").getAllByRole("radio")[0].closest("fieldset");
+      expect(grid).toHaveClass("grid", "grid-cols-3", "min-[1080px]:grid-cols-2");
     });
 
     it("no longer offers a style called Órbita", async () => {
@@ -416,7 +442,7 @@ describe("appearance settings", () => {
     });
 
     it("puts the previous style back when the change is refused", async () => {
-      answers(LOOK, REFUSAL);
+      answers(LOOK, { fail: REFUSAL });
       await mount();
       await userEvent.click(group("Estilo").getByRole("radio", { name: "Texto" }));
       await screen.findByText(/could not be written/);
@@ -433,32 +459,133 @@ describe("appearance settings", () => {
   });
 
   describe("the miniature", () => {
-    it.each([
-      ["classic", "list"],
-      ["bear", "cards"],
-      ["sheet", "tiles"],
-      ["compact", "icons"],
-      ["keys", "keys"],
-      ["text", "text"],
-    ] as const)("draws %s as %s", async (picker_style, shape) => {
+    const STYLES = ["bear", "classic", "sheet", "compact", "keys", "text"] as const;
+    const GROUPED_TITLES = ["Chrome", "Navegador raro", "Chrome sin extensiones"];
+    const EACH_TITLE = ["Chrome", "Chrome", "Navegador raro", "Chrome sin extensiones"];
+    const GROUPED_ICONS = [CHROME.icon, OWN_ICON];
+    const EACH_ICON = [CHROME.icon, CHROME.icon, OWN_ICON];
+
+    it.each(STYLES)("draws %s under its own style", async (picker_style) => {
       answers({ ...LOOK, picker_style });
       const { container } = await mount();
-      expect(miniature(container)).toHaveAttribute("data-shape", shape);
+      expect(stage(container)).toHaveAttribute("data-style", picker_style);
+    });
+
+    it.each([
+      ["bear", GROUPED_TITLES, ["Personal"], ["1", "W", "2", "3"], GROUPED_ICONS],
+      ["classic", GROUPED_TITLES, ["Personal"], ["W", "1", "2", "3"], GROUPED_ICONS],
+      ["sheet", GROUPED_TITLES, ["Personal"], ["1", "2", "3"], GROUPED_ICONS],
+      ["compact", [], [], ["1", "W", "2", "3"], EACH_ICON],
+      ["keys", EACH_TITLE, ["Personal", "Trabajo"], ["1", "W", "2", "3"], EACH_ICON],
+      ["text", GROUPED_TITLES, ["Personal"], ["1", "W", "2", "3"], []],
+    ] as const)(
+      "draws the person's names, profiles, keys and icons in %s",
+      async (picker_style, titles, under, keys, icons) => {
+        answers({ ...LOOK, picker_style });
+        const { container } = await mount();
+        expect(drawn(container, ".look-name > b")).toEqual(titles);
+        expect(drawn(container, ".look-name > small")).toEqual(under);
+        expect(drawn(container, "kbd")).toEqual(keys);
+        const images = body(container).querySelectorAll(".look-icon > img");
+        expect([...images].map((image) => image.getAttribute("src"))).toEqual(icons);
+        expect(body(container)).not.toHaveTextContent("Edge");
+      },
+    );
+
+    it.each([
+      ["bear", ".look-mark.named .look-word", ["Trabajo"]],
+      ["classic", ".look-mark .look-avatar", ["T"]],
+      ["sheet", ".look-mark .look-avatar", ["T"]],
+      ["compact", ".look-avatar", ["P", "T"]],
+      ["keys", ".look-avatar", ["P", "T"]],
+      ["text", ".look-said", ["TrabajoW"]],
+    ] as const)("offers the other profile in %s", async (picker_style, selector, said) => {
+      answers({ ...LOOK, picker_style });
+      const { container } = await mount();
+      expect(drawn(container, selector)).toEqual(said);
+    });
+
+    it.each(STYLES)("lights the first row and names it at the foot in %s", async (picker_style) => {
+      answers({ ...LOOK, picker_style });
+      const { container } = await mount();
+      const lit = body(container).querySelectorAll(":scope > .lit");
+      expect(lit).toHaveLength(1);
+      expect(lit[0]).toBe(body(container).firstElementChild);
+      expect(one(container, ".look-sentence > span").textContent).toBe(
+        "Solo esta vez, en Chrome · Personal",
+      );
+    });
+
+    it.each([
+      ["an empty list", () => Promise.resolve([])],
+      ["a list that cannot be read", () => Promise.reject("no browsers")],
+    ])("draws the sample for %s", async (_case, browsers) => {
+      answers({ ...LOOK, picker_style: "classic" }, { browsers });
+      const { container } = await mount();
+      expect(drawn(container, ".look-name > b")).toEqual(["Firefox", "Chrome", "Edge"]);
+      expect(drawn(container, ".look-name > small")).toEqual(["Trabajo"]);
+      expect(drawn(container, "kbd")).toEqual(["1", "2", "3"]);
+      expect(miniature(container)).toHaveTextContent("Solo esta vez, en Firefox");
+    });
+
+    it.each(STYLES)("names the sample host and browser in the %s style", async (picker_style) => {
+      answers({ ...LOOK, picker_style }, { browsers: () => Promise.resolve([]) });
+      const { container } = await mount();
+      expect(miniature(container)).toHaveTextContent("tabear.app");
+      expect(miniature(container)).toHaveTextContent("en Firefox");
+      if (picker_style !== "compact") expect(body(container)).toHaveTextContent("Chrome");
+    });
+
+    it("leaves the desk empty until the browsers answer", async () => {
+      answers(LOOK, { browsers: () => new Promise(() => {}) });
+      const { container } = render(<Appearance />);
+      await screen.findByRole("group", { name: "Tema" });
+      expect(one(container, ".look-desk")).toBeEmptyDOMElement();
+    });
+
+    it.each([
+      ["one browser", [MINE], 2],
+      ["two browsers", [MINE, MINE2], 1],
+      ["three browsers", [MINE, MINE2, ODD], 0],
+    ])("fills the bear's line of %s with places to add", async (_case, list, slots) => {
+      answers(LOOK, { browsers: () => Promise.resolve(list) });
+      const { container } = await mount();
+      const added = body(container).querySelectorAll(".look-card.add");
+      expect(added).toHaveLength(slots);
+      for (const slot of added) expect(slot).toHaveTextContent("Agregar navegadoro un perfil");
+    });
+
+    it("gives each profile a card of its own when the person does not group them", async () => {
+      answers(LOOK, { grouped: false });
+      const { container } = await mount();
+      await waitFor(() => expect(drawn(container, ".look-name > b")).toEqual(EACH_TITLE));
+      expect(body(container).querySelector(".look-marks")).toBeNull();
+    });
+
+    it("leaves the other profiles behind a count when a Text line has no room", async () => {
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        width: 100,
+      } as DOMRect);
+      answers({ ...LOOK, picker_style: "text" });
+      const { container } = await mount();
+      expect(drawn(container, ".look-said")).toEqual(["+1"]);
+    });
+
+    it.each([
+      ["bear", "3"],
+      ["sheet", "3"],
+      ["classic", "1"],
+    ] as const)("sets the columns of %s", async (picker_style, columns) => {
+      answers({ ...LOOK, picker_style });
+      const { container } = await mount();
+      expect(stage(container).style.getPropertyValue("--columns")).toBe(columns);
     });
 
     it("puts the key after the name in a Classic row", async () => {
       answers({ ...LOOK, picker_style: "classic" });
       const { container } = await mount();
-      const row = miniature(container).querySelector(".look-row") as HTMLElement;
+      const row = one(container, ".look-body .look-row");
       expect(row.lastElementChild?.tagName).toBe("KBD");
-    });
-
-    it("lights the first row in Keys", async () => {
-      answers({ ...LOOK, picker_style: "keys" });
-      const { container } = await mount();
-      const rows = miniature(container).querySelectorAll(".look-row");
-      expect(rows[0]).toHaveClass("lit");
-      expect(miniature(container).querySelectorAll(".look-row.lit")).toHaveLength(1);
     });
 
     it("turns strong with high contrast, and only then", async () => {
@@ -468,42 +595,208 @@ describe("appearance settings", () => {
       await waitFor(() => expect(miniature(container)).toHaveClass("strong"));
     });
 
-    it("follows the size and the density in its measures", async () => {
-      answers({ ...LOOK, text_size: "large", density: "comfortable" });
-      const { container } = await mount();
-      const style = miniature(container).style;
-      expect(style.getPropertyValue("--zoom")).toBe("1.13");
-      expect(style.getPropertyValue("--row")).toBe("54px");
-      expect(style.getPropertyValue("--card")).toBe("60px");
-      expect(style.getPropertyValue("--icon")).toBe("28px");
-    });
-
-    it("shrinks with a small size and a compact density", async () => {
-      answers({ ...LOOK, text_size: "small", density: "compact" });
-      const { container } = await mount();
-      const style = miniature(container).style;
-      expect(style.getPropertyValue("--zoom")).toBe("0.87");
-      expect(style.getPropertyValue("--row")).toBe("36px");
-      expect(style.getPropertyValue("--card")).toBe("44px");
-      expect(style.getPropertyValue("--icon")).toBe("20px");
-    });
-
-    it.each(["classic", "bear", "sheet", "compact", "keys", "text"] as const)(
-      "names the sample host and browser in the %s shape",
-      async (picker_style) => {
-        answers({ ...LOOK, picker_style });
+    it.each([
+      ["large", "comfortable", "1.13", "54px", "60px", "28px"],
+      ["normal", "normal", "1", "45px", "52px", "24px"],
+      ["small", "compact", "0.87", "36px", "44px", "20px"],
+    ] as const)(
+      "follows a %s size and a %s density in its measures",
+      async (text_size, density, zoom, row, card, icon) => {
+        answers({ ...LOOK, text_size, density });
         const { container } = await mount();
-        expect(miniature(container)).toHaveTextContent("tabear.app");
-        expect(miniature(container)).toHaveTextContent("Chrome");
+        const style = stage(container).style;
+        expect(style.getPropertyValue("--zoom")).toBe(zoom);
+        expect(style.getPropertyValue("--row")).toBe(row);
+        expect(style.getPropertyValue("--card-tall")).toBe(card);
+        expect(style.getPropertyValue("--icon")).toBe(icon);
       },
     );
+  });
+
+  describe("with the keyboard", () => {
+    const radio = (name: string, option: string) =>
+      group(name).getByRole("radio", { name: option });
+    const stops = () => ({
+      try: screen.getByRole("button", { name: "Probar el selector" }),
+      style: radio("Estilo", "TaBear"),
+      theme: radio("Tema", "Automático"),
+      contrast: screen.getByRole("switch", { name: "Contraste alto" }),
+      size: radio("Tamaño del texto", "Normal"),
+      font: screen.getByRole("button", { name: /^Fuente/ }),
+      density: radio("Densidad", "Normal"),
+      position: radio("Dónde aparece", "Junto al puntero"),
+      reset: screen.getByRole("button", { name: "Restablecer la apariencia" }),
+    });
+
+    async function walks(expected: HTMLElement[]) {
+      await waitFor(() => expect(screen.getByRole("button", { name: /^Fuente/ })).toBeEnabled());
+      for (const stop of expected) {
+        await userEvent.tab();
+        expect(document.activeElement).toBe(stop);
+      }
+      await userEvent.tab();
+      expect(document.body).toHaveFocus();
+    }
+
+    it("stops once at every control, in the order of the screen", async () => {
+      await mount();
+      await walks(Object.values(stops()));
+    });
+
+    it("walks the same stops backwards", async () => {
+      await mount();
+      await waitFor(() => expect(stops().font).toBeEnabled());
+      for (const stop of Object.values(stops()).reverse()) {
+        await userEvent.tab({ shift: true });
+        expect(document.activeElement).toBe(stop);
+      }
+    });
+
+    it("skips the density in Compact", async () => {
+      answers({ ...LOOK, picker_style: "compact" });
+      await mount();
+      const { density: _off, style: _bear, ...rest } = stops();
+      const { try: first, ...after } = rest;
+      await walks([first, radio("Estilo", "Compacto"), ...Object.values(after)]);
+    });
+
+    it("skips the position where the desktop places the picker", async () => {
+      answers(LOOK, { placed: false });
+      await mount();
+      await waitFor(() => expect(stops().position).toBeDisabled());
+      const { position: _off, ...rest } = stops();
+      await walks(Object.values(rest));
+    });
+
+    it("has no stop inside the preview", async () => {
+      const { container } = await mount();
+      const reachable = "a[href], button, input, select, textarea, [tabindex], [contenteditable]";
+      expect(one(container, ".look-preview").querySelectorAll(reachable)).toHaveLength(0);
+      expect(one(container, ".look-preview")).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it.each([
+      ["style", "Estilo", "Clásico", { picker_style: "classic" }, "theme"],
+      ["theme", "Tema", "Claro", { theme: "light" }, "contrast"],
+      ["size", "Tamaño del texto", "Grande", { text_size: "large" }, "font"],
+      ["density", "Densidad", "Amplia", { density: "comfortable" }, "position"],
+      ["position", "Dónde aparece", "Al centro", { picker_position: "center" }, "reset"],
+    ] as const)(
+      "chooses with the arrows inside the %s group, one stop in all",
+      async (from, name, option, patch, next) => {
+        await mount();
+        await waitFor(() => expect(stops().font).toBeEnabled());
+        const before = stops();
+        before[from].focus();
+        await userEvent.keyboard("{ArrowRight}");
+        expect(radio(name, option)).toHaveFocus();
+        expect(radio(name, option)).toBeChecked();
+        expect(invoke).toHaveBeenCalledWith("appearance_set", {
+          appearance: { ...LOOK, ...patch },
+        });
+        await userEvent.tab();
+        expect(document.activeElement).toBe(before[next]);
+      },
+    );
+
+    it.each([
+      ["{ArrowDown}", "Claro"],
+      ["{ArrowLeft}", "Oscuro"],
+      ["{ArrowUp}", "Oscuro"],
+    ])("chooses with %s too", async (key, option) => {
+      await mount();
+      radio("Tema", "Automático").focus();
+      await userEvent.keyboard(key);
+      expect(radio("Tema", option)).toHaveFocus();
+      expect(radio("Tema", option)).toBeChecked();
+    });
+  });
+
+  describe("two quick choices", () => {
+    type Pending = { asked: Look; accept: () => Promise<void>; refuse: () => Promise<void> };
+
+    async function held() {
+      const pending: Pending[] = [];
+      const usual = invoke.getMockImplementation() as (...a: unknown[]) => Promise<unknown>;
+      invoke.mockImplementation((cmd: string, args?: { appearance: Look }) => {
+        if (cmd !== "appearance_set" || !args) return usual(cmd, args);
+        return new Promise<Look>((resolve, reject) => {
+          pending.push({
+            asked: args.appearance,
+            accept: async () => act(async () => resolve(args.appearance)),
+            refuse: async () => act(async () => reject(REFUSAL)),
+          });
+        });
+      });
+      await mount();
+      group("Tema").getByRole("radio", { name: "Automático" }).focus();
+      await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+      expect(pending.map(({ asked }) => asked.theme)).toEqual(["light", "dark"]);
+      return pending;
+    }
+
+    const shows = (option: string) =>
+      expect(group("Tema").getByRole("radio", { name: option })).toBeChecked();
+
+    it("shows the last one while the answers are late", async () => {
+      const [first, last] = await held();
+      shows("Oscuro");
+      await first.accept();
+      shows("Oscuro");
+      await last.accept();
+      shows("Oscuro");
+    });
+
+    it("shows the last one when the answers come out of order", async () => {
+      const [first, last] = await held();
+      await last.accept();
+      await first.accept();
+      shows("Oscuro");
+    });
+
+    it("goes back to the one accepted before when the last is refused", async () => {
+      const [first, last] = await held();
+      await first.accept();
+      await last.refuse();
+      shows("Claro");
+      expect(screen.getByText(/could not be written/)).toBeInTheDocument();
+    });
+
+    it("repaints the window and an open preview with the one accepted before a refusal", async () => {
+      const [first, last] = await held();
+      await userEvent.click(screen.getByRole("button", { name: "Probar el selector" }));
+      const paints = () => invoke.mock.calls.filter(([cmd]) => cmd === "prefs_get").length;
+      vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {} }));
+      follow();
+      const before = paints();
+      await first.accept();
+      expect([paints(), previews()]).toEqual([before, 1]);
+      await last.refuse();
+      expect([paints(), previews()]).toEqual([before + 1, 2]);
+    });
+
+    it("goes back to the accepted one when its answer follows the refusal", async () => {
+      const [first, last] = await held();
+      await last.refuse();
+      await first.accept();
+      shows("Claro");
+    });
+
+    it("goes back to the last accepted one after answers out of order", async () => {
+      const pending = await held();
+      await pending[1].accept();
+      await pending[0].accept();
+      await userEvent.click(group("Tema").getByRole("radio", { name: "Automático" }));
+      await pending[2].refuse();
+      shows("Oscuro");
+    });
   });
 
   describe("where the picker opens", () => {
     const POSITION = "Dónde aparece";
 
     it("is switched off, with the Wayland note, where the desktop places the picker", async () => {
-      answers(LOOK, undefined, false);
+      answers(LOOK, { placed: false });
       await mount();
       await waitFor(() =>
         expect(
@@ -514,7 +807,7 @@ describe("appearance settings", () => {
     });
 
     it("stays on, with its usual note, where TaBear places the picker", async () => {
-      answers(LOOK, undefined, true);
+      answers(LOOK, { placed: true });
       await mount();
       expect(invoke).toHaveBeenCalledWith("appearance_picker_placed");
       expect(screen.getByText("En la pantalla donde está el puntero")).toBeInTheDocument();
@@ -568,14 +861,14 @@ describe("appearance settings", () => {
 
     it("redraws an open preview with the new font", async () => {
       await mount();
-      await userEvent.click(screen.getByRole("button", { name: "Vista previa" }));
+      await userEvent.click(screen.getByRole("button", { name: "Probar el selector" }));
       await userEvent.click(opener(SYSTEM));
       await userEvent.click(screen.getByRole("option", { name: "Arial" }));
       await waitFor(() => expect(previews()).toBe(2));
     });
 
     it("puts the old font back when the change is refused", async () => {
-      answers(LOOK, REFUSAL);
+      answers(LOOK, { fail: REFUSAL });
       await mount();
       await userEvent.click(opener(SYSTEM));
       await userEvent.click(screen.getByRole("option", { name: "Arial" }));
@@ -608,11 +901,11 @@ describe("appearance settings", () => {
 
     it("writes the miniature in the chosen font, and only then", async () => {
       const { container } = await mount();
-      expect(miniature(container).style.getPropertyValue("--look-font")).toBe("");
+      expect(stage(container).style.getPropertyValue("--look-font")).toBe("");
       await userEvent.click(opener(SYSTEM));
       await userEvent.click(screen.getByRole("option", { name: "Courier New" }));
       await waitFor(() =>
-        expect(miniature(container).style.getPropertyValue("--look-font")).toBe('"Courier New"'),
+        expect(stage(container).style.getPropertyValue("--look-font")).toBe('"Courier New"'),
       );
     });
   });
