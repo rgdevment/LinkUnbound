@@ -43,6 +43,17 @@ describe("rule row", () => {
     expect(within(row).getByText("Casa")).toBeInTheDocument();
   });
 
+  it("keeps the caution of an app's rule for a row with no ground of its own", () => {
+    const rule = { ...RULE, kind: "any" as const, covers: "", source_app: "slack" };
+    const { rerender } = inList(<RuleRow rule={rule} />);
+    expect(screen.getByText("Desde")).toHaveClass("bg-caution-soft");
+    rerender(<RuleRow rule={rule} verdict="wins" />);
+    expect(screen.getByText("Desde")).toHaveClass("bg-fill-h");
+    expect(screen.getByText("Gana")).toHaveClass("bg-fill-h");
+    rerender(<RuleRow rule={{ ...rule, resolved: false }} />);
+    expect(screen.getByText("Desde")).toHaveClass("bg-fill-h");
+  });
+
   it("marks every place the search found, whatever the case, and nothing else", () => {
     const { container } = inList(
       <RuleRow rule={{ ...RULE, covers: "git.github.com/Git" }} query=" GIT " />,
@@ -177,9 +188,10 @@ describe("rule row", () => {
     expect(screen.getByText("Sitio")).toHaveClass("text-ink2");
   });
 
-  it("tags the winner as good and the others plain", () => {
+  it("tags the winner and the others plain, and only the winner has a ground of its own", () => {
     inList(<RuleRow rule={RULE} verdict="wins" />);
-    expect(screen.getByText("Gana")).toHaveClass("bg-good-soft", "text-good");
+    expect(screen.getByText("Gana")).toHaveClass("bg-fill-h", "text-ink2");
+    expect(screen.getByRole("listitem")).toHaveClass("bg-brand-soft");
     inList(<RuleRow rule={{ ...RULE, id: "x" }} verdict="also" />);
     expect(screen.getByText("También coincide")).toHaveClass("text-ink2");
   });

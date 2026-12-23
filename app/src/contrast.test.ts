@@ -140,6 +140,28 @@ describe.each(Object.entries(tones))("%s redesign tokens", (name, colours) => {
     }
   });
 
+  it.each(["brand-soft", "caution-soft"])("reads what a rule's row says on %s", (tint) => {
+    for (const surface of ["panel", "card"]) {
+      const row = over(soft[tint], colours[surface]);
+      const pairs: [string, string, string][] = [
+        ["ink2 on the plain tag", colours.ink2, over(soft["fill-h"], row)],
+        ["mut", colours.mut, row],
+        ["caution", colours.caution, row],
+      ];
+      for (const [what, text, ground] of pairs) {
+        expect(ratio(text, ground), `${what} over ${surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("reads a ghost button under the pointer in ink, where brand falls short in light", () => {
+    for (const surface of ["panel", "card"]) {
+      const ground = over(soft["fill-h"], colours[surface]);
+      expect(ratio(colours.ink, ground), surface).toBeGreaterThanOrEqual(4.5);
+      if (name === "light") expect(ratio(colours.brand, ground), surface).toBeLessThan(4.5);
+    }
+  });
+
   it("keeps the text of a chosen-off choice readable on the track over a card", () => {
     expect(ratio(colours.mut, over(soft.track, colours.card))).toBeGreaterThanOrEqual(4.5);
   });

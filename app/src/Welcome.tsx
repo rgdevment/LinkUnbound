@@ -153,14 +153,14 @@ function Links({ dots, onNext }: { dots: ReactNode; onNext: () => void }) {
   return (
     <>
       <Page over={t("welcomeLinkOver")} title={t("welcomeLinkTitle")} body={t("welcomeLinkBody")}>
-        <ol className={`mt-1 flex flex-col gap-2 ${progress === "done" ? "opacity-50" : ""}`}>
+        <ol className="mt-1 flex flex-col gap-2">
           {(["welcomeLinkStep1", "welcomeLinkStep2", "welcomeLinkStep3"] as Key[]).map(
             (line, n) => (
               <li key={line} className="flex items-baseline gap-2.5">
-                <Text as="span" kind="title">
+                <Text as="span" kind={progress === "done" ? "note" : "title"}>
                   {n + 1}
                 </Text>
-                <Text as="span" kind="text">
+                <Text as="span" kind={progress === "done" ? "note" : "text"}>
                   {t(line)}
                 </Text>
               </li>

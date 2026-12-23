@@ -147,6 +147,7 @@ describe("settings", () => {
       name: "Acerca de · hay una versión nueva",
     });
     expect(go).toHaveTextContent("Ver la 2.1.0 disponible");
+    expect(go).not.toHaveClass("whitespace-nowrap");
     expect(screen.queryByText("Versión 2.1.0")).toBeNull();
 
     await userEvent.click(go);

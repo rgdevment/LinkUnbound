@@ -100,6 +100,10 @@ describe("welcome", () => {
     expect(
       await screen.findByText("¡Listo! TaBear ya recibe tus enlaces", {}, { timeout: 2000 }),
     ).toBeInTheDocument();
+    const steps = screen.getAllByRole("listitem");
+    expect(steps).toHaveLength(3);
+    for (const step of steps) expect(step.lastElementChild).toHaveClass("text-mut");
+    expect(steps[0].parentElement?.className).not.toContain("opacity");
     expect(
       await screen.findByRole(
         "heading",

@@ -235,10 +235,11 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
             <Button
               kind="ghost"
               small
+              wrap
               onClick={() => pick("about")}
               aria-label={`${t("navAbout")} · ${t("updateWaiting")}`}
             >
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
+              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-brand" />
               {t("updateGoTo", { version: ready.version })}
             </Button>
           )}

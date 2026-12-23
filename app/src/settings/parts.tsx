@@ -139,7 +139,8 @@ export function Line({
 const BUTTON_KINDS = {
   plain: "border-edge bg-card text-ink enabled:hover:bg-fill-h",
   primary: "border-transparent bg-brand font-semibold text-brand-ink enabled:hover:brightness-110",
-  ghost: "border-transparent bg-transparent text-brand enabled:hover:bg-fill-h",
+  ghost:
+    "border-transparent bg-transparent text-brand enabled:hover:bg-fill-h enabled:hover:text-ink",
   danger: "border-transparent bg-transparent text-danger enabled:hover:bg-danger/10",
   destroy: "border-transparent bg-danger font-semibold text-brand-ink enabled:hover:brightness-110",
 } as const;
@@ -147,17 +148,22 @@ const BUTTON_KINDS = {
 export function Button({
   kind = "plain",
   small,
+  wrap,
   className = "",
   type = "button",
   ...rest
 }: ComponentProps<"button"> & {
   kind?: keyof typeof BUTTON_KINDS;
   small?: boolean;
+  /// For words that may need a second line, as in the side bar.
+  wrap?: boolean;
 }) {
   return (
     <button
       type={type}
-      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-btn border whitespace-nowrap transition disabled:opacity-40 ${FOCUS} ${
+      className={`inline-flex items-center gap-1.5 rounded-btn border transition disabled:opacity-40 ${FOCUS} ${
+        wrap ? "text-left" : "shrink-0 justify-center whitespace-nowrap"
+      } ${
         small ? "px-[9px] py-1 text-sm" : "px-3 py-1.5 text-md"
       } ${BUTTON_KINDS[kind]} ${className}`}
       {...rest}

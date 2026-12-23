@@ -14,11 +14,18 @@ import {
 } from "./types";
 
 /// As wide as its longest word, so the rules line up under each other.
-export function KindChip({ family }: Readonly<{ family: Family }>) {
+export function KindChip({
+  family,
+  tinted,
+}: Readonly<{
+  family: Family;
+  /// On a row with a ground of its own, where only the plain tag reads.
+  tinted?: boolean;
+}>) {
   const t = useWords();
   return (
     <span className="flex w-[84px] shrink-0 justify-center">
-      <Tag tone={family === "app" ? "caution" : "plain"}>{t(FAMILY_LABEL[family])}</Tag>
+      <Tag tone={family === "app" && !tinted ? "caution" : "plain"}>{t(FAMILY_LABEL[family])}</Tag>
     </span>
   );
 }
@@ -89,7 +96,7 @@ export default function RuleRow({
             : "bg-caution-soft"
       }`}
     >
-      <KindChip family={familyOf(rule)} />
+      <KindChip family={familyOf(rule)} tinted={verdict === "wins" || !rule.resolved} />
       <Text
         as="span"
         kind="title"
@@ -104,11 +111,7 @@ export default function RuleRow({
           </Text>
         )}
       </Text>
-      {verdict && (
-        <Tag tone={verdict === "wins" ? "good" : "plain"}>
-          {t(verdict === "wins" ? "probeWins" : "probeAlso")}
-        </Tag>
-      )}
+      {verdict && <Tag>{t(verdict === "wins" ? "probeWins" : "probeAlso")}</Tag>}
       <Text as="span" kind="note" aria-hidden="true" className="shrink-0">
         →
       </Text>
