@@ -50,7 +50,7 @@ Si el navegador de la regla ya no está o no arranca, el aviso dice *La regla no
 
 ## Administrar las reglas en Ajustes
 
-**Ajustes › Reglas** muestra todas las reglas y cuántas son, en grupos que van en el orden en que ganan: *Desde una aplicación*, *Una dirección exacta*, *Parte de la dirección*, *Subdominio*, *Todo el sitio* y *Tipo de archivo*. Las que perdieron su navegador o su perfil van primero, en *Necesitan un navegador*.
+**Ajustes › Reglas** muestra todas las reglas y cuántas son, en grupos que van en el orden en que ganan: *Desde una aplicación*, *Una dirección exacta*, *Parte de la dirección*, *Subdominio*, *Todo el sitio* y *Tipo de archivo*. Las que perdieron su navegador o su perfil van primero, en *Necesitan un navegador*: cada una dice qué es lo que ya no está, y con **Elegir otro navegador** vuelve a funcionar.
 
 - **Busca o prueba un enlace** en el campo de arriba. Escribe para filtrar la lista por sitio, aplicación o navegador. Pega un enlace y TaBear te dice dónde se abriría y qué regla decide; si tienes reglas de aplicaciones, también puedes elegir desde cuál llega.
 - **Cambia el navegador** de una regla desde su menú, sin tocar su alcance.

@@ -49,7 +49,7 @@ Al pie del selector hay una fila de **alcances**. El que está seleccionado deci
 | **Esta URL** | Esta dirección exacta, con su consulta | `https://docs.google.com/document/d/abc` |
 | **Subdominio** | Todos los enlaces de este host | `docs.google.com` |
 | **Todo el sitio** | El sitio y todos sus subdominios | `google.com`, que cubre `mail.`, `drive.`, `docs.`… |
-| **Empieza con**, **Termina con** o **Contiene** | Las direcciones con ese trozo, tomado del enlace | Todo lo que empieza con `github.com/mi-equipo` |
+| **Empieza con**, **Termina con** o **Contiene** | Las direcciones con ese trozo, tomado del enlace | Todo `github.com/mi-equipo` |
 | **Desde Slack** (el nombre de la app) | Todo lo que envía esa aplicación, sea cual sea la dirección | Todo lo de Slack |
 
 La fila muestra *Solo esta vez*, *Todo el sitio*, *Esta URL* y *Subdominio*; **Más** guarda los demás. Los que no tienen sentido para ese enlace no se pueden elegir. Muévete entre alcances con **`Tab`** y **`Shift+Tab`**, o haz clic en ellos, y *después* elige el navegador. La frase de encima te dice lo que vas a hacer: *Solo esta vez, en Chrome*, *Todo google.com se abrirá siempre en Chrome*…

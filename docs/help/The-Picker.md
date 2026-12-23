@@ -49,7 +49,7 @@ At the foot of the picker there's a row of **reaches**. The one selected decides
 | **This URL** | This exact address, query included | `https://docs.google.com/document/d/abc` |
 | **Subdomain** | Every link on this host | `docs.google.com` |
 | **The whole site** | The site and all its subdomains | `google.com`, which covers `mail.`, `drive.`, `docs.`… |
-| **Starts with**, **Ends with** or **Contains** | The addresses with that piece, taken from the link | Everything that starts with `github.com/my-team` |
+| **Starts with**, **Ends with** or **Contains** | The addresses with that piece, taken from the link | All of `github.com/my-team` |
 | **From Slack** (the app's name) | Every link that app sends, whatever the address | Everything from Slack |
 
 The row shows *Just this time*, *The whole site*, *This URL* and *Subdomain*; **More** holds the rest. The ones that make no sense for that link can't be chosen. Move between reaches with **`Tab`** and **`Shift+Tab`**, or click them, *then* pick the browser. The sentence above them says what you're about to do: *Just this time, in Chrome*, *Everything on google.com will always open in Chrome*…

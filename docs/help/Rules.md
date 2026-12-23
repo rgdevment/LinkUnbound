@@ -50,7 +50,7 @@ If the rule's browser is gone or won't start, the notice says *The rule could no
 
 ## Managing rules in Settings
 
-**Settings › Rules** lists every rule, with how many there are, in groups that go in the order they win: *From an application*, *An exact address*, *Part of the address*, *Subdomain*, *The whole site* and *File type*. The rules whose browser or profile is gone come first, under *In need of a browser*.
+**Settings › Rules** lists every rule, with how many there are, in groups that go in the order they win: *From an application*, *An exact address*, *Part of the address*, *Subdomain*, *The whole site* and *File type*. The rules whose browser or profile is gone come first, under *In need of a browser*: each one says what is no longer there, and **Choose another browser** puts it to work again.
 
 - **Search or test a link** in the field at the top. Type to filter the list by site, app or browser. Paste a link and TaBear says where it would open and which rule decides; if you have rules for applications, you can also choose which app it comes from.
 - **Change the browser** of a rule from its menu, without touching its reach.
