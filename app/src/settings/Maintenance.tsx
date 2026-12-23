@@ -45,7 +45,7 @@ export default function Maintenance() {
     setDoing(what);
     setProblem(null);
     invoke(command, args)
-      .then(() => toast({ title: t("doneWith", { result: t(title).toLowerCase() }) }))
+      .then(() => toast({ title: t("doneWith", { result: midSentence(t(title)) }) }))
       .catch((e: unknown) => setProblem(saidPlainly(language, e)))
       .finally(() => setDoing(null));
   };
@@ -157,7 +157,7 @@ function Report() {
               kind="data"
               tabIndex={0}
               data-ring="inside"
-              className="mt-2 max-h-80 overflow-auto py-1 wrap-anywhere whitespace-pre-wrap select-text"
+              className="-mx-2 mt-2 max-h-80 overflow-auto px-2 py-1 wrap-anywhere whitespace-pre-wrap select-text"
             >
               {preview}
             </Text>
@@ -177,5 +177,7 @@ function Report() {
     </Section>
   );
 }
+
+const midSentence = (said: string) => said.charAt(0).toLowerCase() + said.slice(1);
 
 function noop() {}
