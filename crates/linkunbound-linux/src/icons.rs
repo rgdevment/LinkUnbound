@@ -8,12 +8,31 @@ const THEME_KEPT_FOR: Duration = Duration::from_secs(30);
 static THEME: Mutex<Option<(Instant, String)>> = Mutex::new(None);
 
 pub fn icon_for(app: &str, id: &str, dir: &Path, side: u32) -> Option<PathBuf> {
-    let file = picture_of(app, side, &current_theme())?;
+    let file = picture_of(app, side, &current_theme(), crate::launchers::icon_of)?;
     linkunbound_core::cached_icon(&file.to_string_lossy(), id, dir, side, drawn)
 }
 
 /// A name is looked up in the theme before it reaches the cache, so a new theme is a new picture.
-pub(crate) fn picture_of(source: &str, side: u32, theme: &str) -> Option<PathBuf> {
+/// A program shows the icon of the application installed to run it, or one that has its name.
+pub(crate) fn picture_of(
+    source: &str,
+    side: u32,
+    theme: &str,
+    icon_of_program: impl FnOnce(&Path) -> Option<String>,
+) -> Option<PathBuf> {
+    let path = Path::new(source.trim());
+    if path.is_absolute()
+        && !is_drawable(path)
+        && !has_extension(path, "xpm")
+        && let Some(icon) = icon_of_program(path)
+        && let Some(found) = picture_named(&icon, side, theme)
+    {
+        return Some(found);
+    }
+    picture_named(source, side, theme)
+}
+
+fn picture_named(source: &str, side: u32, theme: &str) -> Option<PathBuf> {
     let source = source.trim();
     if source.is_empty() {
         return None;
@@ -189,6 +208,57 @@ mod tests {
         (pixmap.width(), pixmap.height())
     }
 
+    fn never_asked(program: &Path) -> Option<String> {
+        panic!("asked about {}", program.display());
+    }
+
+    #[test]
+    fn a_program_shows_the_icon_of_its_application() {
+        let dir = scratch("icons-of-program");
+        let program = dir.join(NO_SUCH_ICON);
+        let icon = dir.join("app.png");
+        std::fs::write(&icon, png(4, 4)).expect("an icon");
+        let found = picture_of(&program.to_string_lossy(), 32, "hicolor", |asked| {
+            assert_eq!(asked, program);
+            Some(icon.to_string_lossy().into_owned())
+        });
+        assert_eq!(found, Some(icon));
+    }
+
+    #[test]
+    fn a_program_with_no_usable_icon_is_looked_up_as_before() {
+        let dir = scratch("icons-of-program-none");
+        let program = dir.join(NO_SUCH_ICON);
+        let program = program.to_string_lossy();
+        let gone = dir.join("gone.png").to_string_lossy().into_owned();
+        for said in [None, Some(gone)] {
+            assert_eq!(picture_of(&program, 32, "hicolor", |_| said.clone()), None);
+        }
+    }
+
+    #[test]
+    fn a_picture_chosen_by_the_person_never_asks_about_a_program() {
+        let dir = scratch("icons-chosen");
+        for name in ["mine.png", "mine.svg"] {
+            let path = dir.join(name);
+            std::fs::write(&path, png(4, 4)).expect("an icon");
+            assert_eq!(
+                picture_of(&path.to_string_lossy(), 32, "hicolor", never_asked),
+                Some(path),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_name_or_an_xpm_never_asks_about_a_program() {
+        let dir = scratch("icons-unasked");
+        let xpm = dir.join(format!("{NO_SUCH_ICON}.xpm"));
+        for source in [NO_SUCH_ICON.to_owned(), xpm.to_string_lossy().into_owned()] {
+            assert_eq!(picture_of(&source, 32, "hicolor", never_asked), None);
+        }
+    }
+
     #[test]
     fn an_absolute_png_or_svg_that_exists_is_used_as_it_is() {
         let dir = scratch("icons-absolute");
@@ -200,7 +270,7 @@ mod tests {
             let path = dir.join(name);
             std::fs::write(&path, bytes).expect("an icon");
             assert_eq!(
-                picture_of(&path.to_string_lossy(), 32, "hicolor"),
+                picture_named(&path.to_string_lossy(), 32, "hicolor"),
                 Some(path),
                 "{name}"
             );
@@ -211,7 +281,7 @@ mod tests {
     fn an_absolute_image_that_does_not_exist_is_nothing() {
         let dir = scratch("icons-missing");
         let path = dir.join("gone.png");
-        assert_eq!(picture_of(&path.to_string_lossy(), 32, "hicolor"), None);
+        assert_eq!(picture_named(&path.to_string_lossy(), 32, "hicolor"), None);
     }
 
     #[test]
@@ -220,7 +290,7 @@ mod tests {
         let path = dir.join("a.png");
         std::fs::write(&path, png(4, 4)).expect("an icon");
         let padded = format!("  {}\n", path.display());
-        assert_eq!(picture_of(&padded, 32, "hicolor"), Some(path));
+        assert_eq!(picture_named(&padded, 32, "hicolor"), Some(path));
     }
 
     #[test]
@@ -228,10 +298,10 @@ mod tests {
         let dir = scratch("icons-stem");
         let path = dir.join(format!("{NO_SUCH_ICON}.xpm"));
         std::fs::write(&path, "/* XPM */").expect("an icon");
-        assert_eq!(picture_of(&path.to_string_lossy(), 32, "hicolor"), None);
+        assert_eq!(picture_named(&path.to_string_lossy(), 32, "hicolor"), None);
         let bare = dir.join(NO_SUCH_ICON);
         std::fs::write(&bare, "x").expect("an icon");
-        assert_eq!(picture_of(&bare.to_string_lossy(), 32, "hicolor"), None);
+        assert_eq!(picture_named(&bare.to_string_lossy(), 32, "hicolor"), None);
     }
 
     #[test]
@@ -246,7 +316,7 @@ mod tests {
             ".hidden.png",
             "/",
         ] {
-            assert_eq!(picture_of(source, 32, "hicolor"), None, "{source:?}");
+            assert_eq!(picture_named(source, 32, "hicolor"), None, "{source:?}");
         }
     }
 
@@ -258,7 +328,7 @@ mod tests {
             format!("{NO_SUCH_ICON}.svg"),
             format!("{NO_SUCH_ICON}.xpm"),
         ] {
-            assert_eq!(picture_of(&source, 32, "hicolor"), None, "{source}");
+            assert_eq!(picture_named(&source, 32, "hicolor"), None, "{source}");
         }
     }
 
@@ -305,11 +375,11 @@ mod tests {
             return;
         };
         assert_eq!(
-            picture_of(NO_SUCH_ICON, 32, "linkunbound-no-such-theme"),
+            picture_named(NO_SUCH_ICON, 32, "linkunbound-no-such-theme"),
             Some(PathBuf::from(expected))
         );
         assert_eq!(
-            picture_of(
+            picture_named(
                 &format!("{NO_SUCH_ICON}-other"),
                 32,
                 "linkunbound-no-such-theme"

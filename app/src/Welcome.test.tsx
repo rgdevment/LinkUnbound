@@ -170,4 +170,73 @@ describe("welcome", () => {
     });
     await waitFor(() => expect(invoke).toHaveBeenCalledWith("welcome_close"));
   });
+
+  describe("on Linux", () => {
+    let was: string;
+    beforeEach(() => {
+      was = navigator.platform;
+      Object.defineProperty(navigator, "platform", { value: "Linux x86_64", configurable: true });
+    });
+    afterEach(() => {
+      Object.defineProperty(navigator, "platform", { value: was, configurable: true });
+    });
+
+    const taken = () => Promise.resolve({ ...ELSEWHERE, is_default: true });
+
+    it.each([
+      {
+        language: "es",
+        start: "Comenzar",
+        steps: [
+          "Presiona «Elegir TaBear»",
+          "Se fija al instante, sin diálogos, y seguimos solos",
+          "Si tu escritorio no lo permite, elige TaBear como navegador web en su configuración y presiona el botón otra vez",
+        ],
+        opens: /Abrimos la configuración/,
+      },
+      {
+        language: "en",
+        start: "Get started",
+        steps: [
+          "Press «Choose TaBear»",
+          "It is set at once, with no dialogs, and we carry on by ourselves",
+          "If your desktop does not allow it, choose TaBear as the web browser in its settings and press the button again",
+        ],
+        opens: /We open .*settings/i,
+      },
+    ])("tells the three steps of choosing by the app in $language", async (said) => {
+      answers({ prefs_get: () => Promise.resolve({ ...PREFS, language: said.language }) });
+      render(<Welcome />);
+      await press(said.start);
+      const steps = screen.getAllByRole("listitem");
+      expect(steps.map((step) => step.lastElementChild?.textContent)).toEqual(said.steps);
+      for (const step of steps) expect(step).not.toHaveTextContent(said.opens);
+    });
+
+    it("is done as soon as the choice is written, with no panel to open", async () => {
+      answers({ system_set_registered: taken });
+      render(<Welcome />);
+      await press("Comenzar");
+      await press("Elegir TaBear");
+      expect(await screen.findByText("¡Listo! TaBear ya recibe tus enlaces")).toBeInTheDocument();
+      expect(invoke).toHaveBeenCalledWith("system_set_registered", { enabled: true });
+      expect(invoke).not.toHaveBeenCalledWith("system_open_default_apps");
+    });
+
+    it("keeps the third step in sight when the desktop does not answer, and tries again", async () => {
+      answers({ system_set_registered: () => Promise.reject("defaultNoAnswer") });
+      render(<Welcome />);
+      await press("Comenzar");
+      await press("Elegir TaBear");
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "El sistema no confirmó el cambio; vuelve a intentarlo",
+      );
+      expect(screen.getByText(/Si tu escritorio no lo permite/)).toBeVisible();
+
+      answers({ system_set_registered: taken });
+      await press("Elegir TaBear");
+      expect(await screen.findByText("¡Listo! TaBear ya recibe tus enlaces")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+  });
 });
