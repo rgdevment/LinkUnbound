@@ -529,6 +529,9 @@ describe("giving the links back", () => {
     await userEvent.keyboard("{Escape}");
     expect(change).not.toHaveBeenCalled();
     expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Dejar de ser el navegador predeterminado" }),
+    ).toHaveFocus();
   });
 
   it("is offered when only a type is held, but not for a registration alone", () => {

@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
-import Confirm from "./Confirm";
+import ConfirmDialog from "./ConfirmDialog";
 import { BareInput, Button, Card, Framed, IconButton, Pill, Problem, Section, Text } from "./parts";
 import Glyph from "./rules/Glyph";
 import RuleForm, { type Draft, draftOf } from "./rules/RuleForm";
@@ -178,7 +178,7 @@ export default function Rules() {
   return (
     <div className="flex flex-col gap-3">
       {asking && (
-        <Confirm
+        <ConfirmDialog
           title={t("ruleDeleteTitle", { target: covers(asking) })}
           body={t("ruleDeleteBody")}
           go={t("deleteGo")}

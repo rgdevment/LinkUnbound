@@ -28,6 +28,18 @@ describe("maintenance", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
+  it("asks with the focus on Cancel, and Escape brings it back to the button", async () => {
+    const user = userEvent.setup();
+    render(<Maintenance />);
+    const reset = screen.getByRole("button", { name: "Restablecer" });
+    reset.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(reset).toHaveFocus();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
   it("wipes the configuration once confirmed", async () => {
     render(<Maintenance />);
     await userEvent.click(screen.getByRole("button", { name: "Restablecer" }));

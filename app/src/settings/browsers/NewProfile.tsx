@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
+import { useFocusBack, useTrap } from "../focus";
 import { Button, Dialog, Text } from "../parts";
 import { openProfileManager } from "../profiles";
 import type { BrowserView } from "./types";
@@ -34,13 +35,14 @@ export default function NewProfile({
   shut.current = onClose;
   const waiting = stage.at === "waiting";
 
+  useFocusBack();
+  useTrap(box, onClose);
+
   useEffect(() => {
     live.current = true;
-    const came = document.activeElement;
     focusMain(box.current);
     return () => {
       live.current = false;
-      if (came instanceof HTMLElement) came.focus();
     };
   }, []);
 
@@ -57,31 +59,6 @@ export default function NewProfile({
     window.addEventListener("focus", reread);
     return () => window.removeEventListener("focus", reread);
   }, [waiting, reread]);
-
-  useEffect(() => {
-    const held = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        shut.current();
-        return;
-      }
-      if (e.key !== "Tab" || !box.current) return;
-      const reachable = [...box.current.querySelectorAll<HTMLElement>("button:not(:disabled)")];
-      const head = reachable[0];
-      const tail = reachable[reachable.length - 1];
-      const at = document.activeElement;
-      const outside = !box.current.contains(at);
-      if (e.shiftKey && (at === head || outside)) {
-        e.preventDefault();
-        tail?.focus();
-      } else if (!e.shiftKey && (at === tail || outside)) {
-        e.preventDefault();
-        head?.focus();
-      }
-    };
-    document.addEventListener("keydown", held);
-    return () => document.removeEventListener("keydown", held);
-  }, []);
 
   const open = () => {
     setStage({ at: "steps", opening: true, problem: null });
@@ -134,7 +111,7 @@ export default function NewProfile({
             <Button kind="ghost" onClick={onClose}>
               {t("cancel")}
             </Button>
-            <Button kind="primary" data-main disabled={stage.opening} onClick={open}>
+            <Button kind="primary" data-main aria-disabled={stage.opening} onClick={open}>
               {t("profilesNewOpen", { browser: browser.name })}
             </Button>
           </div>

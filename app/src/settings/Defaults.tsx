@@ -12,7 +12,7 @@ import {
   useChooseUs,
 } from "../system";
 import { type AppChoice, OfferedApps, useFileApps } from "./Apps";
-import Confirm from "./Confirm";
+import ConfirmDialog from "./ConfirmDialog";
 import { Button, Card, Line, Notice, Problem, Section, Tag, Text } from "./parts";
 import { downloadPage } from "./update";
 
@@ -496,25 +496,25 @@ function Known({
       {/* Only Windows reports Edge: the channel the notice is about exists nowhere else. */}
       {state.edge_installed && <TeamsAndOutlook />}
 
-      {givesBack &&
-        (leaving ? (
-          <Confirm
-            title={t("unregisterTitle")}
-            body={t("unregisterBody")}
-            go={t("unregisterGo")}
-            onConfirm={() => {
-              setLeaving(false);
-              change("system_set_registered", false);
-            }}
-            onCancel={() => setLeaving(false)}
-          />
-        ) : (
-          <div>
-            <Button small onClick={() => setLeaving(true)}>
-              {t("unregisterTitle")}
-            </Button>
-          </div>
-        ))}
+      {givesBack && (
+        <div>
+          <Button small onClick={() => setLeaving(true)}>
+            {t("unregisterTitle")}
+          </Button>
+        </div>
+      )}
+      {givesBack && leaving && (
+        <ConfirmDialog
+          title={t("unregisterTitle")}
+          body={t("unregisterBody")}
+          go={t("unregisterGo")}
+          onConfirm={() => {
+            setLeaving(false);
+            change("system_set_registered", false);
+          }}
+          onCancel={() => setLeaving(false)}
+        />
+      )}
     </>
   );
 }

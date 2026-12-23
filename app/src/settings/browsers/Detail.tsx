@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
-import Confirm from "../Confirm";
+import ConfirmDialog from "../ConfirmDialog";
 import { Button, Card, IconButton, Input, Problem, Section, Switch, Tag, Text } from "../parts";
 import { openProfileManager } from "../profiles";
 import { HELP, keyProblem, typedKey } from "./Form";
@@ -653,7 +653,7 @@ export default function Detail({
       {problem && <Problem role="alert">{problem}</Problem>}
 
       {asking && (
-        <Confirm
+        <ConfirmDialog
           title={t("browserDeleteTitle", { browser: browser.name })}
           body={t("browserDeleteBody")}
           go={t("deleteGo")}

@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useState } from "react";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
-import Confirm from "./Confirm";
+import ConfirmDialog from "./ConfirmDialog";
 import { Button, Card, Line, Problem, Section, Success } from "./parts";
 
 type Pending = "reset" | "unregister" | null;
@@ -38,7 +38,7 @@ export default function Maintenance() {
       {done && <Success>{t("doneWith", { result: done.toLowerCase() })}</Success>}
 
       {asking && (
-        <Confirm
+        <ConfirmDialog
           title={t(ASKS[asking].title)}
           body={t(ASKS[asking].body)}
           go={t(ASKS[asking].go)}

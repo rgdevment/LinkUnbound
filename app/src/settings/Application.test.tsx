@@ -227,6 +227,33 @@ describe("application settings", () => {
   });
 
   /// A lone letter would swallow every B the user types anywhere else.
+  it.each([
+    ["{Tab}", "Quitar"],
+    ["{Shift>}{Tab}{/Shift}", "Iniciar con el sistema"],
+    ["{Escape}", "Alt+Shift+L"],
+  ])("leaves the capture with %s, changing nothing", async (keys, next) => {
+    const user = userEvent.setup();
+    mount();
+    const button = await screen.findByRole("button", { name: "Alt+Shift+L" });
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect(button).not.toHaveTextContent("Alt+Shift+L");
+    await user.keyboard(keys);
+    expect(button).toHaveTextContent("Alt+Shift+L");
+    expect(document.activeElement).toHaveAccessibleName(next);
+    expect(invoke).not.toHaveBeenCalledWith("prefs_set", expect.anything());
+  });
+
+  it("still takes a combination that has Tab in it", async () => {
+    mount();
+    const button = await screen.findByRole("button", { name: "Alt+Shift+L" });
+    fireEvent.click(button);
+    fireEvent.keyDown(button, { key: "Tab", code: "Tab", ctrlKey: true, altKey: true });
+    expect(invoke).toHaveBeenCalledWith("prefs_set", {
+      prefs: { ...PREFS, shortcut: "Control+Alt+Tab" },
+    });
+  });
+
   it("refuses a capture that carries no modifier", async () => {
     mount();
     const button = await screen.findByRole("button", { name: "Alt+Shift+L" });

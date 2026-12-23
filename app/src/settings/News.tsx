@@ -3,16 +3,14 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useRef, useState } from "react";
 import bear from "../assets/tabear.svg";
 import { useSpoken, useWords } from "../i18n";
+import { useFocusBack, useTrap } from "./focus";
 import { Button, Dialog, Strong, Tag, Text } from "./parts";
 import { headline, toldFor } from "./told";
 import { changelogPage } from "./update";
 
 export default function News() {
-  const t = useWords();
   const language = useSpoken();
   const [versions, setVersions] = useState<string[]>([]);
-  const ok = useRef<HTMLButtonElement>(null);
-  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void invoke<string[]>("news")
@@ -21,42 +19,33 @@ export default function News() {
   }, []);
 
   const told = toldFor(versions, language);
-  const open = told.length > 0;
 
   const close = useCallback(() => {
     setVersions([]);
     void invoke("news_seen").catch(noop);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    ok.current?.focus();
-    const held = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        close();
-        return;
-      }
-      if (e.key !== "Tab" || !box.current) return;
-      const reachable = [...box.current.querySelectorAll<HTMLElement>("button")];
-      const first = reachable[0];
-      const last = reachable[reachable.length - 1];
-      const at = document.activeElement;
-      const outside = !box.current.contains(at);
-      if (e.shiftKey && (at === first || outside)) {
-        e.preventDefault();
-        last?.focus();
-      } else if (!e.shiftKey && (at === last || outside)) {
-        e.preventDefault();
-        first?.focus();
-      }
-    };
-    document.addEventListener("keydown", held);
-    return () => document.removeEventListener("keydown", held);
-  }, [open, close]);
+  return told.length > 0 ? <Told told={told} newest={versions[0]} onClose={close} /> : null;
+}
 
-  if (!open) return null;
-  const title = headline(versions[0], language) ?? t("newsTitle");
+function Told({
+  told,
+  newest,
+  onClose,
+}: {
+  told: ReturnType<typeof toldFor>;
+  newest: string;
+  onClose: () => void;
+}) {
+  const t = useWords();
+  const language = useSpoken();
+  const ok = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const title = headline(newest, language) ?? t("newsTitle");
+
+  useFocusBack();
+  useTrap(box, onClose);
+  useEffect(() => ok.current?.focus(), []);
 
   return (
     <Dialog ref={box} label={title}>
@@ -64,7 +53,7 @@ export default function News() {
         <img src={bear} alt="" className="bear h-[64px]" />
         <Text as="span" kind="note" className="flex items-center gap-2">
           {t("newsOver")}
-          <Tag>{versions[0]}</Tag>
+          <Tag>{newest}</Tag>
         </Text>
       </div>
       <Text as="h2" kind="headline" className="mb-3 text-center">
@@ -101,7 +90,7 @@ export default function News() {
         >
           {t("newsAll")}
         </Button>
-        <Button kind="primary" small ref={ok} onClick={close}>
+        <Button kind="primary" small ref={ok} onClick={onClose}>
           {t("newsOk")}
         </Button>
       </div>
