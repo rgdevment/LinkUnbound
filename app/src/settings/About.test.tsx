@@ -559,7 +559,7 @@ describe("third-party notices", () => {
   it("are drawn as text and tables, not as the markdown they are written in", async () => {
     noticesSay(() =>
       Promise.resolve(
-        "# Notices\n\n<!-- Written by `npm run notices`. Do not edit by hand. -->\n\n## In the window\n\n| Package | Licence |\n| --- | --- |\n| react | MIT |",
+        "# Notices\n\n<!-- Written by `pnpm run notices`. Do not edit by hand. -->\n\n## In the window\n\n| Package | Licence |\n| --- | --- |\n| react | MIT |",
       ),
     );
     show();

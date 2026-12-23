@@ -113,6 +113,11 @@ test("the picker sources raise picker, packaging and notices, not Rust", () => {
   assert.deepEqual(flags, only("picker", "packaging", "notices"));
 });
 
+test("a dependency moved in the lockfile alone has its notices compared", () => {
+  const flags = flagsOf({ write: ["app/pnpm-lock.yaml"] });
+  assert.deepEqual(flags, only("picker", "deps", "packaging", "notices"));
+});
+
 test("the news alone is read by the window's tests, and builds no installer", () => {
   assert.deepEqual(flagsOf({ write: ["app/src/news.json"] }), only("picker", "notices"));
   assert.deepEqual(flagsOf({ write: ["app/src/news.json", "docs/help/Home.md"] }), only("picker", "notices"));

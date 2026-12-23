@@ -1,6 +1,7 @@
 {
   "name": "linkunbound",
   "private": true,
+  "packageManager": "pnpm@12.15.0",
   "repository": "github:rgdevment/LinkUnbound",
   "devDependencies": {
     "js-yaml": "^5.5.0",
@@ -17,10 +18,5 @@
     "test:locales": "node --test scripts/locales.test.mjs scripts/translate.test.mjs scripts/package-texts.test.mjs",
     "bundle-texts": "node scripts/bundle-texts.mjs",
     "test:bundle-texts": "node --test scripts/bundle-texts.test.mjs"
-  },
-  "overrides": {
-    "smol-toml": "^1.9.1",
-    "katex": "^0.18.2",
-    "re2js": "^2.8.7"
   }
 }

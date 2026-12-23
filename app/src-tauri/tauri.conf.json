@@ -3,9 +3,9 @@
   "productName": "tabear",
   "identifier": "dev.rgdevment.linkunbound",
   "build": {
-    "beforeDevCommand": "npm run dev",
+    "beforeDevCommand": "pnpm run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "pnpm run build",
     "beforeBundleCommand": "node ../scripts/bundle-texts.mjs",
     "frontendDist": "../dist"
   },

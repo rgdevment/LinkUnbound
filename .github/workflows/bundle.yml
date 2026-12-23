@@ -12,7 +12,7 @@ on:
       - "app/src-tauri/build.rs"
       - "locales/**"
       - "scripts/bundle-texts.mjs"
-      - "app/package-lock.json"
+      - "app/pnpm-lock.yaml"
       - "scripts/sidecar.sh"
       - "scripts/digest.sh"
       - "scripts/check-installer.sh"
@@ -79,17 +79,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-          cache: npm
-          cache-dependency-path: app/package-lock.json
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
 
       - name: Build
         working-directory: app
         run: |
-          npm ci --ignore-scripts
-          npm run build
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm run build
 
       - id: sum
         run: |

@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -14,6 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const app = join(root, "app");
 const out = join(root, "THIRD-PARTY-BUNDLED.md");
 const texts = join(root, "THIRD-PARTY-LICENSES.md");
 
@@ -53,20 +55,37 @@ const bundled = () => {
   }
 };
 
-const shipped = () => {
-  const lock = JSON.parse(readFileSync(join(root, "app", "package-lock.json"), "utf8"));
-  const inside = bundled();
-  const seen = new Map();
-  for (const [at, one] of Object.entries(lock.packages ?? {})) {
-    if (!at || one.dev || one.devOptional || one.extraneous) continue;
-    const name = one.name ?? at.slice(at.lastIndexOf("node_modules/") + 13);
-    if (!name || seen.has(name) || !inside.has(name)) continue;
-    seen.set(name, {
-      version: one.version ?? "?",
-      licence: one.license ?? "see the package",
-      notice: noticed(join(root, "app", at)),
-    });
+const placed = (from, name) => {
+  for (let at = from; at.length >= app.length; at = dirname(at)) {
+    const one = join(at, "node_modules", name);
+    if (existsSync(join(one, "package.json"))) return realpathSync(one);
   }
+  return null;
+};
+
+const manifest = (at) => JSON.parse(readFileSync(join(at, "package.json"), "utf8"));
+
+const shipped = () => {
+  const inside = bundled();
+  const met = new Set();
+  const seen = new Map();
+  const visit = (from) => {
+    const { dependencies, optionalDependencies } = manifest(from);
+    for (const name of Object.keys({ ...dependencies, ...optionalDependencies })) {
+      const at = placed(from, name);
+      if (!at && !optionalDependencies?.[name]) {
+        throw new Error(`${name} is not installed, so its notice cannot be read: run pnpm install`);
+      }
+      if (!at || met.has(at)) continue;
+      met.add(at);
+      const one = manifest(at);
+      if (inside.has(name) && !seen.has(name)) {
+        seen.set(name, { version: one.version ?? "?", licence: told(one), notice: noticed(at) });
+      }
+      visit(at);
+    }
+  };
+  visit(app);
   return seen;
 };
 
@@ -364,7 +383,7 @@ writeFileSync(
   out,
   asWritten(`# Third-party notices — what ships inside TaBear
 
-<!-- Written by \`npm run notices\`. Do not edit by hand. -->
+<!-- Written by \`pnpm run notices\`. Do not edit by hand. -->
 
 TaBear is GPL-3.0-only. The binary carries the work below, each under its own
 licence. Nothing of it was copied into TaBear's own source, save the crates under
@@ -403,7 +422,7 @@ writeFileSync(
   texts,
   asWritten(`# Licence texts — what the crates inside TaBear carry
 
-<!-- Written by \`npm run notices\`. Do not edit by hand. -->
+<!-- Written by \`pnpm run notices\`. Do not edit by hand. -->
 
 Every crate in [THIRD-PARTY-BUNDLED.md](https://github.com/rgdevment/LinkUnbound/blob/main/THIRD-PARTY-BUNDLED.md)
 comes with the licence text it ships, or, when it ships none, the text of the licence it declares.

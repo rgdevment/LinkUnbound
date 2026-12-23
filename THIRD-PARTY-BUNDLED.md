@@ -1,6 +1,6 @@
 # Third-party notices — what ships inside TaBear
 
-<!-- Written by `npm run notices`. Do not edit by hand. -->
+<!-- Written by `pnpm run notices`. Do not edit by hand. -->
 
 TaBear is GPL-3.0-only. The binary carries the work below, each under its own
 licence. Nothing of it was copied into TaBear's own source, save the crates under

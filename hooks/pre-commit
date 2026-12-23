@@ -43,9 +43,9 @@ fi
 
 # Writing the notices takes a build, which belongs to CI; a staged lockfile without them only gets a reminder.
 moved=$(git diff --cached --name-only)
-if grep -qE '(^|/)(Cargo\.lock|package-lock\.json)$' <<< "$moved" \
+if grep -qE '(^|/)(Cargo\.lock|pnpm-(lock|workspace)\.yaml)$' <<< "$moved" \
   && ! grep -qE '^THIRD-PARTY-(BUNDLED|LICENSES)\.md$' <<< "$moved"; then
-  echo "!  a lockfile is staged without the notices; npm run notices writes them, and the rules job compares them"
+  echo "!  a lockfile is staged without the notices; pnpm run notices writes them, and the rules job compares them"
 fi
 
 exit $status

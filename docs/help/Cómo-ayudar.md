@@ -45,9 +45,9 @@ Para empezar:
 ```sh
 git clone https://github.com/rgdevment/LinkUnbound.git
 cd LinkUnbound
-npm ci && npm ci --prefix app
+pnpm install && pnpm --dir app install
 bash scripts/sidecar.sh
-cd app && npm run tauri dev
+cd app && pnpm run tauri dev
 ```
 
 Todo pull request parte de un issue abierto: [abre uno](https://github.com/rgdevment/LinkUnbound/issues/new/choose) o elige uno, y escribe `Refs #123` en la descripción con su número. Antes de abrirlo:
@@ -57,7 +57,7 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo nextest run --workspace    # cargo install cargo-nextest --locked
 bash scripts/rules.sh
-npm run lint --prefix app && npm test --prefix app
+pnpm --dir app run lint && pnpm --dir app test
 ```
 
 Crea tu rama desde el último `main`, con la forma `tipo/qué`. Los commits siguen Conventional Commits. El primer pull request te pide firmar una única vez un [CLA](https://github.com/rgdevment/LinkUnbound/blob/main/CLA.md); conservas los derechos de autor de tu trabajo.
