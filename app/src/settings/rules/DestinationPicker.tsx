@@ -14,6 +14,7 @@ export default function DestinationPicker({
   onChange,
   needsPrivate = false,
   inline = false,
+  toTheLeft = inline,
   open: asked,
   onOpenChange,
 }: Readonly<{
@@ -24,6 +25,8 @@ export default function DestinationPicker({
   onChange: (key: string) => void;
   needsPrivate?: boolean;
   inline?: boolean;
+  /// Its menu grows away from the right edge, for one that sits there.
+  toTheLeft?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }>) {
@@ -120,7 +123,7 @@ export default function DestinationPicker({
             const option = (e.target as HTMLElement).closest<HTMLElement>("[data-at]");
             if (option) pick(Number(option.dataset.at));
           }}
-          className={`absolute top-full ${inline ? "right-0" : "left-0"} mt-1 max-h-[260px] min-w-[260px] overflow-y-auto`}
+          className={`absolute top-full ${toTheLeft ? "right-0" : "left-0"} mt-1 max-h-[260px] min-w-[260px] overflow-y-auto`}
         >
           {choices.map((choice, at) => {
             const key = named(choice.browserId, choice.profileId);

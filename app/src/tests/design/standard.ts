@@ -629,7 +629,7 @@ export const EXCEPTIONS: Exception[] = [
   },
   {
     file: "settings/rules/RuleRow.tsx",
-    tag: "first:rounded-t-card",
+    tag: "last:rounded-b-card",
     allows: ["box"],
     why: "a row says it wins or is broken with its ground, in a card that cannot clip its menu",
   },

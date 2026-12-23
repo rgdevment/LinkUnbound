@@ -122,24 +122,17 @@ fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
     }
 }
 
+/// The one that would win first, as the page shows them.
 #[tauri::command]
 pub fn rules_list() -> Result<Vec<RuleView>, String> {
     let browsers = catalogue();
     Ok(store()
         .rules()
         .map_err(|e| e.to_string())?
-        .rules
-        .iter()
+        .ranked()
+        .into_iter()
         .map(|r| describe(r, &browsers))
         .collect())
-}
-
-#[tauri::command]
-pub fn rules_remove(id: String) -> Result<Vec<RuleView>, String> {
-    store()
-        .edit_rules(|rules| rules.remove(&id))
-        .map_err(|e| e.to_string())?;
-    rules_list()
 }
 
 /// What the form said, turned into the rule the picker would have written for the same choice:

@@ -533,7 +533,7 @@ describe("settings", () => {
       if (name === "Apariencia") await screen.findByRole("switch", { name: "Contraste alto" });
       if (name === "Reglas") {
         await userEvent.click(await screen.findByRole("button", { name: "Agregar regla" }));
-        await screen.findByRole("radio", { name: "Todo el sitio" });
+        await screen.findByRole("button", { name: "Cuándo: Todo el sitio" });
       }
       const main = document.querySelector("main") as HTMLElement;
       const placed = [...main.querySelectorAll(".sr-only, .absolute, [style*='absolute']")];

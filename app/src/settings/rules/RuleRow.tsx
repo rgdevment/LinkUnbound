@@ -1,36 +1,11 @@
 import type { ReactNode } from "react";
 import { useWords } from "../../i18n";
 import DestinationFace from "../DestinationFace";
-import { Button, IconButton, Match, Tag, Text } from "../parts";
+import { IconButton, Match, Tag, Text } from "../parts";
 import DestinationPicker from "./DestinationPicker";
 import Glyph from "./Glyph";
-import {
-  covers,
-  type Destination,
-  FAMILY_LABEL,
-  type Family,
-  familyOf,
-  named,
-  offeredFor,
-  type RuleView,
-} from "./types";
-
-/// As wide as its longest word, so the rules line up under each other.
-export function KindChip({
-  family,
-  tinted,
-}: Readonly<{
-  family: Family;
-  /// On a row with a ground of its own, where only the plain tag reads.
-  tinted?: boolean;
-}>) {
-  const t = useWords();
-  return (
-    <span className="flex w-[84px] shrink-0 justify-center">
-      <Tag tone={family === "app" && !tinted ? "caution" : "plain"}>{t(FAMILY_LABEL[family])}</Tag>
-    </span>
-  );
-}
+import { ignoreHeldEnter } from "./held";
+import { covers, type Destination, FAMILY_LABEL, named, offeredFor, type RuleView } from "./types";
 
 export function marked(text: string, query: string): ReactNode {
   const q = query.trim().toLocaleLowerCase();
@@ -67,34 +42,35 @@ export type Verdict = "wins" | "also" | null;
 /// The actions stay in sight: hidden until hover, nobody finds them by keyboard or touch.
 export default function RuleRow({
   rule,
-  query = "",
-  verdict = null,
+  query,
+  verdict,
+  isNew,
   choices,
-  picking = false,
-  onPicking,
   onRetarget,
   onEdit,
   onRemove,
 }: Readonly<{
   rule: RuleView;
-  query?: string;
-  verdict?: Verdict;
-  choices?: Destination[];
-  picking?: boolean;
-  onPicking?: (open: boolean) => void;
-  onRetarget?: (key: string) => void;
-  onEdit?: () => void;
-  onRemove?: () => void;
+  query: string;
+  verdict: Verdict;
+  isNew: boolean;
+  choices: Destination[];
+  onRetarget: (key: string) => void;
+  onEdit: () => void;
+  onRemove: () => void;
 }>) {
   const t = useWords();
-  const what = covers(rule);
-  // A picker rule can bind an app and a site at once; without its name it reads like any site rule.
+  const what = covers(rule) || t("kindAny");
+  // A picker rule can bind an app and a site at once: it goes by both.
   const app = rule.source_app && rule.kind !== "any" ? rule.source_app : null;
-  const listed = choices !== undefined;
+  // Its group already says the kind, except where a group holds several.
+  const kind =
+    app || ["prefix", "suffix", "contains"].includes(rule.kind) ? t(FAMILY_LABEL[rule.kind]) : null;
 
   return (
     <li
-      className={`group flex flex-wrap items-center gap-x-3 gap-y-1.5 border-hair py-[7px] pr-2 pl-3 not-first:border-t first:rounded-t-card last:rounded-b-card ${
+      data-row={rule.id}
+      className={`group flex min-h-11 flex-wrap items-center gap-2 border-hair py-[5px] pr-2 pl-3.5 not-first:border-t in-[section:last-child]:last:rounded-b-card ${
         verdict === "wins"
           ? "bg-brand-soft ring-1 ring-brand ring-inset"
           : rule.resolved
@@ -102,80 +78,87 @@ export default function RuleRow({
             : "bg-caution-soft"
       }`}
     >
-      <KindChip family={familyOf(rule)} tinted={verdict === "wins" || !rule.resolved} />
-      <Text
-        as="span"
-        kind="title"
-        title={app ? `${what} · ${app}` : what}
-        className="min-w-0 flex-1 truncate"
-      >
-        {marked(what, query)}
-        {app && (
-          <Text as="span" kind="note">
-            {" "}
-            · {marked(t("ruleFromApp", { app }), query)}
-          </Text>
-        )}
-      </Text>
-      {verdict && <Tag>{t(verdict === "wins" ? "probeWins" : "probeAlso")}</Tag>}
-      <Text as="span" kind="note" aria-hidden="true" className="shrink-0">
-        →
-      </Text>
-      {listed && onRetarget && choices.length > 0 ? (
-        <DestinationPicker
-          inline
-          label={t("ruleBrowser", { target: what })}
-          choices={choices}
-          value={named(rule.browser_id, rule.profile_id)}
-          needsPrivate={rule.private}
-          open={picking}
-          onOpenChange={onPicking}
-          onChange={onRetarget}
-          face={<Where rule={rule} choices={choices} />}
-        />
-      ) : (
-        <span className="flex min-w-0 shrink-0 items-center gap-1.5 px-1.5">
-          <Where rule={rule} choices={choices} />
-        </span>
-      )}
-      {rule.private && (
-        <Tag>
-          <Glyph name="mask" size={13} />
-          {t("rulePrivate")}
-        </Tag>
-      )}
-      {onEdit && onRemove && (
-        <span className="flex shrink-0 gap-0.5">
-          <IconButton
-            aria-label={t("ruleEdit", { target: what })}
-            title={t("ruleEdit", { target: what })}
-            onClick={onEdit}
-          >
-            <Glyph name="pencil" />
-          </IconButton>
-          <IconButton
-            aria-label={t("ruleRemove", { target: what })}
-            title={t("ruleRemove", { target: what })}
-            onClick={onRemove}
-          >
-            <Glyph name="trash" />
-          </IconButton>
-        </span>
-      )}
-      {listed && !rule.resolved && (
-        <div className="flex basis-full flex-wrap items-center gap-x-2.5 gap-y-1 pb-0.5 pl-[96px]">
-          <Text as="span" kind="caution" className="min-w-0 flex-1">
+      <div className="min-w-36 flex-1">
+        <Text
+          kind="title"
+          title={[app, kind, what].filter(Boolean).join(" · ")}
+          className="truncate"
+        >
+          {app && <>{marked(app, query)} </>}
+          {kind && (
+            <Text as="span" kind="note">
+              {app && "· "}
+              {marked(kind, query)}{" "}
+            </Text>
+          )}
+          {marked(what, query)}
+        </Text>
+        {verdict && <Text kind="note">{t(verdict === "wins" ? "probeWins" : "probeAlso")}</Text>}
+        {!rule.resolved && (
+          <Text kind="caution">
             {t(rule.profile_gone ? "ruleProfileGoneNote" : "ruleBrokenNote", {
               browser: rule.browser,
             })}
           </Text>
-          {onPicking && choices.length > 0 && (
-            <Button kind="primary" small onClick={() => onPicking(true)}>
-              {t("ruleBrokenPick")}
-            </Button>
-          )}
-        </div>
-      )}
+        )}
+      </div>
+      {/* Goes to a line of its own, whole, where it would leave the address no room. */}
+      <div className="ml-auto flex max-w-full min-w-0 items-center gap-2">
+        {isNew && <Tag>{t("ruleIsNew")}</Tag>}
+        {rule.private && (
+          <Tag>
+            <Glyph name="mask" size={13} />
+            {t("rulePrivate")}
+          </Tag>
+        )}
+        {choices.length > 0 ? (
+          <DestinationPicker
+            inline={rule.resolved}
+            toTheLeft
+            label={t(rule.resolved ? "ruleBrowser" : "ruleBrokenPickFor", { target: what })}
+            choices={choices}
+            value={named(rule.browser_id, rule.profile_id)}
+            needsPrivate={rule.private}
+            onChange={onRetarget}
+            face={
+              rule.resolved ? (
+                <Where rule={rule} choices={choices} />
+              ) : (
+                <Text as="span" kind="text">
+                  {t("ruleBrokenPick")}
+                </Text>
+              )
+            }
+          />
+        ) : (
+          rule.resolved && (
+            <span className="flex min-w-0 items-center gap-1.5 px-1.5">
+              <Where rule={rule} choices={choices} />
+            </span>
+          )
+        )}
+        <span className="flex shrink-0 gap-0.5">
+          <IconButton
+            data-part="edit"
+            aria-label={t("ruleEdit", { target: what })}
+            title={t("ruleEdit", { target: what })}
+            onClick={onEdit}
+            onKeyDown={ignoreHeldEnter}
+          >
+            <Glyph name="pencil" />
+          </IconButton>
+          <IconButton
+            data-part="delete"
+            aria-label={t("ruleRemove", { target: what })}
+            title={t("ruleRemove", { target: what })}
+            // The next rule takes its place: a double click or a held Enter would delete that one too.
+            onClick={(e) => e.detail < 2 && onRemove()}
+            onKeyDown={ignoreHeldEnter}
+          >
+            <Glyph name="trash" />
+          </IconButton>
+        </span>
+      </div>
     </li>
   );
 }

@@ -43,6 +43,13 @@ const RULE: RuleView = {
   profile_gone: false,
 };
 
+const kindButton = () => screen.getByRole("button", { name: /^Cuándo:/ });
+
+async function pickKind(name: string) {
+  await userEvent.click(kindButton());
+  await userEvent.click(screen.getByRole("menuitemradio", { name }));
+}
+
 describe("rule form", () => {
   beforeEach(() => invoke.mockReset());
 
@@ -69,7 +76,7 @@ describe("rule form", () => {
   it("sends a rule for a type of file as the kind it is", async () => {
     invoke.mockResolvedValue([RULE]);
     render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
-    await userEvent.click(screen.getByRole("radio", { name: "Un tipo de archivo" }));
+    await pickKind("Un tipo de archivo");
     await userEvent.type(screen.getByRole("textbox", { name: "pdf, html, svg…" }), ".pdf");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
     await vi.waitFor(() =>
@@ -90,7 +97,7 @@ describe("rule form", () => {
       ),
     );
     render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
-    await userEvent.click(screen.getByRole("radio", { name: "Un tipo de archivo" }));
+    await pickKind("Un tipo de archivo");
     await userEvent.type(screen.getByRole("textbox", { name: "pdf, html, svg…" }), "webp");
     await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith("rules_apps", { kind: "webp" }));
     await userEvent.click(screen.getByRole("button", { name: "Abrir en" }));
@@ -121,22 +128,22 @@ describe("rule form", () => {
       ),
     );
     render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
-    await userEvent.click(screen.getByRole("radio", { name: "Un tipo de archivo" }));
+    await pickKind("Un tipo de archivo");
     await userEvent.type(screen.getByRole("textbox", { name: "pdf, html, svg…" }), "webp");
     await userEvent.click(screen.getByRole("button", { name: "Abrir en" }));
     await userEvent.click(await screen.findByRole("option", { name: /^Photos/ }));
     expect(screen.getByRole("button", { name: "Abrir en" })).toHaveTextContent("Photos");
-    await userEvent.click(screen.getByRole("radio", { name: "Este dominio" }));
+    await pickKind("Este subdominio");
     expect(screen.getByRole("button", { name: "Abrir en" })).toHaveTextContent("Chrome");
   });
 
-  it("gives save, cancel and the kind segments a hover", () => {
+  it("gives save, cancel and the kind button a hover", () => {
     render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
     for (const name of ["Guardar", "Cancelar"]) {
       const button = screen.getByRole("button", { name });
       expect(button.className).toContain("hover:");
     }
-    expect(screen.getByText("Este dominio")).toHaveClass("hover:text-ink");
+    expect(kindButton().className).toContain("hover:");
   });
 
   it("takes the first browser it is offered and puts the cursor in the value", () => {
@@ -154,21 +161,22 @@ describe("rule form", () => {
     expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
   });
 
-  it("offers the URL kinds between the domain and the exact URL, in order", () => {
+  it("offers the URL kinds between the domain and the exact URL, in order", async () => {
     render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
-    const order = [
+    await userEvent.click(kindButton());
+    expect(
+      screen
+        .getAllByRole("menuitemradio")
+        .map((item) => item.textContent)
+        .slice(0, 6),
+    ).toEqual([
       "Todo el sitio",
-      "Este dominio",
+      "Este subdominio",
       "La URL empieza con",
       "La URL termina con",
       "La URL contiene",
       "Esta URL exacta",
-    ].map((name) => screen.getByRole("radio", { name }));
-    order.slice(1).forEach((radio, at) => {
-      expect(
-        order[at].compareDocumentPosition(radio) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-    });
+    ]);
   });
 
   it.each([
@@ -178,7 +186,7 @@ describe("rule form", () => {
   ])("sends «%s» as the kind %s", async (radio, kind, value) => {
     invoke.mockResolvedValue([RULE]);
     render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
-    await userEvent.click(screen.getByRole("radio", { name: radio }));
+    await pickKind(radio);
     await userEvent.type(screen.getByRole("textbox"), value);
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
     await vi.waitFor(() =>
@@ -201,15 +209,20 @@ describe("rule form", () => {
         onCancel={vi.fn()}
       />,
     );
-    expect(screen.getByRole("radio", { name: "Esta URL exacta" })).toBeChecked();
+    expect(kindButton()).toHaveAccessibleName("Cuándo: Esta URL exacta");
     expect(screen.getByRole("textbox", { name: /https:\/\/docs/ })).toHaveValue("https://a.test/x");
   });
 
-  it("chooses the kind with the arrow keys, as a radio group does", async () => {
+  it("chooses the kind with the arrow keys, from the one in use", async () => {
     render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
-    screen.getByRole("radio", { name: "Todo el sitio" }).focus();
-    await userEvent.keyboard("{ArrowRight}");
-    expect(screen.getByRole("radio", { name: "Este dominio" })).toBeChecked();
+    await userEvent.tab({ shift: true });
+    expect(kindButton()).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("menuitemradio", { name: "Todo el sitio" })).toHaveFocus();
+    expect(screen.getByRole("menuitemradio", { name: "Todo el sitio" })).toBeChecked();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(kindButton()).toHaveAccessibleName("Cuándo: Este subdominio");
+    expect(kindButton()).toHaveFocus();
   });
 
   it("names a destination the catalogue no longer offers, and warns", () => {
@@ -294,7 +307,7 @@ describe("rule form", () => {
     it("opens the list of apps by itself and keeps the cursor in the box when the kind is chosen", async () => {
       render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
       expect(screen.queryByRole("combobox")).toBeNull();
-      await userEvent.click(screen.getByRole("radio", { name: "Los enlaces de una aplicación" }));
+      await pickKind("Los enlaces de una aplicación");
       const box = screen.getByRole("combobox", { name: APP_BOX });
       expect(box).toHaveFocus();
       expect(await screen.findByRole("listbox")).toBeInTheDocument();
@@ -303,7 +316,7 @@ describe("rule form", () => {
 
     it("picks an app with Enter without sending the form", async () => {
       render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
-      await userEvent.click(screen.getByRole("radio", { name: "Los enlaces de una aplicación" }));
+      await pickKind("Los enlaces de una aplicación");
       await screen.findByRole("listbox");
       await userEvent.keyboard("{Enter}");
       expect(screen.getByRole("combobox", { name: APP_BOX })).toHaveValue("slack");
