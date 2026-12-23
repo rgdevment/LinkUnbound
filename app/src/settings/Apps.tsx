@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useState } from "react";
 import { useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
-import { Pill, Text } from "./parts";
+import { Pill, Problem, Text } from "./parts";
 
 export type AppChoice = {
   key: string;
@@ -15,7 +15,8 @@ export type KindView = { kind: string; apps: AppChoice[] };
 
 export type FileApps = {
   byKind: ReadonlyMap<string, AppChoice[]>;
-  problem: string | null;
+  /// Of a type when choosing one of its apps was refused; of none when the list was not read.
+  problem: { kind: string | null; said: string } | null;
   toggle: (kind: string, app: AppChoice) => void;
 };
 
@@ -23,36 +24,37 @@ export type FileApps = {
 export function useFileApps(): FileApps {
   const language = useSpoken();
   const [list, setList] = useState<KindView[]>([]);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<FileApps["problem"]>(null);
 
   const run = useCallback(
-    (command: string, params: Record<string, unknown> = {}) => {
+    (command: string, kind: string | null, params: Record<string, unknown> = {}) => {
+      setProblem(null);
       void invoke<KindView[]>(command, params)
-        .then((next) => {
-          setList(Array.isArray(next) ? next : []);
-          setProblem(null);
-        })
-        .catch((e: unknown) => setProblem(saidPlainly(language, e)));
+        .then((next) => setList(Array.isArray(next) ? next : []))
+        .catch((e: unknown) => setProblem({ kind, said: saidPlainly(language, e) }));
     },
     [language],
   );
 
-  useEffect(() => run("apps_list"), [run]);
+  useEffect(() => run("apps_list", null), [run]);
 
   return {
     byKind: new Map(list.filter((k) => k.apps.length > 0).map((k) => [k.kind, k.apps])),
     problem,
-    toggle: (kind, app) => run("apps_set_chosen", { kind, key: app.key, chosen: !app.chosen }),
+    toggle: (kind, app) =>
+      run("apps_set_chosen", kind, { kind, key: app.key, chosen: !app.chosen }),
   };
 }
 
 export function OfferedApps({
   kind,
   apps,
+  problem,
   onToggle,
 }: {
   kind: string;
   apps: AppChoice[];
+  problem?: string | null;
   onToggle: (app: AppChoice) => void;
 }) {
   const t = useWords();
@@ -86,6 +88,7 @@ export function OfferedApps({
           <span className="truncate">{app.name}</span>
         </Pill>
       ))}
+      {problem && <Problem role="alert">{problem}</Problem>}
     </fieldset>
   );
 }

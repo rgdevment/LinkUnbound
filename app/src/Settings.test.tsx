@@ -318,6 +318,17 @@ describe("settings", () => {
     expect(screen.getByRole("switch", { name: "Iniciar con el sistema" })).toBeDisabled();
   });
 
+  it("says beside the startup switch why it was refused, and not over the page", async () => {
+    answers(BASE, { system_set_startup: () => Promise.reject("the registry is busy") });
+    await opened();
+    await go("Aplicación");
+    const startup = await screen.findByRole("switch", { name: "Iniciar con el sistema" });
+    await userEvent.click(startup);
+    expect(await screen.findByRole("alert")).toHaveTextContent("the registry is busy");
+    expect(screen.getAllByText(/the registry is busy/)).toHaveLength(1);
+    expect(startup).toHaveAccessibleDescription(/the registry is busy/);
+  });
+
   describe("on a Mac", () => {
     beforeEach(() => {
       Object.defineProperty(navigator, "platform", { value: "MacIntel", configurable: true });

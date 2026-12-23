@@ -462,6 +462,15 @@ describe("about", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("complains under what was pressed, so nothing is pushed away", async () => {
+    answers({ update_install: () => Promise.reject("the disk is full") });
+    show(NEWER);
+    const go = screen.getByRole("button", { name: "Actualizar" });
+    await userEvent.click(go);
+    const alert = await screen.findByRole("alert");
+    expect(go.compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("offers the candidate track", async () => {
     show();
     const wants = await screen.findByRole("switch", { name: "Recibir versiones candidatas" });

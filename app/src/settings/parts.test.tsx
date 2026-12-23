@@ -19,6 +19,25 @@ describe("settings text", () => {
     expect(screen.getByText("Theme")).toHaveClass("text-md");
   });
 
+  it("puts a refusal in the place of the note, and keeps the control mounted", () => {
+    const line = (refusal?: { id: string; said: string }) => (
+      <Line title="Theme" note="Follows the system" refusal={refusal}>
+        <input aria-label="field" />
+      </Line>
+    );
+    const { rerender } = render(line());
+    const field = screen.getByRole("textbox");
+    field.focus();
+    rerender(line({ id: "why", said: "It does not work" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("It does not work");
+    expect(screen.getByRole("alert")).toHaveAttribute("id", "why");
+    // Drawn unseen, so the row keeps the height the control is centred in.
+    expect(screen.getByText("Follows the system").parentElement).toHaveClass("invisible");
+    expect(screen.getByText("Follows the system").parentElement).toHaveAttribute("aria-hidden");
+    expect(screen.getByRole("textbox")).toBe(field);
+    expect(field).toHaveFocus();
+  });
+
   it("gives an enabled choice chip hover classes and a disabled one none", () => {
     const options = [
       { id: "a", label: "lookSize" as const },

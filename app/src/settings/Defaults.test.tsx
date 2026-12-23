@@ -1000,6 +1000,26 @@ describe("apps offered in the picker", () => {
     });
   });
 
+  it("says under a type's apps why the choice was refused", async () => {
+    answers({
+      apps_list: () => Promise.resolve(LISTED),
+      apps_set_chosen: () => Promise.reject("the disk is full"),
+    });
+    view(FILES);
+    await open("Opcionales");
+    const webp = await screen.findByRole("group", { name: `${ALSO} · .webp` });
+    await userEvent.click(within(webp).getByRole("button", { name: /Paint/ }));
+    expect(await within(webp).findByRole("alert")).toHaveTextContent("the disk is full");
+    expect(screen.getAllByText(/the disk is full/)).toHaveLength(1);
+    expect(within(webp).getByRole("button", { name: /Paint/ })).toHaveFocus();
+  });
+
+  it("says over the list when it could not be read", async () => {
+    answers({ apps_list: () => Promise.reject("the disk is full") });
+    view(FILES);
+    expect(await screen.findByText(/the disk is full/)).toBeInTheDocument();
+  });
+
   it("shows neither the apps nor their note where the system offers none", async () => {
     answers();
     view(FILES);

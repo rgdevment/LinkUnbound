@@ -327,6 +327,7 @@ function GroupRow({ group, fileApps }: { group: Group; fileApps: FileApps }) {
                     <OfferedApps
                       kind={kind}
                       apps={apps}
+                      problem={fileApps.problem?.kind === kind ? fileApps.problem.said : null}
                       onToggle={(app) => fileApps.toggle(kind, app)}
                     />
                   )}
@@ -591,7 +592,7 @@ function Known({
 
         {state.associations.length > 0 && (
           <Section title={t("defaultsTypesTitle")}>
-            {fileApps.problem && <Problem>{fileApps.problem}</Problem>}
+            {fileApps.problem?.kind === null && <Problem>{fileApps.problem.said}</Problem>}
             <Card>
               {groups.map((group) => (
                 <GroupRow key={group.id} group={group} fileApps={fileApps} />

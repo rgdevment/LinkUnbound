@@ -116,6 +116,8 @@ describe("maintenance", () => {
     expect(notice("Hecho: restablecer la configuración.")).toBeNull();
     expect(button("Restablecer")).toHaveAttribute("aria-disabled", "false");
     expect(button("Restablecer")).toHaveFocus();
+    expect(button("Restablecer")).toHaveAccessibleDescription(/registry refused/);
+    expect(button("Quitar")).not.toHaveAccessibleDescription();
   });
 
   it("says the reset was done in a notice", async () => {
@@ -284,6 +286,8 @@ describe("the report", () => {
     await press(button("Guardar informe…"));
     expect(await screen.findByRole("alert")).toHaveTextContent("folder refused");
     expect(screen.queryByText(/Guardado en/)).toBeNull();
+    const report = screen.getByRole("region", { name: "Informe para pedir ayuda" });
+    expect(within(report).getByRole("alert")).toBeInTheDocument();
   });
 
   it("copies the report through the app and says it was copied", async () => {

@@ -201,11 +201,11 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
   }, []);
 
   const change = useCallback(
-    (command: string, enabled: boolean) => {
+    (command: string, enabled: boolean, refused: (why: string) => void = setProblem) => {
       setProblem(null);
       void invoke<SystemState>(command, { enabled })
         .then(setState)
-        .catch((e: unknown) => setProblem(saidPlainly(language, e)));
+        .catch((e: unknown) => refused(saidPlainly(language, e)));
     },
     [language],
   );
