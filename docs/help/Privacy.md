@@ -41,7 +41,7 @@ On a Mac, setting TaBear as the default also records which browser held that rol
 
 TaBear makes one request on its own: reading the signed version number of the latest release. It asks your own source if you set one, then `www.tabear.app` and `rgment.dev` (on Cloudflare, which redirect to GitHub), then GitHub (`raw.githubusercontent.com`), and stops at the first that answers with a file that verifies. Each sees your IP address and the version of TaBear, nothing else. It's read-only, gives up after five seconds a request, and fails silently. Details, your own source and how to turn it off are in [[Updates]].
 
-The only other download is the installer of a new version, when you press **Update**, or on its own if you turned on **Install them on their own**, in **Settings › Application**. Updates download from GitHub under a file name of their own, and GitHub shows how many times each file was downloaded, without saying who. A Microsoft Store copy asks the Store instead, while Settings is open, and reads the feed above only when the Store's catalog can't be read.
+The only other download is the installer of a new version, when you press **Update**, or on its own if you turned on **Install them on their own**, in **Settings › Application**. A Microsoft Store copy asks the Store instead, while Settings is open, and reads the feed above only when the Store's catalog can't be read.
 
 ## The log
 

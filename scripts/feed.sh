@@ -26,7 +26,7 @@ put() {
     '. + {($k): {url: $u, signature: $s}}' <<< "$platforms")
 }
 
-put windows-x86_64 "tabear-update-$v-windows-x86_64.exe" required
+put windows-x86_64 "tabear-installer-$v-windows-x86_64.exe" required
 mac=optional
 [ "$macos" = true ] && mac=required
 put darwin-aarch64 "tabear-$v-macos-aarch64.app.tar.gz" "$mac"
@@ -34,7 +34,7 @@ put darwin-x86_64 "tabear-$v-macos-x86_64.app.tar.gz" "$mac"
 # The updater asks for linux-{arch}-{deb|rpm} before linux-{arch}, so each copy gets the format it came in.
 for arch in x86_64 aarch64; do
   for format in deb rpm; do
-    put "linux-$arch-$format" "tabear-update-$v-linux-$arch.$format" required
+    put "linux-$arch-$format" "tabear-$v-linux-$arch.$format" required
   done
 done
 
