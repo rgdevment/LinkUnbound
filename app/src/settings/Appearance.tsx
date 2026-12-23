@@ -203,7 +203,7 @@ export default function Appearance() {
       <PageHead title={t("navAppearance")} />
       {problem && <Problem>{problem}</Problem>}
 
-      <Button small className="absolute top-[17px] right-5" onClick={preview}>
+      <Button small className="absolute top-[17px] right-5 z-11" onClick={preview}>
         {t("lookTry")}
       </Button>
 

@@ -330,12 +330,14 @@ body {
    window's scale, so it shows what will open. The colours are this window's own tokens. */
 .look-preview {
   position: sticky;
-  top: 0;
+  top: -4px;
   z-index: 10;
   align-self: start;
-  margin: -12px -20px 0;
-  padding: 12px 20px;
+  margin: 0 -20px;
+  padding: 0 20px 12px;
   background: var(--panel);
+  /* It sticks under the page's own padding: this hides what would pass above it. */
+  box-shadow: 0 -16px 0 var(--panel);
 }
 
 .look-desk {
@@ -364,10 +366,11 @@ body {
 
 @media (min-width: 1080px) {
   .look-preview {
-    top: 20px;
+    top: 0;
     order: 2;
     margin: 0;
     padding: 0;
+    box-shadow: none;
   }
 
   .look-desk {
