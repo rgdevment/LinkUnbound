@@ -8,7 +8,7 @@ Each text appears once, under the crates that carry it: 238 texts for 371 crates
 
 ## Text 1
 
-`addr2line` 0.27.1, `arrayvec` 0.7.9, `atomic-waker` 1.1.2, `backtrace` 0.3.77, `base64` 0.22.1, `base64` 0.23.1, `bitflags` 1.3.2, `bitflags` 2.13.2, `cfg-if` 1.0.5, `core_detect` 1.0.0, `core-foundation-sys` 0.8.7, `core-foundation` 0.10.1, `core-foundation` 0.9.4, `core-graphics-types` 0.1.3, `core-graphics-types` 0.2.0, `core-graphics` 0.23.2, `core-graphics` 0.25.0, `critical-section` 1.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `data-url` 0.3.2, `equivalent` 1.0.3, `errno` 0.3.15, `euclid` 0.22.14, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `fontique` 0.11.1, `form_urlencoded` 1.2.3, `gif` 0.14.2, `gimli` 0.34.0, `glob` 0.3.4, `global-hotkey` 0.10.0, `hashbrown` 0.16.1, `hashbrown` 0.17.2, `heck` 0.5.0, `htmlparser` 0.2.1, `httparse` 1.10.1, `hyper-rustls` 0.27.10, `idna_adapter` 1.2.2, `idna` 1.1.0, `indexmap` 2.14.2, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lock_api` 0.4.14, `log` 0.4.35, `mime` 0.3.18, `muda` 0.19.3, `num-traits` 0.2.19, `object` 0.40.0, `once_cell` 1.21.4, `parking_lot_core` 0.9.12, `parking_lot` 0.12.5, `parlance` 0.1.2, `parley_data` 0.11.1, `parley` 0.11.1, `percent-encoding` 2.3.2, `png` 0.18.1, `psl-types` 2.0.11, `regex-automata` 0.4.19, `regex-syntax` 0.8.12, `regex` 1.13.2, `roxmltree` 0.21.2, `rustc-demangle` 0.1.28, `rustix` 1.1.6, `rustls` 0.23.48, `scoped-tls-hkt` 0.1.5, `scopeguard` 1.2.0, `security-framework-sys` 2.17.0, `security-framework` 3.7.0, `serde_with` 3.25.0, `simplecss` 0.2.2, `smallvec` 1.16.6, `smol_str` 0.2.2, `socket2` 0.6.5, `stable_deref_trait` 1.2.1, `svgtypes` 0.16.2, `swash` 0.2.10, `system-configuration-sys` 0.6.0, `system-configuration` 0.7.0, `tar` 0.4.46, `tempfile` 3.27.0, `tray-icon` 0.24.2, `unicase` 2.10.0, `unicode-bidi` 0.3.18, `unicode-segmentation` 1.13.3, `unicode-vo` 0.1.0, `url` 2.5.9, `uuid` 1.29.3, `weezl` 0.1.12, `window-vibrancy` 0.6.0, `wry` 0.55.1, `xattr` 1.7.0, `yazi` 0.2.2, `zeno` 0.3.3
+`addr2line` 0.27.1, `arrayvec` 0.7.9, `atomic-waker` 1.1.2, `backtrace` 0.3.77, `base64` 0.22.1, `base64` 0.23.1, `bitflags` 1.3.2, `bitflags` 2.13.2, `cfg-if` 1.0.5, `core_detect` 1.0.0, `core-foundation-sys` 0.8.7, `core-foundation` 0.10.1, `core-foundation` 0.9.4, `core-graphics-types` 0.1.3, `core-graphics-types` 0.2.0, `core-graphics` 0.23.2, `core-graphics` 0.25.0, `critical-section` 1.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `data-url` 0.3.2, `equivalent` 1.0.3, `errno` 0.3.15, `euclid` 0.22.14, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `fontique` 0.11.1, `form_urlencoded` 1.2.3, `gif` 0.14.2, `gimli` 0.34.1, `glob` 0.3.4, `global-hotkey` 0.10.0, `hashbrown` 0.16.1, `hashbrown` 0.17.2, `heck` 0.5.0, `htmlparser` 0.2.1, `httparse` 1.10.1, `hyper-rustls` 0.27.11, `idna_adapter` 1.2.2, `idna` 1.1.0, `indexmap` 2.15.0, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lock_api` 0.4.14, `log` 0.4.35, `mime` 0.3.18, `muda` 0.19.3, `num-traits` 0.2.19, `object` 0.40.0, `once_cell` 1.21.4, `parking_lot_core` 0.9.12, `parking_lot` 0.12.5, `parlance` 0.1.2, `parley_data` 0.11.1, `parley` 0.11.1, `percent-encoding` 2.3.2, `png` 0.18.1, `psl-types` 2.0.11, `regex-automata` 0.4.19, `regex-syntax` 0.8.12, `regex` 1.13.2, `roxmltree` 0.21.3, `rustc-demangle` 0.1.28, `rustix` 1.1.6, `rustls` 0.23.49, `scoped-tls-hkt` 0.1.5, `scopeguard` 1.2.0, `security-framework-sys` 2.17.0, `security-framework` 3.7.0, `serde_with` 3.25.0, `simplecss` 0.2.2, `smallvec` 1.16.6, `smol_str` 0.2.2, `socket2` 0.6.7, `stable_deref_trait` 1.2.1, `svgtypes` 0.16.2, `swash` 0.2.11, `system-configuration-sys` 0.6.0, `system-configuration` 0.8.0, `tar` 0.4.47, `tempfile` 3.27.0, `tray-icon` 0.24.2, `unicase` 2.10.0, `unicode-bidi` 0.3.18, `unicode-segmentation` 1.14.0, `unicode-vo` 0.1.0, `url` 2.5.9, `uuid` 1.29.3, `weezl` 0.1.12, `window-vibrancy` 0.6.0, `wry` 0.55.1, `xattr` 1.7.0, `yazi` 0.2.2, `zeno` 0.3.3
 
 ```text
 Apache License
@@ -475,7 +475,7 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ## Text 5
 
-`adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.19, `pin-project` 1.2.0, `portable-atomic` 1.15.0, `rustix` 1.1.6, `semver` 1.0.28, `serde_core` 1.0.230, `serde_json` 1.0.157, `serde-untagged` 0.1.9, `serde` 1.0.230, `smol_str` 0.2.2, `thiserror` 2.0.21, `typeid` 1.0.3, `zmij` 1.0.23
+`adler2` 2.0.1, `allocator-api2` 0.2.22, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `erased-serde` 0.4.12, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.19, `pin-project` 1.2.0, `portable-atomic` 1.15.0, `rustix` 1.1.6, `semver` 1.0.28, `serde_core` 1.0.230, `serde_json` 1.0.157, `serde-untagged` 0.1.9, `serde` 1.0.230, `smol_str` 0.2.2, `thiserror` 2.0.21, `typeid` 1.0.3, `zmij` 1.0.23
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -543,7 +543,7 @@ You may use this code under the terms of either license.
 
 ## Text 8
 
-`alloc-no-stdlib` 3.0.0, `brotli-decompressor` 6.4.2, `brotli` 9.1.5
+`alloc-no-stdlib` 3.0.0, `brotli-decompressor` 6.4.2, `brotli` 9.1.6
 
 ```text
 Copyright (c) 2016 Dropbox, Inc.
@@ -597,7 +597,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Text 10
 
-`allocator-api2` 0.2.22, `anyhow` 1.0.105, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `semver` 1.0.28, `serde_core` 1.0.230, `serde_json` 1.0.157, `serde-untagged` 0.1.9, `serde` 1.0.230, `thiserror` 2.0.21, `typeid` 1.0.3
+`allocator-api2` 0.2.22, `anyhow` 1.0.105, `erased-serde` 0.4.12, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `semver` 1.0.28, `serde_core` 1.0.230, `serde_json` 1.0.157, `serde-untagged` 0.1.9, `serde` 1.0.230, `thiserror` 2.0.21, `typeid` 1.0.3
 
 ```text
 Apache License
@@ -1108,7 +1108,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 16
 
-`backtrace` 0.3.77, `cfg-if` 1.0.5, `filetime` 0.2.30, `rustc-demangle` 0.1.28, `socket2` 0.6.5
+`backtrace` 0.3.77, `cfg-if` 1.0.5, `filetime` 0.2.30, `rustc-demangle` 0.1.28, `socket2` 0.6.7
 
 ```text
 Copyright (c) 2014 Alex Crichton
@@ -1284,7 +1284,7 @@ SOFTWARE.
 
 ## Text 22
 
-`brotli` 9.1.5
+`brotli` 9.1.6
 
 ```text
 Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
@@ -1472,7 +1472,7 @@ SOFTWARE.
 
 ## Text 28
 
-`chrono` 0.4.45
+`chrono` 0.4.46
 
 ```text
 Rust-chrono is dual-licensed under The MIT License [1] and
@@ -1882,7 +1882,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Text 34
 
-`cookie` 0.18.3
+`cookie` 0.18.4
 
 ```text
 Apache License
@@ -2091,7 +2091,7 @@ limitations under the License.
 
 ## Text 35
 
-`cookie` 0.18.3
+`cookie` 0.18.4
 
 ```text
 Copyright (c) 2017 Sergio Benitez
@@ -2188,7 +2188,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 38
 
-`crc32fast` 1.5.6, `ctor` 1.0.14, `dpi` 0.1.2, `fallible-iterator` 0.3.0, `fallible-streaming-iterator` 0.1.9, `foreign-types-shared` 0.3.1, `foreign-types` 0.5.0, `json-patch` 4.2.0, `quick-error` 2.0.1, `tao` 0.35.3, `winit` 0.30.13
+`crc32fast` 1.5.6, `ctor` 1.0.15, `dpi` 0.1.2, `fallible-iterator` 0.3.0, `fallible-streaming-iterator` 0.1.9, `foreign-types-shared` 0.3.1, `foreign-types` 0.5.0, `json-patch` 4.2.0, `quick-error` 2.0.1, `tao` 0.35.3, `winit` 0.30.13
 
 ```text
 Apache License
@@ -3090,7 +3090,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 43
 
-`ctor` 1.0.14, `tinyvec` 1.13.3
+`ctor` 1.0.15, `tinyvec` 1.13.3
 
 ```text
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -4069,7 +4069,7 @@ express Statement of Purpose.
 
 ## Text 56
 
-`embed_plist` 1.2.2, `encoding_rs` 0.8.44, `imgref` 1.12.3, `kurbo` 0.13.1, `polycool` 0.4.0, `rustls-platform-verifier` 0.7.1, `serialize-to-javascript` 0.1.2, `siphasher` 1.0.4, `sys-locale` 0.3.2, `tinyvec` 1.13.3, `unicode-linebreak` 0.1.5, `utf_types` 1.0.0, `utf8_iter` 1.1.0, `zeroize` 1.9.2, `zune-core` 0.5.4, `zune-jpeg` 0.5.15
+`embed_plist` 1.2.2, `encoding_rs` 0.8.44, `imgref` 1.12.3, `kurbo` 0.13.1, `polycool` 0.4.0, `rustls-platform-verifier` 0.7.1, `serialize-to-javascript` 0.1.2, `siphasher` 1.0.5, `sys-locale` 0.3.2, `tinyvec` 1.13.3, `unicode-linebreak` 0.1.5, `utf_types` 1.0.0, `utf8_iter` 1.1.0, `zeroize` 1.9.2, `zune-core` 0.5.5, `zune-jpeg` 0.5.17
 
 ```text
 Apache License
@@ -5211,7 +5211,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 80
 
-`getrandom` 0.2.17, `getrandom` 0.3.4, `getrandom` 0.4.3
+`getrandom` 0.2.17, `getrandom` 0.3.4, `getrandom` 0.4.4
 
 ```text
 Apache License
@@ -5485,7 +5485,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 83
 
-`getrandom` 0.4.3
+`getrandom` 0.4.4
 
 ```text
 Copyright (c) 2018-2026 The rust-random Project Developers
@@ -5546,7 +5546,7 @@ SOFTWARE.
 
 ## Text 85
 
-`gimli` 0.34.0, `heck` 0.5.0, `unicode-bidi` 0.3.18, `unicode-segmentation` 1.13.3
+`gimli` 0.34.1, `heck` 0.5.0, `unicode-bidi` 0.3.18, `unicode-segmentation` 1.14.0
 
 ```text
 Copyright (c) 2015 The Rust Project Developers
@@ -6051,7 +6051,7 @@ THE SOFTWARE.
 
 ## Text 96
 
-`hyper-rustls` 0.27.10, `rustls` 0.23.48
+`hyper-rustls` 0.27.11, `rustls` 0.23.49
 
 ```text
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -6083,7 +6083,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 97
 
-`hyper-rustls` 0.27.10, `rustls` 0.23.48
+`hyper-rustls` 0.27.11, `rustls` 0.23.49
 
 ```text
 ISC License (ISC)
@@ -6105,7 +6105,7 @@ THIS SOFTWARE.
 
 ## Text 98
 
-`hyper-util` 0.1.21
+`hyper-util` 0.1.22
 
 ```text
 Copyright (c) 2023-2025 Sean McArthur
@@ -6131,7 +6131,7 @@ THE SOFTWARE.
 
 ## Text 99
 
-`hyper` 1.13.0, `unicase` 2.10.0
+`hyper` 1.13.1, `unicase` 2.10.0
 
 ```text
 Copyright (c) 2014-2026 Sean McArthur
@@ -6870,7 +6870,7 @@ SOFTWARE.
 
 ## Text 107
 
-`indexmap` 2.14.2
+`indexmap` 2.15.0
 
 ```text
 Copyright (c) 2016--2017
@@ -8572,7 +8572,7 @@ SOFTWARE.
 
 ## Text 132
 
-`mio` 1.2.5
+`mio` 1.2.6
 
 ```text
 Copyright (c) 2014 Carl Lerche and other MIO contributors
@@ -8598,7 +8598,7 @@ THE SOFTWARE.
 
 ## Text 133
 
-`moxcms` 0.8.1, `pxfm` 0.1.30
+`moxcms` 0.8.2, `pxfm` 0.2.2
 
 ```text
 Apache License
@@ -8806,7 +8806,7 @@ Apache License
 
 ## Text 134
 
-`moxcms` 0.8.1, `pxfm` 0.1.30
+`moxcms` 0.8.2, `pxfm` 0.2.2
 
 ```text
 Copyright (c) Radzivon Bartoshyk. All rights reserved.
@@ -9854,7 +9854,7 @@ SOFTWARE.
 
 ## Text 152
 
-`psl` 2.1.272
+`psl` 2.1.280
 
 ```text
 MIT License
@@ -10641,7 +10641,7 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ## Text 166
 
-`roxmltree` 0.21.2
+`roxmltree` 0.21.3
 
 ```text
 The MIT License (MIT)
@@ -11629,7 +11629,7 @@ SOFTWARE.
 
 ## Text 181
 
-`siphasher` 1.0.4
+`siphasher` 1.0.5
 
 ```text
 Copyright 2012-2016 The Rust Project Developers.
@@ -11643,7 +11643,7 @@ option.
 
 ## Text 182
 
-`siphasher` 1.0.4
+`siphasher` 1.0.5
 
 ```text
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -12139,7 +12139,7 @@ THE SOFTWARE.
 
 ## Text 193
 
-`swash` 0.2.10, `zeno` 0.3.3
+`swash` 0.2.11, `zeno` 0.3.3
 
 ```text
 Copyright (c) 2020 Chad Brokaw
@@ -12199,7 +12199,7 @@ SOFTWARE.
 
 ## Text 195
 
-`system-configuration-sys` 0.6.0, `system-configuration` 0.7.0
+`system-configuration-sys` 0.6.0, `system-configuration` 0.8.0
 
 ```text
 Copyright (c) 2024 Mullvad VPN AB
@@ -12284,7 +12284,7 @@ Creator: Person: Daniel Thompson-Yvetot
 
 ## Text 198
 
-`tar` 0.4.46
+`tar` 0.4.47
 
 ```text
 Copyright (c) The tar-rs Project Contributors
@@ -12734,7 +12734,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 207
 
-`tokio-util` 0.7.20, `tokio` 1.54.1
+`tokio-util` 0.7.20, `tokio` 1.54.2
 
 ```text
 MIT License
@@ -12826,7 +12826,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 210
 
-`tracing-core` 0.1.36, `tracing` 0.1.44
+`tracing-core` 0.1.37, `tracing` 0.1.45
 
 ```text
 Copyright (c) 2019 Tokio Contributors
@@ -14293,7 +14293,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 237
 
-`zune-core` 0.5.4, `zune-jpeg` 0.5.15
+`zune-core` 0.5.5, `zune-jpeg` 0.5.17
 
 ```text
 MIT License
@@ -14321,7 +14321,7 @@ SOFTWARE.
 
 ## Text 238
 
-`zune-core` 0.5.4, `zune-jpeg` 0.5.15
+`zune-core` 0.5.5, `zune-jpeg` 0.5.17
 
 ```text
 zlib License

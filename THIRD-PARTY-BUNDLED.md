@@ -42,7 +42,7 @@ also under About → Licence texts.
 | `block2` | 0.5.1 | MIT |
 | `block2` | 0.6.2 | MIT |
 | `brotli-decompressor` | 6.4.2 | BSD-3-Clause/MIT |
-| `brotli` | 9.1.5 | BSD-3-Clause AND MIT |
+| `brotli` | 9.1.6 | BSD-3-Clause AND MIT |
 | `bytemuck` | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | `byteorder-lite` | 0.1.0 | Unlicense OR MIT |
 | `byteorder` | 1.5.1 | Unlicense OR MIT |
@@ -50,12 +50,12 @@ also under About → Licence texts.
 | `cfb` | 0.14.0 | MIT |
 | `cfb` | 0.7.3 | MIT |
 | `cfg-if` | 1.0.5 | MIT OR Apache-2.0 |
-| `chrono` | 0.4.45 | MIT OR Apache-2.0 |
+| `chrono` | 0.4.46 | MIT OR Apache-2.0 |
 | `clipboard-win` | 5.5.0 | BSL-1.0 |
 | `clru` | 0.6.3 | MIT |
 | `color_quant` | 1.1.0 | MIT |
 | `const-field-offset` | 0.2.1 | MIT OR Apache-2.0 |
-| `cookie` | 0.18.3 | MIT OR Apache-2.0 |
+| `cookie` | 0.18.4 | MIT OR Apache-2.0 |
 | `core_detect` | 1.0.0 | MIT/Apache-2.0 |
 | `core-foundation-sys` | 0.8.7 | MIT OR Apache-2.0 |
 | `core-foundation` | 0.10.1 | MIT OR Apache-2.0 |
@@ -68,7 +68,7 @@ also under About → Licence texts.
 | `critical-section` | 1.2.0 | MIT OR Apache-2.0 |
 | `crossbeam-channel` | 0.5.17 | MIT OR Apache-2.0 |
 | `crossbeam-utils` | 0.8.23 | MIT OR Apache-2.0 |
-| `ctor` | 1.0.14 | Apache-2.0 OR MIT |
+| `ctor` | 1.0.15 | Apache-2.0 OR MIT |
 | `cursor-icon` | 1.2.0 | MIT OR Apache-2.0 OR Zlib |
 | `data-url` | 0.3.2 | MIT OR Apache-2.0 |
 | `deranged` | 0.5.9 | MIT OR Apache-2.0 |
@@ -82,7 +82,7 @@ also under About → Licence texts.
 | `embed_plist` | 1.2.2 | MIT OR Apache-2.0 |
 | `encoding_rs` | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause |
 | `equivalent` | 1.0.3 | Apache-2.0 OR MIT |
-| `erased-serde` | 0.4.11 | MIT OR Apache-2.0 |
+| `erased-serde` | 0.4.12 | MIT OR Apache-2.0 |
 | `errno` | 0.3.15 | MIT OR Apache-2.0 |
 | `error-code` | 3.4.0 | BSL-1.0 |
 | `euclid` | 0.22.14 | MIT OR Apache-2.0 |
@@ -111,9 +111,9 @@ also under About → Licence texts.
 | `futures-util` | 0.3.34 | MIT OR Apache-2.0 |
 | `getrandom` | 0.2.17 | MIT OR Apache-2.0 |
 | `getrandom` | 0.3.4 | MIT OR Apache-2.0 |
-| `getrandom` | 0.4.3 | MIT OR Apache-2.0 |
+| `getrandom` | 0.4.4 | MIT OR Apache-2.0 |
 | `gif` | 0.14.2 | MIT OR Apache-2.0 |
-| `gimli` | 0.34.0 | MIT OR Apache-2.0 |
+| `gimli` | 0.34.1 | MIT OR Apache-2.0 |
 | `glob` | 0.3.4 | MIT OR Apache-2.0 |
 | `global-hotkey` | 0.10.0 | Apache-2.0 OR MIT |
 | `h2` | 0.4.21 | MIT |
@@ -126,9 +126,9 @@ also under About → Licence texts.
 | `http-body` | 1.1.0 | MIT |
 | `http` | 1.6.0 | MIT OR Apache-2.0 |
 | `httparse` | 1.10.1 | MIT OR Apache-2.0 |
-| `hyper-rustls` | 0.27.10 | Apache-2.0 OR ISC OR MIT |
-| `hyper-util` | 0.1.21 | MIT |
-| `hyper` | 1.13.0 | MIT |
+| `hyper-rustls` | 0.27.11 | Apache-2.0 OR ISC OR MIT |
+| `hyper-util` | 0.1.22 | MIT |
+| `hyper` | 1.13.1 | MIT |
 | `i-slint-backend-selector` | 1.18.1 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 |
 | `i-slint-backend-winit` | 1.18.1 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 |
 | `i-slint-common` | 1.18.1 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 |
@@ -154,7 +154,7 @@ also under About → Licence texts.
 | `image` | 0.25.10 | MIT OR Apache-2.0 |
 | `imagesize` | 0.15.0 | MIT |
 | `imgref` | 1.12.3 | CC0-1.0 OR Apache-2.0 |
-| `indexmap` | 2.14.2 | Apache-2.0 OR MIT |
+| `indexmap` | 2.15.0 | Apache-2.0 OR MIT |
 | `infer` | 0.19.0 | MIT |
 | `infer` | 0.22.0 | MIT |
 | `interprocess` | 2.4.11 | 0BSD OR Apache-2.0 |
@@ -184,8 +184,8 @@ also under About → Licence texts.
 | `minisign-verify` | 0.3.2 | MIT |
 | `miniz_oxide` | 0.8.9 | MIT OR Zlib OR Apache-2.0 |
 | `miniz_oxide` | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
-| `mio` | 1.2.5 | MIT |
-| `moxcms` | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
+| `mio` | 1.2.6 | MIT |
+| `moxcms` | 0.8.2 | BSD-3-Clause OR Apache-2.0 |
 | `muda` | 0.19.3 | Apache-2.0 OR MIT |
 | `num-conv` | 0.2.2 | MIT OR Apache-2.0 |
 | `num-traits` | 0.2.19 | MIT OR Apache-2.0 |
@@ -231,9 +231,9 @@ also under About → Licence texts.
 | `potential_utf` | 0.1.6 | Unicode-3.0 |
 | `powerfmt` | 0.2.1 | MIT OR Apache-2.0 |
 | `psl-types` | 2.0.11 | MIT/Apache-2.0 |
-| `psl` | 2.1.272 | MIT/Apache-2.0 |
+| `psl` | 2.1.280 | MIT/Apache-2.0 |
 | `pulldown-cmark` | 0.13.6 | MIT |
-| `pxfm` | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
+| `pxfm` | 0.2.2 | BSD-3-Clause OR Apache-2.0 |
 | `quick-error` | 2.0.1 | MIT/Apache-2.0 |
 | `quick-xml` | 0.42.0 | MIT |
 | `raw-window-handle` | 0.6.2 | MIT OR Apache-2.0 OR Zlib |
@@ -246,14 +246,14 @@ also under About → Licence texts.
 | `resvg` | 0.48.1 | Apache-2.0 OR MIT |
 | `rgb` | 0.8.53 | MIT |
 | `ring` | 0.17.14 | Apache-2.0 AND ISC |
-| `roxmltree` | 0.21.2 | MIT OR Apache-2.0 |
+| `roxmltree` | 0.21.3 | MIT OR Apache-2.0 |
 | `rusqlite` | 0.43.0 | MIT |
 | `rustc-demangle` | 0.1.28 | MIT/Apache-2.0 |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | `rustls-pki-types` | 1.16.0 | MIT OR Apache-2.0 |
 | `rustls-platform-verifier` | 0.7.1 | MIT OR Apache-2.0 |
 | `rustls-webpki` | 0.103.17 | ISC |
-| `rustls` | 0.23.48 | Apache-2.0 OR ISC OR MIT |
+| `rustls` | 0.23.49 | Apache-2.0 OR ISC OR MIT |
 | `same-file` | 1.0.6 | Unlicense/MIT |
 | `scoped-tls-hkt` | 0.1.5 | MIT/Apache-2.0 |
 | `scopeguard` | 1.2.0 | MIT OR Apache-2.0 |
@@ -270,28 +270,28 @@ also under About → Licence texts.
 | `simd-adler32` | 0.3.10 | MIT |
 | `simdutf8` | 0.1.5 | MIT OR Apache-2.0 |
 | `simplecss` | 0.2.2 | Apache-2.0 OR MIT |
-| `siphasher` | 1.0.4 | MIT OR Apache-2.0 |
+| `siphasher` | 1.0.5 | MIT OR Apache-2.0 |
 | `skrifa` | 0.44.0 | MIT OR Apache-2.0 |
 | `slab` | 0.4.12 | MIT |
 | `slint` | 1.18.1 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 |
 | `slotmap` | 1.1.1 | Zlib |
 | `smallvec` | 1.16.6 | MIT OR Apache-2.0 |
 | `smol_str` | 0.2.2 | MIT OR Apache-2.0 |
-| `socket2` | 0.6.5 | MIT OR Apache-2.0 |
+| `socket2` | 0.6.7 | MIT OR Apache-2.0 |
 | `softbuffer` | 0.4.8 | MIT OR Apache-2.0 |
 | `stable_deref_trait` | 1.2.1 | MIT OR Apache-2.0 |
 | `strict-num` | 0.1.1 | MIT |
 | `strum` | 0.28.0 | MIT |
 | `subtle` | 2.6.1 | BSD-3-Clause |
 | `svgtypes` | 0.16.2 | Apache-2.0 OR MIT |
-| `swash` | 0.2.10 | Apache-2.0 OR MIT |
+| `swash` | 0.2.11 | Apache-2.0 OR MIT |
 | `sync_wrapper` | 1.0.3 | Apache-2.0 |
 | `sys-locale` | 0.3.2 | MIT OR Apache-2.0 |
 | `system-configuration-sys` | 0.6.0 | MIT OR Apache-2.0 |
-| `system-configuration` | 0.7.0 | MIT OR Apache-2.0 |
+| `system-configuration` | 0.8.0 | MIT OR Apache-2.0 |
 | `taffy` | 0.10.1 | MIT |
 | `tao` | 0.35.3 | Apache-2.0 |
-| `tar` | 0.4.46 | MIT OR Apache-2.0 |
+| `tar` | 0.4.47 | MIT OR Apache-2.0 |
 | `tauri-plugin-opener` | 2.5.5 | Apache-2.0 OR MIT |
 | `tauri-plugin-single-instance` | 2.4.5 | Apache-2.0 OR MIT |
 | `tauri-plugin-updater` | 2.12.0 | Apache-2.0 OR MIT |
@@ -309,7 +309,7 @@ also under About → Licence texts.
 | `tinyvec` | 1.13.3 | Zlib OR Apache-2.0 OR MIT |
 | `tokio-rustls` | 0.26.6 | MIT OR Apache-2.0 |
 | `tokio-util` | 0.7.20 | MIT |
-| `tokio` | 1.54.1 | MIT |
+| `tokio` | 1.54.2 | MIT |
 | `toml_datetime` | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
 | `toml_parser` | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 |
 | `toml_writer` | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 |
@@ -318,8 +318,8 @@ also under About → Licence texts.
 | `tower-layer` | 0.3.3 | MIT |
 | `tower-service` | 0.3.3 | MIT |
 | `tower` | 0.5.3 | MIT |
-| `tracing-core` | 0.1.36 | MIT |
-| `tracing` | 0.1.44 | MIT |
+| `tracing-core` | 0.1.37 | MIT |
+| `tracing` | 0.1.45 | MIT |
 | `tray-icon` | 0.24.2 | MIT OR Apache-2.0 |
 | `try-lock` | 0.2.5 | MIT |
 | `typeid` | 1.0.3 | MIT OR Apache-2.0 |
@@ -327,7 +327,7 @@ also under About → Licence texts.
 | `unicode-bidi` | 0.3.18 | MIT OR Apache-2.0 |
 | `unicode-linebreak` | 0.1.5 | Apache-2.0 |
 | `unicode-script` | 0.5.9 | MIT OR Apache-2.0 |
-| `unicode-segmentation` | 1.13.3 | MIT OR Apache-2.0 |
+| `unicode-segmentation` | 1.14.0 | MIT OR Apache-2.0 |
 | `unicode-vo` | 0.1.0 | MIT/Apache-2.0 |
 | `untrusted` | 0.9.0 | ISC |
 | `url` | 2.5.9 | MIT OR Apache-2.0 |
@@ -392,8 +392,8 @@ also under About → Licence texts.
 | `zerotrie` | 0.2.5 | Unicode-3.0 |
 | `zerovec` | 0.11.9 | Unicode-3.0 |
 | `zmij` | 1.0.23 | MIT |
-| `zune-core` | 0.5.4 | MIT OR Apache-2.0 OR Zlib |
-| `zune-jpeg` | 0.5.15 | MIT OR Apache-2.0 OR Zlib |
+| `zune-core` | 0.5.5 | MIT OR Apache-2.0 OR Zlib |
+| `zune-jpeg` | 0.5.17 | MIT OR Apache-2.0 OR Zlib |
 
 ## Drawn into the window
 
