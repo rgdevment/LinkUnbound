@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { CHROME, EDGE, MINE, ODD } from "../../tests/browsers";
+import { page } from "../../tests/page";
 import Form from "./Form";
 import { BLANK, type BrowserView, type Edit, rowsOf } from "./types";
 
@@ -23,15 +24,17 @@ function open(browser?: BrowserView, all: BrowserView[] = ALL) {
   const onSave = vi.fn();
   const onCancel = vi.fn();
   render(
-    <Form
-      initial={browser ? editOf(browser) : BLANK}
-      rows={rowsOf(browser)}
-      shown={browser?.shown_keys}
-      others={all.filter((b) => b.id !== browser?.id)}
-      detected={browser ? !browser.custom : false}
-      onSave={onSave}
-      onCancel={onCancel}
-    />,
+    page(
+      <Form
+        initial={browser ? editOf(browser) : BLANK}
+        rows={rowsOf(browser)}
+        shown={browser?.shown_keys}
+        others={all.filter((b) => b.id !== browser?.id)}
+        detected={browser ? !browser.custom : false}
+        onSave={onSave}
+        onCancel={onCancel}
+      />,
+    ),
   );
   return { onSave, onCancel };
 }
@@ -156,5 +159,42 @@ describe("browser form", () => {
     await userEvent.type(box, " ");
     expect(box).toHaveValue("");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("opens on the name", () => {
+    open();
+    expect(screen.getByLabelText("Nombre")).toHaveFocus();
+  });
+
+  it("saves once however many times Enter is pressed before the answer", async () => {
+    let answer: () => void = () => {};
+    const { onSave } = open(MINE);
+    onSave.mockReturnValue(new Promise<void>((done) => (answer = done)));
+    await userEvent.keyboard("{Enter}{Enter}");
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Guardar" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await act(async () => answer());
+    await userEvent.keyboard("{Enter}");
+    expect(onSave).toHaveBeenCalledTimes(2);
+  });
+
+  it("cancels on Escape without saving", async () => {
+    const { onSave, onCancel } = open(MINE);
+    await userEvent.keyboard("zz{Escape}");
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("lets Tab go through the key box without giving it a key", async () => {
+    const { onSave } = open(MINE);
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(screen.getByLabelText("Tecla en el selector")).toHaveFocus();
+    await userEvent.tab();
+    await userEvent.keyboard("{Shift>}{Tab}{Tab}{/Shift}{Enter}");
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ keys: { "": "" } }));
   });
 });

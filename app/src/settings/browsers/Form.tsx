@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Key, useWords, type Words } from "../../i18n";
+import { useFocusBack } from "../focus";
 import { Button, Input, Text } from "../parts";
 import { type BrowserView, type Edit, rowsOf } from "./types";
 
@@ -68,7 +69,8 @@ export default function Form({
   /// which program this is; the flag is not shown at all where detection knows it, and offered
   /// only for a family it could not place — the one case the person knows better.
   detected?: boolean;
-  onSave: (edit: Edit) => void;
+  /// Settled once the answer is in: until then a second Enter would send the same browser again.
+  onSave: (edit: Edit) => unknown;
   onCancel: () => void;
 }) {
   const t = useWords();
@@ -80,15 +82,26 @@ export default function Form({
   const [keys, setKeys] = useState<Record<string, string>>(initial.keys);
   const advancedAtFirst = Boolean(initial.args || initial.icon_path);
   const [helping, setHelping] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const first = useRef<HTMLInputElement>(null);
+  useFocusBack();
+  useEffect(() => first.current?.focus(), []);
   const ids = rows.map(([row]) => row);
   const problems = ids.map((row) => keyProblem(keys[row] ?? "", row, keys, ids, others, t));
 
   return (
     <form
       className="flex flex-col gap-2 border-hair px-3.5 py-3 not-first:border-t"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        onCancel();
+      }}
       onSubmit={(e) => {
         e.preventDefault();
-        onSave({
+        if (saving) return;
+        setSaving(true);
+        const saved = onSave({
           name,
           exe,
           args,
@@ -96,9 +109,12 @@ export default function Form({
           icon_path: icon || null,
           keys: Object.fromEntries(ids.map((row) => [row, keys[row] ?? ""])),
         });
+        const settled = () => setSaving(false);
+        Promise.resolve(saved).then(settled, settled);
       }}
     >
       <Input
+        ref={first}
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder={t("fieldName")}
@@ -228,7 +244,13 @@ export default function Form({
         </dl>
       )}
       <div className="flex gap-2">
-        <Button type="submit" kind="primary" small disabled={problems.some((p) => p !== null)}>
+        <Button
+          type="submit"
+          kind="primary"
+          small
+          disabled={problems.some((p) => p !== null)}
+          aria-disabled={saving}
+        >
           {t("save")}
         </Button>
         <Button kind="ghost" small onClick={onCancel}>

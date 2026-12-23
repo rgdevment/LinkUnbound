@@ -1,6 +1,7 @@
 /// The browsers the tests of this page share, and the stand-in for the backend that answers them.
 import { vi } from "vitest";
-import type { ProfileView } from "../settings/browsers/types";
+import { PALETTE } from "../settings/browsers/palette";
+import type { BrowserView, ProfileView } from "../settings/browsers/types";
 
 export const invoke = vi.fn();
 
@@ -113,3 +114,55 @@ export function answers(list: unknown[], overrides: Record<string, () => Promise
     return Promise.resolve(list);
   });
 }
+
+export const aProfile = (over: Partial<ProfileView> = {}): ProfileView => ({
+  id: "Default",
+  name: "Personal",
+  color: PALETTE[0],
+  color_from: "tabear",
+  initial: "P",
+  picture: null,
+  is_default: false,
+  hidden: false,
+  key: null,
+  ...over,
+});
+
+export const aBrowser = (over: Partial<BrowserView> = {}): BrowserView => ({
+  id: "google-chrome",
+  name: "Google Chrome",
+  short: "Chrome",
+  exe: "C:/Program Files/Google/Chrome/chrome.exe",
+  profiles: [],
+  profiles_from: "detection",
+  profiles_file: null,
+  private: true,
+  custom: false,
+  hidden: false,
+  icon: null,
+  args: "",
+  private_flag: null,
+  icon_path: null,
+  profile_names: [],
+  keys: {},
+  shown_keys: {},
+  hidden_profiles: [],
+  profiles_guarded: null,
+  ...over,
+});
+
+export const PERSONAL = aProfile({ is_default: true, key: "1" });
+export const WORK = aProfile({ id: "Profile 1", name: "Trabajo", initial: "T", key: "W" });
+export const TWO = aBrowser({ profiles: [PERSONAL, WORK] });
+export const KEYED = aBrowser({
+  profiles: [PERSONAL, WORK],
+  profile_names: [
+    ["Default", "Personal"],
+    ["Profile 1", "Trabajo"],
+  ],
+  keys: { "Profile 1": "W" },
+  shown_keys: { Default: "1", "Profile 1": "W" },
+  args: "--x",
+  private_flag: "--incognito",
+  icon_path: "C:/i.png",
+});

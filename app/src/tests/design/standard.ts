@@ -587,13 +587,7 @@ export const EXCEPTIONS: Exception[] = [
     why: "a profile's initial on that colour, a drawing with the name written beside it",
   },
   {
-    file: "settings/browsers/Detail.tsx",
-    tag: "style={profile.color",
-    allows: ["style", "text-sm", "font-semibold", "text-white", "text"],
-    why: "a profile's initial on the colour its browser gives it",
-  },
-  {
-    file: "settings/browsers/Detail.tsx",
+    file: "settings/browsers/Profiles.tsx",
     tag: "profilesColorChange",
     allows: ["<button>"],
     why: "the button is the profile's own picture",
@@ -603,23 +597,6 @@ export const EXCEPTIONS: Exception[] = [
     tag: "-ml-1",
     allows: ["shadow-[0_0_0_2px_var(--card)]", "box"],
     why: "a ring of the card's colour parts one picture from the next",
-  },
-  {
-    file: "settings/browsers/List.tsx",
-    tag: "style={{ background: profile.color }}",
-    allows: ["style", "text-xs", "font-bold", "text-white", "text", "box"],
-    why: "a profile's initial on the colour its browser gives it",
-  },
-  {
-    file: "settings/browsers/List.tsx",
-    tag: "{...carry(b)}",
-    allows: [
-      "spread",
-      "shadow-[inset_0_2px_0_var(--brand)]",
-      "shadow-[inset_0_-2px_0_var(--brand)]",
-      "box",
-    ],
-    why: "a row that is dragged, with a line where it would land",
   },
   {
     file: "settings/rules/RuleForm.tsx",

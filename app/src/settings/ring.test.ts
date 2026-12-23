@@ -41,6 +41,12 @@ describe("the focus ring", () => {
     );
   });
 
+  it("comes whole into view with what it goes around", () => {
+    const [, body] = css.match(/\n:focus-visible,[^{]*\{([^{}]*)\}/) ?? [];
+    const px = (name: string) => Number(body?.match(new RegExp(`${name}: (\\d+)px`))?.[1]);
+    expect(px("scroll-margin")).toBeGreaterThanOrEqual(px("outline") + px("outline-offset"));
+  });
+
   it("is drawn by the sheet alone: no piece draws or takes away its own", () => {
     const own = Object.entries(sources).filter(([, text]) => /outline-|outline:/.test(text));
     expect(own.map(([file]) => file)).toEqual([]);

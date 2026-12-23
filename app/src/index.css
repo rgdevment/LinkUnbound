@@ -89,6 +89,8 @@ option {
 [data-ring="next"]:focus-visible + * {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
+  /* What scrolls into view brings its ring along. */
+  scroll-margin: 6px;
 }
 [data-ring="frame"]:focus-visible {
   outline: none;

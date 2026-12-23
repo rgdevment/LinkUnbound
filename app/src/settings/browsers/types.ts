@@ -50,6 +50,14 @@ export type Edit = {
   keys: Record<string, string>;
 };
 
+/// Sends a change and says whether it was done; what was refused is said by the page.
+export type Run = (command: string, params?: Record<string, unknown>) => Promise<boolean>;
+
+/// Fails when the change was refused, which is how a sorted list knows its row did not move.
+export async function orRefused(done: Promise<boolean>): Promise<void> {
+  if (!(await done)) throw new Error("refused");
+}
+
 export const BLANK: Edit = {
   name: "",
   exe: "",
@@ -63,4 +71,19 @@ export const BLANK: Edit = {
 /// browser itself under "" when it has none.
 export function rowsOf(browser?: BrowserView): [string, string][] {
   return browser?.profile_names.length ? browser.profile_names : [["", ""]];
+}
+
+/// Everything an update carries, as the browser has it now: saving one field keeps the others,
+/// since the update replaces them all.
+export function editOf(browser: BrowserView): Edit {
+  return {
+    name: browser.name,
+    exe: browser.exe,
+    args: browser.args,
+    private_flag: browser.private_flag,
+    icon_path: browser.icon_path,
+    keys: Object.fromEntries(
+      rowsOf(browser).map(([row]) => [row, (browser.keys[row] ?? "").toUpperCase()]),
+    ),
+  };
 }

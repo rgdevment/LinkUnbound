@@ -1,28 +1,27 @@
 import { invoke } from "@tauri-apps/api/core";
-import { type DragEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSpoken, useWords, type Words } from "../../i18n";
 import { saidPlainly } from "../../refusal";
-import { BrowserIcon } from "../DestinationFace";
+import { BrowserIcon, ProfileFace } from "../DestinationFace";
+import { returnTo, type Spot, spotOf } from "../focus";
+import KeepFocus from "../KeepFocus";
 import {
   Button,
   Card,
   Choice,
   IconButton,
-  Kbd,
-  Line,
   PageHead,
   Problem,
   Section,
-  Strong,
-  Success,
   Switch,
-  Tag,
   Text,
 } from "../parts";
 import { setGrouped, showAll } from "../profiles";
+import Sorting, { Grip, SortRow } from "../Sorting";
+import { useToast } from "../Toasts";
 import Detail from "./Detail";
 import Form from "./Form";
-import { BLANK, type BrowserView, type ProfileView, rowsOf } from "./types";
+import { BLANK, type BrowserView, type Edit, orRefused, type ProfileView, rowsOf } from "./types";
 
 type Layout = "grouped" | "separate";
 
@@ -33,26 +32,42 @@ const LAYOUTS: { id: Layout; label: "browsersGrouped" | "browsersSeparate" }[] =
 
 type Prefs = { prefs: { group_profiles?: boolean } };
 
-type Notice = { title: string; note: string };
+/// The order the picker hands its keys out in, `KEYS` in core.
+const KEYS = "123456789QWERTYASDFGHZXCVBN";
 
 /// The keys this browser takes in the picker, in order: one per profile shown, or its own.
 function keysOf(browser: BrowserView): string[] {
-  if (browser.hidden) return [];
   const profiles = browser.profiles;
   if (profiles.length === 0) return browser.shown_keys[""] ? [browser.shown_keys[""]] : [];
   return profiles.flatMap((p) => (!p.hidden && p.key ? [p.key] : []));
 }
 
-function describe(browser: BrowserView, t: Words): string {
-  if (browser.custom) return `${t("browserMine")} · ${browser.exe}`;
-  const profiles = browser.profiles;
+/// «teclas 1 a 4» only when every key between the two is the browser's; otherwise each one.
+function sayKeys(keys: string[], t: Words): string | null {
+  if (keys.length === 0) return null;
+  if (keys.length === 1) return t("browsersKey", { key: keys[0] });
+  if (KEYS.includes(keys.join("")))
+    return t("browsersKeysRange", { first: keys[0], last: keys[keys.length - 1] });
+  return t("browsersKeys", { keys: keys.join(", ") });
+}
+
+function sayProfiles({ custom, profiles }: BrowserView, t: Words): string | null {
+  const count = profiles.length;
+  if (count === 0) return custom ? null : t("browsersSingleProfile");
   const shown = profiles.filter((p) => !p.hidden).length;
-  return [
-    profiles.length
-      ? t("browsersProfilesShown", { shown, count: profiles.length })
-      : t("browsersSingleProfile"),
-    browser.private ? t("browsersPrivateYes") : t("browsersPrivateNo"),
-  ].join(" · ");
+  return shown === count ? t("profiles", { count }) : t("browsersProfilesShown", { shown, count });
+}
+
+function describe(browser: BrowserView, t: Words): string {
+  const said = browser.hidden
+    ? [t("browsersHidden")]
+    : [
+        sayProfiles(browser, t),
+        sayKeys(keysOf(browser), t),
+        browser.private ? null : t("browsersPrivateNo"),
+      ];
+  const whole = browser.custom ? [t("browserMine"), ...said, browser.exe] : said;
+  return whole.filter((one) => one !== null).join(" · ");
 }
 
 /// Each avatar sits over the next, so the one before keeps its letter whole and the next only
@@ -64,78 +79,114 @@ function Avatar({ profile, above }: { profile: ProfileView; above: number }) {
       className="relative -ml-1 h-[22px] w-[22px] shrink-0 rounded-full bg-card shadow-[0_0_0_2px_var(--card)] first:ml-0"
       style={{ zIndex: above }}
     >
-      {profile.picture ? (
-        <img
-          src={profile.picture}
-          alt=""
-          className={`h-full w-full rounded-full object-cover ${profile.hidden ? "opacity-35" : ""}`}
-        />
-      ) : (
-        <span
-          className={`grid h-full w-full place-items-center rounded-full text-xs font-bold text-white ${profile.hidden ? "opacity-35" : ""}`}
-          style={{ background: profile.color }}
-        >
-          {profile.initial}
-        </span>
-      )}
+      <span className={`block ${profile.hidden ? "opacity-35" : ""}`}>
+        <ProfileFace profile={profile} size={22} />
+      </span>
     </span>
   );
 }
 
-const ROW =
-  "group flex cursor-grab items-center gap-3 border-hair px-3.5 py-[11px] min-h-[52px] transition-[opacity,box-shadow] duration-150 not-first:border-t active:cursor-grabbing";
+function Chevron() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={16}
+      height={16}
+      aria-hidden="true"
+      className="fill-none stroke-current"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  );
+}
 
-const LANDS_BEFORE = "shadow-[inset_0_2px_0_var(--brand)]";
-const LANDS_AFTER = "shadow-[inset_0_-2px_0_var(--brand)]";
-
-type Landing = { id: string; after: boolean };
+function Row({
+  browser: b,
+  onShow,
+  onOpen,
+}: {
+  browser: BrowserView;
+  onShow: (shown: boolean) => void;
+  onOpen: (from: HTMLElement) => void;
+}) {
+  const t = useWords();
+  const said = describe(b, t);
+  return (
+    <SortRow id={b.id}>
+      <Grip label={t("sortHandle", { name: b.name })} />
+      <span className={b.hidden ? "opacity-50" : ""}>
+        <BrowserIcon src={b.icon} />
+      </span>
+      <div className={`min-w-0 flex-1 ${b.hidden ? "opacity-50" : ""}`}>
+        <Text kind="title" className="truncate">
+          {b.name}
+        </Text>
+        <Text kind="note" className="mt-px truncate" title={said}>
+          {said}
+        </Text>
+      </div>
+      {b.profiles.length > 0 && (
+        <span className="isolate flex shrink-0" aria-hidden="true">
+          {b.profiles.map((p, at) => (
+            <Avatar key={p.id} profile={p} above={b.profiles.length - at} />
+          ))}
+        </span>
+      )}
+      <Switch on={!b.hidden} label={t("browserShow", { browser: b.name })} onChange={onShow} />
+      <IconButton
+        data-part="open"
+        aria-label={t("browsersOpen", { browser: b.name })}
+        onClick={(event) => onOpen(event.currentTarget)}
+      >
+        <Chevron />
+      </IconButton>
+    </SortRow>
+  );
+}
 
 export default function Browsers() {
   const t = useWords();
   const language = useSpoken();
+  const toast = useToast();
   const [list, setList] = useState<BrowserView[] | null>(null);
   const [grouped, setGroupedHere] = useState(true);
   const [problem, setProblem] = useState<string | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
-  /// The browser whose form is open, or "new" for one being added.
-  const [editing, setEditing] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   /// The browser whose own screen is open in place of the list.
   const [open, setOpen] = useState<string | null>(null);
   const [looking, setLooking] = useState(false);
-  const [carried, setCarried] = useState<string | null>(null);
-  const [landing, setLanding] = useState<Landing | null>(null);
-  /// The arrow last pressed, so focus stays on that browser once the list comes back: an arrow
-  /// that reaches an end turns off, and focus goes to the browser's other arrow instead.
-  const pressed = useRef<{ id: string; step: number } | null>(null);
-  const arrows = useRef(new Map<string, HTMLButtonElement>());
-  /// The browser whose screen was just closed, so focus goes back to the button that opened it.
-  const closed = useRef<string | null>(null);
+  /// The button that opened the browser's screen, for the focus to go back to it or near it.
+  const came = useRef<Spot | null>(null);
   /// Set once the person picks a layout, so a late first read cannot undo the pick.
   const picked = useRef(false);
 
-  const fail = useCallback(
-    (e: unknown) => {
-      pressed.current = null;
-      setProblem(saidPlainly(language, e));
-    },
-    [language],
-  );
+  const fail = useCallback((e: unknown) => setProblem(saidPlainly(language, e)), [language]);
 
   const show = useCallback((next: BrowserView[]) => {
     setList(next);
     setProblem(null);
-    setNotice(null);
-    setEditing(null);
   }, []);
 
+  /// Whether it was done, once it is known: what was refused is already said here.
   const run = useCallback(
-    (command: string, params: Record<string, unknown> = {}) => {
-      void invoke<BrowserView[]>(command, params).then(show).catch(fail);
-    },
+    (command: string, params: Record<string, unknown> = {}): Promise<boolean> =>
+      invoke<BrowserView[]>(command, params).then(
+        (next) => {
+          show(next);
+          return true;
+        },
+        (e: unknown) => {
+          fail(e);
+          return false;
+        },
+      ),
     [show, fail],
   );
 
-  useEffect(() => run("browsers_list"), [run]);
+  useEffect(() => void run("browsers_list"), [run]);
 
   // Grouped unless the person said otherwise, the way the picker reads it.
   useEffect(() => {
@@ -146,102 +197,42 @@ export default function Browsers() {
       .catch(fail);
   }, [fail]);
 
-  useEffect(() => {
-    const was = pressed.current;
-    if (!list || !was) return;
-    pressed.current = null;
-    const same = arrows.current.get(`${was.id}:${was.step}`);
-    const other = arrows.current.get(`${was.id}:${-was.step}`);
-    (same && !same.disabled ? same : other)?.focus();
-  }, [list]);
+  const opened = open ? list?.find((b) => b.id === open) : undefined;
 
   // A browser gone since its screen opened, after a rescan or a removal there, takes the list back.
   useEffect(() => {
-    if (open && list && !list.some((b) => b.id === open)) setOpen(null);
-  }, [list, open]);
+    if (open && !opened) setOpen(null);
+  }, [open, opened]);
 
-  useEffect(() => {
-    const was = closed.current;
-    if (open || !was) return;
-    closed.current = null;
-    arrows.current.get(`${was}:open`)?.focus();
-  }, [open]);
-
-  const arrow = (id: string, step: number | "open") => (button: HTMLButtonElement | null) => {
-    if (button) arrows.current.set(`${id}:${step}`, button);
-    else arrows.current.delete(`${id}:${step}`);
-  };
+  const listed = opened === undefined;
+  useLayoutEffect(() => {
+    if (!listed || !came.current) return;
+    returnTo(came.current);
+    came.current = null;
+  }, [listed]);
 
   if (list === null) return <PageHead title={t("navBrowsers")} note={t("browsersIntro")} />;
 
-  const opened = open ? list.find((b) => b.id === open) : undefined;
   if (opened)
     return (
       <Detail
+        key={opened.id}
         browser={opened}
         run={run}
         others={list.filter((o) => o.id !== opened.id)}
         problem={problem}
-        onBack={() => {
-          closed.current = opened.id;
-          setOpen(null);
-        }}
+        onBack={() => setOpen(null)}
       />
     );
-
-  /// Swaps a browser with the one beside it. Detected and added browsers share one list, on
-  /// screen as in the picker, so one added by hand can go above any detected one.
-  const move = (at: number, step: number) => {
-    const order = list.map((b) => b.id);
-    if (!order[at + step]) return;
-    pressed.current = { id: order[at], step };
-    [order[at], order[at + step]] = [order[at + step], order[at]];
-    run("browsers_reorder", { ids: order });
-  };
-
-  const land = (id: string, { id: target, after }: Landing) => {
-    const order = list.map((b) => b.id).filter((o) => o !== id);
-    order.splice(order.indexOf(target) + (after ? 1 : 0), 0, id);
-    if (order.every((o, i) => o === list[i]?.id)) return;
-    run("browsers_reorder", { ids: order });
-  };
-
-  const letGo = () => {
-    setCarried(null);
-    setLanding(null);
-  };
-
-  const carry = (b: BrowserView) => ({
-    draggable: true,
-    onDragStart: (e: DragEvent<HTMLDivElement>) => {
-      e.dataTransfer?.setData("text/plain", b.id);
-      if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
-      setCarried(b.id);
-    },
-    onDragEnd: letGo,
-    onDragOver: (e: DragEvent<HTMLDivElement>) => {
-      if (!carried || carried === b.id) return;
-      e.preventDefault();
-      const box = e.currentTarget.getBoundingClientRect();
-      const after = e.clientY > box.top + box.height / 2;
-      if (landing?.id !== b.id || landing.after !== after) setLanding({ id: b.id, after });
-    },
-    onDrop: (e: DragEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      if (carried && landing) land(carried, landing);
-      letGo();
-    },
-  });
 
   /// Looks again without bringing back what was hidden: «Mostrar todo» is the one that does.
   const lookAgain = () => {
     setLooking(true);
-    setNotice(null);
     void invoke<{ added?: number; removed?: number } | null>("maintenance_rescan")
       .then((said) =>
         invoke<BrowserView[]>("browsers_list").then((next) => {
           show(next);
-          setNotice({
+          toast({
             title: t("browsersScanDone"),
             note: t("browsersScanResult", { added: said?.added ?? 0, gone: said?.removed ?? 0 }),
           });
@@ -252,11 +243,10 @@ export default function Browsers() {
   };
 
   const bringAllBack = () => {
-    setNotice(null);
     void showAll<BrowserView[]>()
       .then((next) => {
         show(next);
-        setNotice({ title: t("browsersShowAllDone"), note: t("browsersShowAllNote") });
+        toast({ title: t("browsersShowAllDone"), note: t("browsersShowAllNote") });
       })
       .catch(fail);
   };
@@ -273,148 +263,102 @@ export default function Browsers() {
       });
   };
 
+  const add = async (edit: Edit) => {
+    if (await run("browsers_add", { edit })) setAdding(false);
+  };
+
   const detectedNone = list.every((b) => b.custom);
   const anyHidden = list.some((b) => b.hidden || b.profiles.some((p) => p.hidden));
 
   return (
     <>
       <PageHead title={t("navBrowsers")} note={t("browsersIntro")}>
-        <Button disabled={looking} onClick={lookAgain}>
+        <Button kind="ghost" aria-disabled={looking} onClick={lookAgain}>
           {t("browsersRescan")}
         </Button>
-        <Button kind="primary" onClick={() => setEditing("new")}>
+        <Button
+          kind="primary"
+          onClick={(event) => {
+            // WebKit does not focus a clicked button, and the form returns to where focus was.
+            event.currentTarget.focus();
+            setAdding(true);
+          }}
+        >
           {t("browsersAdd")}
         </Button>
       </PageHead>
 
-      {problem && <Problem>{problem}</Problem>}
-
-      {notice && (
-        <Success role="status">
-          <Strong>{notice.title}</Strong> · {notice.note}
-        </Success>
-      )}
-
-      <Section title={t("browsersLayoutTitle")}>
-        <Card>
-          <Line
-            title={t("browsersGroupTitle")}
-            note={grouped ? t("browsersGroupOn") : t("browsersGroupOff")}
-          >
-            <Choice
-              options={LAYOUTS}
-              value={grouped ? "grouped" : "separate"}
-              label={t("browsersGroupTitle")}
-              onPick={layOut}
-            />
-          </Line>
-          <Line title={t("browsersShortTitle")} note={t("browsersShortNote")}>
-            <Tag tone="good">{t("browsersShortAlways")}</Tag>
-          </Line>
-        </Card>
-      </Section>
+      {problem && <Problem role="alert">{problem}</Problem>}
 
       <Section
         title={t("browsersHere")}
         aside={
           <>
-            {anyHidden && (
-              <Button kind="ghost" small onClick={bringAllBack}>
-                {t("browsersShowAll")}
-              </Button>
-            )}
-            <Button kind="ghost" small onClick={() => void invoke("picker_preview").catch(fail)}>
-              {t("browsersSeeInPicker")}
-            </Button>
+            <KeepFocus>
+              {anyHidden && (
+                <Button kind="ghost" small onClick={bringAllBack}>
+                  {t("browsersShowAll")}
+                </Button>
+              )}
+            </KeepFocus>
+            <fieldset
+              aria-label={t("browsersGroupTitle")}
+              title={grouped ? t("browsersGroupOn") : t("browsersGroupOff")}
+            >
+              <Choice
+                options={LAYOUTS}
+                value={grouped ? "grouped" : "separate"}
+                label={t("browsersGroupTitle")}
+                onPick={layOut}
+              />
+            </fieldset>
           </>
         }
       >
         <Card>
-          {list.map((b, at) => {
-            const keys = keysOf(b);
-            return (
-              <div
-                key={b.id}
-                {...carry(b)}
-                className={`${ROW} ${carried === b.id ? "opacity-40" : ""} ${landing?.id === b.id ? (landing.after ? LANDS_AFTER : LANDS_BEFORE) : ""}`}
-              >
-                <span className={b.hidden ? "opacity-50" : ""}>
-                  <BrowserIcon src={b.icon} />
-                </span>
-                <div className={`min-w-0 flex-1 ${b.hidden ? "opacity-50" : ""}`}>
-                  <Text kind="title" className="truncate">
-                    {b.name}
-                  </Text>
-                  <Text kind="note" className="mt-px truncate">
-                    {describe(b, t)}
-                  </Text>
-                </div>
-                {b.profiles.length > 0 && (
-                  <span className="isolate flex shrink-0" aria-hidden="true">
-                    {b.profiles.map((p, at) => (
-                      <Avatar key={p.id} profile={p} above={b.profiles.length - at} />
-                    ))}
-                  </span>
-                )}
-                <span title={t("browsersShortTip")} className="max-w-32 truncate">
-                  <Tag>{b.short}</Tag>
-                </span>
-                {keys.length > 0 && (
-                  <Kbd title={keys.join(" ")}>
-                    {keys.length > 1 ? `${keys[0]}–${keys[keys.length - 1]}` : keys[0]}
-                  </Kbd>
-                )}
-                <span className="flex shrink-0 gap-px">
-                  <IconButton
-                    aria-label={t("browserUp", { browser: b.name })}
-                    disabled={at === 0}
-                    ref={arrow(b.id, -1)}
-                    onClick={() => move(at, -1)}
-                  >
-                    ↑
-                  </IconButton>
-                  <IconButton
-                    aria-label={t("browserDown", { browser: b.name })}
-                    disabled={at === list.length - 1}
-                    ref={arrow(b.id, 1)}
-                    onClick={() => move(at, 1)}
-                  >
-                    ↓
-                  </IconButton>
-                </span>
-                <Switch
-                  on={!b.hidden}
-                  label={t("browserShow", { browser: b.name })}
-                  onChange={(next) => run("browsers_set_hidden", { id: b.id, hidden: !next })}
-                />
-                <IconButton
-                  aria-label={t("browsersOpen", { browser: b.name })}
-                  ref={arrow(b.id, "open")}
-                  onClick={() => {
-                    setEditing(null);
+          {list.length > 0 && (
+            <Sorting
+              label={t("browsersHere")}
+              rows={list}
+              onOrder={(ids) => orRefused(run("browsers_reorder", { ids }))}
+            >
+              {list.map((b) => (
+                <Row
+                  key={b.id}
+                  browser={b}
+                  onShow={(shown) => void run("browsers_set_hidden", { id: b.id, hidden: !shown })}
+                  onOpen={(from) => {
+                    came.current = spotOf(from);
+                    setAdding(false);
                     setOpen(b.id);
                   }}
-                >
-                  ›
-                </IconButton>
-              </div>
-            );
-          })}
+                />
+              ))}
+            </Sorting>
+          )}
           {detectedNone && (
             <Text kind="note" className="border-hair px-3.5 py-4 text-center not-first:border-t">
               {t("browsersNone")}
             </Text>
           )}
-          {editing === "new" && (
+          {adding && (
             <Form
               initial={BLANK}
               rows={rowsOf()}
               others={list}
-              onCancel={() => setEditing(null)}
-              onSave={(edit) => run("browsers_add", { edit })}
+              onCancel={() => setAdding(false)}
+              onSave={add}
             />
           )}
         </Card>
+        <Button
+          kind="ghost"
+          small
+          className="self-start"
+          onClick={() => void invoke("picker_preview").catch(fail)}
+        >
+          {t("browsersSeeInPicker")}
+        </Button>
       </Section>
     </>
   );
