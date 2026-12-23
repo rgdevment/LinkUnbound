@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Settings from "../Settings";
 import About from "./About";
 import { downloadPage, type Ready, type Underway } from "./update";
 
@@ -15,6 +16,7 @@ vi.mock("@tauri-apps/plugin-opener", () => ({
   },
 }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }));
 
 const BUILD = {
   version: "2.0.0",
@@ -137,7 +139,6 @@ describe("about", () => {
       "Tisty",
       "CoPanda",
       "Abrir el repositorio",
-      "Informar de un problema",
     ]) {
       await userEvent.click(screen.getByRole("button", { name: new RegExp(name) }));
     }
@@ -148,8 +149,33 @@ describe("about", () => {
       "https://www.tisty.app/",
       "https://www.copanda.app/",
       "https://github.com/rgdevment/LinkUnbound",
-      "https://github.com/rgdevment/LinkUnbound/issues",
     ]);
+  });
+
+  it("puts the version card first, above every way to give", async () => {
+    show();
+    const version = await screen.findByText("2.0.0");
+    const name = screen.getByRole("heading", { name: "TaBear" });
+    const support = screen.getByRole("heading", { name: "Apoyar a TaBear" });
+    const look = screen.getByRole("button", { name: "Buscar ahora" });
+    const follows = (first: Node, then: Node) =>
+      Boolean(first.compareDocumentPosition(then) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(name, version)).toBe(true);
+    expect(follows(version, support)).toBe(true);
+    expect(follows(look, support)).toBe(true);
+    for (const one of screen.getAllByRole("button")) {
+      if (one !== look) expect(follows(look, one)).toBe(true);
+    }
+  });
+
+  it("sends a problem to Maintenance instead of the browser", async () => {
+    show();
+    const report = screen.getByRole("button", { name: /Informar de un problema/ });
+    expect(report).toHaveTextContent("Mantenimiento");
+    await userEvent.click(report);
+    expect(window.location.hash).toBe("#care");
+    expect(opened).toEqual([]);
+    window.location.hash = "";
   });
 
   it("says what the copy is before asking anything of the reader", async () => {
@@ -192,10 +218,16 @@ describe("about", () => {
     answers({ update_ready: () => new Promise<Ready>((give) => (answer = give)) });
     show();
 
-    await userEvent.click(screen.getByRole("button", { name: "Buscar ahora" }));
+    const look = screen.getByRole("button", { name: "Buscar ahora" });
+    await userEvent.tab();
+    expect(look).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
     expect(invoke).toHaveBeenCalledWith("update_ready", { pressed: true });
     expect(screen.getByText("Buscando…")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Buscar ahora" })).toBeDisabled();
+    expect(look).toHaveAttribute("aria-disabled", "true");
+    expect(look).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(invoke.mock.calls.filter(([cmd]) => cmd === "update_ready")).toHaveLength(1);
 
     answer(NEWER);
     expect(await screen.findByText("Versión 2.1.0 disponible")).toBeInTheDocument();
@@ -479,76 +511,6 @@ describe("about", () => {
     cleanup();
     expect(screen.queryByText(/GPL-3.0/)).toBeNull();
   });
-
-  /// The report is meant to be pasted into a public issue, so the screen has to
-  /// promise what the core actually redacts.
-  it("saves a report and says where it landed", async () => {
-    answers({
-      report_save: () => Promise.resolve("C:/Users/x/Desktop/tabear-report-2026-12-08.txt"),
-    });
-    show();
-    await userEvent.click(await screen.findByRole("button", { name: "Guardar informe…" }));
-    expect(invoke).toHaveBeenCalledWith("report_save");
-    expect(await screen.findByText(/tabear-report-2026-12-08\.txt/)).toBeInTheDocument();
-  });
-
-  it("saves the report without asking, since it destroys nothing", async () => {
-    show();
-    await userEvent.click(await screen.findByRole("button", { name: "Guardar informe…" }));
-    expect(screen.queryByRole("alertdialog")).toBeNull();
-  });
-
-  it("says a refusal instead of leaving the report looking saved", async () => {
-    answers({ report_save: () => Promise.reject("the folder refused the write") });
-    show();
-    await userEvent.click(await screen.findByRole("button", { name: "Guardar informe…" }));
-    expect(await screen.findByText(/folder refused/)).toBeInTheDocument();
-    expect(screen.queryByText(/Guardado en/)).toBeNull();
-  });
-
-  it("shows the report as text, and hides it when pressed again", async () => {
-    answers({ report_text: () => Promise.resolve("TaBear report, format 1\napp: 2.0.0") });
-    show();
-    const button = await screen.findByRole("button", { name: "Ver informe" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-
-    await userEvent.click(button);
-    expect(invoke).toHaveBeenCalledWith("report_text");
-    const pre = await screen.findByText(/TaBear report, format 1/);
-    expect(pre.tagName).toBe("PRE");
-    expect(pre).toHaveTextContent("app: 2.0.0");
-
-    await userEvent.click(await screen.findByRole("button", { name: "Ocultar informe" }));
-    expect(screen.queryByText(/TaBear report, format 1/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Ver informe" })).toBeInTheDocument();
-  });
-
-  it("says a refusal when the report cannot be shown", async () => {
-    answers({ report_text: () => Promise.reject("the log is unreadable") });
-    show();
-    await userEvent.click(await screen.findByRole("button", { name: "Ver informe" }));
-    expect(await screen.findByText(/log is unreadable/)).toBeInTheDocument();
-    expect(screen.queryByText(/TaBear report, format 1/)).toBeNull();
-  });
-
-  it("copies the report through the app and says it was copied", async () => {
-    const copy = vi.fn(() => Promise.resolve());
-    answers({ report_copy: copy });
-    show();
-    expect(screen.queryByText("Copiado. Pégalo en el issue.")).toBeNull();
-
-    await userEvent.click(await screen.findByRole("button", { name: "Copiar informe" }));
-    expect(invoke).toHaveBeenCalledWith("report_copy");
-    expect(await screen.findByText("Copiado. Pégalo en el issue.")).toBeInTheDocument();
-  });
-
-  it("says a refusal instead of claiming the report was copied", async () => {
-    answers({ report_copy: () => Promise.reject("the clipboard is busy") });
-    show();
-    await userEvent.click(await screen.findByRole("button", { name: "Copiar informe" }));
-    expect(await screen.findByText(/clipboard is busy/)).toBeInTheDocument();
-    expect(screen.queryByText("Copiado. Pégalo en el issue.")).toBeNull();
-  });
 });
 
 describe("third-party notices", () => {
@@ -770,5 +732,36 @@ describe("about on Linux", () => {
       "no se dio la contraseña o el sistema no pudo pedirla",
     );
     expect(screen.getByRole("button", { name: "Descargar desde la web" })).toBeInTheDocument();
+  });
+});
+
+describe("reporting a problem from the window", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+    answers({
+      prefs_get: () => Promise.resolve({ prefs: {}, language: "es" }),
+      system_state: () => new Promise(() => {}),
+      browsers_list: () => Promise.resolve([]),
+      rules_list: () => Promise.resolve([]),
+    });
+  });
+  afterEach(() => {
+    window.location.hash = "";
+  });
+
+  it("shows Maintenance with the focus on its title, and does so again later", async () => {
+    render(<Settings />);
+    for (const round of [1, 2]) {
+      await userEvent.click(await screen.findByRole("button", { name: "Acerca de" }));
+      const report = await screen.findByRole("button", { name: /Informar de un problema/ });
+      report.focus();
+      await userEvent.keyboard("{Enter}");
+      const title = await screen.findByRole("heading", { name: "Mantenimiento" });
+      await waitFor(() => expect(title, `round ${round}`).toHaveFocus());
+      expect(screen.getByRole("button", { name: "Mantenimiento" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    }
   });
 });
