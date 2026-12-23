@@ -77,6 +77,8 @@ export global HeadRoom {
     // «Recordar»: what the choice is about to do, over the segmented track.
     out property <length> foot: 74px * Measures.grow;
     out property <length> track: 32px * Measures.grow;
+    // The keys that Keys lists under it.
+    out property <length> hints: 30px * Measures.grow;
 }
 
 // Where the link goes, in two lines. The domain is what stands out: what surrounds it is dimmer
@@ -281,8 +283,6 @@ export component SentenceLine inherits Rectangle {
     in property <string> read-out;
     in property <bool> keeps;
     in property <bool> private-on;
-    in property <bool> centered;
-    in property <bool> shows-tab: true;
     in property <length> room;
     height: 20px;
     accessible-role: text;
@@ -292,7 +292,7 @@ export component SentenceLine inherits Rectangle {
         spacing: 8px;
         HorizontalLayout {
             horizontal-stretch: 1;
-            alignment: root.centered ? center : start;
+            alignment: start;
             for piece in root.said.pieces: said-piece := Text {
                 accessible-role: none;
                 text: piece.text;
@@ -305,7 +305,7 @@ export component SentenceLine inherits Rectangle {
                 overflow: elide;
             }
         }
-        if root.shows-tab: KeyCap { key: "Tab"; }
+        KeyCap { key: "Tab"; }
     }
 }
 

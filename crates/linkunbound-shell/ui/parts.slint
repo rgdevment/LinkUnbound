@@ -4,6 +4,9 @@ import { Palette, Measures } from "tokens.slint";
 // Pointing at something chooses it only once the pointer moves over it, so each place that opens
 // a destination says where the pointer is in the window.
 export component Aim inherits TouchArea {
+    // What cannot be chosen now is pointed at all the same, to say why, and never looks pressed.
+    in property <bool> barred;
+    out property <bool> held: self.pressed && !self.barred;
     callback aimed(length, length);
     pointer-event(event) => {
         if (event.kind == PointerEventKind.move) {

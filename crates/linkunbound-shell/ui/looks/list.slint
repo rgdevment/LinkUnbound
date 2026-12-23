@@ -126,7 +126,7 @@ export component ListLook inherits Rectangle {
                     y: 0px;
                     height: Measures.row - 1px;
                     border-radius: Measures.r-card;
-                    background: touch.pressed ? Palette.mark(root.private-on) : (row.chosen && !row.greyed ? Palette.mark-soft(root.private-on) : transparent);
+                    background: touch.held ? Palette.mark(root.private-on) : (row.chosen && !row.greyed ? Palette.mark-soft(root.private-on) : transparent);
                     border-width: row.holds-chosen ? Measures.ring : (Palette.contrast ? 1px : 0px);
                     border-color: row.holds-chosen ? Palette.mark(root.private-on) : Palette.row-edge;
                     opacity: row.greyed ? 0.45 : 1.0;
@@ -138,7 +138,8 @@ export component ListLook inherits Rectangle {
                     accessible-item-index: i;
                     accessible-action-default => { root.open(i); }
                     touch := Aim {
-                        enabled: !row.greyed && !row.riding;
+                        enabled: !row.riding;
+                        barred: row.greyed;
                         clicked => { root.open(i); }
                         aimed(x, y) => { root.pointed(i, x, y); }
                     }
@@ -184,7 +185,7 @@ export component ListLook inherits Rectangle {
                                 text: item.title;
                                 font-size: Measures.text-body;
                                 font-weight: Measures.weight-strong;
-                                color: touch.pressed ? Palette.mark-ink(root.private-on) : Palette.ink;
+                                color: touch.held ? Palette.mark-ink(root.private-on) : Palette.ink;
                                 overflow: elide;
                                 vertical-alignment: center;
                                 height: item.under != "" ? min(self.preferred-height, (Measures.row - 1px) * 0.52) : self.preferred-height;
@@ -192,7 +193,7 @@ export component ListLook inherits Rectangle {
                             if item.under != "": Text {
                                 text: item.under;
                                 font-size: Measures.text-small;
-                                color: touch.pressed ? Palette.mark-ink(root.private-on) : Palette.dim;
+                                color: touch.held ? Palette.mark-ink(root.private-on) : Palette.dim;
                                 overflow: elide;
                                 vertical-alignment: center;
                                 height: min(self.preferred-height, (Measures.row - 1px) * 0.46);
@@ -212,7 +213,7 @@ export component ListLook inherits Rectangle {
                                 height: root.chip-side + 8px;
                                 width: chip-row.preferred-width;
                                 border-radius: Measures.r-card - 3px;
-                                background: chip.pressed ? Palette.mark(root.private-on) : (self.chosen && !self.off ? Palette.mark-soft(root.private-on) : Palette.chip);
+                                background: chip.held ? Palette.mark(root.private-on) : (self.chosen && !self.off ? Palette.mark-soft(root.private-on) : Palette.chip);
                                 border-width: self.chosen ? Measures.ring : 0px;
                                 border-color: Palette.mark(root.private-on);
                                 accessible-role: list-item;
@@ -223,7 +224,7 @@ export component ListLook inherits Rectangle {
                                 accessible-item-index: self.at;
                                 accessible-action-default => { root.open(self.at); }
                                 chip := Aim {
-                                    enabled: !mark.off;
+                                    barred: mark.off;
                                     clicked => { root.open(mark.at); }
                                     aimed(x, y) => { root.pointed(mark.at, x, y); }
                                 }
@@ -277,7 +278,7 @@ export component ListLook inherits Rectangle {
                                 y: (parent.height - self.height) / 2;
                                 x: parent.width - self.width;
                                 key: item.key;
-                                lit: (row.chosen || touch.pressed) && !row.greyed;
+                                lit: (row.chosen || touch.held) && !row.greyed;
                                 secret: root.private-on;
                             }
                         }

@@ -71,7 +71,7 @@ component Chip inherits Rectangle {
     width: 26px;
     height: 26px;
     border-radius: self.width / 2;
-    background: touch.pressed ? Palette.mark(root.secret) : (self.lit ? Palette.mark-soft(root.secret) : transparent);
+    background: touch.held ? Palette.mark(root.secret) : (self.lit ? Palette.mark-soft(root.secret) : transparent);
     border-width: self.lit ? Measures.ring : 0px;
     border-color: Palette.mark(root.secret);
     accessible-role: list-item;
@@ -82,7 +82,7 @@ component Chip inherits Rectangle {
     accessible-item-index: root.at;
     accessible-action-default => { root.open(); }
     touch := Aim {
-        enabled: !root.greyed;
+        barred: root.greyed;
         clicked => { root.open(); }
         aimed(x, y) => { root.pointed(x, y); }
     }
@@ -137,7 +137,7 @@ component Tile inherits Rectangle {
     }
 
     border-radius: Measures.r-card;
-    background: face-touch.pressed ? Palette.mark(root.private-on) : (root.own ? Palette.mark-soft(root.private-on) : Palette.fill);
+    background: face-touch.held ? Palette.mark(root.private-on) : (root.own ? Palette.mark-soft(root.private-on) : Palette.fill);
     border-width: root.chosen-inside ? Measures.ring : (Palette.contrast ? 1px : 0px);
     border-color: root.chosen-inside ? Palette.mark(root.private-on) : Palette.row-edge;
     opacity: root.greyed ? 0.42 : 1.0;
@@ -154,7 +154,7 @@ component Tile inherits Rectangle {
     }
 
     face-touch := Aim {
-        enabled: !root.greyed;
+        barred: root.greyed;
         clicked => { root.open(root.at); }
         aimed(x, y) => { root.pointed(root.at, x, y); }
     }
@@ -208,14 +208,14 @@ component Tile inherits Rectangle {
             text: root.item.title;
             font-size: Measures.text-body;
             font-weight: Measures.weight-strong;
-            color: face-touch.pressed ? Palette.mark-ink(root.private-on) : Palette.ink;
+            color: face-touch.held ? Palette.mark-ink(root.private-on) : Palette.ink;
             horizontal-alignment: center;
             overflow: elide;
         }
         Text {
             text: root.chosen-inside && root.chosen-at > root.at ? root.rows[root.chosen-at].profile : root.item.under;
             font-size: Measures.text-small;
-            color: face-touch.pressed ? Palette.mark-ink(root.private-on) : Palette.dim;
+            color: face-touch.held ? Palette.mark-ink(root.private-on) : Palette.dim;
             horizontal-alignment: center;
             overflow: elide;
         }
@@ -225,7 +225,7 @@ component Tile inherits Rectangle {
         x: parent.width - self.width - 6px;
         y: 6px;
         key: root.item.key;
-        lit: root.own || face-touch.pressed;
+        lit: root.own || face-touch.held;
         secret: root.private-on;
     }
 
@@ -291,7 +291,7 @@ component Tile inherits Rectangle {
                             property <int> it: root.at + 1 + root.shown + n;
                             height: 30px;
                             border-radius: max(2px, Measures.r-card - 3px);
-                            background: line-touch.pressed ? Palette.key-bg : (root.chosen-at == self.it ? Palette.mark-soft(root.private-on) : transparent);
+                            background: line-touch.held ? Palette.key-bg : (root.chosen-at == self.it ? Palette.mark-soft(root.private-on) : transparent);
                             border-width: root.chosen-at == self.it ? Measures.ring : 0px;
                             border-color: Palette.mark(root.private-on);
                             accessible-role: list-item;
@@ -302,6 +302,7 @@ component Tile inherits Rectangle {
                             accessible-item-index: self.it;
                             accessible-action-default => { root.open(self.it); }
                             line-touch := Aim {
+                                barred: root.greyed;
                                 clicked => { root.open(line.it); }
                                 aimed(x, y) => { root.pointed(line.it, x, y); }
                             }

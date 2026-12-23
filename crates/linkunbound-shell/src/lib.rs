@@ -334,7 +334,6 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
     window.set_close_label(words.picker_close.into());
     window.set_hint_move(words.picker_hint_move.into());
     window.set_hint_open(words.picker_hint_open.into());
-    window.set_hint_remember(words.picker_hint_remember.into());
     window.set_hint_private(words.picker_hint_private.into());
     window.set_hint_close(words.picker_hint_close.into());
     window.set_update_later(words.update_later.into());

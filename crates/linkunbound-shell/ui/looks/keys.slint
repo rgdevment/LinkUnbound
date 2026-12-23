@@ -1,7 +1,7 @@
-import { Destination, Sentence } from "../contract.slint";
+import { Destination } from "../contract.slint";
 import { Palette, Measures } from "../tokens.slint";
 import { KeyCap, Badge, Aim } from "../parts.slint";
-import { HeadRoom, SentenceLine } from "../head.slint";
+import { HeadRoom } from "../head.slint";
 
 // Keys: made for the keyboard. One column, one row per destination, each with its key drawn large
 // in front; the chosen row is lit, and the foot says which keys do what.
@@ -95,7 +95,7 @@ export component KeysLook inherits Rectangle {
                 property <bool> chosen: i == root.chosen-at;
                 height: Measures.row - 1px;
                 border-radius: Measures.r-ctl;
-                background: touch.pressed ? Palette.mark(root.private-on) : (self.chosen && !self.greyed ? Palette.mark-soft(root.private-on) : transparent);
+                background: touch.held ? Palette.mark(root.private-on) : (self.chosen && !self.greyed ? Palette.mark-soft(root.private-on) : transparent);
                 border-width: self.chosen ? Measures.ring : (Palette.contrast ? 1px : 0px);
                 border-color: self.chosen ? Palette.mark(root.private-on) : Palette.row-edge;
                 opacity: self.greyed ? 0.45 : 1.0;
@@ -107,7 +107,7 @@ export component KeysLook inherits Rectangle {
                 accessible-item-index: i;
                 accessible-action-default => { root.open(i); }
                 touch := Aim {
-                    enabled: !parent.greyed;
+                    barred: parent.greyed;
                     clicked => { root.open(i); }
                     aimed(x, y) => { root.pointed(i, x, y); }
                 }
@@ -122,7 +122,7 @@ export component KeysLook inherits Rectangle {
                             x: 0;
                             y: (parent.height - self.height) / 2;
                             key: item.key;
-                            lit: (i == root.chosen-at || touch.pressed) && !(root.private-on && !item.can-private);
+                            lit: (i == root.chosen-at || touch.held) && !(root.private-on && !item.can-private);
                             secret: root.private-on;
                         }
                     }
@@ -158,7 +158,7 @@ export component KeysLook inherits Rectangle {
                                 text: item.title;
                                 font-size: Measures.text-name;
                                 font-weight: Measures.weight-strong;
-                                color: touch.pressed ? Palette.mark-ink(root.private-on) : Palette.ink;
+                                color: touch.held ? Palette.mark-ink(root.private-on) : Palette.ink;
                                 vertical-alignment: bottom;
                                 overflow: elide;
                             }
@@ -166,7 +166,7 @@ export component KeysLook inherits Rectangle {
                                 horizontal-stretch: 1;
                                 text: item.under;
                                 font-size: Measures.text-small;
-                                color: touch.pressed ? Palette.mark-ink(root.private-on) : Palette.dim;
+                                color: touch.held ? Palette.mark-ink(root.private-on) : Palette.dim;
                                 vertical-alignment: bottom;
                                 overflow: elide;
                             }
@@ -219,30 +219,19 @@ component Said inherits Text {
     vertical-alignment: center;
 }
 
-// The foot of Keys: what each key does, in place of the «Recordar» track. Two lines in the room
-// the track takes, so the sheet measures the same with either.
-export component KeysFoot inherits Rectangle {
+// What each key does, under the foot that every look shares.
+export component KeysHints inherits Rectangle {
     in property <string> move-said;
     in property <string> open-said;
-    in property <string> remember-said;
     in property <string> private-said;
     in property <string> close-said;
-    // What the choice is about to do, which Tab changes, and whether it keeps it.
-    in property <Sentence> said;
-    in property <length> room;
-    in property <string> read-out;
-    in property <bool> reach-keeps;
     in property <bool> private-on;
-    callback turn-reach();
-    height: HeadRoom.foot;
+    height: HeadRoom.hints;
 
     VerticalLayout {
         padding-left: 12px;
         padding-right: 12px;
-        padding-top: 10px;
-        padding-bottom: 12px;
-        spacing: 6px;
-        alignment: center;
+        padding-bottom: 10px;
         HorizontalLayout {
             spacing: 14px;
             alignment: start;
@@ -272,25 +261,6 @@ export component KeysFoot inherits Rectangle {
                 spacing: 5px;
                 KeyCap { key: "Esc"; }
                 Said { text: root.close-said; }
-            }
-        }
-        // Tab turns the reach; a click on the line does the same.
-        Rectangle {
-            height: 20px;
-            border-radius: Measures.r-ctl;
-            background: turn.pressed ? Palette.key-bg : transparent;
-            SentenceLine {
-                room: root.room;
-                said: root.said;
-                read-out: root.read-out;
-                keeps: root.reach-keeps;
-                private-on: root.private-on;
-            }
-            turn := TouchArea {
-                accessible-role: button;
-                accessible-label: root.remember-said;
-                accessible-action-default => { root.turn-reach(); }
-                clicked => { root.turn-reach(); }
             }
         }
     }

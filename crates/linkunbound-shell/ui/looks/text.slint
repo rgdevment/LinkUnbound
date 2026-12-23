@@ -30,7 +30,7 @@ component Word inherits Rectangle {
     width: words.preferred-width;
     height: 30px * Measures.grow;
     border-radius: Measures.r-ctl;
-    background: touch.pressed ? Palette.mark(root.secret) : (self.chosen && !self.greyed ? Palette.mark-soft(root.secret) : transparent);
+    background: touch.held ? Palette.mark(root.secret) : (self.chosen && !self.greyed ? Palette.mark-soft(root.secret) : transparent);
     border-width: self.chosen ? Measures.ring : 0px;
     border-color: Palette.mark(root.secret);
     accessible-role: list-item;
@@ -45,7 +45,7 @@ component Word inherits Rectangle {
         }
     }
     touch := Aim {
-        enabled: !root.greyed;
+        barred: root.greyed;
         clicked => { root.open(); }
         aimed(x, y) => { root.pointed(x, y); }
     }
@@ -58,7 +58,7 @@ component Word inherits Rectangle {
             max-width: 160px * Measures.grow;
             overflow: elide;
             font-size: Measures.text-body;
-            color: touch.pressed ? Palette.mark-ink(root.secret) : (root.chosen && !root.greyed ? Palette.ink : Palette.dim);
+            color: touch.held ? Palette.mark-ink(root.secret) : (root.chosen && !root.greyed ? Palette.ink : Palette.dim);
             vertical-alignment: center;
         }
         Key {
@@ -195,7 +195,7 @@ export component TextLook inherits Rectangle {
                         Rectangle {
                             width: head.preferred-width;
                             border-radius: Measures.r-ctl;
-                            background: touch.pressed ? Palette.mark(root.private-on) : transparent;
+                            background: touch.held ? Palette.mark(root.private-on) : transparent;
                             accessible-role: list-item;
                             accessible-label: item.under != "" ? item.title + " · " + item.under : item.title;
                             accessible-enabled: !greyed;
@@ -208,7 +208,7 @@ export component TextLook inherits Rectangle {
                                 }
                             }
                             touch := Aim {
-                                enabled: !greyed;
+                                barred: greyed;
                                 clicked => { root.open(i); }
                                 aimed(x, y) => { root.pointed(i, x, y); }
                             }
@@ -222,7 +222,7 @@ export component TextLook inherits Rectangle {
                                     max-width: 180px * Measures.grow;
                                     font-size: Measures.text-name;
                                     font-weight: Measures.weight-heavy;
-                                    color: touch.pressed ? Palette.mark-ink(root.private-on) : Palette.ink;
+                                    color: touch.held ? Palette.mark-ink(root.private-on) : Palette.ink;
                                     vertical-alignment: center;
                                     overflow: elide;
                                 }
@@ -230,13 +230,13 @@ export component TextLook inherits Rectangle {
                                     text: item.under;
                                     max-width: 140px * Measures.grow;
                                     font-size: Measures.text-body;
-                                    color: touch.pressed ? Palette.mark-ink(root.private-on) : Palette.dim;
+                                    color: touch.held ? Palette.mark-ink(root.private-on) : Palette.dim;
                                     vertical-alignment: center;
                                     overflow: elide;
                                 }
                                 Key {
                                     key: item.key;
-                                    lit: (i == root.chosen-at || touch.pressed) && !greyed;
+                                    lit: (i == root.chosen-at || touch.held) && !greyed;
                                     secret: root.private-on;
                                 }
                             }

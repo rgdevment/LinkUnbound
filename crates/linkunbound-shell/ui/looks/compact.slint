@@ -1,7 +1,7 @@
-import { Destination, Sentence } from "../contract.slint";
+import { Destination } from "../contract.slint";
 import { Palette, Measures } from "../tokens.slint";
 import { KeyCap, Grip, Aim } from "../parts.slint";
-import { Tools, Address, SentenceLine } from "../head.slint";
+import { Tools, Address } from "../head.slint";
 
 // The room each icon takes and the gap with its hair between two browsers. The sheet must be
 // wide enough for them: cells × (cell + 4px) − 4px, plus gap for each browser after the first.
@@ -84,8 +84,7 @@ component ProfileIcon inherits Rectangle {
 }
 
 // Only icons, one per profile: the address in two lines, the keys under the icons with a hair
-// between browsers, what the choice is about to do under them, and what to remember in a pill
-// that Tab turns.
+// between browsers, and the foot of every look under them.
 export component CompactLook inherits Rectangle {
     in property <[Destination]> rows;
     // Compact never groups: rows come flat, one per profile, and each browser's icons stand
@@ -108,18 +107,11 @@ export component CompactLook inherits Rectangle {
     in property <bool> copied;
     in property <string> copy-label;
     in property <string> close-label;
-    in property <Sentence> said;
-    in property <length> room;
-    in property <string> read-out;
-    in property <string> remember-label;
-    in property <string> reach-said;
-    in property <bool> reach-keeps;
     callback open(int);
     callback pointed(int, length, length);
     callback toggle-private();
     callback copy();
     callback close();
-    callback turn-reach();
     callback grabbed();
 
     // The short name of the browser and its profile, as the picker names a destination.
@@ -143,7 +135,6 @@ export component CompactLook inherits Rectangle {
         padding-left: 10px;
         padding-right: 10px;
         padding-top: 6px;
-        padding-bottom: 10px;
         spacing: 0px;
         Rectangle {
             z: 1;
@@ -183,6 +174,17 @@ export component CompactLook inherits Rectangle {
             content-width: max(self.width, icons.preferred-width);
             content-height: self.height;
             accessible-role: list;
+            if root.rows.length == 0: Text {
+                width: strip.width;
+                height: 72px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+                font-size: Measures.text-body;
+                text: root.motto;
+                color: Palette.dim;
+                font-italic: true;
+            }
             icons := HorizontalLayout {
                 width: strip.content-width;
                 height: 72px;
@@ -211,7 +213,7 @@ export component CompactLook inherits Rectangle {
                         x: cell.gap;
                         width: CompactRoom.cell;
                         border-radius: Measures.r-card;
-                        background: touch.pressed ? Palette.mark(root.private-on) : (cell.chosen && !cell.greyed ? Palette.mark-soft(root.private-on) : transparent);
+                        background: touch.held ? Palette.mark(root.private-on) : (cell.chosen && !cell.greyed ? Palette.mark-soft(root.private-on) : transparent);
                         border-width: cell.chosen ? Measures.ring : (Palette.contrast ? 1px : 0px);
                         border-color: cell.chosen ? Palette.mark(root.private-on) : Palette.row-edge;
                         opacity: cell.greyed ? 0.4 : 1.0;
@@ -223,7 +225,7 @@ export component CompactLook inherits Rectangle {
                         accessible-item-index: i;
                         accessible-action-default => { root.open(i); }
                         touch := Aim {
-                            enabled: !cell.greyed;
+                            barred: cell.greyed;
                             clicked => { root.open(i); }
                             aimed(x, y) => { root.pointed(i, x, y); }
                         }
@@ -242,69 +244,10 @@ export component CompactLook inherits Rectangle {
                             x: (parent.width - self.width) / 2;
                             y: 48px;
                             key: item.key;
-                            lit: (cell.chosen || touch.pressed) && !cell.greyed;
+                            lit: (cell.chosen || touch.held) && !cell.greyed;
                             secret: root.private-on;
                         }
                     }
-                }
-            }
-        }
-        Rectangle { height: 6px; }
-        if root.rows.length > 0: SentenceLine {
-            room: root.room;
-            said: root.said;
-            read-out: root.read-out;
-            keeps: root.reach-keeps;
-            private-on: root.private-on;
-            centered: true;
-            shows-tab: false;
-        }
-        if root.rows.length == 0: Text {
-            height: 20px;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            overflow: elide;
-            font-size: Measures.text-body;
-            text: root.motto;
-            color: Palette.dim;
-            font-italic: true;
-        }
-        Rectangle { height: 6px; }
-        HorizontalLayout {
-            alignment: center;
-            height: 26px;
-            Rectangle {
-                width: pill.preferred-width + 24px;
-                border-radius: 13px;
-                background: turn.pressed ? Palette.key-bg : (turn.has-hover ? Palette.hover : Palette.track);
-                accessible-role: button;
-                accessible-label: root.remember-label + ": " + root.reach-said;
-                accessible-action-default => { root.turn-reach(); }
-                pill := HorizontalLayout {
-                    x: 12px;
-                    spacing: 5px;
-                    Text {
-                        text: root.remember-label + ":";
-                        font-size: Measures.text-label;
-                        color: Palette.dim;
-                        vertical-alignment: center;
-                    }
-                    Text {
-                        text: root.reach-said;
-                        font-size: Measures.text-label;
-                        font-weight: Measures.weight-strong;
-                        color: root.reach-keeps ? Palette.brand : Palette.ink;
-                        vertical-alignment: center;
-                        max-width: 180px;
-                        overflow: elide;
-                    }
-                    KeyCap {
-                        y: 3px;
-                        key: "Tab";
-                    }
-                }
-                turn := TouchArea {
-                    clicked => { root.turn-reach(); }
                 }
             }
         }

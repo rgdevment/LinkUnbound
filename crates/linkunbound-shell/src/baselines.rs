@@ -399,7 +399,7 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                         }
                         crate::Look::Keys => {
                             let flat =
-                                56.0 + 1.0 + rows.len().min(9) as f32 * row + 11.0 + 1.0 + 74.0;
+                                56.0 + 1.0 + rows.len().min(9) as f32 * row + 11.0 + 1.0 + 104.0;
                             near(picker.get_wanted_height(), flat, &what);
                             sheet_widths.push((
                                 picker.get_wanted_width(),
@@ -456,13 +456,18 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                             near(picker.get_drawn_icon_side(), 40.0, &what);
                         }
                         crate::Look::Compact => {
-                            near(picker.get_wanted_height(), 186.0, &what);
-                            let width = match rows.len() {
+                            near(picker.get_wanted_height(), 192.0, &what);
+                            let icons = match rows.len() {
                                 2 => 380.0,
                                 8 => 508.0,
                                 _ => 1132.0,
                             };
-                            near(picker.get_wanted_width(), width, &what);
+                            sheet_widths.push((
+                                picker.get_wanted_width(),
+                                icons,
+                                f32::max(icons, 560.0),
+                                what.clone(),
+                            ));
                             near(picker.get_drawn_icon_side(), 32.0, &what);
                             assert!(!picker.get_grouped(), "{what}");
                         }
@@ -581,8 +586,10 @@ fn every_fixture_measures_the_lines_it_has_in_every_look_and_density() {
                             let tall = tall_shown(&tall, places.clamp(1, 4), 3);
                             (56.0, tiles_body(1.0, card, places, tall), 500.0)
                         }
-                        crate::Look::Keys => (56.0, rows.len().min(9) as f32 * row + 11.0, 380.0),
-                        crate::Look::Compact => (56.0, 186.0 - 56.0 - 2.0 - 74.0, 0.0),
+                        crate::Look::Keys => {
+                            (56.0, rows.len().min(9) as f32 * row + 11.0 + 30.0, 380.0)
+                        }
+                        crate::Look::Compact => (56.0, 192.0 - 56.0 - 2.0 - 74.0, 0.0),
                         _ => (56.0, places.min(9) as f32 * row + 11.0, 380.0),
                     };
                     let wanted = header + 1.0 + body + 1.0 + 74.0;

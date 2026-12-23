@@ -76,7 +76,7 @@ fn picker(look: Look, rows: &[Listed]) -> (Picker, Rc<Heard>) {
     }
     {
         let handle = window.as_weak();
-        window.on_typed(move |typed, private, chorded| {
+        window.on_typed(move |typed, _, chorded| {
             let window = handle.unwrap();
             let shown: Vec<_> = window.get_rows().iter().map(|row| row.key).collect();
             let behind = |typed: char| match typed {
@@ -84,7 +84,7 @@ fn picker(look: Look, rows: &[Listed]) -> (Picker, Rc<Heard>) {
                 _ => typed.to_digit(10),
             };
             row_typed(&shown, &typed, chorded, behind)
-                .map(|row| window.invoke_open(row, private))
+                .map(|row| window.invoke_choose(row))
                 .is_some()
         });
     }
@@ -430,6 +430,63 @@ fn a_browser_without_private_windows_says_so_and_return_opens_nothing() {
 }
 
 #[test]
+fn its_own_key_and_a_click_say_the_same_and_open_nothing() {
+    for look in LOOKS {
+        for by_click in [false, true] {
+            let (window, heard) = picker(look, &catalogue());
+            let (x, y) = middle_of(&window, 3);
+            hold(&window, Key::Shift);
+            if by_click {
+                click(&window, x, y);
+            } else {
+                press(&window, "4");
+            }
+            let what = format!("{look:?}, by click {by_click}");
+            assert!(heard.opened.borrow().is_empty(), "{what}");
+            assert_eq!(selected(&window), [3], "{what}");
+            assert_eq!(
+                window.get_read_out(),
+                "Vivaldi no abre ventanas privadas: elige otro",
+                "{what}"
+            );
+            let_go(&window, Key::Shift);
+            if by_click {
+                click(&window, x, y);
+            } else {
+                press(&window, "4");
+            }
+            assert_eq!(*heard.opened.borrow(), [(3, false)], "{what}");
+        }
+    }
+}
+
+#[test]
+fn a_click_on_the_track_changes_the_reach_in_every_look() {
+    for look in LOOKS {
+        let (window, _) = picker(look, &catalogue());
+        for (label, reach) in [("Esta URL", 1), ("Solo esta vez", 0)] {
+            let found = ElementHandle::find_by_accessible_label(&window, label)
+                .next()
+                .unwrap_or_else(|| panic!("{look:?} draws no {label}"));
+            let (at, size) = (found.absolute_position(), found.size());
+            click(&window, at.x + size.width / 2.0, at.y + size.height / 2.0);
+            assert_eq!(window.get_reach_index(), reach, "{look:?}");
+        }
+        window.set_more_open(true);
+        settle();
+        let behind = having(&window, AccessibleRole::RadioButton)
+            .into_iter()
+            .find(|one| one.accessible_label().as_deref() == Some("Desde Slack"))
+            .unwrap_or_else(|| panic!("{look:?} opens no menu"));
+        let (at, size) = (behind.absolute_position(), behind.size());
+        assert!(at.y > 0.0, "{look:?}: the menu fits over the track");
+        click(&window, at.x + size.width / 2.0, at.y + size.height / 2.0);
+        assert_eq!(window.get_reach_index(), 7, "{look:?}");
+        assert!(!window.get_more_open(), "{look:?}");
+    }
+}
+
+#[test]
 fn up_from_the_first_line_reaches_the_update_strip_and_down_comes_back() {
     for look in LOOKS {
         let (window, heard) = picker(look, &catalogue());
@@ -660,7 +717,7 @@ fn in_sight(window: &Picker, look: Look, what: &str, off: &mut Vec<String>) {
     };
     let (at, size) = (one.absolute_position(), one.size());
     let head = if look == Look::Bear { 104.0 } else { 44.0 };
-    let foot = if look == Look::Compact { 68.0 } else { 74.0 };
+    let foot = if look == Look::Keys { 104.0 } else { 74.0 };
     if at.y < head || at.y + size.height > height - foot || at.x < 0.0 || at.x + size.width > width
     {
         off.push(format!(
@@ -907,7 +964,7 @@ fn a_screen_reader_hears_the_sentence_and_finds_one_destination_chosen() {
 
 #[test]
 fn a_screen_reader_knows_which_reach_is_chosen_in_the_track() {
-    for look in [Look::Bear, Look::List, Look::Tiles, Look::Text] {
+    for look in LOOKS {
         let (window, _) = picker(look, &catalogue());
         press(&window, Key::Tab);
         let checked: Vec<_> = having(&window, AccessibleRole::RadioButton)

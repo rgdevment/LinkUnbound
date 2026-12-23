@@ -608,18 +608,18 @@ mod tests {
     }
 
     #[test]
-    fn the_keys_sheet_is_as_tall_as_the_list_for_the_same_rows() {
+    fn the_keys_sheet_is_the_list_with_its_shortcuts_under_it() {
         let rows = catalogue();
         let keys = sheet(Look::Keys, false, &rows);
         let list = sheet(Look::List, false, &rows);
         near(
             keys.get_wanted_height(),
-            list.get_wanted_height(),
+            list.get_wanted_height() + 30.0,
             "Keys against the list",
         );
         near(
             keys.get_wanted_height(),
-            56.0 + 1.0 + (6.0 * 45.0 + 11.0) + 1.0 + 74.0,
+            56.0 + 1.0 + (6.0 * 45.0 + 11.0) + 1.0 + 104.0,
             "six rows",
         );
     }
