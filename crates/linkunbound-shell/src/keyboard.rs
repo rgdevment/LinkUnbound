@@ -461,6 +461,15 @@ fn its_own_key_and_a_click_say_the_same_and_open_nothing() {
 }
 
 #[test]
+fn orbit_without_a_sentence_lets_the_launch_say_why() {
+    let (window, heard) = picker(Look::Orbit, &catalogue());
+    hold(&window, Key::Shift);
+    press(&window, "4");
+    let_go(&window, Key::Shift);
+    assert_eq!(*heard.opened.borrow(), [(3, true)]);
+}
+
+#[test]
 fn a_click_on_the_track_changes_the_reach_in_every_look() {
     for look in LOOKS {
         let (window, _) = picker(look, &catalogue());

@@ -306,9 +306,9 @@ export component Picker inherits Window {
         root.chosen-at = at;
     }
     /// Opens it, from a key or the pointer. One that opens no private windows is only chosen while
-    /// private is on, and the sentence says why.
+    /// private is on, and the sentence says why; Orbit has none, and tells it as a launch that failed.
     public function choose(at: int) {
-        if (root.private-on && !root.rows[at].can-private) {
+        if (root.private-on && !root.rows[at].can-private && !root.orbit) {
             root.land(at);
         } else {
             root.open(at, root.private-on);
