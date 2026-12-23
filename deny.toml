@@ -42,6 +42,8 @@ yanked = "deny"
 # Transitive unsound advisories count too: the default only looks at our own direct dependencies,
 # and that hid glib from GTK3, which every Linux package ships.
 unsound = "all"
+# Since cargo-deny 0.22 the default only looks at our own direct dependencies.
+unmaintained = "all"
 # Unmaintained or unsound rather than vulnerable, each reached through Slint, Tauri or GTK3 with no
 # release that drops it. Listed one by one so a new advisory still fails the build.
 # cargo audit reads the whole lock and also names bincode (RUSTSEC-2025-0141): it is an optional
