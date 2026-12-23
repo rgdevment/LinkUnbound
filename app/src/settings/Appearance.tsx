@@ -1,8 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
 import { refresh } from "../theme";
+import type { BrowserView } from "./browsers/types";
 import FontPicker from "./FontPicker";
 import LookPreview, { StyleThumb } from "./LookPreview";
 import {
@@ -53,7 +54,6 @@ const POSITIONS: { id: PickerPosition; label: Key }[] = [
 
 type Measured = "none" | "rows" | "cards";
 
-// Keys and Text are drawn as rows until the shell gives them their own look.
 const MEASURED: Record<PickerStyle, Measured> = {
   bear: "cards",
   classic: "rows",
@@ -80,48 +80,46 @@ function StyleCards({
   const t = useWords();
   const label = t("pickerLook");
   return (
-    <fieldset className="px-3.5 py-[11px]">
-      <Text as="legend" kind="title" className="float-left mb-2.5 w-full">
+    // Relative, so the hidden radios scroll with the page instead of stretching the window.
+    <fieldset className="relative grid grid-cols-3 gap-2 max-[700px]:grid-cols-2 min-[1080px]:grid-cols-2">
+      <Text as="legend" kind="title" className="sr-only">
         {label}
       </Text>
-      {/* Three across at every width the window allows, so the six looks make two even rows. */}
-      <div className="clear-left grid grid-cols-3 gap-2">
-        {STYLES.map((style) => {
-          const chosen = style === value;
-          const { label: name, note } = PICKERS[style];
-          return (
-            <label key={style} className="contents">
-              <input
-                type="radio"
-                name={label}
-                data-ring="next"
-                className="sr-only"
-                checked={chosen}
-                aria-label={t(name)}
-                aria-describedby={`style-note-${style}`}
-                onChange={() => onPick(style)}
-              />
-              <span
-                className={`flex flex-col gap-1.5 rounded-card border p-1.5 transition ${
-                  chosen
-                    ? "border-brand bg-brand-soft ring-1 ring-brand"
-                    : "cursor-pointer border-hair bg-card hover:bg-fill-h contrast:border-edge"
-                }`}
-              >
-                <StyleThumb style={style} />
-                <span className="flex flex-col px-0.5 pb-0.5">
-                  <Text as="span" kind="title">
-                    {t(name)}
-                  </Text>
-                  <Text as="span" kind="note" id={`style-note-${style}`}>
-                    {t(note)}
-                  </Text>
-                </span>
+      {STYLES.map((style) => {
+        const chosen = style === value;
+        const { label: name, note } = PICKERS[style];
+        return (
+          <label key={style} className="contents">
+            <input
+              type="radio"
+              name={label}
+              data-ring="next"
+              className="sr-only"
+              checked={chosen}
+              aria-label={t(name)}
+              aria-describedby={`style-note-${style}`}
+              onChange={() => onPick(style)}
+            />
+            <span
+              className={`flex items-center gap-2.5 rounded-card border px-2.5 py-[9px] transition ${
+                chosen
+                  ? "border-brand bg-brand-soft ring-1 ring-brand"
+                  : "cursor-pointer border-hair bg-card hover:bg-fill-h contrast:border-edge"
+              }`}
+            >
+              <StyleThumb style={style} />
+              <span className="flex min-w-0 flex-col">
+                <Text as="span" kind="title">
+                  {t(name)}
+                </Text>
+                <Text as="span" kind="note" id={`style-note-${style}`}>
+                  {t(note)}
+                </Text>
               </span>
-            </label>
-          );
-        })}
-      </div>
+            </span>
+          </label>
+        );
+      })}
     </fieldset>
   );
 }
@@ -134,11 +132,27 @@ export default function Appearance() {
   const [previewing, setPreviewing] = useState(false);
   const [fonts, setFonts] = useState<Fonts | null>(null);
   const [placed, setPlaced] = useState(true);
+  const [browsers, setBrowsers] = useState<BrowserView[] | null>(null);
+  const [grouped, setGrouped] = useState(true);
+  // What the backend last said is in force, for a refusal to go back to.
+  const held = useRef<Look | null>(null);
+  const asks = useRef(0);
 
   useEffect(() => {
-    void invoke<Look>("appearance_get").then(setLook).catch(noop);
+    void invoke<Look>("appearance_get")
+      .then((said) => {
+        held.current = said;
+        setLook(said);
+      })
+      .catch(noop);
     void invoke<boolean>("appearance_picker_placed")
       .then((said) => setPlaced(said !== false))
+      .catch(noop);
+    void invoke<BrowserView[]>("browsers_list")
+      .then((said) => setBrowsers(Array.isArray(said) ? said : []))
+      .catch(() => setBrowsers([]));
+    void invoke<{ prefs: { group_profiles?: boolean } }>("prefs_get")
+      .then(({ prefs }) => setGrouped(prefs.group_profiles !== false))
       .catch(noop);
   }, []);
 
@@ -156,24 +170,30 @@ export default function Appearance() {
   };
 
   // An open preview is drawn again from scratch, so a larger size or density is placed anew.
-  const settle = (asked: Promise<Look>, was: Look | null) =>
+  // The arrows can choose faster than the backend answers: only the last answer is shown.
+  const settle = (asked: Promise<Look>) => {
+    asks.current += 1;
+    const mine = asks.current;
     void asked
       .then((next) => {
+        held.current = next;
+        if (mine !== asks.current) return;
         setLook(next);
         setProblem(null);
         refresh();
         if (previewing) preview();
       })
       .catch((e: unknown) => {
-        if (was) setLook(was);
+        if (mine === asks.current && held.current) setLook(held.current);
         setProblem(saidPlainly(language, e));
       });
+  };
 
   const change = (patch: Partial<Look>) => {
     if (!look) return;
     const next = { ...look, ...patch };
     setLook(next);
-    settle(invoke<Look>("appearance_set", { appearance: next }), look);
+    settle(invoke<Look>("appearance_set", { appearance: next }));
   };
 
   if (!look) return <PageHead title={t("navAppearance")} />;
@@ -183,83 +203,90 @@ export default function Appearance() {
       <PageHead title={t("navAppearance")} />
       {problem && <Problem>{problem}</Problem>}
 
-      <LookPreview look={look} onPreview={preview} />
+      <Button small className="absolute top-[17px] right-5" onClick={preview}>
+        {t("lookTry")}
+      </Button>
 
-      <Section title={t("appTheme")}>
-        <Card>
-          <Line title={t("appTheme")}>
-            <Choice
-              options={THEMES}
-              value={look.theme}
-              label={t("appTheme")}
-              onPick={(theme) => change({ theme })}
-            />
-          </Line>
-          <Line title={t("lookContrast")} note={t("lookContrastNote")}>
-            <Switch
-              on={look.high_contrast}
-              label={t("lookContrast")}
-              onChange={(high_contrast) => change({ high_contrast })}
-            />
-          </Line>
-        </Card>
-      </Section>
+      <div className="grid grid-cols-1 items-start gap-x-5 min-[1080px]:grid-cols-[minmax(0,1fr)_minmax(0,470px)]">
+        <LookPreview look={look} browsers={browsers} grouped={grouped} />
 
-      <Section title={t("lookText")}>
-        <Card>
-          <Line title={t("lookSize")} note={t("lookSizeNote")}>
-            <Choice
-              options={SIZES}
-              value={look.text_size}
-              label={t("lookSize")}
-              onPick={(text_size) => change({ text_size })}
+        {/* The preview stays over the page while it scrolls, and must not cover what the keys reach. */}
+        <div className="flex min-w-0 flex-col gap-4 min-[1080px]:order-1 [&_button]:scroll-mt-72 [&_input]:scroll-mt-72">
+          <Section title={t("pickerLook")}>
+            <StyleCards
+              value={look.picker_style}
+              onPick={(picker_style) => change({ picker_style })}
             />
-          </Line>
-          <Line title={t("lookFont")} note={t("lookFontNote")}>
-            <FontPicker
-              label={t("lookFont")}
-              fonts={fonts}
-              chosen={look.font}
-              onPick={(font) => change({ font })}
-            />
-          </Line>
-        </Card>
-      </Section>
+          </Section>
 
-      <Section title={t("appPicker")}>
-        <Card>
-          <StyleCards
-            value={look.picker_style}
-            onPick={(picker_style) => change({ picker_style })}
-          />
-          <Line title={t("lookDensity")} note={densityNote(look, t)}>
-            <Choice
-              options={DENSITIES}
-              value={look.density}
-              label={t("lookDensity")}
-              disabled={look.picker_style === "compact"}
-              onPick={(density) => change({ density })}
-            />
-          </Line>
-          <Line
-            title={t("appPickerPosition")}
-            note={t(placed ? "appPickerPositionNote" : "appPickerPositionWayland")}
-          >
-            <Choice
-              options={POSITIONS}
-              value={look.picker_position}
-              label={t("appPickerPosition")}
-              disabled={!placed}
-              onPick={(picker_position) => change({ picker_position })}
-            />
-          </Line>
-        </Card>
-      </Section>
+          <Section title={t("lookBoth")}>
+            <Card>
+              <Line title={t("appTheme")}>
+                <Choice
+                  options={THEMES}
+                  value={look.theme}
+                  label={t("appTheme")}
+                  onPick={(theme) => change({ theme })}
+                />
+              </Line>
+              <Line title={t("lookContrast")} note={t("lookContrastNote")}>
+                <Switch
+                  on={look.high_contrast}
+                  label={t("lookContrast")}
+                  onChange={(high_contrast) => change({ high_contrast })}
+                />
+              </Line>
+              <Line title={t("lookSize")} note={t("lookSizeNote")}>
+                <Choice
+                  options={SIZES}
+                  value={look.text_size}
+                  label={t("lookSize")}
+                  onPick={(text_size) => change({ text_size })}
+                />
+              </Line>
+              <Line title={t("lookFont")} note={t("lookFontNote")}>
+                <FontPicker
+                  label={t("lookFont")}
+                  fonts={fonts}
+                  chosen={look.font}
+                  onPick={(font) => change({ font })}
+                />
+              </Line>
+            </Card>
+          </Section>
 
-      <div>
-        <Button small onClick={() => settle(invoke<Look>("appearance_reset"), look)}>
-          {t("lookReset")}
-        </Button>
+          <Section title={t("appPicker")}>
+            <Card>
+              <Line title={t("lookDensity")} note={densityNote(look, t)}>
+                <Choice
+                  options={DENSITIES}
+                  value={look.density}
+                  label={t("lookDensity")}
+                  disabled={look.picker_style === "compact"}
+                  onPick={(density) => change({ density })}
+                />
+              </Line>
+              <Line
+                title={t("appPickerPosition")}
+                note={t(placed ? "appPickerPositionNote" : "appPickerPositionWayland")}
+              >
+                <Choice
+                  options={POSITIONS}
+                  value={look.picker_position}
+                  label={t("appPickerPosition")}
+                  disabled={!placed}
+                  onPick={(picker_position) => change({ picker_position })}
+                />
+              </Line>
+            </Card>
+          </Section>
+
+          <div>
+            <Button kind="ghost" small onClick={() => settle(invoke<Look>("appearance_reset"))}>
+              {t("lookReset")}
+            </Button>
+          </div>
+        </div>
       </div>
     </>
   );

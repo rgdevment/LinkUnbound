@@ -27,9 +27,12 @@ export type Look = {
   font: string | null;
 };
 
-/// The picker's own measures, in `crates/linkunbound-shell/src/measure.rs`.
-export const ROW: Record<Density, number> = { compact: 36, normal: 45, comfortable: 54 };
 /// What `fonts_list` answers: «System» first, then every family by the name the person reads.
 export type Fonts = { system: string; families: { name: string; label: string }[] };
 
+/// The picker's own measures, from `stands` in `crates/linkunbound-shell/src/measure.rs` and
+/// `TextSize::zoom` in the core. A test reads both files and holds these to them.
+export const ROW: Record<Density, number> = { compact: 36, normal: 45, comfortable: 54 };
+export const ICON: Record<Density, number> = { compact: 20, normal: 24, comfortable: 28 };
 export const CARD: Record<Density, number> = { compact: 44, normal: 52, comfortable: 60 };
+export const ZOOM: Record<TextSize, number> = { small: 0.87, normal: 1, large: 1.13 };
