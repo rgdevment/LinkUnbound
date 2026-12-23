@@ -6,6 +6,7 @@ use linkunbound_core::Origin;
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
+use objc2::{Message, msg_send, sel};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
     NSApplication, NSApplicationActivationPolicy, NSColor, NSEvent, NSEventModifierFlags,
@@ -218,6 +219,35 @@ pub fn dress_window(window: isize, dark: Option<bool>) {
         NSAppearance::appearanceNamed(name)
     });
     unsafe { &*window }.setAppearance(appearance.as_deref());
+}
+
+/// macOS 26 picks a black or white window title by this color; `None` lets the page say its own.
+#[allow(unsafe_code)]
+pub fn color_behind_the_page(window: isize, color: Option<(u8, u8, u8)>) {
+    let window = window as *const NSWindow;
+    if window.is_null() {
+        return;
+    }
+    // SAFETY: the caller hands over a live window on the main thread.
+    let Some(page) = unsafe { &*window }
+        .contentView()
+        .and_then(|content| page_in(&content))
+    else {
+        return;
+    };
+    let color = color.map(|(red, green, blue)| {
+        let part = |byte: u8| f64::from(byte) / 255.0;
+        NSColor::colorWithSRGBRed_green_blue_alpha(part(red), part(green), part(blue), 1.0)
+    });
+    // SAFETY: `page_in` only answers a view that has this setter, which takes a color or nil.
+    let _: () = unsafe { msg_send![&*page, setUnderPageBackgroundColor: color.as_deref()] };
+}
+
+fn page_in(view: &NSView) -> Option<Retained<NSView>> {
+    if view.respondsToSelector(sel!(setUnderPageBackgroundColor:)) {
+        return Some(view.retain());
+    }
+    view.subviews().iter().find_map(|inner| page_in(&inner))
 }
 
 const REWRITES: [&str; 4] = [
@@ -576,6 +606,7 @@ mod tests {
         super::keep_off_the_taskbar(0, 10.0);
         super::take_the_keyboard(0);
         super::dress_window(0, Some(true));
+        super::color_behind_the_page(0, Some((255, 255, 255)));
         assert!(!super::is_in_front(0));
         assert!(super::window_of(0).is_none());
         super::let_whoever_opens_next_come_forward();

@@ -330,6 +330,17 @@ impl<P> WindowChrome for System<P> {
         self.note(format!("dress {} {dark:?}", window.label()));
     }
 
+    fn color_behind_the_page<R: Runtime>(
+        &self,
+        window: &WebviewWindow<R>,
+        color: Option<tauri::window::Color>,
+    ) {
+        self.note(format!(
+            "color_behind_the_page {} {color:?}",
+            window.label()
+        ));
+    }
+
     fn drop_the_title_icon<R: Runtime>(&self, window: &WebviewWindow<R>) {
         self.note(format!("drop_the_title_icon {}", window.label()));
     }

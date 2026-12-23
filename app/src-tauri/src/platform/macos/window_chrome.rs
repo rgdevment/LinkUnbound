@@ -1,19 +1,36 @@
 use crate::platform::{Current, WindowChrome};
+use tauri::window::Color;
 use tauri::{Manager, Runtime, WebviewWindow};
 
+/// The window is looked up again on the main thread rather than carried over
+/// as a pointer: closed in between, the pointer would name freed memory.
+fn on_the_main_thread<R: Runtime>(
+    window: &WebviewWindow<R>,
+    act: impl FnOnce(isize) + Send + 'static,
+) {
+    let app = window.app_handle().clone();
+    let label = window.label().to_owned();
+    let _ = window.run_on_main_thread(move || {
+        if let Some(handle) = app
+            .get_webview_window(&label)
+            .and_then(|window| window.ns_window().ok())
+        {
+            act(handle as isize);
+        }
+    });
+}
+
 impl WindowChrome for Current {
-    /// The window is looked up again on the main thread rather than carried over
-    /// as a pointer: closed in between, the pointer would name freed memory.
     fn dress<R: Runtime>(&self, window: &WebviewWindow<R>, dark: Option<bool>) {
-        let app = window.app_handle().clone();
-        let label = window.label().to_owned();
-        let _ = window.run_on_main_thread(move || {
-            if let Some(handle) = app
-                .get_webview_window(&label)
-                .and_then(|window| window.ns_window().ok())
-            {
-                linkunbound_mac::dress_window(handle as isize, dark);
-            }
+        on_the_main_thread(window, move |handle| {
+            linkunbound_mac::dress_window(handle, dark);
+        });
+    }
+
+    fn color_behind_the_page<R: Runtime>(&self, window: &WebviewWindow<R>, color: Option<Color>) {
+        let color = color.map(|Color(red, green, blue, _)| (red, green, blue));
+        on_the_main_thread(window, move |handle| {
+            linkunbound_mac::color_behind_the_page(handle, color);
         });
     }
 

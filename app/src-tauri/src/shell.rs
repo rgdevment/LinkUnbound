@@ -32,6 +32,7 @@ pub fn repaint<R: Runtime>(app: &AppHandle<R>, theme: Theme) {
         let _ = window.set_theme(dressed_as(theme));
         let _ = window.set_background_color(ground(theme));
         Current.dress(&window, dressed_as(theme).map(|t| t == tauri::Theme::Dark));
+        Current.color_behind_the_page(&window, ground(theme));
     }
 }
 
@@ -284,7 +285,8 @@ pub fn reveal<R: Runtime>(window: &tauri::WebviewWindow<R>) {
 #[cfg(test)]
 mod tests {
     use super::{
-        Next, SETTINGS, WELCOME, dressed_as, free_welcome, is_our_page, is_welcome, next, page_in,
+        Next, SETTINGS, WELCOME, dressed_as, free_welcome, ground, is_our_page, is_welcome, next,
+        page_in,
     };
 
     fn page(said: &str) -> tauri::Url {
@@ -402,6 +404,23 @@ mod tests {
         assert_eq!(dressed_as(Theme::Dark), Some(tauri::Theme::Dark));
         assert_eq!(dressed_as(Theme::Light), Some(tauri::Theme::Light));
         assert_eq!(dressed_as(Theme::System), None);
+    }
+
+    #[test]
+    fn the_ground_is_the_color_of_the_theme_and_none_for_the_system() {
+        use tauri::window::Color;
+        assert_eq!(ground(Theme::Dark), Some(Color(25, 26, 31, 255)));
+        assert_eq!(ground(Theme::Light), Some(Color(255, 255, 255, 255)));
+        assert_eq!(ground(Theme::System), None);
+    }
+
+    #[test]
+    fn a_repaint_colors_what_is_behind_the_page_too() {
+        let source = include_str!("shell.rs");
+        let shipped = source.split("#[cfg(test)]").next().expect("the code");
+        let body = shipped.split("pub fn repaint").nth(1).expect("repaint");
+        let body = body.split("\n}").next().expect("its end");
+        assert!(body.contains("Current.color_behind_the_page(&window, ground(theme));"));
     }
 
     /// Declaring it would pre-create its webview at startup, which is the tens
