@@ -1,6 +1,6 @@
 import { Destination, Reach, Look, Sentence } from "contract.slint";
 import { Palette, Measures } from "tokens.slint";
-import { UpdateStrip, Hair, ReachMenu, Grip } from "parts.slint";
+import { UpdateStrip, Hair, FadedLine, ReachMenu, Grip } from "parts.slint";
 import { AddressHead, AskHead, RememberFoot, HeadRoom } from "head.slint";
 import { ListLook } from "looks/list.slint";
 import { CardsLook, CardsRoom } from "looks/cards.slint";
@@ -606,12 +606,12 @@ export component Picker inherits Window {
                 background: Palette.glint;
             }
 
-            Rectangle {
+            FadedLine {
                 x: parent.width * 0.15;
                 y: 1px;
                 width: parent.width * 0.7;
-                height: 1px;
-                background: @linear-gradient(90deg, transparent 0%, Palette.rim 50%, transparent 100%);
+                ink: Palette.rim;
+                fade: 0.5;
             }
 
             if root.update-shown: UpdateStrip {

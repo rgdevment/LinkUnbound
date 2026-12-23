@@ -224,13 +224,41 @@ export component Grip inherits TouchArea {
     }
 }
 
-export component Hair inherits Rectangle {
+// A line a pixel tall that fades out at both ends. In three pieces, because over a single pixel
+// the software renderer draws only the first stretch of a gradient with more than two stops.
+export component FadedLine inherits Rectangle {
+    in property <brush> ink;
+    // How much of the line each end takes to fade.
+    in property <float> fade;
+    property <length> end: root.width * root.fade;
     height: 1px;
     Rectangle {
-        x: Palette.contrast ? 0 : 12px;
-        width: parent.width - 2 * self.x;
-        height: 1px;
-        background: Palette.contrast ? Palette.hair : @linear-gradient(90deg, transparent 0%, Palette.hair 12%, Palette.hair 88%, transparent 100%);
+        x: 0;
+        width: root.end;
+        background: @linear-gradient(90deg, transparent 0%, root.ink 100%);
+    }
+    Rectangle {
+        x: root.end;
+        width: root.width - 2 * root.end;
+        background: root.ink;
+    }
+    Rectangle {
+        x: root.width - root.end;
+        width: root.end;
+        background: @linear-gradient(90deg, root.ink 0%, transparent 100%);
+    }
+}
+
+export component Hair inherits Rectangle {
+    height: 1px;
+    if Palette.contrast: Rectangle {
+        background: Palette.hair;
+    }
+    if !Palette.contrast: FadedLine {
+        x: 12px;
+        width: parent.width - 24px;
+        ink: Palette.hair;
+        fade: 0.12;
     }
 }
 
