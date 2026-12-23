@@ -1,7 +1,8 @@
 use crate::platform::{Channel, Current};
 use interprocess::local_socket::traits::Stream as _;
 use interprocess::local_socket::{GenericFilePath, ListenerOptions, Name, Stream, ToFsName};
-use std::io::Write;
+use std::fs::{File, TryLockError};
+use std::io::{Read, Write};
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -39,44 +40,31 @@ pub fn named(socket: &str) -> Option<Name<'_>> {
     socket.to_fs_name::<GenericFilePath>().ok()
 }
 
-pub struct Holding(PathBuf);
-
-impl Drop for Holding {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
-    }
-}
-
-pub const HELD_FOR_LONG_ENOUGH: Duration = Duration::from_secs(5);
-
-pub fn abandoned(held: Duration) -> bool {
-    held > HELD_FOR_LONG_ENOUGH
-}
+/// The system's own lock on the file, let go when this is dropped or its process ends.
+pub type Holding = File;
 
 pub const WAITED_FOR_THE_ROOM: Duration = Duration::from_secs(1);
 
 pub fn hold(socket: &str) -> Option<Holding> {
-    let lock = Path::new(socket).with_extension("lock");
+    let lock = File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(Path::new(socket).with_extension("lock"))
+        .ok()?;
     let deadline = Instant::now() + WAITED_FOR_THE_ROOM;
     loop {
-        if std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&lock)
-            .is_ok()
-        {
-            return Some(Holding(lock));
+        match lock.try_lock() {
+            Ok(()) => return Some(lock),
+            Err(TryLockError::WouldBlock) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            // A folder on a share that knows no locks: refusing would leave an orphan in place.
+            Err(TryLockError::Error(why)) if why.kind() == std::io::ErrorKind::Unsupported => {
+                return Some(lock);
+            }
+            Err(_) => return None,
         }
-        if std::fs::metadata(&lock)
-            .and_then(|m| m.modified())
-            .is_ok_and(|held| abandoned(held.elapsed().unwrap_or_default()))
-        {
-            let _ = std::fs::remove_file(&lock);
-        }
-        if Instant::now() >= deadline {
-            return None;
-        }
-        std::thread::sleep(Duration::from_millis(5));
     }
 }
 
@@ -145,6 +133,17 @@ pub fn hand_over_at(socket: &str, url: &str) -> bool {
     writeln!(stream, "{}", url.replace('\n', "")).is_ok()
 }
 
+pub fn read_by(mut stream: &Stream, into: &mut [u8], until: Instant) -> std::io::Result<usize> {
+    let left = until.saturating_duration_since(Instant::now());
+    if left.is_zero() {
+        return Err(std::io::ErrorKind::TimedOut.into());
+    }
+    // Refused on macOS once the other end has closed; what it wrote is still there, and a read
+    // no longer waits.
+    let _ = stream.set_recv_timeout(Some(left));
+    stream.read(into)
+}
+
 pub fn only_this_user(options: ListenerOptions<'_>) -> Option<ListenerOptions<'_>> {
     Some(options)
 }
@@ -170,6 +169,10 @@ impl Channel for Current {
 
     fn opened(&self, socket: &str) {
         opened(socket);
+    }
+
+    fn read_by(stream: &Stream, into: &mut [u8], until: Instant) -> std::io::Result<usize> {
+        read_by(stream, into, until)
     }
 
     fn hand_over_at(&self, socket: &str, url: &str) -> bool {
@@ -305,19 +308,6 @@ mod tests {
     }
 
     #[test]
-    fn a_lock_is_taken_over_only_once_it_is_plainly_abandoned() {
-        assert!(
-            super::WAITED_FOR_THE_ROOM * 4 < super::HELD_FOR_LONG_ENOUGH,
-            "a lock held by a copy still waiting for the room must never read as abandoned"
-        );
-        assert!(!super::abandoned(Duration::ZERO));
-        assert!(!super::abandoned(super::HELD_FOR_LONG_ENOUGH));
-        assert!(super::abandoned(
-            super::HELD_FOR_LONG_ENOUGH + Duration::from_millis(1)
-        ));
-    }
-
-    #[test]
     fn only_one_copy_at_a_time_may_take_the_socket_away() {
         let socket = scratch("room");
         let path = std::path::Path::new(&socket);
@@ -338,20 +328,68 @@ mod tests {
         let _ = std::fs::remove_file(path.with_extension("lock"));
     }
 
-    #[test]
-    fn a_lock_nobody_has_held_for_a_while_is_taken_over() {
-        let socket = scratch("stale");
-        let lock = std::path::Path::new(&socket).with_extension("lock");
-        std::fs::write(&lock, b"").expect("a lock left behind");
-        let long_ago = std::time::SystemTime::now() - Duration::from_secs(60);
+    fn left_an_hour_ago(lock: &std::path::Path) {
+        let long_ago = std::time::SystemTime::now() - Duration::from_secs(3600);
         std::fs::File::options()
+            .create(true)
+            .truncate(false)
             .write(true)
-            .open(&lock)
+            .open(lock)
             .and_then(|f| f.set_modified(long_ago))
             .expect("an old lock");
-        let taken = super::hold(&socket).expect("an abandoned lock is nobody's");
-        drop(taken);
-        assert!(!lock.exists(), "let go, the lock is gone");
+    }
+
+    #[test]
+    fn a_lock_file_left_behind_that_nobody_holds_is_taken_at_once() {
+        let socket = scratch("leftover");
+        let lock = std::path::Path::new(&socket).with_extension("lock");
+        std::fs::write(&lock, b"").expect("a lock left behind");
+
+        let asked = std::time::Instant::now();
+        let taken = super::hold(&socket);
+        assert!(taken.is_some(), "a lock nobody holds is free");
+        assert!(asked.elapsed() < super::WAITED_FOR_THE_ROOM / 2);
+    }
+
+    #[test]
+    fn a_lock_that_is_held_is_not_taken_over_however_old_its_file_is() {
+        let socket = scratch("kept");
+        let lock = std::path::Path::new(&socket).with_extension("lock");
+
+        let held = super::hold(&socket).expect("the first one takes it");
+        left_an_hour_ago(&lock);
+        assert!(super::hold(&socket).is_none());
+        drop(held);
+        assert!(super::hold(&socket).is_some(), "free again once let go");
+    }
+
+    #[test]
+    fn many_threads_asking_at_once_never_hold_the_lock_two_at_a_time() {
+        use std::sync::atomic::{AtomicU32, Ordering};
+
+        const ASKING: u32 = 8;
+        let socket = scratch("crowd");
+        left_an_hour_ago(&std::path::Path::new(&socket).with_extension("lock"));
+
+        let start = std::sync::Barrier::new(ASKING as usize);
+        let (holding, most, took) = (AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0));
+        std::thread::scope(|scope| {
+            for _ in 0..ASKING {
+                scope.spawn(|| {
+                    start.wait();
+                    let Some(held) = super::hold(&socket) else {
+                        return;
+                    };
+                    took.fetch_add(1, Ordering::SeqCst);
+                    most.fetch_max(holding.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+                    std::thread::sleep(Duration::from_millis(20));
+                    holding.fetch_sub(1, Ordering::SeqCst);
+                    drop(held);
+                });
+            }
+        });
+        assert_eq!(most.load(Ordering::SeqCst), 1);
+        assert_eq!(took.load(Ordering::SeqCst), ASKING);
     }
 
     #[test]

@@ -1,5 +1,8 @@
 use crate::platform::{Channel, Current};
-use interprocess::local_socket::{GenericNamespaced, ListenerOptions, Name, ToNsName};
+use interprocess::local_socket::{GenericNamespaced, ListenerOptions, Name, Stream, ToNsName};
+use std::io::{self, Read};
+use std::os::windows::io::AsHandle;
+use std::time::{Duration, Instant};
 
 /// Pipe names are machine-wide: the SID and the session keep two accounts and two sign-ins apart.
 fn pipe_name(sid: Option<&str>, session: Option<u32>) -> String {
@@ -46,6 +49,18 @@ impl Channel for Current {
     }
 
     fn opened(&self, _socket: &str) {}
+
+    /// A pipe has no deadline to set, and in its nonblocking mode an empty one reads as closed.
+    fn read_by(mut stream: &Stream, into: &mut [u8], until: Instant) -> io::Result<usize> {
+        let Stream::NamedPipe(pipe) = stream;
+        while !linkunbound_win::something_to_read(pipe.as_handle()) {
+            if Instant::now() >= until {
+                return Err(io::ErrorKind::TimedOut.into());
+            }
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        stream.read(into)
+    }
 
     /// Written by hand: it opens for identification only, and asks who listens before it tells.
     fn hand_over_at(&self, socket: &str, url: &str) -> bool {
@@ -103,6 +118,40 @@ mod tests {
             return;
         };
         assert!(!Current.hand_over_at(&name, "https://example.test/"));
+    }
+
+    #[test]
+    fn reading_from_a_silent_peer_times_out_at_the_deadline_and_from_a_closed_one_ends() {
+        use interprocess::local_socket::traits::{Listener as _, Stream as _};
+        use interprocess::local_socket::{GenericNamespaced, ListenerOptions, Stream, ToNsName};
+        use std::time::{Duration, Instant};
+
+        let name = scratch("read");
+        let named = name
+            .as_str()
+            .to_ns_name::<GenericNamespaced>()
+            .expect("a name");
+        let listener = ListenerOptions::new()
+            .name(named.clone())
+            .create_sync()
+            .expect("the name is free");
+        let peer = Stream::connect(named).expect("should connect");
+        let stream = listener.accept().expect("should accept");
+        let mut into = [0u8; 16];
+
+        let asked = Instant::now();
+        let wait = Duration::from_millis(300);
+        let silent = Current::read_by(&stream, &mut into, asked + wait);
+        assert_eq!(
+            silent.map_err(|why| why.kind()),
+            Err(std::io::ErrorKind::TimedOut)
+        );
+        let waited = asked.elapsed();
+        assert!(waited >= wait && waited < wait + Duration::from_secs(2));
+
+        drop(peer);
+        let gone = Current::read_by(&stream, &mut into, Instant::now() + wait);
+        assert_eq!(gone.map_err(|why| why.kind()), Ok(0));
     }
 
     const PART: &str = "LINKUNBOUND_TEST_PART";

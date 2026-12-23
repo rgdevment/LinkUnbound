@@ -41,7 +41,7 @@ use windows::Win32::System::DataExchange::{
 use windows::Win32::System::Environment::GetCommandLineW;
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock};
 use windows::Win32::System::Ole::CF_UNICODETEXT;
-use windows::Win32::System::Pipes::{GetNamedPipeServerProcessId, WaitNamedPipeW};
+use windows::Win32::System::Pipes::{GetNamedPipeServerProcessId, PeekNamedPipe, WaitNamedPipeW};
 use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::Threading::{
     AttachThreadInput, CreateProcessW, DeleteProcThreadAttributeList, EXTENDED_STARTUPINFO_PRESENT,
@@ -718,6 +718,17 @@ fn reopens_with() -> (String, u32) {
     .expect("this process is registered");
     let said = String::from_utf16_lossy(&line[..size as usize]);
     (said.trim_end_matches('\0').to_owned(), flags)
+}
+
+/// Whether a read from this pipe answers at once: with what is there, or with the other end gone.
+#[must_use]
+pub fn something_to_read(pipe: std::os::windows::io::BorrowedHandle<'_>) -> bool {
+    use std::os::windows::io::AsRawHandle;
+
+    let pipe = HANDLE(pipe.as_raw_handle());
+    let mut waiting = 0u32;
+    unsafe { PeekNamedPipe(pipe, None, 0, None, Some(&raw mut waiting), None) }.is_err()
+        || waiting > 0
 }
 
 /// How often another listener is tried for, and for how long, when the one that answered is not
