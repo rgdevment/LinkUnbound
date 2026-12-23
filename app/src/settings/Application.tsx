@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   CATALOGUES,
   choiceOf,
@@ -23,7 +23,7 @@ import {
   Input,
   Line,
   PageHead,
-  Problem,
+  type Refusal,
   Section,
   Select,
   Switch,
@@ -125,13 +125,18 @@ function heldAsOf(settings: Settings, settling: number): string | null {
   return settling === 0 && !settings.shortcut_waits && differs ? held : null;
 }
 
+/// What was asked for and refused: its line says why.
+type Spot = "language" | "startup" | "shortcut" | "notify" | "looks" | "automatic" | "source";
+
 function ShortcutLine({
   state,
+  refusal,
   setCapturing,
   apply,
   askAgain,
 }: {
   state: ShortcutState;
+  refusal?: Refusal;
   setCapturing: (on: boolean) => void;
   apply: (patch: Partial<Preferences>) => void;
   askAgain: () => void;
@@ -142,7 +147,7 @@ function ShortcutLine({
   const asking = waits ? ASKING_AGAIN[waits] : undefined;
   const name = heldAs ?? shortcut ?? t("shortcutNone");
   return (
-    <Line title={t("shortcutTitle")} note={shortcutNoteOf(t, state)}>
+    <Line title={t("shortcutTitle")} note={shortcutNoteOf(t, state)} refusal={refusal}>
       {/* A row, so the button that leaves once it is pressed hands its focus to the next one. */}
       <fieldset
         data-row="shortcut"
@@ -161,6 +166,7 @@ function ShortcutLine({
         )}
         <Button
           small
+          aria-describedby={refusal?.id}
           disabled={waits === "unsupported"}
           onKeyDown={(e) => {
             if (!capturing) return;
@@ -212,13 +218,14 @@ export default function Application({
 }: {
   startsWithSystem: boolean;
   startupIsOurs: boolean;
-  onSystem: (command: string, enabled: boolean) => void;
+  onSystem: (command: string, enabled: boolean, refused: (why: string) => void) => void;
   onLanguage: (next: Language) => void;
 }) {
   const t = useWords();
   const language = useSpoken();
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ at: Spot; said: string } | null>(null);
+  const refusalId = useId();
   const [capturing, setCapturing] = useState(false);
   const [settling, setSettling] = useState(0);
   const [askedAt, setAskedAt] = useState<number | null>(null);
@@ -240,35 +247,37 @@ export default function Application({
     return () => clearInterval(looking);
   }, [askedAt]);
 
-  const apply = (patch: Partial<Preferences>) => {
+  // Emptied before asking, so the same refusal said twice is read out twice.
+  const asking = (at: Spot) => {
+    setRefused(null);
+    return (e: unknown) => setRefused({ at, said: saidPlainly(language, e) });
+  };
+  const refusalAt = (at: Spot): Refusal | undefined =>
+    refused?.at === at ? { id: refusalId, said: refused.said } : undefined;
+
+  const apply = (at: Spot, patch: Partial<Preferences>) => {
     if (!settings) return;
+    const refuse = asking(at);
     void invoke<Settings>("prefs_set", { prefs: { ...settings.prefs, ...patch } })
       .then((next) => {
         setSettings(next);
         onLanguage(spoken(next.language));
-        setProblem(null);
         if ("shortcut" in patch) askAgainOnceTheResidentHasIt();
       })
-      .catch((e: unknown) => setProblem(saidPlainly(language, e)))
+      .catch(refuse)
       .finally(() => setCapturing(false));
   };
 
   const setAutomatically = (on: boolean) => {
     void invoke<Settings>("updates_automatically_set", { on })
-      .then((next) => {
-        setSettings(next);
-        setProblem(null);
-      })
-      .catch((e: unknown) => setProblem(saidPlainly(language, e)));
+      .then(setSettings)
+      .catch(asking("automatic"));
   };
 
   const setSource = (source: string) => {
     void invoke<Settings>("update_source_set", { source: source.trim() || null })
-      .then((next) => {
-        setSettings(next);
-        setProblem(null);
-      })
-      .catch((e: unknown) => setProblem(saidPlainly(language, e)));
+      .then(setSettings)
+      .catch(asking("source"));
   };
 
   const askAgainOnceTheResidentHasIt = () => {
@@ -290,7 +299,7 @@ export default function Application({
         setSettings(next);
         setAskedAt(Date.now());
       })
-      .catch((e: unknown) => setProblem(saidPlainly(language, e)));
+      .catch(asking("shortcut"));
   };
 
   // The portal can drop the shortcut while this window sits in the background.
@@ -317,15 +326,15 @@ export default function Application({
   return (
     <KeepFocus>
       <PageHead title={t("navApp")} />
-      {problem && <Problem role="alert">{problem}</Problem>}
 
       <Section title={t("appGeneral")}>
         <Card>
-          <Line title={t("appLanguage")}>
+          <Line title={t("appLanguage")} refusal={refusalAt("language")}>
             <Select
               aria-label={t("appLanguageLine")}
+              aria-describedby={refusalAt("language")?.id}
               value={choiceOf(prefs, CODES)}
-              onChange={(e) => apply({ language: e.target.value })}
+              onChange={(e) => apply("language", { language: e.target.value })}
             >
               <option value={SYSTEM}>{t("localeAuto")}</option>
               {LANGUAGES.map(({ code, name }) => (
@@ -338,25 +347,33 @@ export default function Application({
           <Line
             title={t("startupTitle")}
             note={startupIsOurs ? t("startupOurs") : t("startupWindows")}
+            refusal={refusalAt("startup")}
           >
             <Switch
               on={startsWithSystem}
               disabled={!startupIsOurs}
               label={t("startupTitle")}
-              onChange={(next) => onSystem("system_set_startup", next)}
+              describedBy={refusalAt("startup")?.id}
+              onChange={(next) => onSystem("system_set_startup", next, asking("startup"))}
             />
           </Line>
           <ShortcutLine
             state={shortcutState}
-            setCapturing={setCapturing}
-            apply={apply}
+            refusal={refusalAt("shortcut")}
+            setCapturing={(on) => {
+              // The line has to say what to press, not why the last one was refused.
+              if (on) setRefused(null);
+              setCapturing(on);
+            }}
+            apply={(patch) => apply("shortcut", patch)}
             askAgain={confirmShortcut}
           />
-          <Line title={t("notifyTitle")} note={t("notifyNote")}>
+          <Line title={t("notifyTitle")} note={t("notifyNote")} refusal={refusalAt("notify")}>
             <Switch
               on={prefs.notify_on_rule}
               label={t("notifyTitle")}
-              onChange={(notify_on_rule) => apply({ notify_on_rule })}
+              describedBy={refusalAt("notify")?.id}
+              onChange={(notify_on_rule) => apply("notify", { notify_on_rule })}
             />
           </Line>
         </Card>
@@ -365,27 +382,35 @@ export default function Application({
       {platform().offersUpdates && (
         <Section title={t("appUpdates")}>
           <Card>
-            <Line title={t("looksTitle")} note={t("looksNote")}>
+            <Line title={t("looksTitle")} note={t("looksNote")} refusal={refusalAt("looks")}>
               <Switch
                 on={prefs.looks_for_updates}
                 label={t("looksTitle")}
-                onChange={(looks_for_updates) => apply({ looks_for_updates })}
+                describedBy={refusalAt("looks")?.id}
+                onChange={(looks_for_updates) => apply("looks", { looks_for_updates })}
               />
             </Line>
             {settings.installs_here && (
               <Line
                 title={t("automaticLine")}
                 note={prefs.looks_for_updates ? t("automaticNote") : t("automaticNeedsLooking")}
+                refusal={refusalAt("automatic")}
               >
                 <Switch
                   on={prefs.updates_automatically === true}
                   disabled={!prefs.looks_for_updates}
                   label={t("automaticTitle")}
+                  describedBy={refusalAt("automatic")?.id}
                   onChange={setAutomatically}
                 />
               </Line>
             )}
-            <SourceLine kept={prefs.update_source ?? ""} save={setSource} />
+            <SourceLine
+              kept={prefs.update_source ?? ""}
+              refusal={refusalAt("source")}
+              save={setSource}
+              onEdit={() => refusalAt("source") && setRefused(null)}
+            />
           </Card>
         </Section>
       )}
@@ -393,14 +418,24 @@ export default function Application({
   );
 }
 
-function SourceLine({ kept, save }: { kept: string; save: (source: string) => void }) {
+function SourceLine({
+  kept,
+  refusal,
+  save,
+  onEdit,
+}: {
+  kept: string;
+  refusal?: Refusal;
+  save: (source: string) => void;
+  onEdit: () => void;
+}) {
   const t = useWords();
   const [draft, setDraft] = useState(kept);
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => setDraft(kept), [kept]);
   const changed = draft.trim() !== kept;
   return (
-    <Line title={t("sourceTitle")} note={t("sourceNote")}>
+    <Line title={t("sourceTitle")} note={t("sourceNote")} refusal={refusal}>
       <form
         noValidate
         className="flex shrink-0 items-center gap-2"
@@ -418,9 +453,15 @@ function SourceLine({ kept, save }: { kept: string; save: (source: string) => vo
           inputMode="url"
           spellCheck={false}
           aria-label={t("sourceTitle")}
+          aria-invalid={refusal !== undefined}
+          aria-describedby={refusal?.id}
+          wrong={refusal !== undefined}
           placeholder="https://"
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            onEdit();
+          }}
           className="w-56"
         />
         <Button type="submit" small disabled={!changed}>

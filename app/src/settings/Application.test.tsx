@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Application from "./Application";
@@ -577,6 +577,83 @@ describe("the own update source", () => {
     await userEvent.type(box, "http://nope");
     await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect(await screen.findByText(/Esa dirección no sirve/)).toBeInTheDocument();
+  });
+
+  it("says it beside the field, tied to it, and leaves the focus there", async () => {
+    invoke.mockImplementation((cmd: string) =>
+      cmd === "update_source_set"
+        ? new Promise((_, refuse) => setTimeout(() => refuse("updateSourceInvalid"), 5))
+        : Promise.resolve(settingsOf()),
+    );
+    mount();
+    const box = await screen.findByRole("textbox", { name: "Fuente propia de actualizaciones" });
+    expect(box).toHaveAttribute("aria-invalid", "false");
+    await userEvent.type(box, "http://nope{Enter}");
+
+    const alert = await screen.findByRole("alert");
+    const title = within(alert.parentElement as HTMLElement);
+    expect(title.getByText("Fuente propia de actualizaciones")).toBeInTheDocument();
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(box).toHaveAccessibleDescription(/Esa dirección no sirve/);
+    expect(box).toHaveFocus();
+    expect(box).toHaveValue("http://nope");
+
+    // The same refusal again is a new alert, or nobody would hear it.
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alert));
+
+    await userEvent.type(box, "x");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(box).toHaveAttribute("aria-invalid", "false");
+    expect(box).not.toHaveAccessibleDescription();
+  });
+});
+
+describe("a refusal", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+  });
+
+  it.each([
+    ["Avisar cuando una regla abre sin preguntar", "prefs_set"],
+    ["Buscar versiones nuevas en segundo plano", "prefs_set"],
+    ["Instalar las actualizaciones solas", "updates_automatically_set"],
+  ])("of «%s» is said on its own line", async (name, command) => {
+    answers();
+    const kept = invoke.getMockImplementation();
+    invoke.mockImplementation((cmd: string) =>
+      cmd === command ? Promise.reject("the disk is full") : kept?.(cmd),
+    );
+    mount();
+    const toggle = await screen.findByRole("switch", { name });
+    await userEvent.click(toggle);
+    expect(await screen.findByRole("alert")).toHaveTextContent("the disk is full");
+    expect(toggle).toHaveAccessibleDescription(/the disk is full/);
+    expect(toggle).toHaveFocus();
+  });
+
+  it("of the shortcut is said on its line", async () => {
+    answers(PREFS, "Alt+Shift+L", "the disk is full");
+    mount();
+    await userEvent.click(await screen.findByRole("button", { name: "Quitar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("the disk is full");
+    expect(screen.getByRole("button", { name: "Alt+Shift+L" })).toHaveAccessibleDescription(
+      /the disk is full/,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Alt+Shift+L" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getAllByText("Presiona una combinación, o Esc para cancelar")).not.toHaveLength(
+      0,
+    );
+  });
+
+  it("of the language is said on its line", async () => {
+    answers(PREFS, "Alt+Shift+L", "the disk is full");
+    mount();
+    const choice = await screen.findByRole("combobox");
+    await userEvent.selectOptions(choice, "en");
+    expect(await screen.findByRole("alert")).toHaveTextContent("the disk is full");
+    expect(choice).toHaveAccessibleDescription(/the disk is full/);
   });
 });
 

@@ -215,7 +215,7 @@ describe("health notices", () => {
     const { run } = view({ ...BASE, health: "stale", registered_path: String.raw`C:\Other\x.exe` });
     expect(screen.getByText(/no está recibiendo los enlaces/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Reparar" }));
-    expect(run).toHaveBeenCalledWith("system_repair", undefined);
+    expect(run).toHaveBeenCalledWith("system_repair", undefined, expect.any(Function));
   });
 
   it("lets a build tree register itself on purpose, and says what that costs", async () => {
@@ -224,7 +224,7 @@ describe("health notices", () => {
     expect(screen.queryByRole("button", { name: "Reparar" })).toBeNull();
     expect(screen.getByText(/si mueves o limpias la carpeta/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Registrar esta copia igualmente" }));
-    expect(run).toHaveBeenCalledWith("system_register_anyway", undefined);
+    expect(run).toHaveBeenCalledWith("system_register_anyway", undefined, expect.any(Function));
   });
 
   it("offers a build tree no registration on a Mac", () => {
@@ -239,9 +239,22 @@ describe("health notices", () => {
     expect(screen.getByText(/Falta el programa/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reparar" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Descargar de nuevo" }));
-    expect(run).toHaveBeenCalledWith("system_open_elsewhere", {
-      url: "https://www.tabear.app/es/#download",
-    });
+    expect(run).toHaveBeenCalledWith(
+      "system_open_elsewhere",
+      { url: "https://www.tabear.app/es/#download" },
+      expect.any(Function),
+    );
+  });
+
+  it("says under the remedy why it was refused", async () => {
+    const { run } = view({ ...BASE, health: "stale" });
+    const repair = screen.getByRole("button", { name: "Reparar" });
+    await userEvent.click(repair);
+    act(() => run.mock.lastCall?.[2]("the registry is busy"));
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("the registry is busy");
+    expect(repair.compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(repair).toHaveFocus();
   });
 
   it("warns a copy running from the disk image, and offers no repair", () => {
@@ -797,7 +810,7 @@ describe("giving the links back", () => {
       expect(change).not.toHaveBeenCalled();
       const dialog = screen.getByRole("alertdialog");
       await userEvent.click(within(dialog).getByRole("button", { name: "Quitar" }));
-      expect(change).toHaveBeenCalledWith("system_set_registered", false);
+      expect(change).toHaveBeenCalledWith("system_set_registered", false, expect.any(Function));
       expect(screen.queryByRole("alertdialog")).toBeNull();
     },
   );
@@ -825,6 +838,20 @@ describe("giving the links back", () => {
       expect(title()).toHaveFocus();
     },
   );
+
+  it("says under the button why the links could not be given back", async () => {
+    on("mac");
+    const { change } = view(BASE);
+    const leave = button("Dejar de ser el navegador predeterminado");
+    await press(leave);
+    await userEvent.tab();
+    await userEvent.keyboard("{Enter}");
+    act(() => change.mock.lastCall?.[2]("the system said no"));
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("the system said no");
+    expect(leave.compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(leave).toHaveFocus();
+  });
 
   it("leaves things as they were when the question is cancelled", async () => {
     on("mac");
@@ -998,6 +1025,26 @@ describe("apps offered in the picker", () => {
       key: "paintapp/mspaint.exe",
       chosen: true,
     });
+  });
+
+  it("says under a type's apps why the choice was refused", async () => {
+    answers({
+      apps_list: () => Promise.resolve(LISTED),
+      apps_set_chosen: () => Promise.reject("the disk is full"),
+    });
+    view(FILES);
+    await open("Opcionales");
+    const webp = await screen.findByRole("group", { name: `${ALSO} · .webp` });
+    await userEvent.click(within(webp).getByRole("button", { name: /Paint/ }));
+    expect(await within(webp).findByRole("alert")).toHaveTextContent("the disk is full");
+    expect(screen.getAllByText(/the disk is full/)).toHaveLength(1);
+    expect(within(webp).getByRole("button", { name: /Paint/ })).toHaveFocus();
+  });
+
+  it("says over the list when it could not be read", async () => {
+    answers({ apps_list: () => Promise.reject("the disk is full") });
+    view(FILES);
+    expect(await screen.findByText(/the disk is full/)).toBeInTheDocument();
   });
 
   it("shows neither the apps nor their note where the system offers none", async () => {

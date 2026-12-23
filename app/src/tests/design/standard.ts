@@ -506,7 +506,10 @@ export const STANDARD: Row[] = [
 ];
 
 /// The texts a common component draws through Text, in order.
-export const INSIDE: Record<string, string[]> = { Line: ["title", "note"], Toast: ["title"] };
+export const INSIDE: Record<string, string[]> = {
+  Line: ["title", "note", "problem"],
+  Toast: ["title"],
+};
 
 /// Names from before the redesign, still in the theme for the screens not covered yet.
 export const RETIRED: Record<string, string> = {

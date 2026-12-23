@@ -489,8 +489,6 @@ export default function About({
           </div>
         )}
 
-        {problem && <Problem role="alert">{problem}</Problem>}
-
         <Card>
           {platform().offersUpdates ? (
             <Offer
@@ -516,6 +514,8 @@ export default function About({
             />
           )}
         </Card>
+        {/* Under the card, so what was pressed stays where it was. */}
+        {problem && <Problem role="alert">{problem}</Problem>}
 
         {starring && <Star store={store} onSettled={onStarSettled} />}
 

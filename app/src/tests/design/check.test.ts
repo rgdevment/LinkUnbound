@@ -91,7 +91,7 @@ describe("a common component that leaves the table", () => {
   it("is told by the kinds of text it draws", () => {
     const said = partsWith('<Text kind="title">', '<Text kind="headline">');
     expect(said).toEqual([
-      `parts.tsx:${lineOf('<Text kind="title">')} <Line> draws headline, note, the standard is title, note`,
+      `parts.tsx:${lineOf('<Text kind="title">')} <Line> draws headline, note, problem, the standard is title, note, problem`,
     ]);
   });
 

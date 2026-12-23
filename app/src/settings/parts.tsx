@@ -1,4 +1,11 @@
-import type { ComponentProps, HTMLAttributes, KeyboardEvent, ReactNode } from "react";
+import {
+  type ComponentProps,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { type Key, useWords } from "../i18n";
 import { bare } from "./focus";
 import Glyph from "./rules/Glyph";
@@ -174,26 +181,64 @@ export function Toast({
   );
 }
 
+export type Refusal = { id: string; said: string };
+
+/// A refusal takes the place of the note. The control stays where it was: its row keeps the height
+/// of the title and the note, and what the refusal needs beyond that grows under it.
 export function Line({
   title,
   note,
+  refusal,
   children,
 }: {
   title: string;
   note?: string;
+  refusal?: Refusal;
   children?: ReactNode;
 }) {
+  const row = useRef<HTMLDivElement>(null);
+  const said = refusal?.said;
+  // At once and only as far as it takes: one that already fits scrolls nothing.
+  useLayoutEffect(() => {
+    if (said) row.current?.scrollIntoView?.({ block: "nearest" });
+  }, [said]);
+  const name = <Text kind="title">{title}</Text>;
+  const more = note && (
+    <Text kind="note" className="mt-px">
+      {note}
+    </Text>
+  );
   return (
-    <div className="flex min-h-[52px] items-center gap-3 border-hair px-3.5 py-[11px] not-first:border-t">
-      <div className="min-w-0 flex-1">
-        <Text kind="title">{title}</Text>
-        {note && (
-          <Text kind="note" className="mt-px">
-            {note}
+    <div
+      ref={row}
+      className={`grid min-h-[52px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-hair px-3.5 py-[11px] not-first:border-t ${
+        refusal ? "grid-rows-[auto_1fr]" : ""
+      }`}
+    >
+      {refusal && (
+        <div aria-hidden="true" className="invisible col-start-1 row-start-1 min-h-[30px]">
+          {name}
+          {more}
+        </div>
+      )}
+      <div className={`col-start-1 row-start-1 ${refusal ? "row-span-2 self-start" : ""}`}>
+        {name}
+        {refusal ? (
+          // Keyed, or the note would turn into the alert in place and might not be read out.
+          <Text
+            key="refusal"
+            kind="problem"
+            role="alert"
+            id={refusal.id}
+            className="mt-px wrap-anywhere"
+          >
+            {refusal.said}
           </Text>
+        ) : (
+          more
         )}
       </div>
-      {children}
+      <div className="col-start-2 row-start-1 flex items-center gap-3">{children}</div>
     </div>
   );
 }
@@ -521,11 +566,13 @@ export function Switch({
   on,
   disabled,
   label,
+  describedBy,
   onChange,
 }: {
   on: boolean;
   disabled?: boolean;
   label: string;
+  describedBy?: string;
   onChange: (next: boolean) => void;
 }) {
   return (
@@ -534,6 +581,7 @@ export function Switch({
       role="switch"
       aria-checked={on}
       aria-label={label}
+      aria-describedby={describedBy}
       disabled={disabled}
       onClick={() => onChange(!on)}
       className={`relative h-5 w-9 shrink-0 rounded-full transition enabled:cursor-pointer enabled:hover:ring-4 enabled:hover:ring-brand/20 disabled:opacity-40 ${

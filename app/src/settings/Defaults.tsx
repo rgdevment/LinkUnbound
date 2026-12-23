@@ -327,6 +327,7 @@ function GroupRow({ group, fileApps }: { group: Group; fileApps: FileApps }) {
                     <OfferedApps
                       kind={kind}
                       apps={apps}
+                      problem={fileApps.problem?.kind === kind ? fileApps.problem.said : null}
                       onToggle={(app) => fileApps.toggle(kind, app)}
                     />
                   )}
@@ -390,6 +391,10 @@ export function linksArrive(state: SystemState): boolean {
     : state.is_default;
 }
 
+type Refused = (why: string) => void;
+type Change = (command: string, enabled: boolean, refused?: Refused) => void;
+type Run = (command: string, args?: Record<string, unknown>, refused?: Refused) => void;
+
 export default function Defaults({
   state,
   onState,
@@ -398,8 +403,8 @@ export default function Defaults({
 }: {
   state: SystemState | null;
   onState: (next: SystemState) => void;
-  change: (command: string, enabled: boolean) => void;
-  run: (command: string, args?: Record<string, unknown>) => void;
+  change: Change;
+  run: Run;
 }) {
   const t = useWords();
   // One tree whether the system has answered or not, so the 1.x notice is never mounted twice.
@@ -420,8 +425,8 @@ function Known({
 }: {
   state: SystemState;
   onState: (next: SystemState) => void;
-  change: (command: string, enabled: boolean) => void;
-  run: (command: string, args?: Record<string, unknown>) => void;
+  change: Change;
+  run: Run;
 }) {
   const t = useWords();
   const language = useSpoken();
@@ -439,6 +444,12 @@ function Known({
     [onState, inItsPanel],
   );
   const chosen = useChooseUs(answered);
+  const [refused, setRefused] = useState<{ at: "remedy" | "leave"; said: string } | null>(null);
+  // Emptied before asking, so the same refusal said twice is read out twice.
+  const refusing = (at: "remedy" | "leave"): Refused => {
+    setRefused(null);
+    return (said) => setRefused({ at, said });
+  };
   const choosing = progress === "choosing" && chosen.problem === null;
   const waiting = choosing || progress === "waiting";
   const fileApps = useFileApps();
@@ -530,6 +541,7 @@ function Known({
                     run(
                       remedy.command,
                       remedy.download ? { url: downloadPage(language) } : remedy.args,
+                      refusing("remedy"),
                     )
                   }
                 >
@@ -541,6 +553,11 @@ function Known({
                   </Text>
                 )}
               </div>
+            )}
+            {refused?.at === "remedy" && (
+              <Text kind="problem" role="alert" className="mt-2">
+                {refused.said}
+              </Text>
             )}
           </Notice>
         )}
@@ -591,7 +608,7 @@ function Known({
 
         {state.associations.length > 0 && (
           <Section title={t("defaultsTypesTitle")}>
-            {fileApps.problem && <Problem>{fileApps.problem}</Problem>}
+            {fileApps.problem?.kind === null && <Problem>{fileApps.problem.said}</Problem>}
             <Card>
               {groups.map((group) => (
                 <GroupRow key={group.id} group={group} fileApps={fileApps} />
@@ -609,6 +626,11 @@ function Known({
             <Button small onClick={() => setLeaving(true)}>
               {t("unregisterTitle")}
             </Button>
+            {refused?.at === "leave" && (
+              <Text kind="problem" role="alert" className="mt-1.5">
+                {refused.said}
+              </Text>
+            )}
           </div>
         )}
         {leaving && (
@@ -618,7 +640,7 @@ function Known({
             go={t("unregisterGo")}
             onConfirm={() => {
               setLeaving(false);
-              change("system_set_registered", false);
+              change("system_set_registered", false, refusing("leave"));
             }}
             onCancel={() => setLeaving(false)}
           />
