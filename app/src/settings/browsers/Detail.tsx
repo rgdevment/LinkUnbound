@@ -2,13 +2,24 @@ import { invoke } from "@tauri-apps/api/core";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
-import Confirm from "../Confirm";
-import { Button, Card, IconButton, Input, Problem, Section, Switch, Tag, Text } from "../parts";
+import ConfirmDialog from "../ConfirmDialog";
+import { BrowserIcon } from "../DestinationFace";
+import {
+  Button,
+  Card,
+  IconButton,
+  Input,
+  PageHead,
+  Problem,
+  Section,
+  Switch,
+  Tag,
+  Text,
+} from "../parts";
 import { openProfileManager } from "../profiles";
 import { HELP, keyProblem, typedKey } from "./Form";
 import NewProfile from "./NewProfile";
 import { PALETTE } from "./palette";
-import { Icon } from "./parts";
 import { type BrowserView, type Edit, type ProfileView, rowsOf } from "./types";
 
 type Run = (command: string, params?: Record<string, unknown>) => void;
@@ -275,7 +286,10 @@ function Advanced({ browser, save }: { browser: BrowserView; save: Save }) {
   );
   return (
     <details className="group/advanced">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-3.5 py-3 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+      <summary
+        data-ring="inside"
+        className="flex cursor-pointer list-none items-center gap-3 px-3.5 py-3 select-none [&::-webkit-details-marker]:hidden"
+      >
         <span className="min-w-0 flex-1">
           <Text as="span" kind="title" className="block">
             {t("fieldAdvanced")}
@@ -438,7 +452,7 @@ function ProfileRow({
             color: nextColor(p),
           })
         }
-        className="shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="shrink-0 cursor-pointer rounded-full"
       >
         <Badge profile={p} />
       </button>
@@ -617,14 +631,7 @@ export default function Detail({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <Text as="h2" kind="title" className="min-w-0 flex-1 truncate">
-          <Button kind="ghost" small onClick={onBack}>
-            {t("navBrowsers")}
-          </Button>
-          {" › "}
-          {browser.name}
-        </Text>
+      <PageHead title={browser.name} back={{ label: t("browserBack"), onBack }}>
         <Button
           kind="ghost"
           small
@@ -645,12 +652,12 @@ export default function Detail({
             {t("browserRemoveShort")}
           </Button>
         )}
-      </div>
+      </PageHead>
 
       {problem && <Problem role="alert">{problem}</Problem>}
 
       {asking && (
-        <Confirm
+        <ConfirmDialog
           title={t("browserDeleteTitle", { browser: browser.name })}
           body={t("browserDeleteBody")}
           go={t("deleteGo")}
@@ -664,7 +671,7 @@ export default function Detail({
 
       <Card>
         <div className="flex items-center gap-3 px-3.5 py-3">
-          <Icon browser={browser} />
+          <BrowserIcon src={browser.icon} />
           <div className="min-w-0 flex-1">
             <Text kind="title" className="truncate">
               {browser.name}

@@ -246,17 +246,17 @@ describe("appearance settings", () => {
     });
   });
 
-  it("shows nothing until the look has been read", () => {
+  it("shows only its title until the look has been read", () => {
     invoke.mockReturnValue(new Promise(() => {}));
     const { container } = render(<Appearance />);
-    expect(container).toBeEmptyDOMElement();
+    expect(container).toHaveTextContent(/^Apariencia$/);
   });
 
   it("survives a backend that cannot give the look", async () => {
     invoke.mockRejectedValue("no bridge");
     const { container } = render(<Appearance />);
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(container).toBeEmptyDOMElement();
+    expect(container).toHaveTextContent(/^Apariencia$/);
   });
 
   describe("density", () => {

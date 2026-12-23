@@ -12,8 +12,8 @@ import {
   useChooseUs,
 } from "../system";
 import { type AppChoice, OfferedApps, useFileApps } from "./Apps";
-import Confirm from "./Confirm";
-import { Button, Card, Line, Notice, Problem, Section, Tag, Text } from "./parts";
+import ConfirmDialog from "./ConfirmDialog";
+import { Button, Card, Line, Notice, PageHead, Problem, Section, Tag, Text } from "./parts";
 import { downloadPage } from "./update";
 
 /// Only the one field this screen touches; the rest travels back untouched.
@@ -313,9 +313,7 @@ export default function Defaults({
   // One tree whether the system has answered or not, so the 1.x notice is never mounted twice.
   return (
     <>
-      <Text kind="note" className="-mt-2">
-        {t("defaultsIntro")}
-      </Text>
+      <PageHead title={t("navDefaults")} note={t("defaultsIntro")} />
       <Legacy1x onRetired={() => run("system_state")} />
       {state && <Known state={state} onState={onState} change={change} run={run} />}
     </>
@@ -498,7 +496,7 @@ function Known({
 
       {givesBack &&
         (leaving ? (
-          <Confirm
+          <ConfirmDialog
             title={t("unregisterTitle")}
             body={t("unregisterBody")}
             go={t("unregisterGo")}

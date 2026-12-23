@@ -138,11 +138,12 @@ describe("new profile dialog", () => {
       );
     });
 
-    it("disables the button while it opens", async () => {
+    it("turns the button off while it opens, and leaves the focus on it", async () => {
       invoke.mockReturnValue(new Promise(() => {}));
       open();
-      await userEvent.click(primary());
-      expect(primary()).toBeDisabled();
+      await userEvent.keyboard("{Enter}{Enter}");
+      expect(primary()).toHaveFocus();
+      expect(primary()).toHaveAttribute("aria-disabled", "true");
       expect(invoke).toHaveBeenCalledTimes(1);
     });
 
@@ -151,7 +152,7 @@ describe("new profile dialog", () => {
       open();
       await userEvent.click(primary());
       expect(await screen.findByRole("alert")).toHaveTextContent("Ese navegador ya no está");
-      expect(primary()).toBeEnabled();
+      expect(primary()).toHaveAttribute("aria-disabled", "false");
       expect(screen.queryByRole("button", { name: "Ya lo creé, volver" })).not.toBeInTheDocument();
     });
 

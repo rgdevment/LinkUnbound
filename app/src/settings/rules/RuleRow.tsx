@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { useWords } from "../../i18n";
+import DestinationFace from "../DestinationFace";
 import { Button, IconButton, Match, Tag, Text } from "../parts";
 import DestinationPicker from "./DestinationPicker";
-import Glyph, { BrowserIcon } from "./Glyph";
+import Glyph from "./Glyph";
 import {
   covers,
   type Destination,
@@ -10,6 +11,7 @@ import {
   type Family,
   familyOf,
   named,
+  offeredFor,
   type RuleView,
 } from "./types";
 
@@ -44,14 +46,18 @@ export function marked(text: string, query: string): ReactNode {
   return parts;
 }
 
-export function Where({ rule }: Readonly<{ rule: RuleView }>) {
+/// As the catalogue draws it; a rule to a browser it does not offer has only what the rule says.
+export function Where({
+  rule,
+  choices = [],
+}: Readonly<{ rule: RuleView; choices?: Destination[] }>) {
+  const to = offeredFor(rule, choices);
+  if (to) return <DestinationFace {...to} />;
+  const label = rule.profile ? `${rule.browser} · ${rule.profile}` : rule.browser;
   return (
     <>
-      {rule.resolved ? <BrowserIcon src={rule.icon} /> : <Glyph name="warn" tone="caution" />}
-      <Text as="span" kind={rule.resolved ? "text" : "caution"} className="truncate">
-        {rule.browser}
-      </Text>
-      {rule.profile && <Tag>{rule.profile}</Tag>}
+      {!rule.resolved && <Glyph name="warn" tone="caution" />}
+      <DestinationFace label={label} icon={rule.icon} gone={!rule.resolved && !rule.profile_gone} />
     </>
   );
 }
@@ -125,11 +131,11 @@ export default function RuleRow({
           open={picking}
           onOpenChange={onPicking}
           onChange={onRetarget}
-          face={<Where rule={rule} />}
+          face={<Where rule={rule} choices={choices} />}
         />
       ) : (
         <span className="flex min-w-0 shrink-0 items-center gap-1.5 px-1.5">
-          <Where rule={rule} />
+          <Where rule={rule} choices={choices} />
         </span>
       )}
       {rule.private && (

@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { type DragEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useSpoken, useWords, type Words } from "../../i18n";
 import { saidPlainly } from "../../refusal";
+import { BrowserIcon } from "../DestinationFace";
 import {
   Button,
   Card,
@@ -9,6 +10,7 @@ import {
   IconButton,
   Kbd,
   Line,
+  PageHead,
   Problem,
   Section,
   Strong,
@@ -20,7 +22,6 @@ import {
 import { setGrouped, showAll } from "../profiles";
 import Detail from "./Detail";
 import Form from "./Form";
-import { Icon } from "./parts";
 import { BLANK, type BrowserView, type ProfileView, rowsOf } from "./types";
 
 type Layout = "grouped" | "separate";
@@ -171,7 +172,7 @@ export default function Browsers() {
     else arrows.current.delete(`${id}:${step}`);
   };
 
-  if (list === null) return null;
+  if (list === null) return <PageHead title={t("navBrowsers")} note={t("browsersIntro")} />;
 
   const opened = open ? list.find((b) => b.id === open) : undefined;
   if (opened)
@@ -277,17 +278,14 @@ export default function Browsers() {
 
   return (
     <>
-      <div className="-mt-2 flex items-start gap-2">
-        <Text kind="note" className="min-w-0 flex-1">
-          {t("browsersIntro")}
-        </Text>
+      <PageHead title={t("navBrowsers")} note={t("browsersIntro")}>
         <Button disabled={looking} onClick={lookAgain}>
           {t("browsersRescan")}
         </Button>
         <Button kind="primary" onClick={() => setEditing("new")}>
           {t("browsersAdd")}
         </Button>
-      </div>
+      </PageHead>
 
       {problem && <Problem>{problem}</Problem>}
 
@@ -341,7 +339,7 @@ export default function Browsers() {
                 className={`${ROW} ${carried === b.id ? "opacity-40" : ""} ${landing?.id === b.id ? (landing.after ? LANDS_AFTER : LANDS_BEFORE) : ""}`}
               >
                 <span className={b.hidden ? "opacity-50" : ""}>
-                  <Icon browser={b} />
+                  <BrowserIcon src={b.icon} />
                 </span>
                 <div className={`min-w-0 flex-1 ${b.hidden ? "opacity-50" : ""}`}>
                   <Text kind="title" className="truncate">

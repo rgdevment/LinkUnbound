@@ -15,7 +15,18 @@ import {
 } from "../i18n";
 import { platform } from "../platform";
 import { saidPlainly } from "../refusal";
-import { Button, Card, Input, Line, Problem, Section, Select, Switch, Text } from "./parts";
+import {
+  Button,
+  Card,
+  Input,
+  Line,
+  PageHead,
+  Problem,
+  Section,
+  Select,
+  Switch,
+  Text,
+} from "./parts";
 
 type Preferences = {
   schema_version: number;
@@ -273,7 +284,7 @@ export default function Application({
     return () => window.removeEventListener("focus", read);
   }, []);
 
-  if (!settings) return null;
+  if (!settings) return <PageHead title={t("navApp")} />;
   const { prefs, shortcut_held } = settings;
   const waits = settings.shortcut_waits ?? null;
   const shortcutState: ShortcutState = {
@@ -285,6 +296,7 @@ export default function Application({
 
   return (
     <>
+      <PageHead title={t("navApp")} />
       {problem && <Problem>{problem}</Problem>}
 
       <Section title={t("appLanguage")}>

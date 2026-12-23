@@ -17,7 +17,7 @@ import {
   type TextSize,
   type Theme,
 } from "./look";
-import { Button, Card, Choice, Line, Problem, Section, Switch, Text } from "./parts";
+import { Button, Card, Choice, Line, PageHead, Problem, Section, Switch, Text } from "./parts";
 
 const THEMES: { id: Theme; label: Key }[] = [
   { id: "system", label: "themeAuto" },
@@ -94,14 +94,15 @@ function StyleCards({
               <input
                 type="radio"
                 name={label}
-                className="peer sr-only"
+                data-ring="next"
+                className="sr-only"
                 checked={chosen}
                 aria-label={t(name)}
                 aria-describedby={`style-note-${style}`}
                 onChange={() => onPick(style)}
               />
               <span
-                className={`flex flex-col gap-1.5 rounded-card border p-1.5 transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand ${
+                className={`flex flex-col gap-1.5 rounded-card border p-1.5 transition ${
                   chosen
                     ? "border-brand bg-brand-soft ring-1 ring-brand"
                     : "cursor-pointer border-hair bg-card hover:bg-fill-h contrast:border-edge"
@@ -175,10 +176,11 @@ export default function Appearance() {
     settle(invoke<Look>("appearance_set", { appearance: next }), look);
   };
 
-  if (!look) return null;
+  if (!look) return <PageHead title={t("navAppearance")} />;
 
   return (
     <>
+      <PageHead title={t("navAppearance")} />
       {problem && <Problem>{problem}</Problem>}
 
       <LookPreview look={look} onPreview={preview} />

@@ -2,8 +2,19 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
-import Confirm from "./Confirm";
-import { BareInput, Button, Card, Framed, IconButton, Pill, Problem, Section, Text } from "./parts";
+import ConfirmDialog from "./ConfirmDialog";
+import {
+  BareInput,
+  Button,
+  Card,
+  Framed,
+  IconButton,
+  PageHead,
+  Pill,
+  Problem,
+  Section,
+  Text,
+} from "./parts";
 import Glyph from "./rules/Glyph";
 import RuleForm, { type Draft, draftOf } from "./rules/RuleForm";
 import RuleProbe from "./rules/RuleProbe";
@@ -15,6 +26,7 @@ import {
   destinationsOf,
   type Family,
   familyOf,
+  offeredFor,
   type RuleView,
   unnamed,
 } from "./rules/types";
@@ -34,11 +46,13 @@ const FILTERS: { id: Filter; label: Key }[] = [
 ];
 
 /// The search looks at everything a row shows: what it covers, the app, the browser, the profile.
-function found(rules: RuleView[], query: string): RuleView[] {
+function found(rules: RuleView[], query: string, choices: Destination[]): RuleView[] {
   const q = query.trim().toLocaleLowerCase();
   if (!q) return rules;
   return rules.filter((r) =>
-    [covers(r), r.source_app, r.browser, r.profile].some((s) => s?.toLocaleLowerCase().includes(q)),
+    [covers(r), r.source_app, r.browser, r.profile, offeredFor(r, choices)?.label].some((s) =>
+      s?.toLocaleLowerCase().includes(q),
+    ),
   );
 }
 
@@ -113,11 +127,18 @@ export default function Rules() {
       .catch((e: unknown) => setRefusal(saidPlainly(language, e)));
   };
 
+  const head = <PageHead title={t("navRules")} />;
+
   if (problem) {
-    return <Problem>{problem}</Problem>;
+    return (
+      <>
+        {head}
+        <Problem>{problem}</Problem>
+      </>
+    );
   }
 
-  if (rules === null) return null;
+  if (rules === null) return head;
 
   const addButton = (
     <Button kind="primary" small onClick={() => setAdding({ kind: "site", value: "" })}>
@@ -143,30 +164,33 @@ export default function Rules() {
 
   if (rules.length === 0) {
     return (
-      <div className="flex flex-col gap-3">
-        {form}
-        {!adding && (
-          <Card>
-            <div className="flex flex-col items-center gap-3 px-5 py-7 text-center">
-              <Glyph name="rules" size={20} tone="brand" />
-              <div>
-                <Text kind="title">{t("rulesEmptyTitle")}</Text>
-                <Text kind="note" className="mt-1 max-w-[46ch]">
-                  {t("rulesEmptyBody")}
-                </Text>
+      <>
+        {head}
+        <div className="flex flex-col gap-3">
+          {form}
+          {!adding && (
+            <Card>
+              <div className="flex flex-col items-center gap-3 px-5 py-7 text-center">
+                <Glyph name="rules" size={20} tone="brand" />
+                <div>
+                  <Text kind="title">{t("rulesEmptyTitle")}</Text>
+                  <Text kind="note" className="mt-1 max-w-[46ch]">
+                    {t("rulesEmptyBody")}
+                  </Text>
+                </div>
+                {addButton}
               </div>
-              {addButton}
-            </div>
-          </Card>
-        )}
-      </div>
+            </Card>
+          )}
+        </div>
+      </>
     );
   }
 
   const broken = rules.some((r) => !r.resolved);
   // Fixing the last broken rule takes its chip away; the filter must not stay on it.
   const showing = filter === "broken" && !broken ? "all" : filter;
-  const searched = found(rules, query);
+  const searched = found(rules, query, choices);
   const shown = searched.filter((r) => kept(r, showing));
   const count = (f: Filter) => searched.filter((r) => kept(r, f)).length;
   let title = t("rules", { count: rules.length });
@@ -176,138 +200,143 @@ export default function Rules() {
   const apps = [...new Set(rules.flatMap((r) => (r.source_app ? [r.source_app] : [])))];
 
   return (
-    <div className="flex flex-col gap-3">
-      {asking && (
-        <Confirm
-          title={t("ruleDeleteTitle", { target: covers(asking) })}
-          body={t("ruleDeleteBody")}
-          go={t("deleteGo")}
-          onConfirm={() => {
-            act("rules_remove", { id: asking.id });
-            setAsking(null);
-          }}
-          onCancel={() => setAsking(null)}
-        />
-      )}
-      <Section
-        title={title}
-        aside={
-          <>
-            <Button
-              small
-              aria-pressed={probing}
-              onClick={() => {
-                setProbing(!probing);
-                setWinner(null);
-              }}
-            >
-              <Glyph name="flask" />
-              {t("probeOpen")}
-            </Button>
-            {!adding && addButton}
-          </>
-        }
-      >
-        <div className="flex flex-col gap-3">
-          {probing && (
-            <RuleProbe
-              rules={rules}
-              apps={apps}
-              onWinner={setWinner}
-              onCreate={setAdding}
-              onClose={() => {
-                setProbing(false);
-                setWinner(null);
-              }}
-            />
-          )}
-          {form}
-          {refusal && <Problem role="alert">{refusal}</Problem>}
-
-          <div className="flex flex-col gap-2">
-            <Framed>
-              <Glyph name="search" tone="mut" />
-              <BareInput
-                type="search"
-                aria-label={t("rulesSearch")}
-                placeholder={t("rulesSearch")}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
+    <>
+      {head}
+      <div className="flex flex-col gap-3">
+        {asking && (
+          <ConfirmDialog
+            title={t("ruleDeleteTitle", { target: covers(asking) })}
+            body={t("ruleDeleteBody")}
+            go={t("deleteGo")}
+            onConfirm={() => {
+              act("rules_remove", { id: asking.id });
+              setAsking(null);
+            }}
+            onCancel={() => setAsking(null)}
+          />
+        )}
+        <Section
+          title={title}
+          aside={
+            <>
+              <Button
+                small
+                aria-pressed={probing}
+                onClick={() => {
+                  setProbing(!probing);
+                  setWinner(null);
+                }}
+              >
+                <Glyph name="flask" />
+                {t("probeOpen")}
+              </Button>
+              {!adding && addButton}
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            {probing && (
+              <RuleProbe
+                rules={rules}
+                apps={apps}
+                onWinner={setWinner}
+                onCreate={setAdding}
+                onClose={() => {
+                  setProbing(false);
+                  setWinner(null);
+                }}
               />
-              {query && (
-                <IconButton
-                  aria-label={t("rulesSearchClear")}
-                  onClick={() => setQuery("")}
-                  className="-my-1"
-                >
-                  <Glyph name="x" size={12} />
-                </IconButton>
-              )}
-            </Framed>
-            <fieldset aria-label={t("rulesFilter")} className="flex min-w-0 flex-wrap gap-1">
-              {FILTERS.map((f) => (
-                <Pill key={f.id} on={showing === f.id} onClick={() => setFilter(f.id)}>
-                  {t(f.label)}
-                  <span className="tabular-nums">{count(f.id)}</span>
-                </Pill>
-              ))}
-              {broken && (
-                <Pill on={showing === "broken"} onClick={() => setFilter("broken")}>
-                  <Glyph name="warn" size={12} tone="caution" />
-                  {t("rulesBroken")}
-                  <span className="tabular-nums">{count("broken")}</span>
-                </Pill>
-              )}
-            </fieldset>
-          </div>
-          <RankLine />
+            )}
+            {form}
+            {refusal && <Problem role="alert">{refusal}</Problem>}
 
-          {shown.length === 0 ? (
-            <Card>
-              <Text kind="note" className="px-4 py-5 text-center">
-                {t("rulesNoneFound")}
-              </Text>
-            </Card>
-          ) : (
-            <Card open>
-              <ul>
-                {shown.map((rule) =>
-                  rule.id === editing ? (
-                    <li key={rule.id} className="border-hair not-first:border-t">
-                      <RuleForm
-                        choices={choices}
-                        start={draftOf(rule)}
-                        editing={rule}
-                        onSaved={(next) => {
-                          setRules(next);
-                          setEditing(null);
-                          setRefusal(null);
-                        }}
-                        onCancel={() => setEditing(null)}
-                      />
-                    </li>
-                  ) : (
-                    <RuleRow
-                      key={rule.id}
-                      rule={rule}
-                      query={query}
-                      verdict={rule.id === winner ? "wins" : null}
-                      choices={choices}
-                      picking={picking === rule.id}
-                      onPicking={(open) => setPicking(open ? rule.id : null)}
-                      onRetarget={(key) => act("rules_retarget", { id: rule.id, ...unnamed(key) })}
-                      onEdit={() => setEditing(rule.id)}
-                      onRemove={() => setAsking(rule)}
-                    />
-                  ),
+            <div className="flex flex-col gap-2">
+              <Framed>
+                <Glyph name="search" tone="mut" />
+                <BareInput
+                  type="search"
+                  aria-label={t("rulesSearch")}
+                  placeholder={t("rulesSearch")}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {query && (
+                  <IconButton
+                    aria-label={t("rulesSearchClear")}
+                    onClick={() => setQuery("")}
+                    className="-my-1"
+                  >
+                    <Glyph name="x" size={12} />
+                  </IconButton>
                 )}
-              </ul>
-            </Card>
-          )}
+              </Framed>
+              <fieldset aria-label={t("rulesFilter")} className="flex min-w-0 flex-wrap gap-1">
+                {FILTERS.map((f) => (
+                  <Pill key={f.id} on={showing === f.id} onClick={() => setFilter(f.id)}>
+                    {t(f.label)}
+                    <span className="tabular-nums">{count(f.id)}</span>
+                  </Pill>
+                ))}
+                {broken && (
+                  <Pill on={showing === "broken"} onClick={() => setFilter("broken")}>
+                    <Glyph name="warn" size={12} tone="caution" />
+                    {t("rulesBroken")}
+                    <span className="tabular-nums">{count("broken")}</span>
+                  </Pill>
+                )}
+              </fieldset>
+            </div>
+            <RankLine />
 
-          <Text kind="note">{t("rulesFooter")}</Text>
-        </div>
-      </Section>
-    </div>
+            {shown.length === 0 ? (
+              <Card>
+                <Text kind="note" className="px-4 py-5 text-center">
+                  {t("rulesNoneFound")}
+                </Text>
+              </Card>
+            ) : (
+              <Card open>
+                <ul>
+                  {shown.map((rule) =>
+                    rule.id === editing ? (
+                      <li key={rule.id} className="border-hair not-first:border-t">
+                        <RuleForm
+                          choices={choices}
+                          start={draftOf(rule)}
+                          editing={rule}
+                          onSaved={(next) => {
+                            setRules(next);
+                            setEditing(null);
+                            setRefusal(null);
+                          }}
+                          onCancel={() => setEditing(null)}
+                        />
+                      </li>
+                    ) : (
+                      <RuleRow
+                        key={rule.id}
+                        rule={rule}
+                        query={query}
+                        verdict={rule.id === winner ? "wins" : null}
+                        choices={choices}
+                        picking={picking === rule.id}
+                        onPicking={(open) => setPicking(open ? rule.id : null)}
+                        onRetarget={(key) =>
+                          act("rules_retarget", { id: rule.id, ...unnamed(key) })
+                        }
+                        onEdit={() => setEditing(rule.id)}
+                        onRemove={() => setAsking(rule)}
+                      />
+                    ),
+                  )}
+                </ul>
+              </Card>
+            )}
+
+            <Text kind="note">{t("rulesFooter")}</Text>
+          </div>
+        </Section>
+      </div>
+    </>
   );
 }

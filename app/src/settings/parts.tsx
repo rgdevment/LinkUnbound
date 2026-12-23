@@ -1,8 +1,39 @@
-import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, HTMLAttributes, KeyboardEvent, ReactNode } from "react";
 import { type Key, useWords } from "../i18n";
+import { bare } from "./focus";
+import Glyph from "./rules/Glyph";
 
-const FOCUS =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand enabled:cursor-pointer";
+/// The top of a page: the way back if there is one, its title, what acts on the whole page and a
+/// note. The title is where focus.ts leaves the focus once whatever held it is gone.
+export function PageHead({
+  title,
+  note,
+  back,
+  children,
+}: {
+  title: string;
+  note?: string;
+  /// The label says where it leads, since what is drawn is only an arrow.
+  back?: { label: string; onBack: () => void };
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <div className="flex min-h-[34px] flex-wrap items-center gap-2">
+        {back && (
+          <IconButton aria-label={back.label} title={back.label} onClick={back.onBack}>
+            <Glyph name="back" size={16} />
+          </IconButton>
+        )}
+        <Text as="h1" kind="headline" tabIndex={-1} className="min-w-0 grow basis-40 wrap-anywhere">
+          {title}
+        </Text>
+        {children}
+      </div>
+      {note && <Text kind="note">{note}</Text>}
+    </div>
+  );
+}
 
 export function Section({
   title,
@@ -90,10 +121,16 @@ export function Success({ role, children }: { role?: "status"; children: ReactNo
 /// A window over the page. The caller holds the focus inside it, through the ref.
 export function Dialog({
   label,
+  describedBy,
+  role = "dialog",
   ref,
   children,
 }: {
   label: string;
+  /// The id of the text that says what is asked, read out with the label.
+  describedBy?: string;
+  /// An alertdialog asks before something that cannot be undone.
+  role?: "dialog" | "alertdialog";
   ref: ComponentProps<"div">["ref"];
   children: ReactNode;
 }) {
@@ -101,14 +138,39 @@ export function Dialog({
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6">
       <section
         ref={ref}
-        role="dialog"
-        aria-modal="true"
+        {...{ role, "aria-modal": true }}
         aria-label={label}
+        aria-describedby={describedBy}
         className="w-full max-w-md rounded-card border border-hair bg-panel p-6 shadow-xl contrast:border-edge"
       >
         {children}
       </section>
     </div>
+  );
+}
+
+/// What was just done, said at the foot of the window over the page.
+export function Toast({
+  title,
+  note,
+  className = "",
+  children,
+  ...rest
+}: Omit<ComponentProps<"section">, "title"> & { title: string; note?: string }) {
+  return (
+    <section
+      aria-label={title}
+      className={`flex items-center gap-3 rounded-card bg-ink py-2.5 pr-2.5 pl-3.5 text-panel shadow-lg ${className}`}
+      {...rest}
+    >
+      <div className="min-w-0 flex-1">
+        <Text as="div" kind="title">
+          {title}
+        </Text>
+        {note && <small className="mt-px block text-sm">{note}</small>}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -136,6 +198,28 @@ export function Line({
   );
 }
 
+const LANDS = {
+  before: "shadow-[inset_0_2px_0_var(--brand)]",
+  after: "shadow-[inset_0_-2px_0_var(--brand)]",
+} as const;
+
+/// A row of a list the person puts in order: a line shows where the one carried would land.
+export function SortedRow({
+  carried,
+  lands,
+  className = "",
+  ...rest
+}: ComponentProps<"li"> & { carried?: boolean; lands?: keyof typeof LANDS }) {
+  return (
+    <li
+      className={`flex min-h-[52px] cursor-grab items-center gap-3 border-hair px-3.5 py-[11px] transition-[opacity,box-shadow] duration-150 not-first:border-t active:cursor-grabbing ${
+        carried ? "opacity-40" : ""
+      } ${lands ? LANDS[lands] : ""} ${className}`}
+      {...rest}
+    />
+  );
+}
+
 const BUTTON_KINDS = {
   plain: "border-edge bg-card text-ink enabled:hover:bg-fill-h",
   primary: "border-transparent bg-brand font-semibold text-brand-ink enabled:hover:brightness-110",
@@ -143,14 +227,19 @@ const BUTTON_KINDS = {
     "border-transparent bg-transparent text-brand enabled:hover:bg-fill-h enabled:hover:text-ink",
   danger: "border-transparent bg-transparent text-danger enabled:hover:bg-danger/10",
   destroy: "border-transparent bg-danger font-semibold text-brand-ink enabled:hover:brightness-110",
+  /// On a Toast, whose ground is the ink.
+  over: "border-current bg-transparent font-semibold text-panel enabled:hover:bg-panel/15",
 } as const;
 
+/// One that waits for an answer takes `aria-disabled`: it looks off and does nothing, but keeps the
+/// focus, which `disabled` would drop.
 export function Button({
   kind = "plain",
   small,
   wrap,
   className = "",
   type = "button",
+  onClick,
   ...rest
 }: ComponentProps<"button"> & {
   kind?: keyof typeof BUTTON_KINDS;
@@ -161,11 +250,16 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center gap-1.5 rounded-btn border transition disabled:opacity-40 ${FOCUS} ${
+      className={`inline-flex items-center gap-1.5 rounded-btn border transition disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 enabled:cursor-pointer ${
         wrap ? "text-left" : "shrink-0 justify-center whitespace-nowrap"
       } ${
         small ? "px-[9px] py-1 text-sm" : "px-3 py-1.5 text-md"
       } ${BUTTON_KINDS[kind]} ${className}`}
+      onClick={(event) => {
+        const off = rest["aria-disabled"];
+        if (off === true || off === "true") event.preventDefault();
+        else onClick?.(event);
+      }}
       {...rest}
     />
   );
@@ -176,7 +270,7 @@ export function IconButton({ className = "", type = "button", ...rest }: Compone
   return (
     <button
       type={type}
-      className={`grid size-6 shrink-0 place-items-center rounded-btn text-sm text-mut transition enabled:hover:bg-fill-h enabled:hover:text-ink disabled:opacity-25 ${FOCUS} ${className}`}
+      className={`grid size-6 shrink-0 place-items-center rounded-btn text-sm text-mut transition enabled:hover:bg-fill-h enabled:hover:text-ink disabled:opacity-25 enabled:cursor-pointer ${className}`}
       {...rest}
     />
   );
@@ -197,7 +291,7 @@ export function Pill({
         on
           ? "border-brand bg-brand-soft font-semibold text-ink"
           : "border-hair text-ink2 enabled:hover:bg-fill-h contrast:border-edge"
-      } ${FOCUS} ${className}`}
+      } enabled:cursor-pointer ${className}`}
       {...rest}
     />
   );
@@ -208,7 +302,7 @@ export function CardButton({ className = "", type = "button", ...rest }: Compone
   return (
     <button
       type={type}
-      className={`flex items-center gap-2.5 rounded-card border border-hair bg-card px-3 py-2.5 text-left transition enabled:hover:bg-fill-h contrast:border-edge ${FOCUS} ${className}`}
+      className={`flex items-center gap-2.5 rounded-card border border-hair bg-card px-3 py-2.5 text-left transition enabled:hover:bg-fill-h contrast:border-edge enabled:cursor-pointer ${className}`}
       {...rest}
     />
   );
@@ -225,7 +319,7 @@ export function NavItem({
       type={type}
       className={`flex items-center gap-2.5 rounded-btn px-2.5 py-[7px] text-left text-md transition ${
         on ? "bg-brand-soft font-semibold text-ink" : "text-mut hover:bg-fill-h hover:text-ink"
-      } ${FOCUS} ${className}`}
+      } enabled:cursor-pointer ${className}`}
       {...rest}
     />
   );
@@ -245,7 +339,7 @@ export function Input({
 }: ComponentProps<"input"> & { look?: keyof typeof INPUT_LOOKS; wrong?: boolean }) {
   return (
     <input
-      className={`min-w-0 rounded-ctl border bg-transparent text-sm text-ink placeholder:text-mut read-only:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand disabled:opacity-40 ${
+      className={`min-w-0 rounded-ctl border bg-transparent text-sm text-ink placeholder:text-mut read-only:opacity-60 disabled:opacity-40 ${
         INPUT_LOOKS[look]
       } ${wrong ? "border-danger" : "border-edge"} ${className}`}
       {...rest}
@@ -253,11 +347,12 @@ export function Input({
   );
 }
 
-/// An input inside a Framed box, which draws the edge for it.
+/// An input inside a Framed box, which draws the edge and the focus ring for it.
 export function BareInput({ className = "", ...rest }: ComponentProps<"input">) {
   return (
     <input
-      className={`min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-mut [&::-webkit-search-cancel-button]:appearance-none ${className}`}
+      data-ring="frame"
+      className={`min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-mut [&::-webkit-search-cancel-button]:appearance-none ${className}`}
       {...rest}
     />
   );
@@ -267,7 +362,7 @@ export function BareInput({ className = "", ...rest }: ComponentProps<"input">) 
 export function Framed({ children }: { children: ReactNode }) {
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: the BareInput it holds is its control
-    <label className="flex min-w-0 items-center gap-2 rounded-ctl border border-edge px-2.5 py-1.5 has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-brand">
+    <label className="flex min-w-0 items-center gap-2 rounded-ctl border border-edge px-2.5 py-1.5">
       {children}
     </label>
   );
@@ -276,7 +371,7 @@ export function Framed({ children }: { children: ReactNode }) {
 export function Select({ className = "", ...rest }: ComponentProps<"select">) {
   return (
     <select
-      className={`shrink-0 rounded-ctl border border-edge bg-card px-2.5 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand ${className}`}
+      className={`shrink-0 rounded-ctl border border-edge bg-card px-2.5 py-1.5 text-sm text-ink ${className}`}
       {...rest}
     />
   );
@@ -297,7 +392,7 @@ export function Opener({
         quiet
           ? "max-w-full gap-1.5 border-transparent px-1.5 py-0.5 group-hover:border-hair hover:border-hair"
           : "min-w-[200px] gap-2 border-edge px-2.5 py-1.5 enabled:hover:border-mut"
-      } ${FOCUS} ${className}`}
+      } enabled:cursor-pointer ${className}`}
       {...rest}
     />
   );
@@ -307,7 +402,7 @@ export function Opener({
 export function Menu({ className = "", ...rest }: ComponentProps<"div">) {
   return (
     <div
-      className={`z-20 rounded-card border border-hair bg-panel p-1 shadow-lg outline-none contrast:border-edge ${className}`}
+      className={`z-20 rounded-card border border-hair bg-panel p-1 shadow-lg contrast:border-edge ${className}`}
       {...rest}
     />
   );
@@ -329,6 +424,32 @@ export function Option({
       className={`flex cursor-default items-center gap-2 rounded-ctl px-2 py-1.5 text-sm text-ink ${
         lit ? "bg-brand-soft" : ""
       } ${chosen ? "font-semibold" : ""} ${off ? "opacity-50" : ""} ${className}`}
+      {...rest}
+    />
+  );
+}
+
+/// One of a MenuButton's menu. The one with the focus is the one lit, by the arrows or the mouse.
+export function MenuRow({
+  chosen,
+  className = "",
+  type = "button",
+  ...rest
+}: ComponentProps<"button"> & {
+  /// Left out where picking it does something, rather than choosing among the rest.
+  chosen?: boolean;
+}) {
+  return (
+    <button
+      type={type}
+      {...(chosen === undefined
+        ? { role: "menuitem" }
+        : { role: "menuitemradio", "aria-checked": chosen })}
+      tabIndex={-1}
+      data-ring="inside"
+      className={`flex w-full items-center gap-2 rounded-ctl px-2 py-1.5 text-left text-sm text-ink focus:bg-brand-soft enabled:cursor-pointer disabled:opacity-50 ${
+        chosen ? "font-semibold" : ""
+      } ${className}`}
       {...rest}
     />
   );
@@ -415,7 +536,7 @@ export function Switch({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative h-5 w-9 shrink-0 rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand enabled:cursor-pointer enabled:hover:ring-4 enabled:hover:ring-brand/20 disabled:opacity-40 ${
+      className={`relative h-5 w-9 shrink-0 rounded-full transition enabled:cursor-pointer enabled:hover:ring-4 enabled:hover:ring-brand/20 disabled:opacity-40 ${
         on ? "bg-brand" : "bg-edge"
       }`}
     >
@@ -445,6 +566,15 @@ export function Choice<T extends string>({
   onPick: (next: T) => void;
 }) {
   const t = useWords();
+  // One stop of Tab, and the arrows inside, is what radios do on their own; the two ends are not.
+  const toEnd = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!bare(event) || !["Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const at = event.key === "Home" ? 0 : options.length - 1;
+    const radios = event.currentTarget.closest("fieldset")?.querySelectorAll("input");
+    radios?.[at]?.focus();
+    if (options[at].id !== value) onPick(options[at].id);
+  };
   return (
     // Relative, so the hidden radios scroll with the page instead of stretching the window.
     <fieldset
@@ -460,12 +590,14 @@ export function Choice<T extends string>({
               type="radio"
               name={label}
               value={o.id}
-              className="peer sr-only"
+              data-ring="next"
+              className="sr-only"
               checked={chosen}
               onChange={() => onPick(o.id)}
+              onKeyDown={toEnd}
             />
             <span
-              className={`rounded-ctl px-[11px] py-[5px] text-sm whitespace-nowrap transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-brand ${
+              className={`rounded-ctl px-[11px] py-[5px] text-sm whitespace-nowrap transition ${
                 chosen
                   ? "bg-thumb font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.18)] contrast:ring-1 contrast:ring-edge"
                   : "text-mut"

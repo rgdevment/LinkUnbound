@@ -7,6 +7,7 @@ const PATHS = {
   x: "M6 6l12 12M18 6 6 18",
   check: "m5 12.5 4.5 4.5L19 7.5",
   chev: "m7 10 5 5 5-5",
+  back: "m14 7-5 5 5 5",
   info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 16v-4.5M12 8v.1",
   flask: "M9 3h6M10 3v6L4.5 19a1.3 1.3 0 0 0 1.1 2h12.8a1.3 1.3 0 0 0 1.1-2L14 9V3M7.5 14h9",
   plus: "M12 5v14M5 12h14",
@@ -37,19 +38,6 @@ export default function Glyph({
     >
       <path d={PATHS[name]} />
     </svg>
-  );
-}
-
-/// A browser's own icon, or a quiet square where the system gave none.
-export function BrowserIcon({ src, size = 16 }: Readonly<{ src: string | null; size?: number }>) {
-  return src ? (
-    <img src={src} alt="" width={size} height={size} className="shrink-0" />
-  ) : (
-    <span
-      aria-hidden="true"
-      style={{ width: size, height: size }}
-      className="shrink-0 rounded-key bg-fill-h"
-    />
   );
 }
 

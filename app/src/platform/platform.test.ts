@@ -30,6 +30,7 @@ const KEYS = [
   "blursBehind",
   "buildTreeRegisters",
   "choosing",
+  "command",
   "corners",
   "findsLeftovers",
   "font",
@@ -53,6 +54,8 @@ describe("every system file", () => {
     expect(typeof value.findsLeftovers).toBe("boolean");
     expect(typeof value.blursBehind).toBe("boolean");
     expect(typeof value.offersUpdates).toBe("boolean");
+    const held = value.name === "macos" ? "metaKey" : "ctrlKey";
+    expect(value.command).toEqual({ held, said: held === "metaKey" ? "⌘" : "Ctrl" });
   });
 
   it.each(systems)("$file draws with positive whole-pixel corners and a font list", ({ value }) => {

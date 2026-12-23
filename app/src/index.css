@@ -81,6 +81,37 @@ option {
   background-color: var(--card);
 }
 
+/* One ring for whatever holds the focus, outside the layers so no utility undoes it. An outline,
+   not a shadow: forced colours erase shadows. A bare field leaves it to its frame, and a hidden
+   radio to the label drawn after it. */
+:focus-visible,
+:has(> [data-ring="frame"]:focus-visible),
+[data-ring="next"]:focus-visible + * {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+[data-ring="frame"]:focus-visible {
+  outline: none;
+}
+
+/* Inside a box that clips, a ring drawn outside would lose its edges. */
+[data-ring="inside"]:focus-visible {
+  outline-offset: -2px;
+}
+
+/* On a ground that is not the panel's, the brand may not stand out: the text's colour does. */
+[data-ring="text"]:focus-visible {
+  outline-color: currentColor;
+}
+
+@media (forced-colors: active) {
+  :focus-visible,
+  :has(> [data-ring="frame"]:focus-visible),
+  [data-ring="next"]:focus-visible + * {
+    outline-color: Highlight;
+  }
+}
+
 html,
 body,
 #root {
