@@ -25,7 +25,7 @@ export function PageHead({
             <Glyph name="back" size={16} />
           </IconButton>
         )}
-        <Text as="h1" kind="headline" tabIndex={-1} className="min-w-0 flex-1 wrap-anywhere">
+        <Text as="h1" kind="headline" tabIndex={-1} className="min-w-0 grow basis-40 wrap-anywhere">
           {title}
         </Text>
         {children}

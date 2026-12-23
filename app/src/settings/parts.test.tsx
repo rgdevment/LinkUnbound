@@ -297,6 +297,18 @@ describe("the head of a page", () => {
     expect(screen.getByText("The most exact wins")).toHaveClass("text-mut");
   });
 
+  /// With no width of its own the buttons squeezed it, and it broke in the middle of a word.
+  it("keeps room for its title, so the actions go below instead of squeezing it", () => {
+    render(
+      <PageHead title="Browsers">
+        <Button>Add</Button>
+      </PageHead>,
+    );
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title).toHaveClass("basis-40", "grow");
+    expect(title.parentElement).toHaveClass("flex-wrap");
+  });
+
   it("goes back from the arrow, the first stop of Tab, and never stops on the title", async () => {
     const user = userEvent.setup();
     const onBack = vi.fn();

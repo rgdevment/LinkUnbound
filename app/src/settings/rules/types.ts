@@ -99,29 +99,38 @@ export function unnamed(key: string): { browserId: string; profileId: string | n
   return { browserId, profileId: profileId || null };
 }
 
+/// What the catalogue offers for a rule, unless it is gone or hidden.
+export function offeredFor(rule: RuleView, choices: Destination[]): Destination | undefined {
+  if (!rule.resolved) return undefined;
+  return choices.find((c) => c.browserId === rule.browser_id && c.profileId === rule.profile_id);
+}
+
 export function destinationsOf(all: BrowserView[]): Destination[] {
-  return all
-    .filter((b) => !b.hidden)
-    .flatMap<Destination>((b) =>
-      b.profile_names.length > 0
-        ? b.profile_names
-            .filter(([id]) => !b.hidden_profiles?.includes(id))
-            .map(([id, name]) => ({
-              browserId: b.id,
-              profileId: id,
-              label: `${b.short} · ${name}`,
-              icon: b.icon,
-              profile: b.profiles.find((p) => p.id === id),
-              opensPrivately: b.private,
-            }))
-        : [
-            {
-              browserId: b.id,
-              profileId: null,
-              label: b.short,
-              icon: b.icon,
-              opensPrivately: b.private,
-            },
-          ],
-    );
+  const shown = all.filter((b) => !b.hidden);
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  // Two that shorten to the same name, as two channels of Opera, go by their full one.
+  const called = (b: BrowserView) =>
+    shown.some((o) => o.id !== b.id && same(o.short, b.short)) ? b.name : b.short;
+  return shown.flatMap<Destination>((b) =>
+    b.profile_names.length > 0
+      ? b.profile_names
+          .filter(([id]) => !b.hidden_profiles?.includes(id))
+          .map(([id, name]) => ({
+            browserId: b.id,
+            profileId: id,
+            label: `${called(b)} · ${name}`,
+            icon: b.icon,
+            profile: b.profiles.find((p) => p.id === id),
+            opensPrivately: b.private,
+          }))
+      : [
+          {
+            browserId: b.id,
+            profileId: null,
+            label: called(b),
+            icon: b.icon,
+            opensPrivately: b.private,
+          },
+        ],
+  );
 }

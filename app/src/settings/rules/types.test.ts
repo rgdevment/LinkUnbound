@@ -134,6 +134,21 @@ describe("destinations", () => {
     ]);
   });
 
+  /// Both come out as «Opera», and a list with it twice sends the links to the wrong one.
+  it("go by the full name when two browsers shorten to the same", () => {
+    const all = destinationsOf([
+      view({ id: "a", name: "Opera Stable", short: "Opera" }),
+      view({ id: "b", name: "Opera Internet Browser", short: "Opera" }),
+      view({ id: "c", name: "Mozilla Firefox", short: "Firefox" }),
+      view({ id: "d", name: "Firefox", short: "Firefox", hidden: true }),
+    ]);
+    expect(all.map((one) => one.label)).toEqual([
+      "Opera Stable",
+      "Opera Internet Browser",
+      "Firefox",
+    ]);
+  });
+
   it("leave out the browsers the person hid", () => {
     expect(destinationsOf([view({ hidden: true })])).toEqual([]);
   });

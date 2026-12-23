@@ -469,6 +469,16 @@ describe("rules", () => {
       expect(within(theList()).getByTitle(title)).toBeInTheDocument();
     });
 
+    /// A short name need not be part of the full one: «Nightly» is drawn as «Firefox Nightly».
+    it("finds a rule by the short name its row shows", async () => {
+      const renamed = BROWSERS.map((b) => (b.id === "firefox" ? { ...b, short: "Zorro" } : b));
+      answers([SITE, LINK, FROM_TEAMS, GONE], { browsers_list: () => Promise.resolve(renamed) });
+      render(<Rules />);
+      await userEvent.type(await screen.findByRole("searchbox"), "zorro");
+      expect(within(theList()).getAllByRole("listitem")).toHaveLength(1);
+      expect(within(theList()).getByTitle("https://mail.proton.me/inbox")).toBeInTheDocument();
+    });
+
     it("says nothing matches, and the empty search brings every rule back", async () => {
       render(<Rules />);
       await userEvent.type(await screen.findByRole("searchbox"), "zzz");

@@ -11,6 +11,7 @@ import {
   type Family,
   familyOf,
   named,
+  offeredFor,
   type RuleView,
 } from "./types";
 
@@ -50,10 +51,8 @@ export function Where({
   rule,
   choices = [],
 }: Readonly<{ rule: RuleView; choices?: Destination[] }>) {
-  const to = choices.find(
-    (c) => c.browserId === rule.browser_id && c.profileId === rule.profile_id,
-  );
-  if (rule.resolved && to) return <DestinationFace {...to} />;
+  const to = offeredFor(rule, choices);
+  if (to) return <DestinationFace {...to} />;
   const label = rule.profile ? `${rule.browser} · ${rule.profile}` : rule.browser;
   return (
     <>

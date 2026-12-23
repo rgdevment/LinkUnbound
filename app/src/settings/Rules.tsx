@@ -26,6 +26,7 @@ import {
   destinationsOf,
   type Family,
   familyOf,
+  offeredFor,
   type RuleView,
   unnamed,
 } from "./rules/types";
@@ -45,11 +46,13 @@ const FILTERS: { id: Filter; label: Key }[] = [
 ];
 
 /// The search looks at everything a row shows: what it covers, the app, the browser, the profile.
-function found(rules: RuleView[], query: string): RuleView[] {
+function found(rules: RuleView[], query: string, choices: Destination[]): RuleView[] {
   const q = query.trim().toLocaleLowerCase();
   if (!q) return rules;
   return rules.filter((r) =>
-    [covers(r), r.source_app, r.browser, r.profile].some((s) => s?.toLocaleLowerCase().includes(q)),
+    [covers(r), r.source_app, r.browser, r.profile, offeredFor(r, choices)?.label].some((s) =>
+      s?.toLocaleLowerCase().includes(q),
+    ),
   );
 }
 
@@ -187,7 +190,7 @@ export default function Rules() {
   const broken = rules.some((r) => !r.resolved);
   // Fixing the last broken rule takes its chip away; the filter must not stay on it.
   const showing = filter === "broken" && !broken ? "all" : filter;
-  const searched = found(rules, query);
+  const searched = found(rules, query, choices);
   const shown = searched.filter((r) => kept(r, showing));
   const count = (f: Filter) => searched.filter((r) => kept(r, f)).length;
   let title = t("rules", { count: rules.length });
