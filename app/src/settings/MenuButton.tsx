@@ -28,13 +28,14 @@ export type MenuItem = {
 };
 
 const LOOKS = {
-  icon: "grid h-7 w-7 place-items-center text-mut hover:text-ink",
-  value: "flex max-w-[210px] min-w-0 items-center gap-2 px-2 py-1.5 text-sm text-ink",
+  icon: "grid size-6 place-items-center rounded-btn text-sm text-mut hover:text-ink",
+  value:
+    "flex max-w-[210px] min-w-0 items-center gap-1.5 rounded-ctl px-1.5 py-0.5 text-sm text-ink",
 } as const;
 
 /// A button that opens a menu. `icon` is a small square for a drawing; `value` shows what is
 /// chosen now, with an arrow after it.
-export function MenuButton({
+export default function MenuButton({
   look,
   label,
   items,
@@ -71,7 +72,7 @@ export function MenuButton({
           if (event.key === "Enter" && event.repeat) event.preventDefault();
           onKeyDown?.(event);
         }}
-        className={`shrink-0 cursor-pointer rounded-ctl hover:bg-fill-h ${LOOKS[look]} ${className}`}
+        className={`shrink-0 cursor-pointer hover:bg-fill-h ${LOOKS[look]} ${className}`}
         {...rest}
       >
         {children}
@@ -82,7 +83,7 @@ export function MenuButton({
         )}
       </button>
       {open && (
-        <Menu
+        <Actions
           id={menu}
           label={label}
           items={items}
@@ -95,7 +96,7 @@ export function MenuButton({
   );
 }
 
-function Menu({
+function Actions({
   id,
   label,
   items,
@@ -176,7 +177,7 @@ function Menu({
         tabIndex={-1}
         style={at}
         onKeyDown={keys}
-        className="scroller fixed z-50 max-h-[300px] max-w-[290px] min-w-[210px] rounded-card border border-edge bg-panel p-1 shadow-lg"
+        className="scroller fixed z-50 max-h-[300px] max-w-[290px] min-w-[210px] rounded-card border border-hair bg-panel p-1 shadow-lg contrast:border-edge"
       >
         {items.map((item) => (
           <button
@@ -194,7 +195,7 @@ function Menu({
               close();
               onPick(item.id);
             }}
-            className={`flex min-h-8 w-full items-center gap-2 rounded-ctl px-2.5 py-1 text-left text-sm text-ink focus:bg-fill-h enabled:cursor-pointer disabled:opacity-40 ${
+            className={`flex min-h-8 w-full items-center gap-2 rounded-ctl px-2 py-1.5 text-left text-sm text-ink focus:bg-brand-soft enabled:cursor-pointer disabled:opacity-50 ${
               item.checked ? "font-semibold" : ""
             }`}
           >

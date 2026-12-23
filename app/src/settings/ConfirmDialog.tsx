@@ -29,14 +29,14 @@ export default function ConfirmDialog({
   useEffect(() => answers.current?.querySelector("button")?.focus(), []);
 
   return createPortal(
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-6">
       <div
         ref={box}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-body`}
-        className="w-full max-w-[400px] rounded-win border border-edge bg-panel p-[18px] shadow-xl"
+        className="w-full max-w-md rounded-card border border-hair bg-panel p-6 shadow-xl contrast:border-edge"
       >
         <Text kind="headline" id={`${id}-title`}>
           {title}

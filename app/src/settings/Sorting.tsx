@@ -10,7 +10,7 @@ import {
 import { bare } from "./focus";
 import KeepFocus from "./KeepFocus";
 import { useTell } from "./Live";
-import { MenuButton, type MenuItem } from "./Menu";
+import MenuButton, { type MenuItem } from "./MenuButton";
 
 export type SortWords = {
   up: string;
@@ -116,6 +116,9 @@ export default function Sorting({
   );
 }
 
+const LANDS_BEFORE = "shadow-[inset_0_2px_0_var(--brand)]";
+const LANDS_AFTER = "shadow-[inset_0_-2px_0_var(--brand)]";
+
 /// One row of the list. Dragging starts anywhere in it that is not a control.
 export function SortRow({
   id,
@@ -128,9 +131,7 @@ export function SortRow({
 }) {
   const { carried, landing, carry, land, drop } = useOrder();
   const over = landing?.id === id ? landing : null;
-  const mark = over?.after
-    ? "shadow-[inset_0_-2px_0_var(--brand)]"
-    : "shadow-[inset_0_2px_0_var(--brand)]";
+  const mark = over?.after ? LANDS_AFTER : LANDS_BEFORE;
 
   const dragOver = (event: DragEvent) => {
     if (!carried || carried === id) return;

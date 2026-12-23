@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import ConfirmDialog from "./ConfirmDialog";
-import { MenuButton, type MenuItem } from "./Menu";
+import MenuButton, { type MenuItem } from "./MenuButton";
 
 const ITEMS: MenuItem[] = [
   { id: "up", label: "Up", disabled: true },
