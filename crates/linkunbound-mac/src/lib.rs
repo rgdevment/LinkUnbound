@@ -33,9 +33,9 @@ pub use legacy::{
 };
 pub use native::{
     Watching, copy_text, cursor, digit_behind, dress_window, front_application, front_is_ours,
-    image_base, is_in_front, keep_off_the_taskbar, let_whoever_opens_next_come_forward,
-    others_running, retire, shift_is_down, source_app, take_the_keyboard, translated, tuck_beside,
-    watch_activations, windows_are_light, work_area_at,
+    image_base, is_in_front, keep_off_the_taskbar, keep_what_is_typed,
+    let_whoever_opens_next_come_forward, others_running, retire, shift_is_down, source_app,
+    take_the_keyboard, translated, tuck_beside, watch_activations, windows_are_light, work_area_at,
 };
 pub use registration::{
     Holder, Reported, association_report, is_bundled, is_default_browser, own_bundle_id, register,

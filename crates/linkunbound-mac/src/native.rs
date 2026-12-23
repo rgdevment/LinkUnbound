@@ -5,7 +5,7 @@ use linkunbound_core::Origin;
 
 use block2::RcBlock;
 use objc2::rc::Retained;
-use objc2::runtime::ProtocolObject;
+use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2_app_kit::{
     NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
     NSApplication, NSApplicationActivationPolicy, NSColor, NSEvent, NSEventModifierFlags,
@@ -14,7 +14,8 @@ use objc2_app_kit::{
     NSWorkspaceDidActivateApplicationNotification,
 };
 use objc2_foundation::{
-    MainThreadMarker, NSNotification, NSObjectProtocol, NSPoint, NSRect, NSString, NSUserDefaults,
+    MainThreadMarker, NSArgumentDomain, NSMutableDictionary, NSNotification, NSObjectProtocol,
+    NSPoint, NSRect, NSString, NSUserDefaults,
 };
 
 /// AppKit measures upwards from the bottom of the primary screen; the picker is
@@ -217,6 +218,29 @@ pub fn dress_window(window: isize, dark: Option<bool>) {
         NSAppearance::appearanceNamed(name)
     });
     unsafe { &*window }.setAppearance(appearance.as_deref());
+}
+
+const REWRITES: [&str; 4] = [
+    "NSAutomaticDashSubstitutionEnabled",
+    "NSAutomaticQuoteSubstitutionEnabled",
+    "NSAutomaticTextReplacementEnabled",
+    "NSAutomaticSpellingCorrectionEnabled",
+];
+
+/// Fields turn `--` into `—` whatever their attributes; arguments beat System Settings, unsaved.
+#[allow(unsafe_code)]
+pub fn keep_what_is_typed() {
+    let defaults = NSUserDefaults::standardUserDefaults();
+    // SAFETY: a constant the framework defines and never changes.
+    let arguments = unsafe { NSArgumentDomain };
+    let said = NSMutableDictionary::<NSString, AnyObject>::new();
+    said.addEntriesFromDictionary(&defaults.volatileDomainForName(arguments));
+    for rewrite in REWRITES {
+        said.insert(&*NSString::from_str(rewrite), &NSString::from_str("NO"));
+    }
+    defaults.removeVolatileDomainForName(arguments);
+    // SAFETY: strings under strings, as the command line leaves them.
+    unsafe { defaults.setVolatileDomain_forName(&said, arguments) };
 }
 
 fn is_another_copy_of(pid: i32, me: u32, executable: Option<&str>, wanted: &str) -> bool {
@@ -501,6 +525,50 @@ mod tests {
             "without a key event in flight the glyph is all there is"
         );
         assert_eq!(super::digit_behind('!'), None);
+    }
+
+    #[test]
+    #[allow(unsafe_code)]
+    fn what_is_typed_is_kept_by_saying_no_among_the_arguments_and_nothing_is_saved() {
+        use objc2::runtime::AnyObject;
+        use objc2_foundation::{NSArgumentDomain, NSMutableDictionary, NSString, NSUserDefaults};
+
+        let key = NSString::from_str;
+        let defaults = NSUserDefaults::standardUserDefaults();
+        // SAFETY: a constant the framework defines and never changes.
+        let arguments = unsafe { NSArgumentDomain };
+        let said = NSMutableDictionary::<NSString, AnyObject>::new();
+        said.insert(&*key("LinkUnboundUnrelated"), &key("kept"));
+        said.insert(&*key("NSAutomaticDashSubstitutionEnabled"), &key("YES"));
+        defaults.removeVolatileDomainForName(arguments);
+        // SAFETY: strings under strings, as the command line leaves them.
+        unsafe { defaults.setVolatileDomain_forName(&said, arguments) };
+        assert!(defaults.boolForKey(&key("NSAutomaticDashSubstitutionEnabled")));
+
+        super::keep_what_is_typed();
+        super::keep_what_is_typed();
+
+        let among = defaults.volatileDomainForName(arguments);
+        let program = std::env::current_exe().expect("this program");
+        let program = program.file_name().expect("its name").to_string_lossy();
+        let saved = defaults.persistentDomainForName(&key(&program));
+        for rewrite in super::REWRITES {
+            assert!(
+                among.objectForKey(&key(rewrite)).is_some(),
+                "{rewrite} is said"
+            );
+            assert!(!defaults.boolForKey(&key(rewrite)), "{rewrite} is off");
+            assert!(
+                saved
+                    .as_ref()
+                    .is_none_or(|all| all.objectForKey(&key(rewrite)).is_none()),
+                "{rewrite} is not saved"
+            );
+        }
+        assert!(
+            among.objectForKey(&key("LinkUnboundUnrelated")).is_some(),
+            "what was already said stays"
+        );
     }
 
     #[test]

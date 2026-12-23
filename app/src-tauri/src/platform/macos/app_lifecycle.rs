@@ -3,6 +3,10 @@ use crate::{shell, store};
 use tauri::{App, AppHandle, RunEvent, Runtime};
 
 impl AppLifecycle for Current {
+    fn before_the_window(&self) {
+        linkunbound_mac::keep_what_is_typed();
+    }
+
     fn started<R: Runtime>(&self, app: &AppHandle<R>, errand: bool) {
         relay_links((!errand).then(|| app.clone()));
     }
@@ -75,5 +79,17 @@ mod tests {
     fn macos_relays_links_on_the_same_surface_as_its_double() {
         answers::<Current>();
         answers::<fake::System<MacLike>>();
+    }
+
+    #[test]
+    fn what_is_typed_is_kept_before_the_window_is_made() {
+        let source = include_str!("app_lifecycle.rs");
+        let shipped = source.split("#[cfg(test)]").next().expect("the code");
+        let body = shipped
+            .split("fn before_the_window")
+            .nth(1)
+            .expect("the hook");
+        let body = body.split("\n    }").next().expect("its end");
+        assert!(body.contains("linkunbound_mac::keep_what_is_typed();"));
     }
 }
