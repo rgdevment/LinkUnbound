@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type Key, useWords, type Words } from "../../i18n";
+import { Button, Input, Text } from "../parts";
 import { type BrowserView, type Edit, rowsOf } from "./types";
 
 /// Examples for the advanced options: what to say, and what to type.
@@ -49,9 +50,6 @@ export function keyProblem(
   return holder ? t("keyTaken", { browser: holder }) : null;
 }
 
-export const FIELD =
-  "rounded-md border border-black/[0.12] bg-transparent px-2.5 py-1.5 text-sm dark:border-white/[0.12]";
-
 export default function Form({
   initial,
   rows,
@@ -87,7 +85,7 @@ export default function Form({
 
   return (
     <form
-      className="flex flex-col gap-2 border-black/[0.08] px-3.5 py-3 not-first:border-t dark:border-white/[0.08]"
+      className="flex flex-col gap-2 border-hair px-3.5 py-3 not-first:border-t"
       onSubmit={(e) => {
         e.preventDefault();
         onSave({
@@ -100,30 +98,40 @@ export default function Form({
         });
       }}
     >
-      <input
+      <Input
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder={t("fieldName")}
         aria-label={t("fieldName")}
         required
-        className={FIELD}
       />
-      <input
+      <Input
         value={exe}
         onChange={(e) => setExe(e.target.value)}
         placeholder={t("fieldExe")}
         aria-label={t("fieldExe")}
         required
         readOnly={detected}
-        className={`${FIELD} ${detected ? "opacity-60" : ""}`}
       />
-      {detected && <p className="-mt-1 text-xs text-muted">{t("fieldExeDetected")}</p>}
+      {detected && (
+        <Text kind="note" className="-mt-1">
+          {t("fieldExeDetected")}
+        </Text>
+      )}
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1 text-sm">{t("fieldKey")}</legend>
+        <Text as="legend" kind="title" className="mb-1">
+          {t("fieldKey")}
+        </Text>
         {rows.map(([row, label], at) => (
           <div key={row} className="flex flex-wrap items-center gap-2">
-            {label && <span className="min-w-[96px] text-sm">{label}</span>}
-            <input
+            {label && (
+              <Text as="span" kind="text" className="min-w-[96px]">
+                {label}
+              </Text>
+            )}
+            <Input
+              look="keyed"
+              wrong={problems[at] !== null}
               value={keys[row] ?? ""}
               placeholder={shown[row] ?? ""}
               onChange={(e) => {
@@ -132,21 +140,18 @@ export default function Form({
               }}
               aria-label={label ? t("fieldKeyOf", { profile: label }) : t("fieldKey")}
               aria-invalid={problems[at] !== null}
-              className={`${FIELD} w-10 text-center uppercase ${
-                problems[at] ? "border-danger" : ""
-              }`}
             />
             {problems[at] && (
-              <span role="alert" className="text-xs text-danger">
+              <Text as="span" kind="problem" role="alert">
                 {problems[at]}
-              </span>
+              </Text>
             )}
           </div>
         ))}
-        <p className="text-xs text-muted">{t("fieldKeyHint")}</p>
+        <Text kind="note">{t("fieldKeyHint")}</Text>
       </fieldset>
       <details open={advancedAtFirst} className="group/advanced">
-        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm text-muted select-none [&::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 select-none [&::-webkit-details-marker]:hidden">
           <svg
             viewBox="0 0 12 12"
             aria-hidden="true"
@@ -154,42 +159,44 @@ export default function Form({
           >
             <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" />
           </svg>
-          {t("fieldAdvanced")}
+          <Text as="span" kind="title">
+            {t("fieldAdvanced")}
+          </Text>
         </summary>
         <div className="mt-2 flex flex-col gap-2">
-          <input
+          <Input
             value={args}
             onChange={(e) => setArgs(e.target.value)}
             placeholder={t("fieldArgs")}
             aria-label={t("fieldArgsLabel")}
-            className={FIELD}
           />
           {(!detected || initial.private_flag === null) && (
             <>
-              <input
+              <Input
                 value={priv}
                 onChange={(e) => setPriv(e.target.value)}
                 placeholder={t("fieldPrivate")}
                 aria-label={t("fieldPrivateLabel")}
-                className={FIELD}
               />
-              <p className="-mt-1 text-xs text-muted">{t("fieldPrivateHint")}</p>
+              <Text kind="note" className="-mt-1">
+                {t("fieldPrivateHint")}
+              </Text>
             </>
           )}
-          <input
+          <Input
             value={icon}
             onChange={(e) => setIcon(e.target.value)}
             placeholder={t("fieldIcon")}
             aria-label={t("fieldIconLabel")}
-            className={FIELD}
           />
         </div>
       </details>
-      <button
-        type="button"
+      <Button
+        kind="ghost"
+        small
         aria-expanded={helping}
         onClick={() => setHelping((now) => !now)}
-        className="flex items-center gap-1.5 self-start text-sm text-accent"
+        className="self-start"
       >
         <svg
           viewBox="0 0 24 24"
@@ -205,36 +212,28 @@ export default function Form({
           <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" />
         </svg>
         {t("helpTitle")}
-      </button>
+      </Button>
       {helping && (
-        <div className="rounded-md bg-black/[0.035] px-2.5 py-2 text-xs dark:bg-white/[0.04]">
-          <dl className="flex flex-col gap-2">
-            {HELP.map(([said, code]) => (
-              <div key={said}>
-                <dt className="text-ink-2">{t(said)}</dt>
-                <dd>
-                  <code className="text-xs select-all">{t(code)}</code>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        <dl className="flex flex-col gap-2 px-2.5 py-2">
+          {HELP.map(([said, code]) => (
+            <div key={said}>
+              <Text as="dt" kind="text">
+                {t(said)}
+              </Text>
+              <Text as="dd" kind="data" className="select-all">
+                {t(code)}
+              </Text>
+            </div>
+          ))}
+        </dl>
       )}
       <div className="flex gap-2">
-        <button
-          type="submit"
-          disabled={problems.some((p) => p !== null)}
-          className="rounded-md bg-accent disabled:opacity-40 px-3 py-1.5 text-sm font-medium text-on-accent"
-        >
+        <Button type="submit" kind="primary" small disabled={problems.some((p) => p !== null)}>
           {t("save")}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md px-3 py-1.5 text-sm text-muted"
-        >
+        </Button>
+        <Button kind="ghost" small onClick={onCancel}>
           {t("cancel")}
-        </button>
+        </Button>
       </div>
     </form>
   );

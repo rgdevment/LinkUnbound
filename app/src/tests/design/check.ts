@@ -1,9 +1,11 @@
 import { parseSync } from "vite";
 import {
+  APART_STYLES,
   EXCEPTIONS,
   type Exception,
   INSIDE,
   type Look,
+  PLACES,
   RETIRED,
   type Row,
   STANDARD,
@@ -25,24 +27,24 @@ type Source = { file: string; text: string; css: string };
 
 export type Violation = { file: string; line: number; key: string; said: string; at: number };
 
-const COMMON = [
-  "Section",
-  "Card",
-  "Line",
-  "Text",
-  "Notice",
-  "Problem",
-  "Button",
-  "Tag",
-  "Switch",
-  "Choice",
-];
-const HOLDS_TEXT = new Set(["Text", "Problem", "Button", "Tag"]);
+const COMMON = new Set(STANDARD.map((row) => row.at.split(" ")[0]));
+/// The common components that set the size of the words inside them.
+const HOLDS_TEXT = new Set(
+  STANDARD.filter((row) => row.look.size && row.at !== "Section h2").map(
+    (row) => row.at.split(" ")[0],
+  ),
+).add("Match");
 const TEXT_TAGS = new Set(
-  "p li dt dd th td small strong b em i u code kbd pre blockquote legend caption a".split(" "),
+  "p small strong b em i u code kbd pre blockquote legend caption a".split(" "),
 );
 const HEADING = /^h[1-6]$/;
-const BY_TAG: Record<string, string> = { button: "Button", select: "Choice" };
+const BY_TAG: Record<string, string> = {
+  button: "Button",
+  select: "Select",
+  textarea: "Input",
+  kbd: "Kbd",
+  mark: "Match",
+};
 const BY_TYPE: Record<string, string> = {
   button: "Button",
   submit: "Button",
@@ -56,6 +58,9 @@ const BY_ROLE: Record<string, string> = {
   checkbox: "Switch",
   radio: "Choice",
   heading: "Section",
+  option: "Option",
+  dialog: "Dialog",
+  progressbar: "Progress",
 };
 const LOOSE_STYLE =
   /^(--.*|color|font.*|background.*|border.*|outline.*|boxShadow|textShadow|fill|stroke|opacity|filter|letterSpacing|text(Transform|Decoration).*|accentColor|caretColor)$/;
@@ -337,7 +342,7 @@ function rowsFor(at: string, when: string[]): Row[] {
 function checkStyle(element: Element, text: string, report: Report) {
   const found = attribute(element, "style");
   const value = valueIn(found);
-  const drawn = !/^[A-Z]/.test(element.name) || COMMON.includes(element.name);
+  const drawn = !/^[A-Z]/.test(element.name) || COMMON.has(element.name);
   if (drawn && found && value?.type !== "ObjectExpression") {
     report(
       element,
@@ -455,34 +460,52 @@ function wornBy(element: Element, known: Map<string, Node>, text: string) {
 function handMade(element: Element, known: Map<string, Node>, text: string): string | null {
   const literal = (name: string) => read(element, name, known, text)[0]?.text ?? "";
   if (HEADING.test(element.name)) return "Section";
-  if (element.name === "input") return BY_TYPE[literal("type")] ?? null;
+  if (element.name === "input") return BY_TYPE[literal("type")] ?? "Input";
   return BY_TAG[element.name] ?? BY_ROLE[literal("role")] ?? null;
 }
 
+const drawsElements = (node: Node): boolean =>
+  /^JSX(Element|Fragment)$/.test(node.type) || childrenOf(node).some(drawsElements);
+
+/// The names in a file that hold elements: a piece drawn apart, or a prop typed as a ReactNode.
+function drawings(program: Node, source: string): Set<string> {
+  const found = new Set(["children"]);
+  const walk = (node: Node) => {
+    const typed = node.typeAnnotation as Node | undefined;
+    const name = String((node.key as Node | undefined)?.name ?? node.name);
+    if (typed && /ReactNode$/.test(source.slice(typed.start, typed.end))) found.add(name);
+    const init = node.type === "VariableDeclarator" ? (node.init as Node | null) : null;
+    if (init && !/Function/.test(init.type) && drawsElements(init)) {
+      found.add(String((node.id as Node).name));
+    }
+    childrenOf(node).forEach(walk);
+  };
+  walk(program);
+  return found;
+}
+
 /// A child that puts words on the screen, rather than elements.
-function speaks(node: Node): boolean {
+function speaks(node: Node, drawn: Set<string>): boolean {
   const it = bare(node);
-  const hasElements = (one: Node): boolean =>
-    /^JSX(Element|Fragment)$/.test(one.type) || childrenOf(one).some(hasElements);
   switch (it.type) {
     case "JSXText":
       return String(it.value).trim() !== "";
     case "JSXExpressionContainer":
-      return speaks(it.expression as Node);
+      return speaks(it.expression as Node, drawn);
     case "ConditionalExpression":
-      return speaks(it.consequent as Node) || speaks(it.alternate as Node);
+      return speaks(it.consequent as Node, drawn) || speaks(it.alternate as Node, drawn);
     case "LogicalExpression":
-      return speaks(it.right as Node);
+      return speaks(it.right as Node, drawn);
     case "Literal":
       return ["string", "number"].includes(typeof it.value) && String(it.value).trim() !== "";
     case "Identifier":
-      return !["children", "undefined"].includes(String(it.name));
+      return it.name !== "undefined" && !drawn.has(String(it.name));
     case "JSXElement":
     case "JSXFragment":
     case "JSXEmptyExpression":
       return false;
     default:
-      return !hasElements(it);
+      return !drawsElements(it);
   }
 }
 
@@ -494,6 +517,7 @@ export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS):
   const program = parse(file, text);
   const known = constants(program);
   const all = elements(program);
+  const drawn = drawings(program, text);
   const texts = STANDARD.filter((row) => row.at === "Text As");
   const offered = (prop: Styled["prop"]) => {
     const kinds = new Map<string, string[]>();
@@ -510,11 +534,12 @@ export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS):
     const tag = `<${name}>`;
     const component = /^[A-Z]/.test(name);
     const where = attribute(element, "className");
-    const looks = classesOf(read(element, "className", known, text));
+    const ways = read(element, "className", known, text);
+    const looks = classesOf(ways);
     checkStyle(element, text, report);
 
     const spread = attributesOf(element).find((it) => it.type === "JSXSpreadAttribute");
-    if (spread && (!component || COMMON.includes(name))) {
+    if (spread && (!component || COMMON.has(name))) {
       report(element, "spread", `${tag} takes props that cannot be read, name each one`, spread);
     }
 
@@ -535,7 +560,7 @@ export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS):
     let holder: Element | null = element;
     while (holder && !HOLDS_TEXT.has(holder.name)) holder = holder.above;
     if (!holder && !instead) {
-      const words = (element.node.children as Node[]).some(speaks);
+      const words = (element.node.children as Node[]).some((it) => speaks(it, drawn));
       if (words || TEXT_TAGS.has(name)) {
         report(element, "text", `${tag} holds text with no role, the standard is <Text kind="…">`);
       }
@@ -546,6 +571,7 @@ export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS):
     const box: string[] = [];
     let framed = false;
     for (const said of looks) {
+      if (PLACES.has(said)) continue;
       if (tokens.own.has(said)) {
         report(element, said, `${tag} wears .${said} of index.css, the standard is <Text>`, where);
         continue;
@@ -559,6 +585,10 @@ export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS):
         continue;
       }
       const loose = looseness(one, tokens);
+      // Dimmed in a state is how what is hidden or done shows; dimmed always is a colour.
+      const dims = /^opacity-/.test(one.name);
+      if (dims && ways.some((way) => !way.text.split(/\s+/).includes(one.full))) continue;
+      if (name === "svg" && one.prop === "color" && one.plain && !loose) continue;
       if (TYPE.has(one.prop)) {
         const rows = worn?.rows ?? (HEADING.test(name) ? [heading] : null);
         const held = rows?.filter((row) => one.prop in row.look).at(-1)?.look;
@@ -588,8 +618,12 @@ export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS):
     }
 
     const sides = box.every((it) => /^(.*:)?border(-[xytrblse](-.+)?|-hair)$/.test(it));
-    const hidden = read(element, "aria-hidden", known, text).some((it) => it.text !== "false");
-    if (box.length === 0 || (sides && !framed) || hidden || instead) return;
+    let hidden = false;
+    for (let it: Element | null = element; it; it = it.above) {
+      hidden ||= read(it, "aria-hidden", known, text).some((way) => way.text !== "false");
+    }
+    const picture = name === "img" && box.every((it) => /^rounded-/.test(it));
+    if (box.length === 0 || (sides && !framed) || hidden || picture || instead) return;
     const card = (STANDARD.find((row) => row.role === "card") as Row).look;
     const standard = component
       ? `what ${tag} draws`
@@ -640,6 +674,43 @@ function excuse(
     }
   }
   return [...found.filter((it) => !excused.has(it)), ...idle];
+}
+
+/// The sheet's own rules hold to the same tokens as the classes.
+export function checkSheet(css: string): Violation[] {
+  const blank = css.replace(/\/\*[\s\S]*?\*\//g, (said) => said.replace(/[^\n]/g, " "));
+  const tokens = tokensOf(css);
+  const right: [RegExp, (value: string) => boolean, string][] = [
+    [
+      /^font-size$/,
+      (value) => tokens.sizes.has(value.match(/^var\(--text-(\w+)\)$/)?.[1] ?? ""),
+      "a size of the scale, as var(--text-sm)",
+    ],
+    [/^font-weight$/, (value) => /^(400|500|600)$/.test(value), "400, 500 or 600"],
+    [/^font(-family)?$/, (value) => /^(inherit|var\(--.*)$/.test(value), "var(--font)"],
+    [/radius$/, (value) => /^(var\(--r-\w+\)|50%|0)$/.test(value), "a radius, as var(--r-card)"],
+    [
+      /^(color|background(-color)?|border(-\w+)*|outline(-color)?|fill|stroke|box-shadow)$/,
+      (value) =>
+        !/#|rgb|hsl|oklch|color-mix/.test(value) &&
+        [...value.matchAll(/var\(--([\w-]+)\)/g)].every(([, name]) => !(name in RETIRED)),
+      "a colour token, and none retired",
+    ],
+  ];
+  return [...blank.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((rule) => {
+    const selector = rule[1].trim().replace(/\s+/g, " ");
+    if (selector.startsWith("@") || APART_STYLES.test(selector)) return [];
+    const start = (rule.index ?? 0) + rule[1].length + 1;
+    return [...rule[2].matchAll(/([\w-]+)\s*:\s*([^;]+);/g)].flatMap((it) => {
+      const [, name, value] = it;
+      const broken = right.find(([asks, holds]) => asks.test(name) && !holds(value.trim()));
+      if (!broken) return [];
+      const at = start + (it.index ?? 0);
+      const line = css.slice(0, at).split("\n").length;
+      const said = `${selector} sets ${name}: ${value.trim()}, the standard is ${broken[2]}`;
+      return [{ file: "index.css", line, key: name, said, at }];
+    });
+  });
 }
 
 export const told = (all: Violation[]) =>

@@ -2,11 +2,24 @@ import { invoke } from "@tauri-apps/api/core";
 import { type DragEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useSpoken, useWords, type Words } from "../../i18n";
 import { saidPlainly } from "../../refusal";
-import { Button, Card, Choice, Line, Section, Switch, Tag } from "../parts";
+import {
+  Button,
+  Card,
+  Choice,
+  IconButton,
+  Kbd,
+  Line,
+  Problem,
+  Section,
+  Success,
+  Switch,
+  Tag,
+  Text,
+} from "../parts";
 import { setGrouped, showAll } from "../profiles";
 import Detail from "./Detail";
 import Form from "./Form";
-import { GHOST, Icon } from "./parts";
+import { Icon } from "./parts";
 import { BLANK, type BrowserView, type ProfileView, rowsOf } from "./types";
 
 type Layout = "grouped" | "separate";
@@ -44,7 +57,6 @@ function describe(browser: BrowserView, t: Words): string {
 /// loses an edge its own letter never reaches. A hidden one fades on a solid disc, so the one
 /// beneath does not show through it.
 function Avatar({ profile, above }: { profile: ProfileView; above: number }) {
-  const faded = profile.hidden ? "opacity-35" : "";
   return (
     <span
       className="relative -ml-1 h-[22px] w-[22px] shrink-0 rounded-full bg-card shadow-[0_0_0_2px_var(--card)] first:ml-0"
@@ -54,11 +66,11 @@ function Avatar({ profile, above }: { profile: ProfileView; above: number }) {
         <img
           src={profile.picture}
           alt=""
-          className={`h-full w-full rounded-full object-cover ${faded}`}
+          className={`h-full w-full rounded-full object-cover ${profile.hidden ? "opacity-35" : ""}`}
         />
       ) : (
         <span
-          className={`grid h-full w-full place-items-center rounded-full text-xs font-bold text-white ${faded}`}
+          className={`grid h-full w-full place-items-center rounded-full text-xs font-bold text-white ${profile.hidden ? "opacity-35" : ""}`}
           style={{ background: profile.color }}
         >
           {profile.initial}
@@ -197,11 +209,6 @@ export default function Browsers() {
     setLanding(null);
   };
 
-  const landsOn = (id: string) => {
-    if (landing?.id !== id) return "";
-    return landing.after ? LANDS_AFTER : LANDS_BEFORE;
-  };
-
   const carry = (b: BrowserView) => ({
     draggable: true,
     onDragStart: (e: DragEvent<HTMLDivElement>) => {
@@ -222,7 +229,6 @@ export default function Browsers() {
       if (carried && landing) land(carried, landing);
       letGo();
     },
-    className: [ROW, carried === b.id ? "opacity-40" : "", landsOn(b.id)].join(" "),
   });
 
   /// Looks again without bringing back what was hidden: «Mostrar todo» is the one that does.
@@ -271,7 +277,9 @@ export default function Browsers() {
   return (
     <>
       <div className="-mt-2 flex items-start gap-2">
-        <p className="min-w-0 flex-1 text-sm text-mut">{t("browsersIntro")}</p>
+        <Text kind="note" className="min-w-0 flex-1">
+          {t("browsersIntro")}
+        </Text>
         <Button disabled={looking} onClick={lookAgain}>
           {t("browsersRescan")}
         </Button>
@@ -280,14 +288,12 @@ export default function Browsers() {
         </Button>
       </div>
 
-      {problem && (
-        <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{problem}</p>
-      )}
+      {problem && <Problem>{problem}</Problem>}
 
       {notice && (
-        <p role="status" className="rounded-md bg-good-soft px-3 py-2 text-sm text-good">
-          <b className="font-semibold">{notice.title}</b> · {notice.note}
-        </p>
+        <Success role="status">
+          <b>{notice.title}</b> · {notice.note}
+        </Success>
       )}
 
       <Section title={t("browsersLayoutTitle")}>
@@ -309,29 +315,40 @@ export default function Browsers() {
         </Card>
       </Section>
 
-      <section className="flex flex-col gap-2">
-        <div className="flex items-center gap-1">
-          <h2 className="flex-1 text-sm font-semibold text-mut">{t("browsersHere")}</h2>
-          {anyHidden && (
-            <Button kind="ghost" small onClick={bringAllBack}>
-              {t("browsersShowAll")}
+      <Section
+        title={t("browsersHere")}
+        aside={
+          <>
+            {anyHidden && (
+              <Button kind="ghost" small onClick={bringAllBack}>
+                {t("browsersShowAll")}
+              </Button>
+            )}
+            <Button kind="ghost" small onClick={() => void invoke("picker_preview").catch(fail)}>
+              {t("browsersSeeInPicker")}
             </Button>
-          )}
-          <Button kind="ghost" small onClick={() => void invoke("picker_preview").catch(fail)}>
-            {t("browsersSeeInPicker")}
-          </Button>
-        </div>
+          </>
+        }
+      >
         <Card>
           {list.map((b, at) => {
             const keys = keysOf(b);
             return (
-              <div key={b.id} {...carry(b)}>
+              <div
+                key={b.id}
+                {...carry(b)}
+                className={`${ROW} ${carried === b.id ? "opacity-40" : ""} ${landing?.id === b.id ? (landing.after ? LANDS_AFTER : LANDS_BEFORE) : ""}`}
+              >
                 <span className={b.hidden ? "opacity-50" : ""}>
                   <Icon browser={b} />
                 </span>
                 <div className={`min-w-0 flex-1 ${b.hidden ? "opacity-50" : ""}`}>
-                  <p className="truncate text-md font-medium">{b.name}</p>
-                  <p className="mt-px truncate text-sm text-mut">{describe(b, t)}</p>
+                  <Text kind="title" className="truncate">
+                    {b.name}
+                  </Text>
+                  <Text kind="note" className="mt-px truncate">
+                    {describe(b, t)}
+                  </Text>
                 </div>
                 {b.profiles.length > 0 && (
                   <span className="isolate flex shrink-0" aria-hidden="true">
@@ -344,59 +361,50 @@ export default function Browsers() {
                   <Tag>{b.short}</Tag>
                 </span>
                 {keys.length > 0 && (
-                  <kbd
-                    title={keys.join(" ")}
-                    className="inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-key bg-key-bg px-[5px] text-xs font-semibold text-key-ink shadow-[inset_0_-1px_0_var(--hair)]"
-                  >
+                  <Kbd title={keys.join(" ")}>
                     {keys.length > 1 ? `${keys[0]}–${keys[keys.length - 1]}` : keys[0]}
-                  </kbd>
+                  </Kbd>
                 )}
                 <span className="flex shrink-0 gap-px">
-                  <button
-                    type="button"
+                  <IconButton
                     aria-label={t("browserUp", { browser: b.name })}
                     disabled={at === 0}
                     ref={arrow(b.id, -1)}
                     onClick={() => move(at, -1)}
-                    className={GHOST}
                   >
                     ↑
-                  </button>
-                  <button
-                    type="button"
+                  </IconButton>
+                  <IconButton
                     aria-label={t("browserDown", { browser: b.name })}
                     disabled={at === list.length - 1}
                     ref={arrow(b.id, 1)}
                     onClick={() => move(at, 1)}
-                    className={GHOST}
                   >
                     ↓
-                  </button>
+                  </IconButton>
                 </span>
                 <Switch
                   on={!b.hidden}
                   label={t("browserShow", { browser: b.name })}
                   onChange={(next) => run("browsers_set_hidden", { id: b.id, hidden: !next })}
                 />
-                <button
-                  type="button"
+                <IconButton
                   aria-label={t("browsersOpen", { browser: b.name })}
                   ref={arrow(b.id, "open")}
                   onClick={() => {
                     setEditing(null);
                     setOpen(b.id);
                   }}
-                  className={GHOST}
                 >
                   ›
-                </button>
+                </IconButton>
               </div>
             );
           })}
           {detectedNone && (
-            <p className="border-hair px-3.5 py-4 text-center text-sm text-mut not-first:border-t">
+            <Text kind="note" className="border-hair px-3.5 py-4 text-center not-first:border-t">
               {t("browsersNone")}
-            </p>
+            </Text>
           )}
           {editing === "new" && (
             <Form
@@ -408,7 +416,7 @@ export default function Browsers() {
             />
           )}
         </Card>
-      </section>
+      </Section>
     </>
   );
 }

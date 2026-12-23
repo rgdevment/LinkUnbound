@@ -9,7 +9,19 @@ import { composed } from "../markdown";
 import { platform } from "../platform";
 import { offerMoved, saidPlainly } from "../refusal";
 import { CloudOff, Code, Gift, Key as KeyIcon } from "./Icons";
-import { Card, Line, Switch } from "./parts";
+import {
+  Button,
+  Card,
+  CardButton,
+  Line,
+  Problem,
+  Progress,
+  Section,
+  Success,
+  Switch,
+  Tag,
+  Text,
+} from "./parts";
 import Star from "./Star";
 import { downloadPage, type Ready, type StoreWait, type Underway } from "./update";
 
@@ -53,11 +65,11 @@ function nothingFound(build: Build | null): Key {
   return build.notSold ? "lookNotSold" : "lookNowNoneStore";
 }
 
-function External({ href, children }: { href: string; children: string }) {
+function External({ href, said }: { href: string; said: string }) {
   return (
-    <button type="button" onClick={() => void openUrl(href).catch(noop)}>
-      {children}
-    </button>
+    <Button kind="ghost" small onClick={() => void openUrl(href).catch(noop)}>
+      {said}
+    </Button>
   );
 }
 
@@ -83,42 +95,47 @@ function Notices({ text, label }: { text: string; label: string }) {
   return <section ref={box} className="notices" aria-label={label} />;
 }
 
-function Rule({ said }: { said: string }) {
-  return <div className="rule">{said}</div>;
-}
-
-function Badge({ said, children }: { said: string; children: React.ReactNode }) {
-  return (
-    <span className="badge">
-      {children}
-      {said}
-    </span>
-  );
-}
+const GIVES = {
+  star: "text-caution",
+  shop: "text-brand",
+  heart: "text-danger",
+  coffee: "text-caution",
+} as const;
 
 function Gives({
   said,
   where,
   wide,
+  tone,
   onPick,
   children,
 }: {
   said: string;
   where: string;
   wide?: boolean;
+  tone: keyof typeof GIVES;
   onPick: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <button type="button" onClick={onPick} className={wide ? "give wide" : "give"}>
-      <svg viewBox="0 0 16 16" aria-hidden="true">
+    <CardButton onClick={onPick} className={wide ? "col-span-2" : ""}>
+      <svg
+        viewBox="0 0 16 16"
+        fill="currentColor"
+        aria-hidden="true"
+        className={`size-[17px] shrink-0 ${GIVES[tone]}`}
+      >
         {children}
       </svg>
-      <span className="min-w-0">
-        <b>{said}</b>
-        <span>{where}</span>
+      <span className="flex min-w-0 flex-col">
+        <Text as="span" kind="title">
+          {said}
+        </Text>
+        <Text as="span" kind="note" className="truncate">
+          {where}
+        </Text>
       </span>
-    </button>
+    </CardButton>
   );
 }
 
@@ -134,18 +151,39 @@ function Tool({
   onPick: () => void;
 }) {
   return (
-    <button type="button" className="tool" onClick={onPick}>
-      <img src={icon} alt="" className="ico" />
-      <span className="min-w-0 flex-1">
-        <b>{said}</b>
-        <span>{note}</span>
+    <CardButton onClick={onPick}>
+      <img src={icon} alt="" className="bear size-7 object-contain" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <Text as="span" kind="title">
+          {said}
+        </Text>
+        <Text as="span" kind="note" className="mt-0.5 leading-normal">
+          {note}
+        </Text>
       </span>
-    </button>
+    </CardButton>
+  );
+}
+
+/// One line about updates: its dot, what it says, and what can be done.
+function State({ ok, children }: { ok?: boolean; children: React.ReactNode }) {
+  return (
+    <Card>
+      <div className="flex min-h-[52px] items-center gap-3 px-3.5 py-[11px]">
+        <Pip ok={ok} />
+        {children}
+      </div>
+    </Card>
   );
 }
 
 function Pip({ ok }: { ok?: boolean }) {
-  return <span aria-hidden="true" className={ok ? "pip ok" : "pip"} />;
+  return (
+    <span
+      aria-hidden="true"
+      className={`size-2 shrink-0 rounded-full ${ok ? "bg-good" : "bg-brand"}`}
+    />
+  );
 }
 
 /// The line under a settled look: what the look is doing, nothing after a failed one, or what it found.
@@ -165,24 +203,19 @@ function Getting({ newer, step, asked }: { newer: Ready; step: Underway | null; 
   const t = useWords();
 
   if (!step) {
-    return <span>{t(asked ? "updateStarting" : howItInstalls(newer))}</span>;
+    return <Text kind="note">{t(asked ? "updateStarting" : howItInstalls(newer))}</Text>;
   }
   if (step.stage === "installing") {
-    return <span>{t(newer.route === "store" ? "updateInstallingStore" : "updateInstalling")}</span>;
+    return (
+      <Text kind="note">
+        {t(newer.route === "store" ? "updateInstallingStore" : "updateInstalling")}
+      </Text>
+    );
   }
   return (
     <>
-      <span>{t("updateGetting", { progress: `${step.far} %` })}</span>
-      <span
-        role="progressbar"
-        aria-label={t("updateInstall")}
-        aria-valuenow={step.far}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        className="bar"
-      >
-        <span style={{ width: `${step.far}%` }} />
-      </span>
+      <Text kind="note">{t("updateGetting", { progress: `${step.far} %` })}</Text>
+      <Progress far={step.far} label={t("updateInstall")} />
     </>
   );
 }
@@ -228,33 +261,34 @@ function Offer({
 
   if (!newer) {
     return (
-      <div className="newer">
-        <Pip ok />
-        <span className="grow">
-          <b>{line && t(line)}</b>
-        </span>
-        <button type="button" disabled={looking} onClick={lookAgain} className="mild">
+      <State ok>
+        <Text kind="title" className="min-w-0 flex-1">
+          {line && t(line)}
+        </Text>
+        <Button small disabled={looking} onClick={lookAgain}>
           {t("lookNow")}
-        </button>
-      </div>
+        </Button>
+      </State>
     );
   }
 
   return (
-    <div className="newer there">
-      <Pip />
-      <div className="grow" aria-live="polite">
-        <b>{newer.version ? t("updateThere", { version: newer.version }) : t(headline(newer))}</b>
+    <State>
+      <div className="min-w-0 flex-1" aria-live="polite">
+        <Text kind="title">
+          {newer.version ? t("updateThere", { version: newer.version }) : t(headline(newer))}
+        </Text>
         <Getting newer={newer} step={step} asked={asked} />
       </div>
       {!step && newer.coming && (
-        <button type="button" onClick={() => void openUrl(SHELF).catch(noop)} className="mild">
+        <Button small onClick={() => void openUrl(SHELF).catch(noop)}>
           {t("updateOpenShop")}
-        </button>
+        </Button>
       )}
       {!step && newer.installs && (
-        <button
-          type="button"
+        <Button
+          kind="primary"
+          small
           disabled={asked}
           onClick={() => {
             setAsked(true);
@@ -280,23 +314,21 @@ function Offer({
                 }
               });
           }}
-          className="strong"
         >
           {t("updateInstall")}
-        </button>
+        </Button>
       )}
       {!step && failed && (
-        <button
-          type="button"
+        <Button
+          small
           onClick={() =>
             void invoke("system_open_elsewhere", { url: downloadPage(language) }).catch(noop)
           }
-          className="mild"
         >
           {t("updateDownload")}
-        </button>
+        </Button>
       )}
-    </div>
+    </State>
   );
 }
 
@@ -416,68 +448,73 @@ export default function About({
 
   return (
     <>
-      <div className="brow">
-        <img src={bear} alt="" className="bear" />
+      <div className="flex items-center gap-3.5">
+        <img src={bear} alt="" className="bear h-14" />
         <div className="min-w-0">
-          <h1>TaBear</h1>
-          <p className="motto">{t("aboutMotto")}</p>
-          <span className="line2">
+          <Text as="h1" kind="display">
+            TaBear
+          </Text>
+          <Text kind="text">{t("aboutMotto")}</Text>
+          <Text kind="note" className="mt-0.5 flex items-center gap-2 tabular-nums">
             <span>{build?.version ?? "—"}</span>
-            <i />
+            <span aria-hidden="true">·</span>
             <span>{build?.license ?? "—"}</span>
-          </span>
+          </Text>
         </div>
       </div>
 
-      <div className="what-is">
-        <p>{t("aboutWhat")}</p>
-        <p>{t("aboutPrivacy")}</p>
-        <div className="badges">
-          <Badge said={t("badgeLocal")}>
-            <KeyIcon />
-          </Badge>
-          <Badge said={t("badgeOpen")}>
-            <Code />
-          </Badge>
-          <Badge said={t("badgeFree")}>
-            <Gift />
-          </Badge>
-          <Badge said={t("badgeQuiet")}>
-            <CloudOff />
-          </Badge>
+      <Card>
+        <div className="px-3.5 py-3">
+          <Text kind="text" className="leading-relaxed">
+            {t("aboutWhat")}
+          </Text>
+          <Text kind="note" className="mt-1 leading-relaxed">
+            {t("aboutPrivacy")}
+          </Text>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <Tag>
+              <KeyIcon />
+              {t("badgeLocal")}
+            </Tag>
+            <Tag>
+              <Code />
+              {t("badgeOpen")}
+            </Tag>
+            <Tag>
+              <Gift />
+              {t("badgeFree")}
+            </Tag>
+            <Tag>
+              <CloudOff />
+              {t("badgeQuiet")}
+            </Tag>
+          </div>
         </div>
-      </div>
+      </Card>
 
-      <div className="row">
-        <button type="button" onClick={() => invoke("welcome_show").catch(noop)} className="mild">
+      <div>
+        <Button small onClick={() => invoke("welcome_show").catch(noop)}>
           {t("aboutWelcome")}
-        </button>
+        </Button>
       </div>
 
       {trouble && (
-        <div className="alarm">
-          <p role="alert">
+        <div className="flex flex-col items-start gap-1.5">
+          <Problem role="alert">
             {t("aboutFailed")} · {trouble}
-          </p>
-          <button type="button" onClick={look} className="mild" style={{ marginTop: 6 }}>
+          </Problem>
+          <Button small onClick={look}>
             {t("tryAgain")}
-          </button>
+          </Button>
         </div>
       )}
 
-      {problem && (
-        <p role="alert" className="alarm">
-          {problem}
-        </p>
-      )}
+      {problem && <Problem role="alert">{problem}</Problem>}
 
       {!platform().offersUpdates && (
-        <div className="newer">
-          <Pip ok />
-          <span className="grow">
-            <b>{t("updateByPackages")}</b>
-          </span>
-        </div>
+        <State ok>
+          <Text kind="title">{t("updateByPackages")}</Text>
+        </State>
       )}
 
       {platform().offersUpdates && (
@@ -503,139 +540,135 @@ export default function About({
 
       {starring && <Star store={store} onSettled={onStarSettled} />}
 
-      <Rule said={t("aboutSponsorSection")} />
-      <p className="quiet">{t("aboutSupportWhy")}</p>
-      <div className="gives">
-        {offerStar && (
+      <Section title={t("aboutSponsorSection")}>
+        <Text kind="note" className="leading-relaxed">
+          {t("aboutSupportWhy")}
+        </Text>
+        <div className="grid grid-cols-2 gap-2">
+          {offerStar && (
+            <Gives
+              tone="star"
+              wide={lopsided}
+              said={t("aboutStar")}
+              where="github.com/rgdevment/LinkUnbound"
+              onPick={() => void openUrl(REPO).catch(noop)}
+            >
+              <path d="M8 1.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 12l-4.2 2.2.8-4.7L1.2 6.2l4.7-.7L8 1.2z" />
+            </Gives>
+          )}
+          {offerRate && (
+            <Gives
+              tone="shop"
+              said={t("aboutRate")}
+              where="Microsoft Store"
+              onPick={() => void openUrl(RATING).catch(noop)}
+            >
+              <path d="M2.5 3h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-8l-4 3V4a1 1 0 0 1 1-1Z" />
+            </Gives>
+          )}
           <Gives
-            wide={lopsided}
-            said={t("aboutStar")}
-            where="github.com/rgdevment/LinkUnbound"
-            onPick={() => void openUrl(REPO).catch(noop)}
+            tone="heart"
+            said={t("aboutGitHubSponsor")}
+            where="github.com/sponsors"
+            onPick={() => void openUrl(SPONSOR).catch(noop)}
           >
-            <path
-              fill="#e3b341"
-              d="M8 1.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 12l-4.2 2.2.8-4.7L1.2 6.2l4.7-.7L8 1.2z"
-            />
+            <path d="M8 14.25 7.16 13.5C3 9.8 1 7.6 1 5.1 1 3 2.6 1.5 4.5 1.5c1.3 0 2.6.7 3.5 1.8.9-1.1 2.2-1.8 3.5-1.8 1.9 0 3.5 1.5 3.5 3.6 0 2.5-2 4.7-6.16 8.4Z" />
           </Gives>
-        )}
-        {offerRate && (
           <Gives
-            said={t("aboutRate")}
-            where="Microsoft Store"
-            onPick={() => void openUrl(RATING).catch(noop)}
+            tone="coffee"
+            said={t("aboutSponsor")}
+            where="buymeacoffee.com"
+            onPick={() => void openUrl(COFFEE).catch(noop)}
           >
-            <path
-              fill="#0078d4"
-              d="M2.5 3h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-8l-4 3V4a1 1 0 0 1 1-1Z"
-            />
+            <path d="M1 5h9v5a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V5Zm10 0h1.5A2.5 2.5 0 0 1 15 7.5 2.5 2.5 0 0 1 12.5 10H11V5ZM1 14h9v1H1v-1Z" />
           </Gives>
+        </div>
+      </Section>
+
+      <Section title={t("aboutOtherTools")}>
+        <Tool
+          icon={tisty}
+          said={t("aboutTisty")}
+          note={t("aboutTistyNote")}
+          onPick={() => void openUrl(TISTY).catch(noop)}
+        />
+        <Tool
+          icon={copanda}
+          said={t("aboutCoPanda")}
+          note={t("aboutCoPandaNote")}
+          onPick={() => void openUrl(COPANDA).catch(noop)}
+        />
+      </Section>
+
+      <Section title={t("troubleSection")}>
+        <Text kind="note" className="leading-relaxed">
+          {t("reportWhat")} <b>{t("reportStays")}</b> {t("reportPick")}
+        </Text>
+        <div className="flex flex-wrap gap-2">
+          <Button small onClick={showReport} aria-expanded={preview !== null}>
+            {t(preview === null ? "reportShow" : "reportHide")}
+          </Button>
+          <Button small onClick={copyReport}>
+            {t("reportCopy")}
+          </Button>
+          <Button small onClick={report}>
+            {t("reportGo")}
+          </Button>
+          <Button small onClick={() => void openUrl(`${REPO}/issues`).catch(noop)}>
+            {t("aboutIssue")}
+          </Button>
+        </div>
+        {reportProblem && <Problem role="alert">{reportProblem}</Problem>}
+        {copied && <Success>{t("reportCopied")}</Success>}
+        {saved && <Success>{t("reportSaved", { path: saved })}</Success>}
+        {preview !== null && (
+          <section aria-label={t("reportShow")}>
+            <Card>
+              <Text
+                as="pre"
+                kind="data"
+                className="max-h-80 overflow-auto px-3 py-2 wrap-anywhere whitespace-pre-wrap select-text"
+              >
+                {preview}
+              </Text>
+            </Card>
+          </section>
         )}
-        <Gives
-          said={t("aboutGitHubSponsor")}
-          where="github.com/sponsors"
-          onPick={() => void openUrl(SPONSOR).catch(noop)}
-        >
-          <path
-            fill="#db61a2"
-            d="M8 14.25 7.16 13.5C3 9.8 1 7.6 1 5.1 1 3 2.6 1.5 4.5 1.5c1.3 0 2.6.7 3.5 1.8.9-1.1 2.2-1.8 3.5-1.8 1.9 0 3.5 1.5 3.5 3.6 0 2.5-2 4.7-6.16 8.4Z"
-          />
-        </Gives>
-        <Gives
-          said={t("aboutSponsor")}
-          where="buymeacoffee.com"
-          onPick={() => void openUrl(COFFEE).catch(noop)}
-        >
-          <path
-            fill="#c8892a"
-            d="M1 5h9v5a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V5Zm10 0h1.5A2.5 2.5 0 0 1 15 7.5 2.5 2.5 0 0 1 12.5 10H11V5ZM1 14h9v1H1v-1Z"
-          />
-        </Gives>
-      </div>
+      </Section>
 
-      <Rule said={t("aboutOtherTools")} />
-      <Tool
-        icon={tisty}
-        said={t("aboutTisty")}
-        note={t("aboutTistyNote")}
-        onPick={() => void openUrl(TISTY).catch(noop)}
-      />
-      <Tool
-        icon={copanda}
-        said={t("aboutCoPanda")}
-        note={t("aboutCoPandaNote")}
-        onPick={() => void openUrl(COPANDA).catch(noop)}
-      />
-
-      <Rule said={t("troubleSection")} />
-      <p className="trouble">
-        {t("reportWhat")} <b>{t("reportStays")}</b> {t("reportPick")}
-      </p>
-      <div className="row">
-        <button
-          type="button"
-          onClick={showReport}
-          aria-expanded={preview !== null}
-          className="mild"
-        >
-          {t(preview === null ? "reportShow" : "reportHide")}
-        </button>
-        <button type="button" onClick={copyReport} className="mild">
-          {t("reportCopy")}
-        </button>
-        <button type="button" onClick={report} className="mild">
-          {t("reportGo")}
-        </button>
-        <button
-          type="button"
-          onClick={() => void openUrl(`${REPO}/issues`).catch(noop)}
-          className="mild"
-        >
-          {t("aboutIssue")}
-        </button>
-      </div>
-      {reportProblem && (
-        <p role="alert" className="alarm">
-          {reportProblem}
-        </p>
-      )}
-      {copied && <p className="saved">{t("reportCopied")}</p>}
-      {saved && <p className="saved">{t("reportSaved", { path: saved })}</p>}
-      {preview !== null && (
-        <section aria-label={t("reportShow")}>
-          <pre className="report-preview">{preview}</pre>
-        </section>
-      )}
-
-      <div className="links">
-        <External href={build?.repository ?? REPO}>{t("aboutRepo")}</External>
-        <External href={ALTERNATIVETO}>AlternativeTo</External>
-        <External href={`${REPO}/blob/main/PRIVACY.md`}>{t("aboutPrivacyLink")}</External>
-        <button
-          type="button"
+      <div className="flex flex-wrap gap-1 border-t border-hair pt-3">
+        <External href={build?.repository ?? REPO} said={t("aboutRepo")} />
+        <External href={ALTERNATIVETO} said="AlternativeTo" />
+        <External href={`${REPO}/blob/main/PRIVACY.md`} said={t("aboutPrivacyLink")} />
+        <Button
+          kind="ghost"
+          small
           aria-expanded={shown?.which === "notices"}
           onClick={() => toggle("notices")}
         >
           {t("aboutNotices")}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          kind="ghost"
+          small
           aria-expanded={shown?.which === "licences"}
           onClick={() => toggle("licences")}
         >
           {t("aboutLicences")}
-        </button>
+        </Button>
       </div>
       {refused && (
-        <p role="alert" className="alarm">
+        <Problem role="alert">
           {t(refused === "licences" ? "licencesRefused" : "noticesRefused")}
-        </p>
+        </Problem>
       )}
       {shown && (
-        <Notices
-          text={shown.text}
-          label={t(shown.which === "licences" ? "aboutLicences" : "aboutNotices")}
-        />
+        <Card>
+          <Notices
+            text={shown.text}
+            label={t(shown.which === "licences" ? "aboutLicences" : "aboutNotices")}
+          />
+        </Card>
       )}
     </>
   );

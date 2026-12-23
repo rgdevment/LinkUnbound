@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useState } from "react";
 import { useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
+import { Pill, Text } from "./parts";
 
 export type AppChoice = {
   key: string;
@@ -61,22 +62,18 @@ export function OfferedApps({
       aria-label={`${label} · .${kind}`}
       className="flex min-w-0 flex-wrap items-center gap-1.5"
     >
-      <span className="text-xs text-mut">{label}</span>
+      <Text as="span" kind="note">
+        {label}
+      </Text>
       {apps.map((app) => (
-        <button
+        <Pill
           key={app.key}
-          type="button"
-          aria-pressed={app.chosen}
+          on={app.chosen}
           title={t(app.chosen ? "appsForFilesOff" : "appsForFilesOn", {
             app: app.name,
             extension: `.${kind}`,
           })}
           onClick={() => onToggle(app)}
-          className={`flex max-w-full items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-1.5 text-xs transition ${
-            app.chosen
-              ? "border-brand bg-brand-soft font-medium text-brand"
-              : "border-hair text-ink2 hover:bg-fill-h contrast:border-edge"
-          }`}
         >
           <span aria-hidden="true" className="w-3 shrink-0 text-center">
             {app.chosen ? "✓" : "+"}
@@ -87,7 +84,7 @@ export function OfferedApps({
             <span className="h-3.5 w-3.5 shrink-0" />
           )}
           <span className="truncate">{app.name}</span>
-        </button>
+        </Pill>
       ))}
     </fieldset>
   );

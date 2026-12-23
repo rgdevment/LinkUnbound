@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useWords } from "../../i18n";
+import { Button, IconButton, Match, Tag, Text } from "../parts";
 import DestinationPicker from "./DestinationPicker";
 import Glyph, { BrowserIcon } from "./Glyph";
 import {
@@ -12,24 +13,12 @@ import {
   type RuleView,
 } from "./types";
 
-const CHIP: Record<Family, string> = {
-  app: "bg-caution/[0.08] text-caution",
-  url: "bg-(--accent-soft) text-accent",
-  prefix: "bg-(--accent-soft) text-accent",
-  suffix: "bg-(--accent-soft) text-accent",
-  contains: "bg-(--accent-soft) text-accent",
-  host: "bg-(--tile) text-ink-2",
-  site: "bg-(--tile) text-ink-2",
-  file_type: "bg-(--tile) text-ink-2",
-};
-
+/// As wide as its longest word, so the rules line up under each other.
 export function KindChip({ family }: Readonly<{ family: Family }>) {
   const t = useWords();
   return (
-    <span
-      className={`w-[84px] shrink-0 rounded px-1.5 py-0.5 text-center text-xs whitespace-nowrap ${CHIP[family]}`}
-    >
-      {t(FAMILY_LABEL[family])}
+    <span className="flex w-[84px] shrink-0 justify-center">
+      <Tag tone={family === "app" ? "caution" : "plain"}>{t(FAMILY_LABEL[family])}</Tag>
     </span>
   );
 }
@@ -41,12 +30,7 @@ export function marked(text: string, query: string): ReactNode {
   const parts: ReactNode[] = [];
   let from = 0;
   for (let at = lower.indexOf(q); at >= 0; at = lower.indexOf(q, at + q.length)) {
-    parts.push(
-      text.slice(from, at),
-      <mark key={at} className="rounded-sm bg-(--accent-soft) text-accent">
-        {text.slice(at, at + q.length)}
-      </mark>,
-    );
+    parts.push(text.slice(from, at), <Match key={at}>{text.slice(at, at + q.length)}</Match>);
     from = at + q.length;
   }
   parts.push(text.slice(from));
@@ -56,19 +40,11 @@ export function marked(text: string, query: string): ReactNode {
 export function Where({ rule }: Readonly<{ rule: RuleView }>) {
   return (
     <>
-      {rule.resolved ? (
-        <BrowserIcon src={rule.icon} />
-      ) : (
-        <span className="text-caution">
-          <Glyph name="warn" />
-        </span>
-      )}
-      <span className={`truncate ${rule.resolved ? "" : "text-caution"}`}>{rule.browser}</span>
-      {rule.profile && (
-        <span className="shrink-0 rounded bg-(--tile) px-1.5 py-px text-xs text-ink-2">
-          {rule.profile}
-        </span>
-      )}
+      {rule.resolved ? <BrowserIcon src={rule.icon} /> : <Glyph name="warn" tone="caution" />}
+      <Text as="span" kind={rule.resolved ? "text" : "caution"} className="truncate">
+        {rule.browser}
+      </Text>
+      {rule.profile && <Tag>{rule.profile}</Tag>}
     </>
   );
 }
@@ -102,31 +78,40 @@ export default function RuleRow({
   // A picker rule can bind an app and a site at once; without its name it reads like any site rule.
   const app = rule.source_app && rule.kind !== "any" ? rule.source_app : null;
   const listed = choices !== undefined;
-  let background = rule.resolved ? "bg-card" : "bg-caution/[0.08]";
-  if (verdict === "wins")
-    background = "bg-(--accent-soft) shadow-[inset_0_0_0_1.5px_var(--accent)]";
 
   return (
     <li
-      className={`group flex flex-wrap items-center gap-x-3 gap-y-1.5 border-(--hair) py-[7px] pr-2 pl-3 not-first:border-t first:rounded-t-lg last:rounded-b-lg ${background}`}
+      className={`group flex flex-wrap items-center gap-x-3 gap-y-1.5 border-hair py-[7px] pr-2 pl-3 not-first:border-t first:rounded-t-card last:rounded-b-card ${
+        verdict === "wins"
+          ? "bg-brand-soft ring-1 ring-brand ring-inset"
+          : rule.resolved
+            ? "bg-card"
+            : "bg-caution-soft"
+      }`}
     >
       <KindChip family={familyOf(rule)} />
-      <span title={app ? `${what} · ${app}` : what} className="min-w-0 flex-1 truncate text-md">
+      <Text
+        as="span"
+        kind="title"
+        title={app ? `${what} · ${app}` : what}
+        className="min-w-0 flex-1 truncate"
+      >
         {marked(what, query)}
-        {app && <span className="text-muted"> · {marked(t("ruleFromApp", { app }), query)}</span>}
-      </span>
+        {app && (
+          <Text as="span" kind="note">
+            {" "}
+            · {marked(t("ruleFromApp", { app }), query)}
+          </Text>
+        )}
+      </Text>
       {verdict && (
-        <span
-          className={`shrink-0 rounded-full px-[7px] py-px text-xs ${
-            verdict === "wins" ? "bg-accent font-semibold text-on-accent" : "bg-(--tile) text-ink-2"
-          }`}
-        >
+        <Tag tone={verdict === "wins" ? "good" : "plain"}>
           {t(verdict === "wins" ? "probeWins" : "probeAlso")}
-        </span>
+        </Tag>
       )}
-      <span aria-hidden="true" className="shrink-0 text-xs text-muted">
+      <Text as="span" kind="note" aria-hidden="true" className="shrink-0">
         →
-      </span>
+      </Text>
       {listed && onRetarget && choices.length > 0 ? (
         <DestinationPicker
           inline
@@ -140,53 +125,45 @@ export default function RuleRow({
           face={<Where rule={rule} />}
         />
       ) : (
-        <span className="flex min-w-0 shrink-0 items-center gap-1.5 px-1.5 text-sm">
+        <span className="flex min-w-0 shrink-0 items-center gap-1.5 px-1.5">
           <Where rule={rule} />
         </span>
       )}
       {rule.private && (
-        <span className="flex shrink-0 items-center gap-1 text-xs text-accent">
+        <Tag>
           <Glyph name="mask" size={13} />
           {t("rulePrivate")}
-        </span>
+        </Tag>
       )}
       {onEdit && onRemove && (
         <span className="flex shrink-0 gap-0.5">
-          <button
-            type="button"
+          <IconButton
             aria-label={t("ruleEdit", { target: what })}
             title={t("ruleEdit", { target: what })}
             onClick={onEdit}
-            className="grid h-[26px] w-[26px] place-items-center rounded-md text-muted hover:bg-(--tile) hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
           >
             <Glyph name="pencil" />
-          </button>
-          <button
-            type="button"
+          </IconButton>
+          <IconButton
             aria-label={t("ruleRemove", { target: what })}
             title={t("ruleRemove", { target: what })}
             onClick={onRemove}
-            className="grid h-[26px] w-[26px] place-items-center rounded-md text-muted hover:bg-(--danger-soft) hover:text-danger focus-visible:outline-2 focus-visible:outline-accent"
           >
             <Glyph name="trash" />
-          </button>
+          </IconButton>
         </span>
       )}
       {listed && !rule.resolved && (
-        <div className="flex basis-full flex-wrap items-center gap-x-2.5 gap-y-1 pb-0.5 pl-[96px] text-sm text-caution">
-          <span className="min-w-0 flex-1">
+        <div className="flex basis-full flex-wrap items-center gap-x-2.5 gap-y-1 pb-0.5 pl-[96px]">
+          <Text as="span" kind="caution" className="min-w-0 flex-1">
             {t(rule.profile_gone ? "ruleProfileGoneNote" : "ruleBrokenNote", {
               browser: rule.browser,
             })}
-          </span>
+          </Text>
           {onPicking && choices.length > 0 && (
-            <button
-              type="button"
-              onClick={() => onPicking(true)}
-              className="rounded-md bg-caution px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-caution/85 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
-            >
+            <Button kind="primary" small onClick={() => onPicking(true)}>
               {t("ruleBrokenPick")}
-            </button>
+            </Button>
           )}
         </div>
       )}

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
 import Confirm from "./Confirm";
-import { Card, Line, Section } from "./parts";
+import { Button, Card, Line, Problem, Section, Success } from "./parts";
 
 type Pending = "reset" | "unregister" | null;
 
@@ -34,14 +34,8 @@ export default function Maintenance() {
 
   return (
     <>
-      {problem && (
-        <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{problem}</p>
-      )}
-      {done && (
-        <p className="rounded-md bg-good/10 px-3 py-2 text-sm text-good">
-          {t("doneWith", { result: done.toLowerCase() })}
-        </p>
-      )}
+      {problem && <Problem>{problem}</Problem>}
+      {done && <Success>{t("doneWith", { result: done.toLowerCase() })}</Success>}
 
       {asking && (
         <Confirm
@@ -56,22 +50,14 @@ export default function Maintenance() {
       <Section title={t("careScratch")}>
         <Card>
           <Line title={t("resetTitle")} note={t("resetNote")}>
-            <button
-              type="button"
-              onClick={() => setAsking("reset")}
-              className="shrink-0 rounded-md px-3 py-1.5 text-sm text-danger"
-            >
+            <Button kind="danger" small onClick={() => setAsking("reset")}>
               {t("resetGo")}
-            </button>
+            </Button>
           </Line>
           <Line title={t("unregisterTitle")} note={t("unregisterNote")}>
-            <button
-              type="button"
-              onClick={() => setAsking("unregister")}
-              className="shrink-0 rounded-md px-3 py-1.5 text-sm text-danger"
-            >
+            <Button kind="danger" small onClick={() => setAsking("unregister")}>
               {t("unregisterGo")}
-            </button>
+            </Button>
           </Line>
         </Card>
       </Section>

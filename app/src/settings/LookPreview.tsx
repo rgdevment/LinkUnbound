@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useWords } from "../i18n";
 import { familyCss } from "../theme";
 import { CARD, type Density, type Look, type PickerStyle, ROW, type TextSize } from "./look";
+import { Button } from "./parts";
 
 /// Mirrors `TextSize::zoom` and `measure::stands`, which the webview cannot ask for.
 const ZOOM: Record<TextSize, number> = { small: 0.87, normal: 1, large: 1.13 };
@@ -254,9 +255,9 @@ export default function LookPreview({ look, onPreview }: { look: Look; onPreview
       </div>
       <figcaption className="look-foot">
         <span>{t("lookPreviewSays")}</span>
-        <button type="button" className="mild" onClick={onPreview}>
+        <Button small onClick={onPreview}>
           {t("pickerPreview")}
-        </button>
+        </Button>
       </figcaption>
     </figure>
   );

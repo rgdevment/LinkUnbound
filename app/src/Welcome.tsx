@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import bear from "./assets/tabear.svg";
 import { type Key, type Language, REFERENCE, Speaking, spoken, useWords } from "./i18n";
+import { Button, Card, Problem, Tag, Text } from "./settings/parts";
 import { type SystemState, useChooseUs } from "./system";
 
 type Step = "hello" | "links" | "try";
@@ -94,16 +95,17 @@ function Hello({
     <>
       <div className="flex flex-1 flex-col items-center justify-center gap-3.5 px-12 text-center">
         <img src={bear} alt="" className="bear h-[80px]" />
-        <h1 className="text-xl font-semibold">{t("welcomeHelloTitle")}</h1>
-        <p className="max-w-[460px] text-md leading-relaxed text-ink-2">{t("welcomeHelloBody")}</p>
+        <Text as="h1" kind="display">
+          {t("welcomeHelloTitle")}
+        </Text>
+        <Text kind="text" className="max-w-[460px] leading-relaxed">
+          {t("welcomeHelloBody")}
+        </Text>
         <ul className="mt-1 flex flex-wrap justify-center gap-2">
           {(["welcomePillLocal", "welcomePillAccount", "welcomePillBrowsers"] as Key[]).map(
             (pill) => (
-              <li
-                key={pill}
-                className="rounded-full bg-accent/10 px-3 py-1 text-sm text-accent dark:bg-accent/15"
-              >
-                {t(pill)}
+              <li key={pill}>
+                <Tag>{t(pill)}</Tag>
               </li>
             ),
           )}
@@ -151,14 +153,16 @@ function Links({ dots, onNext }: { dots: ReactNode; onNext: () => void }) {
   return (
     <>
       <Page over={t("welcomeLinkOver")} title={t("welcomeLinkTitle")} body={t("welcomeLinkBody")}>
-        <ol
-          className={`mt-1 flex flex-col gap-2 text-md ${progress === "done" ? "text-muted" : ""}`}
-        >
+        <ol className={`mt-1 flex flex-col gap-2 ${progress === "done" ? "opacity-50" : ""}`}>
           {(["welcomeLinkStep1", "welcomeLinkStep2", "welcomeLinkStep3"] as Key[]).map(
             (line, n) => (
               <li key={line} className="flex items-baseline gap-2.5">
-                <span className="font-semibold text-accent">{n + 1}</span>
-                <span>{t(line)}</span>
+                <Text as="span" kind="title">
+                  {n + 1}
+                </Text>
+                <Text as="span" kind="text">
+                  {t(line)}
+                </Text>
               </li>
             ),
           )}
@@ -169,11 +173,7 @@ function Links({ dots, onNext }: { dots: ReactNode; onNext: () => void }) {
         {progress === "done" && (
           <Done said={t("welcomeLinkDone")} note={t("welcomeLinkDoneNote")} />
         )}
-        {problem && (
-          <p role="alert" className="text-sm text-danger">
-            {problem}
-          </p>
-        )}
+        {problem && <Problem role="alert">{problem}</Problem>}
       </Page>
       <Footer
         quiet={progress === "done" ? null : t("welcomeLater")}
@@ -234,11 +234,7 @@ function Try({
     <>
       <Page over={t("welcomeTryOver")} title={t("welcomeTryTitle")} body={t("welcomeTryBody")}>
         <div className="flex justify-center py-2">
-          <button
-            type="button"
-            onClick={() => void go()}
-            className="flex items-center gap-2 rounded-lg border border-accent/25 bg-accent/[0.06] px-4 py-3 text-md text-accent hover:bg-accent/10 dark:border-accent/30 dark:bg-accent/10"
-          >
+          <Button onClick={() => void go()}>
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -252,11 +248,9 @@ function Try({
               <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
             </svg>
             rgdevment.dev
-          </button>
+          </Button>
         </div>
-        {!handing && progress !== "done" && (
-          <p className="text-sm text-caution">{t("welcomeTryNotYet")}</p>
-        )}
+        {!handing && progress !== "done" && <Text kind="caution">{t("welcomeTryNotYet")}</Text>}
         {progress === "waiting" && <Waiting said={t("welcomeTryWaiting")} />}
         {progress === "done" && (
           <Done
@@ -289,9 +283,15 @@ function Page({
 }) {
   return (
     <div className="flex flex-1 flex-col gap-3 px-10 pt-7 pb-4">
-      <span className="text-xs font-semibold tracking-[0.08em] text-muted uppercase">{over}</span>
-      <h1 className="text-xl font-semibold">{title}</h1>
-      <p className="max-w-[500px] text-md leading-relaxed text-ink-2">{body}</p>
+      <Text as="span" kind="note">
+        {over}
+      </Text>
+      <Text as="h1" kind="display">
+        {title}
+      </Text>
+      <Text kind="text" className="max-w-[500px] leading-relaxed">
+        {body}
+      </Text>
       {children}
     </div>
   );
@@ -299,45 +299,59 @@ function Page({
 
 function Waiting({ said, note }: { said: string; note?: string }) {
   return (
-    <div
-      role="status"
-      className="mt-1.5 flex items-start gap-3 rounded-[10px] border border-black/[0.08] bg-black/[0.02] px-4 py-3.5 dark:border-white/[0.08] dark:bg-white/[0.03]"
-    >
-      <span
-        aria-hidden="true"
-        className="mt-[5px] size-[9px] shrink-0 animate-pulse rounded-full bg-accent"
-      />
-      <div className="flex flex-col gap-0.5">
-        <span className="text-md font-semibold">{said}</span>
-        {note && <span className="text-sm text-muted">{note}</span>}
-      </div>
+    <div role="status" className="mt-1.5">
+      <Card>
+        <div className="flex items-start gap-3 px-4 py-3.5">
+          <span
+            aria-hidden="true"
+            className="mt-[5px] size-[9px] shrink-0 animate-pulse rounded-full bg-brand"
+          />
+          <div className="flex flex-col gap-0.5">
+            <Text as="span" kind="title">
+              {said}
+            </Text>
+            {note && (
+              <Text as="span" kind="note">
+                {note}
+              </Text>
+            )}
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }
 
 function Done({ said, note }: { said: string; note?: string }) {
   return (
-    <div
-      role="status"
-      className="mt-1.5 flex items-center gap-3 rounded-[10px] border border-good/30 bg-good/[0.08] px-4 py-3.5 dark:bg-good/10"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="size-[22px] shrink-0 text-good"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="10" />
-        <path d="M7.5 12.5l3 3 6-6.5" />
-      </svg>
-      <div className="flex flex-col gap-0.5">
-        <span className="text-md font-semibold text-good">{said}</span>
-        {note && <span className="text-sm text-ink-2">{note}</span>}
-      </div>
+    <div role="status" className="mt-1.5">
+      <Card>
+        <div className="flex items-center gap-3 px-4 py-3.5">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="size-[22px] shrink-0 text-good"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M7.5 12.5l3 3 6-6.5" />
+          </svg>
+          <div className="flex flex-col gap-0.5">
+            <Text as="span" kind="title">
+              {said}
+            </Text>
+            {note && (
+              <Text as="span" kind="note">
+                {note}
+              </Text>
+            )}
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }
@@ -348,7 +362,7 @@ function Dots({ count, at }: { count: number; at: number }) {
       {Array.from({ length: count }, (_, n) => n).map((n) => (
         <span
           key={n}
-          className={`h-1.5 rounded-full ${n === at ? "w-[18px] bg-accent" : "w-1.5 bg-black/20 dark:bg-white/20"}`}
+          className={`h-1.5 rounded-full ${n === at ? "w-[18px] bg-brand" : "w-1.5 bg-edge"}`}
         />
       ))}
     </div>
@@ -373,27 +387,18 @@ function Footer({
     main.current?.focus();
   }, [strong]);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center border-t border-black/[0.08] px-6 py-4 dark:border-white/[0.08]">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center border-t border-hair px-6 py-4">
       <div>
         {quiet && (
-          <button
-            type="button"
-            onClick={onQuiet}
-            className="px-1 py-2 text-md text-muted hover:underline"
-          >
+          <Button kind="ghost" onClick={onQuiet}>
             {quiet}
-          </button>
+          </Button>
         )}
       </div>
       {dots}
-      <button
-        type="button"
-        ref={main}
-        onClick={onStrong}
-        className="justify-self-end rounded-md bg-accent px-4 py-2.5 text-md font-semibold text-on-accent"
-      >
+      <Button kind="primary" ref={main} onClick={onStrong} className="justify-self-end">
         {strong}
-      </button>
+      </Button>
     </div>
   );
 }

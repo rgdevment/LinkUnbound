@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { useWords } from "../../i18n";
+import { BareInput, Framed, IconButton, Menu, Option, Text } from "../parts";
 import Glyph, { AppIcon } from "./Glyph";
 import { marked } from "./RuleRow";
 
@@ -161,9 +162,9 @@ export default function AppPicker({
 
   return (
     <div ref={box} className="relative min-w-0">
-      <div className="flex items-center gap-2 rounded-md border border-(--hair) bg-panel px-2.5 py-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-accent">
+      <Framed>
         {face && <AppIcon src={face.icon} />}
-        <input
+        <BareInput
           ref={inputRef}
           role="combobox"
           aria-label={label}
@@ -181,10 +182,8 @@ export default function AppPicker({
           }}
           onClick={() => !open && show()}
           onKeyDown={keys}
-          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
         />
-        <button
-          type="button"
+        <IconButton
           tabIndex={-1}
           aria-hidden="true"
           onClick={() => {
@@ -192,13 +191,13 @@ export default function AppPicker({
             else show();
             inputRef.current?.focus();
           }}
-          className="text-muted"
+          className="-my-1"
         >
           <Glyph name="chev" size={12} />
-        </button>
-      </div>
+        </IconButton>
+      </Framed>
       {open && apps !== null && (
-        <div
+        <Menu
           id={`${id}-list`}
           role="listbox"
           aria-label={label}
@@ -209,74 +208,70 @@ export default function AppPicker({
             const option = (e.target as HTMLElement).closest<HTMLElement>("[data-at]");
             if (option) pick(Number(option.dataset.at));
           }}
-          className="absolute top-full right-0 left-0 z-20 mt-1 max-h-[300px] overflow-y-auto rounded-lg border border-(--hair) bg-panel p-1 text-sm shadow-lg outline-none"
+          className="absolute top-full right-0 left-0 mt-1 max-h-[300px] overflow-y-auto"
         >
           {all.length === 0 ? (
             <div className="flex gap-2.5 px-2 pt-2.5 pb-2">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-(--tile) text-muted">
-                <Glyph name="window" size={16} />
-              </span>
+              <Glyph name="window" size={16} tone="mut" />
               <div>
-                <p className="text-sm font-semibold">{t("appsNoneTitle")}</p>
-                <p className="mt-0.5 max-w-[56ch] text-xs text-muted">{t("appsNoneBody")}</p>
+                <Text kind="title">{t("appsNoneTitle")}</Text>
+                <Text kind="note" className="mt-0.5 max-w-[56ch]">
+                  {t("appsNoneBody")}
+                </Text>
               </div>
             </div>
           ) : (
-            <p className="px-2 pt-1.5 pb-0.5 text-xs text-muted">{t("appsSeenTitle")}</p>
+            <Text kind="note" className="px-2 pt-1.5 pb-0.5">
+              {t("appsSeenTitle")}
+            </Text>
           )}
           {all.length > 0 && hits.length === 0 && (
-            <p className="px-2 pt-1 pb-1.5 text-xs text-muted">{t("appsNoMatch")}</p>
+            <Text kind="note" className="px-2 pt-1 pb-1.5">
+              {t("appsNoMatch")}
+            </Text>
           )}
           {hits.map((app, at) => {
             const off = held(app);
             return (
-              <div
+              <Option
                 key={app.name}
                 data-at={at}
                 id={`${id}-${at}`}
-                role="option"
-                aria-selected={at === chosen}
-                aria-disabled={off || undefined}
-                tabIndex={-1}
+                lit={at === active}
+                off={off}
+                chosen={at === chosen}
                 onMouseEnter={() => !off && setLit(at)}
-                className={`flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 whitespace-nowrap ${at === active ? "bg-(--accent-soft)" : ""} ${off ? "opacity-50" : ""}`}
+                className="whitespace-nowrap"
               >
                 <AppIcon src={app.icon} />
                 <span className="min-w-0 truncate">{marked(app.name, query)}</span>
-                <span className="ml-auto pl-3 text-xs text-muted tabular-nums">
+                <Text as="span" kind="note" className="ml-auto pl-3 tabular-nums">
                   {about(t, app, off, now)}
-                </span>
-                {at === chosen && (
-                  <span className="text-accent">
-                    <Glyph name="check" />
-                  </span>
-                )}
-              </div>
+                </Text>
+                {at === chosen && <Glyph name="check" tone="brand" />}
+              </Option>
             );
           })}
           {useAt >= 0 && (
             <>
-              <div className="mx-0.5 my-1 h-px bg-(--hair)" />
-              <div
+              <div className="mx-0.5 my-1 border-t border-hair" />
+              <Option
                 data-at={useAt}
                 id={`${id}-${useAt}`}
-                role="option"
-                aria-selected={false}
-                tabIndex={-1}
+                lit={useAt === active}
                 onMouseEnter={() => setLit(useAt)}
-                className={`flex cursor-default items-start gap-2 rounded-md px-2 py-1.5 ${useAt === active ? "bg-(--accent-soft)" : ""}`}
               >
-                <span className="grid size-4 shrink-0 place-items-center text-muted">
-                  <Glyph name="pencil" size={13} />
-                </span>
+                <Glyph name="pencil" size={13} tone="mut" />
                 <span className="flex min-w-0 flex-col gap-px">
                   <span>{t("appUse", { app: query })}</span>
-                  <span className="text-xs text-muted">{t("appUseNote", { app: query })}</span>
+                  <Text as="span" kind="note">
+                    {t("appUseNote", { app: query })}
+                  </Text>
                 </span>
-              </div>
+              </Option>
             </>
           )}
-        </div>
+        </Menu>
       )}
     </div>
   );
