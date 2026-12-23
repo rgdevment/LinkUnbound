@@ -420,6 +420,7 @@
   "pickerKeysNote": "Para el teclado",
   "pickerTextNote": "Sin iconos",
   "browsersRescan": "Volver a buscar",
+  "browserBack": "Volver a Navegadores",
   "browsersIntro": "El orden de esta lista es el del selector. Arrastra o usa las flechas; abre un navegador para ver sus perfiles.",
   "browsersLayoutTitle": "Organización del selector",
   "browsersGroupTitle": "Perfiles de un mismo navegador",

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { FormEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Button, Choice, Line, Section, Switch, Tag } from "./parts";
+import { Button, Choice, Line, PageHead, Section, Switch, Tag } from "./parts";
 
 describe("settings text", () => {
   it("draws a section title in the muted colour at the smallest size", () => {
@@ -202,5 +202,36 @@ describe("Tag", () => {
   ] as const)("draws the %s tone", (tone, classes) => {
     render(<Tag tone={tone}>Label</Tag>);
     expect(screen.getByText("Label")).toHaveClass(...classes, "rounded-full");
+  });
+});
+
+describe("the head of a page", () => {
+  it("goes title, actions and note, with no way back unless there is one", () => {
+    render(
+      <PageHead title="Rules" note="The most exact wins">
+        <Button>Add</Button>
+      </PageHead>,
+    );
+    const title = screen.getByRole("heading", { level: 1, name: "Rules" });
+    const add = screen.getByRole("button");
+    expect(add).toHaveTextContent("Add");
+    expect(title.compareDocumentPosition(add)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByText("The most exact wins")).toHaveClass("text-mut");
+  });
+
+  it("goes back from the arrow, the first stop of Tab, and never stops on the title", async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+    render(
+      <PageHead title="Chrome" back={{ label: "Back to Browsers", onBack }}>
+        <Button>Duplicate</Button>
+      </PageHead>,
+    );
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Back to Browsers" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(onBack).toHaveBeenCalledOnce();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Duplicate" })).toHaveFocus();
   });
 });

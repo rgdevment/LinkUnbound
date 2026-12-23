@@ -1,5 +1,38 @@
 import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
 import { type Key, useWords } from "../i18n";
+import Glyph from "./rules/Glyph";
+
+/// The top of a page: the way back if there is one, its title, what acts on the whole page and a
+/// note. The title is where focus.ts leaves the focus once whatever held it is gone.
+export function PageHead({
+  title,
+  note,
+  back,
+  children,
+}: {
+  title: string;
+  note?: string;
+  /// The label says where it leads, since what is drawn is only an arrow.
+  back?: { label: string; onBack: () => void };
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <div className="flex min-h-[34px] flex-wrap items-center gap-2">
+        {back && (
+          <IconButton aria-label={back.label} title={back.label} onClick={back.onBack}>
+            <Glyph name="back" size={16} />
+          </IconButton>
+        )}
+        <Text as="h1" kind="headline" tabIndex={-1} className="min-w-0 flex-1 wrap-anywhere">
+          {title}
+        </Text>
+        {children}
+      </div>
+      {note && <Text kind="note">{note}</Text>}
+    </div>
+  );
+}
 
 export function Section({
   title,

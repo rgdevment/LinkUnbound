@@ -9,6 +9,7 @@ import {
   IconButton,
   Kbd,
   Line,
+  PageHead,
   Problem,
   Section,
   Strong,
@@ -171,7 +172,7 @@ export default function Browsers() {
     else arrows.current.delete(`${id}:${step}`);
   };
 
-  if (list === null) return null;
+  if (list === null) return <PageHead title={t("navBrowsers")} note={t("browsersIntro")} />;
 
   const opened = open ? list.find((b) => b.id === open) : undefined;
   if (opened)
@@ -277,17 +278,14 @@ export default function Browsers() {
 
   return (
     <>
-      <div className="-mt-2 flex items-start gap-2">
-        <Text kind="note" className="min-w-0 flex-1">
-          {t("browsersIntro")}
-        </Text>
+      <PageHead title={t("navBrowsers")} note={t("browsersIntro")}>
         <Button disabled={looking} onClick={lookAgain}>
           {t("browsersRescan")}
         </Button>
         <Button kind="primary" onClick={() => setEditing("new")}>
           {t("browsersAdd")}
         </Button>
-      </div>
+      </PageHead>
 
       {problem && <Problem>{problem}</Problem>}
 

@@ -17,7 +17,7 @@ import {
   type TextSize,
   type Theme,
 } from "./look";
-import { Button, Card, Choice, Line, Problem, Section, Switch, Text } from "./parts";
+import { Button, Card, Choice, Line, PageHead, Problem, Section, Switch, Text } from "./parts";
 
 const THEMES: { id: Theme; label: Key }[] = [
   { id: "system", label: "themeAuto" },
@@ -176,10 +176,11 @@ export default function Appearance() {
     settle(invoke<Look>("appearance_set", { appearance: next }), look);
   };
 
-  if (!look) return null;
+  if (!look) return <PageHead title={t("navAppearance")} />;
 
   return (
     <>
+      <PageHead title={t("navAppearance")} />
       {problem && <Problem>{problem}</Problem>}
 
       <LookPreview look={look} onPreview={preview} />

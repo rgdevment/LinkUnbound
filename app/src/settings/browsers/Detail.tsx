@@ -3,7 +3,18 @@ import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 
 import { useSpoken, useWords } from "../../i18n";
 import { saidPlainly } from "../../refusal";
 import ConfirmDialog from "../ConfirmDialog";
-import { Button, Card, IconButton, Input, Problem, Section, Switch, Tag, Text } from "../parts";
+import {
+  Button,
+  Card,
+  IconButton,
+  Input,
+  PageHead,
+  Problem,
+  Section,
+  Switch,
+  Tag,
+  Text,
+} from "../parts";
 import { openProfileManager } from "../profiles";
 import { HELP, keyProblem, typedKey } from "./Form";
 import NewProfile from "./NewProfile";
@@ -620,14 +631,7 @@ export default function Detail({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <Text as="h2" kind="title" className="min-w-0 flex-1 truncate">
-          <Button kind="ghost" small onClick={onBack}>
-            {t("navBrowsers")}
-          </Button>
-          {" › "}
-          {browser.name}
-        </Text>
+      <PageHead title={browser.name} back={{ label: t("browserBack"), onBack }}>
         <Button
           kind="ghost"
           small
@@ -648,7 +652,7 @@ export default function Detail({
             {t("browserRemoveShort")}
           </Button>
         )}
-      </div>
+      </PageHead>
 
       {problem && <Problem role="alert">{problem}</Problem>}
 

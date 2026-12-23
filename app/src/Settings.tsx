@@ -256,12 +256,8 @@ function Shell({ onLanguage }: { onLanguage: (next: Language) => void }) {
 
       {/* A card clips what it holds, so in a full column it would shrink instead of scrolling. */}
       {/* Relative, so nothing placed absolutely inside a page anchors to the window and stretches it. */}
+      {/* What concerns the window goes over the page, which starts with its own title. */}
       <main className="scroller relative flex min-w-0 flex-1 flex-col gap-4 p-5 [&>*]:shrink-0">
-        {page !== "about" && (
-          <Text as="h1" kind="headline">
-            {t(PAGES.find((p) => p.id === page)?.label ?? "navDefaults")}
-          </Text>
-        )}
         {problem && <Problem>{problem}</Problem>}
         <BrewRename />
         {page === "defaults" && (

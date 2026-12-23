@@ -3,7 +3,7 @@ import { useState } from "react";
 import { type Key, useSpoken, useWords } from "../i18n";
 import { saidPlainly } from "../refusal";
 import ConfirmDialog from "./ConfirmDialog";
-import { Button, Card, Line, Problem, Section, Success } from "./parts";
+import { Button, Card, Line, PageHead, Problem, Section, Success } from "./parts";
 
 type Pending = "reset" | "unregister" | null;
 
@@ -34,6 +34,7 @@ export default function Maintenance() {
 
   return (
     <>
+      <PageHead title={t("navCare")} />
       {problem && <Problem>{problem}</Problem>}
       {done && <Success>{t("doneWith", { result: done.toLowerCase() })}</Success>}
 

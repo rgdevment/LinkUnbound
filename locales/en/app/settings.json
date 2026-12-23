@@ -420,6 +420,7 @@
   "pickerKeysNote": "For the keyboard",
   "pickerTextNote": "No icons",
   "browsersRescan": "Search again",
+  "browserBack": "Back to Browsers",
   "browsersIntro": "The order of this list is the picker's. Drag or use the arrows; open a browser to see its profiles.",
   "browsersLayoutTitle": "Picker layout",
   "browsersGroupTitle": "Profiles of the same browser",

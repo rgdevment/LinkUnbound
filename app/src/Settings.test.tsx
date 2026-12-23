@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Settings from "./Settings";
+import { focusTitle } from "./settings/focus";
 
 const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
@@ -51,6 +52,16 @@ const LOOK = {
   picker_style: "bear",
   density: "normal",
   picker_position: "pointer",
+};
+
+const ENGLISH: Record<string, string> = {
+  Predeterminadas: "Defaults",
+  Reglas: "Rules",
+  Navegadores: "Browsers",
+  Apariencia: "Appearance",
+  Aplicación: "Application",
+  Mantenimiento: "Maintenance",
+  "Acerca de": "About",
 };
 
 function answers(
@@ -449,6 +460,55 @@ describe("settings", () => {
       expect(screen.getByRole("button", { name })).toHaveAttribute("aria-current", "page");
       expect(screen.getAllByRole("button", { current: "page" })).toHaveLength(1);
     }
+  });
+
+  /// Each page draws its own title, and there it is before the page has anything to show.
+  it.each([
+    ["Predeterminadas", "system_state"],
+    ["Reglas", "rules_list"],
+    ["Navegadores", "browsers_list"],
+    ["Apariencia", "appearance_get"],
+    ["Aplicación", "prefs_get"],
+    ["Mantenimiento", "none"],
+    ["Acerca de", "about"],
+  ])("heads %s with one title, loading and loaded", async (name, reads) => {
+    let arrive = () => {};
+    const waiting = new Promise<void>((done) => {
+      arrive = done;
+    });
+    const replies: Record<string, unknown> = {
+      system_state: BASE,
+      prefs_get: PREFS,
+      appearance_get: LOOK,
+      about: BUILD,
+    };
+    answers(BASE, { [reads]: () => waiting.then(() => replies[reads] ?? []) });
+    const headed = () => {
+      const titles = within(screen.getByRole("main")).getAllByRole("heading", { level: 1 });
+      expect(titles.map((one) => one.textContent)).toEqual([name]);
+    };
+    render(<Settings />);
+    // Until the preferences arrive the window speaks English.
+    await userEvent.click(
+      screen
+        .getAllByRole("button")
+        .find((b) => [name, ENGLISH[name]].includes(b.textContent ?? "")) as HTMLElement,
+    );
+    if (reads !== "prefs_get") {
+      await screen.findByRole("heading", { level: 1, name });
+      headed();
+    } else {
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Application");
+    }
+    arrive();
+    await act(() => waiting);
+    await screen.findByRole("heading", { level: 1, name });
+    headed();
+    // The focus lands here when whatever held it is gone.
+    act(() => {
+      focusTitle();
+    });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
   /// Anchored outside the pane, a hidden radio stretched the window past its content on Windows.

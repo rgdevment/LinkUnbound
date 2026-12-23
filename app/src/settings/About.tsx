@@ -14,6 +14,7 @@ import {
   Card,
   CardButton,
   Line,
+  PageHead,
   Problem,
   Progress,
   Section,
@@ -449,10 +450,11 @@ export default function About({
 
   return (
     <>
+      <PageHead title={t("navAbout")} />
       <div className="flex items-center gap-3.5">
         <img src={bear} alt="" className="bear h-14" />
         <div className="min-w-0">
-          <Text as="h1" kind="display">
+          <Text as="h2" kind="display">
             TaBear
           </Text>
           <Text kind="text">{t("aboutMotto")}</Text>
