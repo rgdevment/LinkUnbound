@@ -1129,7 +1129,41 @@
       "source_app": "mail"
     }
   },
-  "rules_remove": [
+  "rules_remove": {
+    "removed": {
+      "at": 1,
+      "rule": {
+        "id": "rule-1",
+        "private": true,
+        "scope": {
+          "kind": "site",
+          "value": "example.com"
+        },
+        "source_app": "com.example.mail",
+        "target": {
+          "browser_id": "gone",
+          "profile_id": "Default"
+        }
+      }
+    },
+    "rules": [
+      {
+        "browser": "Browser",
+        "browser_id": "browser-1",
+        "covers": "example.com",
+        "icon": "data:image/png;base64,AAAA",
+        "id": "rule-1",
+        "kind": "site",
+        "private": true,
+        "profile": "Personal",
+        "profile_gone": false,
+        "profile_id": "Default",
+        "resolved": true,
+        "source_app": "mail"
+      }
+    ]
+  },
+  "rules_restore": [
     {
       "browser": "Browser",
       "browser_id": "browser-1",

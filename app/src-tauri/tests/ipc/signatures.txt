@@ -41,7 +41,8 @@ rules_apps(kind: String) -> Vec<AppChoice>
 rules_edit(id: String, kind: String, value: String, browser_id: String, profile_id: Option<String>, private: bool) -> Result<Vec<RuleView>, String>
 rules_list() -> Result<Vec<RuleView>, String>
 rules_probe(url: String, from_app: Option<String>) -> Result<Probe, String>
-rules_remove(id: String) -> Result<Vec<RuleView>, String>
+rules_remove(id: String) -> Result<Removal, String>
+rules_restore(removed: Removed) -> Result<Vec<RuleView>, String>
 rules_retarget(id: String, browser_id: String, profile_id: Option<String>) -> Result<Vec<RuleView>, String>
 settings_painted(window: tauri::WebviewWindow)
 star_done() -> Result<(), String>

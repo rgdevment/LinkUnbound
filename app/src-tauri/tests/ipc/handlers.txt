@@ -42,6 +42,7 @@ rules_edit
 rules_list
 rules_probe
 rules_remove
+rules_restore
 rules_retarget
 settings_painted
 star_done

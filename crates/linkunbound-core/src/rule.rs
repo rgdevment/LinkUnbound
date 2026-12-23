@@ -207,9 +207,22 @@ impl RuleSet {
     }
 
     pub fn remove(&mut self, id: &str) -> bool {
-        let before = self.rules.len();
-        self.rules.retain(|r| r.id != id);
-        before != self.rules.len()
+        self.take(id).is_some()
+    }
+
+    /// Removes a rule and says where it stood, for `put_back`.
+    pub fn take(&mut self, id: &str) -> Option<(usize, Rule)> {
+        let at = self.rules.iter().position(|r| r.id == id)?;
+        Some((at, self.rules.remove(at)))
+    }
+
+    /// Undoes `take`. Refused when it was saved again meanwhile, which gives it the same id.
+    pub fn put_back(&mut self, at: usize, rule: Rule) -> bool {
+        let free = self.rules.iter().all(|r| r.id != rule.id);
+        if free {
+            self.rules.insert(at.min(self.rules.len()), rule);
+        }
+        free
     }
 
     #[cfg(test)]
@@ -217,28 +230,27 @@ impl RuleSet {
         self.resolve_from(url, host, source_app.map(Origin::named).as_ref())
     }
 
-    /// `Reverse` on the index keeps the first of equally specific rules, the one saved earlier:
-    /// `max_by_key` alone would take the last.
     #[must_use]
     pub fn resolve_from(&self, url: &str, host: &str, origin: Option<&Origin>) -> Option<&Rule> {
-        self.rules
-            .iter()
-            .enumerate()
-            .filter(|(_, r)| r.applies(url, host, origin))
-            .max_by_key(|(i, r)| (r.specificity(), Reverse(*i)))
-            .map(|(_, r)| r)
+        self.ranked()
+            .into_iter()
+            .find(|r| r.applies(url, host, origin))
+    }
+
+    /// Every rule, the one that would win first. The sort is stable, so of equally specific rules
+    /// the one saved earlier comes first.
+    #[must_use]
+    pub fn ranked(&self) -> Vec<&Rule> {
+        let mut all: Vec<&Rule> = self.rules.iter().collect();
+        all.sort_by_key(|r| Reverse(r.specificity()));
+        all
     }
 
     #[must_use]
     pub fn matching_from(&self, url: &str, host: &str, origin: Option<&Origin>) -> Vec<&Rule> {
-        let mut found: Vec<(usize, &Rule)> = self
-            .rules
-            .iter()
-            .enumerate()
-            .filter(|(_, r)| r.applies(url, host, origin))
-            .collect();
-        found.sort_by_key(|(i, r)| Reverse((r.specificity(), Reverse(*i))));
-        found.into_iter().map(|(_, r)| r).collect()
+        let mut found = self.ranked();
+        found.retain(|r| r.applies(url, host, origin));
+        found
     }
 }
 
@@ -768,6 +780,40 @@ mod tests {
         assert!(set.remove("site:github.com"));
         assert!(!set.remove("site:github.com"));
         assert_eq!(set.rules.len(), 1);
+    }
+
+    #[test]
+    fn a_rule_taken_out_goes_back_as_it_was_and_where_it_was() {
+        let mut set = a_site_a_host_and_an_app_rule();
+        let before = set.rules.clone();
+        let (at, taken) = set.take("host").expect("it was there");
+        assert!(set.put_back(at, taken.clone()));
+        assert_eq!(set.rules, before);
+        assert!(!set.put_back(at, taken), "it is there already");
+        assert_eq!(set.rules, before);
+    }
+
+    #[test]
+    fn a_rule_goes_back_at_the_end_of_a_list_that_got_shorter() {
+        let mut set = a_site_a_host_and_an_app_rule();
+        let (at, last) = set.take("other").expect("it was there");
+        set.rules.truncate(1);
+        assert!(set.put_back(at, last));
+        assert_eq!(set.rules[1].id, "other");
+    }
+
+    #[test]
+    fn the_rules_are_ranked_by_which_would_win() {
+        let mut set = a_site_a_host_and_an_app_rule();
+        set.rules.push(rule("any", Scope::Any, None, "edge"));
+        let ids: Vec<&str> = set.ranked().iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(ids, ["slack", "host", "site", "other", "any"]);
+        let (url, host) = ("https://gist.github.com/a", "gist.github.com");
+        let won = set.resolve_from(url, host, None).map(|r| r.id.as_str());
+        let mut matching = set.ranked().into_iter();
+        let first = matching.find(|r| r.applies(url, host, None));
+        assert_eq!(won, first.map(|r| r.id.as_str()));
+        assert_eq!(won, Some("host"));
     }
 
     /// The 1.x settings screen let a rule be pointed elsewhere without being

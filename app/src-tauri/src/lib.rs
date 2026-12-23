@@ -11,6 +11,7 @@ mod fonts;
 mod ipc_contract;
 mod news;
 pub mod platform;
+mod removing;
 mod rescan;
 mod rules;
 mod shell;
@@ -813,7 +814,8 @@ pub fn run() {
             rules::rules_add,
             rules::rules_apps,
             rules::rules_edit,
-            rules::rules_remove,
+            removing::rules_remove,
+            removing::rules_restore,
             rules::rules_retarget,
             rules::rules_probe,
             rules::apps_seen,

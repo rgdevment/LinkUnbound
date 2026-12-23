@@ -16,6 +16,7 @@ use crate::appearance::{Appearance, Desktop};
 use crate::apps::KindView;
 use crate::editing::{BrowserView, ColorFrom, ProfileView, ProfilesFrom};
 use crate::fonts::Fonts;
+use crate::removing::Removal;
 use crate::rules::{AppChoice, Probe, RuleView, SeenAppView};
 use crate::system::{Association, Health, Legacy, Owner, SystemState};
 use crate::update::{Coming, Ready, Route};
@@ -231,7 +232,8 @@ fn answers() -> BTreeMap<&'static str, Value> {
         ("rules_list", rules()),
         ("rules_add", rules()),
         ("rules_edit", rules()),
-        ("rules_remove", rules()),
+        ("rules_remove", to(Removal::sample())),
+        ("rules_restore", rules()),
         ("rules_retarget", rules()),
         ("rules_apps", to(vec![AppChoice::sample()])),
         ("rules_probe", to(Probe::sample())),
