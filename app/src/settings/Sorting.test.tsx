@@ -6,12 +6,6 @@ import Live from "./Live";
 import Sorting, { Grip, SortRow } from "./Sorting";
 
 const NAMES: Record<string, string> = { c: "Chrome", f: "Firefox", e: "Edge" };
-const WORDS = {
-  up: "Up",
-  down: "Down",
-  moved: ({ name, at, count }: { name: string; at: number; count: number }) =>
-    `${name}, ${at} of ${count}`,
-};
 
 type Answer = (ids: string[], draw: (ids: string[]) => void) => unknown;
 
@@ -22,7 +16,6 @@ function List({ answer, onMore }: { answer: Answer; onMore?: (id: string) => voi
       <Sorting
         label="Browsers"
         rows={ids.map((id) => ({ id, name: NAMES[id] }))}
-        words={WORDS}
         onOrder={(next) => answer(next, setIds)}
       >
         {ids.map((id) => (
@@ -53,7 +46,7 @@ describe("the handle of a row", () => {
     await user.keyboard("{ArrowDown}");
     expect(order()).toEqual(["Firefox", "Chrome", "Edge"]);
     expect(grip("Chrome")).toHaveFocus();
-    expect(said()).toBe("Chrome, 2 of 3");
+    expect(said()).toBe("Chrome, posición 2 de 3");
     await user.keyboard("{ArrowDown}");
     expect(order()).toEqual(["Firefox", "Edge", "Chrome"]);
     await user.keyboard("{ArrowUp}{ArrowUp}");
@@ -68,7 +61,7 @@ describe("the handle of a row", () => {
     grip("Chrome").focus();
     await user.keyboard("{ArrowUp}");
     expect(answer).not.toHaveBeenCalled();
-    expect(said()).toBe("Chrome, 1 of 3");
+    expect(said()).toBe("Chrome, posición 1 de 3");
   });
 
   it("counts an arrow pressed again before the answer from the order already asked for", async () => {
@@ -122,12 +115,12 @@ describe("the handle of a row", () => {
     render(<List answer={atOnce} />);
     grip("Chrome").focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("menuitem", { name: "Up" })).toBeDisabled();
-    expect(screen.getByRole("menuitem", { name: "Down" })).toHaveFocus();
+    expect(screen.getByRole("menuitem", { name: "Subir" })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Bajar" })).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(order()).toEqual(["Firefox", "Chrome", "Edge"]);
     expect(grip("Chrome")).toHaveFocus();
-    expect(said()).toBe("Chrome, 2 of 3");
+    expect(said()).toBe("Chrome, posición 2 de 3");
   });
 
   it("offers what else the row can do", async () => {
@@ -178,7 +171,7 @@ describe("dragging a row", () => {
     over("Edge", 1);
     fireEvent.drop(row("Edge"));
     expect(order()).toEqual(["Firefox", "Edge", "Chrome"]);
-    expect(said()).toBe("Chrome, 3 of 3");
+    expect(said()).toBe("Chrome, posición 3 de 3");
     fireEvent.dragStart(row("Chrome"));
     over("Firefox", -1);
     fireEvent.drop(row("Firefox"));

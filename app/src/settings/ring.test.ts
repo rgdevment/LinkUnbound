@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-const ring = Object.values(
-  import.meta.glob<string>("./focus.css", { query: "?raw", import: "default", eager: true }),
-)[0];
 const css = Object.values(
   import.meta.glob<string>("../index.css", { query: "?raw", import: "default", eager: true }),
 )[0];
+
+const sources = import.meta.glob<string>(["../**/*.tsx", "!../**/*.test.tsx"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5]
@@ -27,11 +30,20 @@ const colour = (block: string, name: string) =>
 
 describe("the focus ring", () => {
   it("is one outline of 2 px, never a shadow, which forced colours erase", () => {
-    expect(ring).toMatch(/^:focus-visible \{\s*outline: 2px solid var\(--brand\);/m);
-    expect(ring).not.toMatch(/box-shadow|outline: (none|0)/);
-    expect(ring).toMatch(
-      /forced-colors: active\) \{\s*:focus-visible \{\s*outline-color: Highlight/,
+    const drawn = [...css.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^{}]*)\}/g)];
+    const rings = drawn.filter(([, , body]) => /outline: (?!none)/.test(body));
+    expect(rings).toHaveLength(1);
+    expect(rings[0][1]).toMatch(/^:focus-visible,$/m);
+    expect(rings[0][2]).toMatch(/outline: 2px solid var\(--brand\);/);
+    expect(drawn.map(([, , body]) => body).join()).not.toMatch(/shadow/);
+    expect(css).toMatch(
+      /forced-colors: active\) \{\s*:focus-visible,[^{]*\{\s*outline-color: Highlight/,
     );
+  });
+
+  it("is drawn by the sheet alone: no piece draws or takes away its own", () => {
+    const own = Object.entries(sources).filter(([, text]) => /outline-|outline:/.test(text));
+    expect(own.map(([file]) => file)).toEqual([]);
   });
 
   // High contrast keeps the brand and the grounds of each theme, so these are its numbers too.

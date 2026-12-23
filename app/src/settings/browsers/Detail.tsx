@@ -275,7 +275,10 @@ function Advanced({ browser, save }: { browser: BrowserView; save: Save }) {
   );
   return (
     <details className="group/advanced">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-3.5 py-3 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+      <summary
+        data-ring="inside"
+        className="flex cursor-pointer list-none items-center gap-3 px-3.5 py-3 select-none [&::-webkit-details-marker]:hidden"
+      >
         <span className="min-w-0 flex-1">
           <Text as="span" kind="title" className="block">
             {t("fieldAdvanced")}
@@ -438,7 +441,7 @@ function ProfileRow({
             color: nextColor(p),
           })
         }
-        className="shrink-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="shrink-0 cursor-pointer rounded-full"
       >
         <Badge profile={p} />
       </button>

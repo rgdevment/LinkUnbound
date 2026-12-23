@@ -134,11 +134,48 @@ export const STANDARD: Row[] = [
   },
 
   {
+    role: "toast",
+    at: "Toast section",
+    look: {
+      color: "text-panel",
+      radius: "rounded-card",
+      background: "bg-ink",
+      shadow: "shadow-lg",
+      padding: "py-2.5 pr-2.5 pl-3.5",
+    },
+  },
+  { role: "toast's note", at: "Toast small", look: { size: "text-sm" } },
+
+  {
     role: "card",
     at: "Card div",
     look: { radius: "rounded-card", background: "bg-card", border: "border border-hair" },
   },
   { role: "row", at: "Line div", look: { border: "border-hair", padding: "px-3.5 py-[11px]" } },
+
+  {
+    role: "sorted row",
+    at: "SortedRow li",
+    look: { border: "border-hair", padding: "px-3.5 py-[11px]" },
+  },
+  {
+    role: "row being carried",
+    at: "SortedRow li",
+    when: "carried",
+    look: { effect: "opacity-40" },
+  },
+  {
+    role: "row it would land before",
+    at: "SortedRow li",
+    when: "before",
+    look: { shadow: "shadow-[inset_0_2px_0_var(--brand)]" },
+  },
+  {
+    role: "row it would land after",
+    at: "SortedRow li",
+    when: "after",
+    look: { shadow: "shadow-[inset_0_-2px_0_var(--brand)]" },
+  },
 
   { role: "button", at: "Button button", look: { radius: "rounded-btn" } },
   {
@@ -200,6 +237,17 @@ export const STANDARD: Row[] = [
       color: "text-brand-ink",
       background: "bg-danger",
       border: "border border-transparent",
+    },
+  },
+  {
+    role: "button over a toast",
+    at: "Button button",
+    when: "over",
+    look: {
+      weight: "font-semibold",
+      color: "text-panel",
+      background: "bg-transparent",
+      border: "border border-current",
     },
   },
   {
@@ -343,6 +391,18 @@ export const STANDARD: Row[] = [
   { role: "option turned off", at: "Option div", when: "off", look: { effect: "opacity-50" } },
 
   {
+    role: "row of a button's menu",
+    at: "MenuRow button",
+    look: { size: "text-sm", color: "text-ink", radius: "rounded-ctl", padding: "px-2 py-1.5" },
+  },
+  {
+    role: "chosen row of a button's menu",
+    at: "MenuRow button",
+    when: "chosen",
+    look: { weight: "font-semibold" },
+  },
+
+  {
     role: "key",
     at: "Kbd kbd",
     look: {
@@ -446,7 +506,7 @@ export const STANDARD: Row[] = [
 ];
 
 /// The texts a common component draws through Text, in order.
-export const INSIDE: Record<string, string[]> = { Line: ["title", "note"] };
+export const INSIDE: Record<string, string[]> = { Line: ["title", "note"], Toast: ["title"] };
 
 /// Names from before the redesign, still in the theme for the screens not covered yet.
 export const RETIRED: Record<string, string> = {
@@ -483,6 +543,12 @@ export const EXCEPTIONS: Exception[] = [
     tag: "h-full flex-col bg-panel",
     allows: ["text-ink", "box"],
     why: "the window itself, which gives the page its ground and its ink",
+  },
+  {
+    file: "settings/OneStop.tsx",
+    tag: "aria-label={label}",
+    allows: ["unreadable"],
+    why: "what it wears is checked where it is written, in Settings.tsx",
   },
   {
     file: "settings/FontPicker.tsx",
@@ -575,7 +641,7 @@ export const EXCEPTIONS: Exception[] = [
   },
   {
     file: "settings/Appearance.tsx",
-    tag: "peer-focus-visible:outline-brand",
+    tag: "rounded-card border p-1.5",
     allows: ["box"],
     why: "the drawing's own frame, which shows the one chosen",
   },

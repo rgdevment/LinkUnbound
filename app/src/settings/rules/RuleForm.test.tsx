@@ -130,12 +130,11 @@ describe("rule form", () => {
     expect(screen.getByRole("button", { name: "Abrir en" })).toHaveTextContent("Chrome");
   });
 
-  it("gives save, cancel and the kind segments a hover, and the buttons a focus ring", () => {
+  it("gives save, cancel and the kind segments a hover", () => {
     render(<RuleForm choices={CHOICES} onSaved={vi.fn()} onCancel={vi.fn()} />);
     for (const name of ["Guardar", "Cancelar"]) {
       const button = screen.getByRole("button", { name });
       expect(button.className).toContain("hover:");
-      expect(button.className).toContain("focus-visible:outline");
     }
     expect(screen.getByText("Este dominio")).toHaveClass("hover:text-ink");
   });

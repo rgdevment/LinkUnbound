@@ -9,9 +9,11 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useWords } from "../i18n";
 import { platform } from "../platform";
 import { focusIsLost, returnTo, type Spot, spotOf } from "./focus";
 import { useTell } from "./Live";
+import { Button, Toast } from "./parts";
 
 export type Said = {
   title: string;
@@ -31,16 +33,12 @@ const Toasting = createContext<(said: Said) => void>(() => {});
 export const useToast = () => useContext(Toasting);
 
 /// Inside Live, which is what reads the notice out loud.
-export default function Toasts({
-  words,
-  children,
-}: {
-  words: { undo: string; undone: string };
-  children: ReactNode;
-}) {
+export default function Toasts({ children }: { children: ReactNode }) {
+  const t = useWords();
   const tell = useTell();
   const [shown, setShown] = useState<{ said: Said; turn: number } | null>(null);
-  const { undo: undoWord, undone } = words;
+  const undoWord = t("undo");
+  const undone = t("undone");
 
   const toast = useCallback(
     (said: Said) => {
@@ -64,7 +62,7 @@ export default function Toasts({
     <Toasting value={toast}>
       {children}
       {shown && (
-        <Toast
+        <Showing
           key={shown.turn}
           said={shown.said}
           undoWord={undoWord}
@@ -87,7 +85,7 @@ function takesText(at: EventTarget | null): boolean {
   );
 }
 
-function Toast({
+function Showing({
   said,
   undoWord,
   onUndo,
@@ -139,8 +137,9 @@ function Toast({
   );
 
   return createPortal(
-    <section
-      aria-label={said.title}
+    <Toast
+      title={said.title}
+      note={said.note}
       onPointerEnter={() => setPointed(true)}
       onPointerLeave={() => setPointed(false)}
       onFocus={(event: FocusEvent) => {
@@ -152,27 +151,21 @@ function Toast({
         if (document.activeElement !== event.target) came.current = null;
         setFocused(false);
       }}
-      className="fixed bottom-4 left-1/2 z-40 flex w-max max-w-[min(390px,calc(100%-32px))] -translate-x-1/2 items-center gap-3 rounded-card bg-ink py-2.5 pr-2.5 pl-3.5 text-panel shadow-lg"
+      className="fixed bottom-4 left-1/2 z-40 w-max max-w-[min(390px,calc(100%-32px))] -translate-x-1/2"
     >
-      <div className="min-w-0 flex-1">
-        <p className="text-md font-medium">{said.title}</p>
-        {said.note && <p className="mt-px text-sm">{said.note}</p>}
-      </div>
       {said.undo && (
-        <button
-          type="button"
+        <Button
+          kind="over"
+          small
           data-ring="text"
           aria-keyshortcuts={held === "metaKey" ? "Meta+Z" : "Control+Z"}
           onClick={onUndo}
-          className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border border-current px-2.5 py-1 text-sm font-semibold whitespace-nowrap"
         >
           {undoWord}
-          <span aria-hidden="true" className="text-xs font-normal">
-            {command} Z
-          </span>
-        </button>
+          <span aria-hidden="true">{command} Z</span>
+        </Button>
       )}
-    </section>,
+    </Toast>,
     document.body,
   );
 }

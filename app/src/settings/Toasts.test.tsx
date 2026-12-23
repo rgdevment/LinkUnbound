@@ -36,7 +36,7 @@ async function shown(said: Said) {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   render(
     <Live>
-      <Toasts words={{ undo: "Undo", undone: "Undone" }}>
+      <Toasts>
         <Page said={said} />
       </Toasts>
     </Live>,
@@ -47,14 +47,14 @@ async function shown(said: Said) {
 }
 
 const notice = () => screen.queryByRole("region", { name: DELETED.title });
-const undoButton = () => screen.getByRole("button", { name: "Undo" });
+const undoButton = () => screen.getByRole("button", { name: "Deshacer" });
 const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
 describe("a notice", () => {
   it("stays 4 seconds, and does not take the focus", async () => {
     await shown(DELETED);
     expect(screen.getByRole("button", { name: "delete" })).toHaveFocus();
-    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Deshacer" })).toBeNull();
     pass(3_900);
     expect(notice()).toBeInTheDocument();
     pass(200);
@@ -72,7 +72,7 @@ describe("a notice", () => {
   it("is read out, with the key that undoes", async () => {
     await shown({ ...DELETED, undo: () => {} });
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Rule deleted. The picker will ask again. Undo: Ctrl Z",
+      "Rule deleted. The picker will ask again. Deshacer: Ctrl Z",
     );
   });
 
@@ -115,7 +115,7 @@ describe("undoing", () => {
     await user.keyboard("{Control>}z{/Control}");
     expect(undo).toHaveBeenCalledTimes(1);
     expect(notice()).toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent("Undone");
+    expect(screen.getByRole("status")).toHaveTextContent("Deshecho");
     expect(screen.getByRole("button", { name: "delete" })).toHaveFocus();
     await user.keyboard("{Control>}z{/Control}");
     expect(undo).toHaveBeenCalledTimes(1);

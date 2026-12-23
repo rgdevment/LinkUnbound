@@ -512,7 +512,7 @@ describe("rules", () => {
       expect(broken).toHaveClass("bg-brand-soft", "font-semibold");
     });
 
-    it("gives every Rules control a hover and a focus ring", async () => {
+    it("gives every Rules control a hover", async () => {
       render(<Rules />);
       const add = await screen.findByRole("button", { name: "Agregar regla" });
       const probe = screen.getByRole("button", { name: /Probar un enlace/ });
@@ -520,7 +520,6 @@ describe("rules", () => {
       const broken = screen.getByRole("button", { name: /^Sin navegador/ });
       for (const control of [add, probe, chip, broken]) {
         expect(control.className).toContain("hover:");
-        expect(control.className).toContain("focus-visible:outline");
       }
     });
 

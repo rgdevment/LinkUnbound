@@ -142,7 +142,7 @@ describe("rule row", () => {
     expect(onPicking).toHaveBeenCalledWith(true);
   });
 
-  it("gives the broken rule's pick button a hover and a focus ring", () => {
+  it("gives the broken rule's pick button a hover", () => {
     inList(
       <RuleRow
         rule={{ ...RULE, resolved: false, browser: "brave" }}
@@ -155,7 +155,6 @@ describe("rule row", () => {
     );
     const pick = screen.getByRole("button", { name: "Elegir otro navegador" });
     expect(pick.className).toContain("hover:");
-    expect(pick.className).toContain("focus-visible:outline");
   });
 
   it("paints a broken rule with caution, never danger", () => {

@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { FormEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Button, Choice, Line, Section, Switch, Tag } from "./parts";
 
@@ -160,6 +162,34 @@ describe("Button", () => {
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a Button that waits", () => {
+  it("does nothing, by key or by click, sends no form, and keeps the focus", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const onClick = vi.fn();
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    const form = (waits: boolean) => (
+      <form onSubmit={onSubmit}>
+        <Button type="submit" aria-disabled={waits} onClick={onClick}>
+          Look again
+        </Button>
+      </form>
+    );
+    const { rerender } = render(form(false));
+    const button = screen.getByRole("button");
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    rerender(form(true));
+    await user.keyboard("{Enter} ");
+    await user.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(button).toHaveFocus();
+    expect(button).toHaveClass("aria-disabled:opacity-40");
   });
 });
 

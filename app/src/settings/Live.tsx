@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useState } from "react";
+import { Text } from "./parts";
 
 type Tell = (said: string) => void;
 
@@ -18,7 +19,9 @@ export default function Live({ children }: { children: ReactNode }) {
       {children}
       <div role="status" className="sr-only top-0 left-0">
         {/* A new node each time, so the same words said twice are read twice. */}
-        <span key={turn}>{said}</span>
+        <Text as="span" kind="note" key={turn}>
+          {said}
+        </Text>
       </div>
     </Told>
   );

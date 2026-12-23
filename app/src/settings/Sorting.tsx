@@ -7,22 +7,16 @@ import {
   useRef,
   useState,
 } from "react";
+import { useWords } from "../i18n";
 import { bare } from "./focus";
 import KeepFocus from "./KeepFocus";
 import { useTell } from "./Live";
 import MenuButton, { type MenuItem } from "./MenuButton";
-
-export type SortWords = {
-  up: string;
-  down: string;
-  /// «Google Chrome, posición 2 de 5».
-  moved: (values: { name: string; at: number; count: number }) => string;
-};
+import { SortedRow } from "./parts";
 
 type Landing = { id: string; after: boolean };
 
 type Order = {
-  words: SortWords;
   ids: string[];
   carried: string | null;
   landing: Landing | null;
@@ -47,16 +41,15 @@ function useOrder(): Order {
 export default function Sorting({
   label,
   rows,
-  words,
   onOrder,
   children,
 }: {
   label: string;
   rows: { id: string; name: string }[];
-  words: SortWords;
   onOrder: (ids: string[]) => unknown;
   children: ReactNode;
 }) {
+  const t = useWords();
   const tell = useTell();
   const [carried, setCarried] = useState<string | null>(null);
   const [landing, setLanding] = useState<Landing | null>(null);
@@ -75,7 +68,7 @@ export default function Sorting({
 
   const ask = (next: string[], id: string) => {
     const name = rows.find((row) => row.id === id)?.name ?? "";
-    tell(words.moved({ name, at: next.indexOf(id) + 1, count: next.length }));
+    tell(t("movedTo", { name, at: next.indexOf(id) + 1, count: next.length }));
     if (next.every((one, at) => one === now()[at])) return;
     asked.current = next;
     const settled = () => {
@@ -106,7 +99,7 @@ export default function Sorting({
   };
 
   return (
-    <Sorted value={{ words, ids, carried, landing, step, carry, land: setLanding, drop }}>
+    <Sorted value={{ ids, carried, landing, step, carry, land: setLanding, drop }}>
       <KeepFocus>
         <ul ref={list} aria-label={label} className="m-0 list-none p-0">
           {children}
@@ -116,22 +109,10 @@ export default function Sorting({
   );
 }
 
-const LANDS_BEFORE = "shadow-[inset_0_2px_0_var(--brand)]";
-const LANDS_AFTER = "shadow-[inset_0_-2px_0_var(--brand)]";
-
 /// One row of the list. Dragging starts anywhere in it that is not a control.
-export function SortRow({
-  id,
-  className = "",
-  children,
-}: {
-  id: string;
-  className?: string;
-  children: ReactNode;
-}) {
+export function SortRow({ id, children }: { id: string; children: ReactNode }) {
   const { carried, landing, carry, land, drop } = useOrder();
   const over = landing?.id === id ? landing : null;
-  const mark = over?.after ? LANDS_AFTER : LANDS_BEFORE;
 
   const dragOver = (event: DragEvent) => {
     if (!carried || carried === id) return;
@@ -143,8 +124,10 @@ export function SortRow({
 
   return (
     <Row value={id}>
-      <li
+      <SortedRow
         data-row={id}
+        carried={carried === id}
+        lands={over ? (over.after ? "after" : "before") : undefined}
         draggable
         onDragStart={(event) => {
           event.dataTransfer?.setData("text/plain", id);
@@ -157,12 +140,9 @@ export function SortRow({
           event.preventDefault();
           drop();
         }}
-        className={`flex min-h-[52px] cursor-grab items-center gap-3 border-hair px-3.5 py-[11px] transition-[opacity,box-shadow] duration-150 not-first:border-t active:cursor-grabbing ${
-          carried === id ? "opacity-40" : ""
-        } ${over ? mark : ""} ${className}`}
       >
         {children}
-      </li>
+      </SortedRow>
     </Row>
   );
 }
@@ -182,19 +162,19 @@ export function Grip({
   onMore?: (id: string) => void;
 }) {
   const id = useContext(Row);
-  const { words, ids, step } = useOrder();
+  const t = useWords();
+  const { ids, step } = useOrder();
   const at = ids.indexOf(id);
   const steps: MenuItem[] = [
-    { id: UP, label: words.up, hint: "↑", disabled: at === 0 },
-    { id: DOWN, label: words.down, hint: "↓", disabled: at === ids.length - 1 },
+    { id: UP, label: t("moveUp"), hint: "↑", disabled: at === 0 },
+    { id: DOWN, label: t("moveDown"), hint: "↓", disabled: at === ids.length - 1 },
   ];
   return (
     <MenuButton
-      look="icon"
+      look="grip"
       label={label}
       items={[...steps, ...more]}
-      data-part="grip"
-      className="-ml-1.5 cursor-grab"
+      part="grip"
       onKeyDown={(event) => {
         if (!bare(event) || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
         event.preventDefault();

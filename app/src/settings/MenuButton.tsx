@@ -1,6 +1,4 @@
 import {
-  type ButtonHTMLAttributes,
-  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -12,6 +10,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { buttonsIn, focusFirst, steered, useFocusBack } from "./focus";
+import { IconButton, Kbd, Menu, MenuRow, Opener } from "./parts";
 import { placed } from "./place";
 import Glyph from "./rules/Glyph";
 
@@ -27,37 +26,37 @@ export type MenuItem = {
   checked?: boolean;
 };
 
-const LOOKS = {
-  icon: "grid size-6 place-items-center rounded-btn text-sm text-mut hover:text-ink",
-  value:
-    "flex max-w-[210px] min-w-0 items-center gap-1.5 rounded-ctl px-1.5 py-0.5 text-sm text-ink",
-} as const;
-
-/// A button that opens a menu. `icon` is a small square for a drawing; `value` shows what is
-/// chosen now, with an arrow after it.
+/// A button that opens a menu. `icon` holds a drawing, `grip` the handle of a row that is sorted,
+/// and `value` shows what is chosen now, with an arrow after it.
 export default function MenuButton({
   look,
   label,
   items,
+  part,
   onPick,
-  children,
   onKeyDown,
-  className = "",
-  ...rest
-}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "aria-label"> & {
-  look: keyof typeof LOOKS;
+  children,
+}: {
+  look: "icon" | "grip" | "value";
   label: string;
   items: MenuItem[];
+  /// Its `data-part`, for the focus to find the same button in the next row.
+  part?: string;
   onPick: (id: string) => void;
+  onKeyDown?: (event: KeyboardEvent) => void;
+  children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useId();
+  const value = look === "value";
+  const Drawn: typeof Opener = value ? Opener : IconButton;
   return (
     <>
-      <button
+      <Drawn
         ref={button}
-        type="button"
+        quiet={value || undefined}
+        data-part={part}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -72,16 +71,11 @@ export default function MenuButton({
           if (event.key === "Enter" && event.repeat) event.preventDefault();
           onKeyDown?.(event);
         }}
-        className={`shrink-0 cursor-pointer hover:bg-fill-h ${LOOKS[look]} ${className}`}
-        {...rest}
+        className={look === "grip" ? "-ml-1.5 cursor-grab" : ""}
       >
         {children}
-        {look === "value" && (
-          <span className="text-mut">
-            <Glyph name="chev" size={12} />
-          </span>
-        )}
-      </button>
+        {value && <Glyph name="chev" size={12} tone="mut" />}
+      </Drawn>
       {open && (
         <Actions
           id={menu}
@@ -95,6 +89,9 @@ export default function MenuButton({
     </>
   );
 }
+
+/// Past this it scrolls.
+const TALLEST = 300;
 
 function Actions({
   id,
@@ -112,7 +109,7 @@ function Actions({
   onPick: (id: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState<CSSProperties>({ left: 0, top: 0 });
+  const [at, setAt] = useState({ left: 0, top: 0, maxHeight: TALLEST });
   const shut = useRef(onClose);
   shut.current = onClose;
 
@@ -158,63 +155,51 @@ function Actions({
   };
 
   return createPortal(
-    <>
+    <div className="relative z-50">
       {/* Takes the click that closes the menu, so it does nothing else on the page. */}
       <div
         aria-hidden="true"
         data-testid="menu-away"
-        className="fixed inset-0 z-50"
+        className="fixed inset-0"
         onMouseDown={(event) => {
           event.preventDefault();
           close();
         }}
       />
-      <div
+      <Menu
         ref={box}
         id={id}
         role="menu"
         aria-label={label}
         tabIndex={-1}
-        style={at}
+        style={{ left: at.left, top: at.top, maxHeight: at.maxHeight }}
         onKeyDown={keys}
-        className="scroller fixed z-50 max-h-[300px] max-w-[290px] min-w-[210px] rounded-card border border-hair bg-panel p-1 shadow-lg contrast:border-edge"
+        className="scroller fixed max-w-[290px] min-w-[210px]"
       >
         {items.map((item) => (
-          <button
+          <MenuRow
             key={item.id}
-            type="button"
-            {...(item.checked === undefined
-              ? { role: "menuitem" }
-              : { role: "menuitemradio", "aria-checked": item.checked })}
+            chosen={item.checked}
             disabled={item.disabled}
-            tabIndex={-1}
-            data-ring="inside"
             // One highlight for the mouse and the arrows: where the focus is.
             onPointerMove={(event) => event.currentTarget.focus({ preventScroll: true })}
             onClick={() => {
               close();
               onPick(item.id);
             }}
-            className={`flex min-h-8 w-full items-center gap-2 rounded-ctl px-2 py-1.5 text-left text-sm text-ink focus:bg-brand-soft enabled:cursor-pointer disabled:opacity-50 ${
-              item.checked ? "font-semibold" : ""
-            }`}
           >
             {item.face}
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
             {item.hint && (
-              <span aria-hidden="true" className="text-xs text-mut">
-                {item.hint}
+              <span aria-hidden="true">
+                <Kbd>{item.hint}</Kbd>
               </span>
             )}
-            {item.checked && (
-              <span className="text-brand">
-                <Glyph name="check" />
-              </span>
-            )}
-          </button>
+            {item.checked && <Glyph name="check" tone="brand" />}
+          </MenuRow>
         ))}
-      </div>
-    </>,
+      </Menu>
+    </div>,
     document.body,
   );
 }
