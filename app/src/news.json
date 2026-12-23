@@ -20,7 +20,7 @@
       },
       {
         "title": "Tus navegadores, en el orden que quieras",
-        "said": "arrastra cada navegador o perfil por su asa, o muévelo desde ahí con las flechas del teclado. Si haces clic en el asa verás «Subir» y «Bajar» y, en los perfiles, «Hacer predeterminado»."
+        "said": "arrastra cada navegador o perfil a su lugar, o muévelo con las flechas del teclado desde su asa, los puntos del inicio de la fila. Si haces clic en ella verás «Subir» y «Bajar» y, en los perfiles, «Hacer predeterminado»."
       },
       {
         "title": "Mira el selector mientras lo cambias",
@@ -62,7 +62,7 @@
       },
       {
         "title": "Your browsers, in the order you like",
-        "said": "Drag each browser or profile by its handle, or move it from there with the arrow keys. Click the handle to see Move up and Move down and, for profiles, Make default."
+        "said": "Drag each browser or profile into place, or move it with the arrow keys from its handle, the dots at the start of the row. Click it to see Move up and Move down and, for profiles, Make default."
       },
       {
         "title": "See the picker while you change it",
