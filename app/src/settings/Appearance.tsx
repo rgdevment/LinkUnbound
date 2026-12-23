@@ -134,14 +134,14 @@ export default function Appearance() {
   const [placed, setPlaced] = useState(true);
   const [browsers, setBrowsers] = useState<BrowserView[] | null>(null);
   const [grouped, setGrouped] = useState(true);
-  // What the backend last said is in force, for a refusal to go back to.
-  const held = useRef<Look | null>(null);
-  const asks = useRef(0);
+  // The last look the backend accepted, and for which of the asks: a refusal goes back to it.
+  const held = useRef<{ look: Look; of: number } | null>(null);
+  const asks = useRef({ made: 0, settled: true });
 
   useEffect(() => {
     void invoke<Look>("appearance_get")
       .then((said) => {
-        held.current = said;
+        held.current = { look: said, of: 0 };
         setLook(said);
       })
       .catch(noop);
@@ -170,21 +170,27 @@ export default function Appearance() {
   };
 
   // An open preview is drawn again from scratch, so a larger size or density is placed anew.
-  // The arrows can choose faster than the backend answers: only the last answer is shown.
+  // The arrows can choose faster than the backend answers: what is chosen stays drawn until the
+  // last ask has its answer, and an older one that comes later changes nothing newer.
   const settle = (asked: Promise<Look>) => {
-    asks.current += 1;
-    const mine = asks.current;
+    const mine = asks.current.made + 1;
+    asks.current = { made: mine, settled: false };
+    const answered = () => {
+      if (mine === asks.current.made) asks.current.settled = true;
+      if (asks.current.settled && held.current) setLook(held.current.look);
+    };
     void asked
       .then((next) => {
-        held.current = next;
-        if (mine !== asks.current) return;
-        setLook(next);
-        setProblem(null);
+        if (mine < (held.current?.of ?? 0)) return;
+        held.current = { look: next, of: mine };
+        answered();
+        if (!asks.current.settled) return;
+        if (mine === asks.current.made) setProblem(null);
         refresh();
         if (previewing) preview();
       })
       .catch((e: unknown) => {
-        if (mine === asks.current && held.current) setLook(held.current);
+        answered();
         setProblem(saidPlainly(language, e));
       });
   };
