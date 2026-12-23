@@ -182,7 +182,7 @@ fn near(got: f32, want: f32, what: &str) {
 }
 
 /// The sheet is as tall as its header, a hairline, its body, a hairline and the footer: the
-/// header is 56 for Classic and 104 for Tabear and Tiles, the footer 74, all times the grow
+/// header is 56 for Classic and Tiles and 104 for Tabear, the footer 74, all times the grow
 /// factor (the zoom less four percent, never under one). The numbers are written out here on
 /// purpose, so a header or footer that drifts fails this test.
 #[test]
@@ -212,7 +212,7 @@ fn the_sheet_is_as_tall_as_its_header_body_and_footer_at_every_zoom() {
         let tiles = sized(crate::Look::Tiles, zoom);
         near(
             tiles.get_wanted_height(),
-            104.0 * grow + 1.0 + tiles_body(zoom, card, 5, 0) + 1.0 + 74.0 * grow,
+            56.0 * grow + 1.0 + tiles_body(zoom, card, 5, 0) + 1.0 + 74.0 * grow,
             &format!("Tiles at zoom {zoom}, five tiles in two lines of four"),
         );
         near(
@@ -399,7 +399,7 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                         }
                         crate::Look::Keys => {
                             let flat =
-                                56.0 + 1.0 + rows.len().min(9) as f32 * row + 11.0 + 1.0 + 74.0;
+                                56.0 + 1.0 + rows.len().min(9) as f32 * row + 11.0 + 1.0 + 104.0;
                             near(picker.get_wanted_height(), flat, &what);
                             sheet_widths.push((
                                 picker.get_wanted_width(),
@@ -444,7 +444,7 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                             let body = tiles_body(zoom, card, cards, tall);
                             near(
                                 picker.get_wanted_height(),
-                                104.0 + 1.0 + body + 1.0 + 74.0,
+                                56.0 + 1.0 + body + 1.0 + 74.0,
                                 &what,
                             );
                             sheet_widths.push((
@@ -456,13 +456,18 @@ fn every_look_measures_what_it_has_always_measured_at_every_density() {
                             near(picker.get_drawn_icon_side(), 40.0, &what);
                         }
                         crate::Look::Compact => {
-                            near(picker.get_wanted_height(), 186.0, &what);
-                            let width = match rows.len() {
-                                2 => 321.0,
+                            near(picker.get_wanted_height(), 192.0, &what);
+                            let icons = match rows.len() {
+                                2 => 380.0,
                                 8 => 508.0,
                                 _ => 1132.0,
                             };
-                            near(picker.get_wanted_width(), width, &what);
+                            sheet_widths.push((
+                                picker.get_wanted_width(),
+                                icons,
+                                f32::max(icons, 560.0),
+                                what.clone(),
+                            ));
                             near(picker.get_drawn_icon_side(), 32.0, &what);
                             assert!(!picker.get_grouped(), "{what}");
                         }
@@ -579,10 +584,12 @@ fn every_fixture_measures_the_lines_it_has_in_every_look_and_density() {
                         }
                         crate::Look::Tiles => {
                             let tall = tall_shown(&tall, places.clamp(1, 4), 3);
-                            (104.0, tiles_body(1.0, card, places, tall), 500.0)
+                            (56.0, tiles_body(1.0, card, places, tall), 500.0)
                         }
-                        crate::Look::Keys => (56.0, rows.len().min(9) as f32 * row + 11.0, 380.0),
-                        crate::Look::Compact => (56.0, 186.0 - 56.0 - 2.0 - 74.0, 0.0),
+                        crate::Look::Keys => {
+                            (56.0, rows.len().min(9) as f32 * row + 11.0 + 30.0, 380.0)
+                        }
+                        crate::Look::Compact => (56.0, 192.0 - 56.0 - 2.0 - 74.0, 0.0),
                         _ => (56.0, places.min(9) as f32 * row + 11.0, 380.0),
                     };
                     let wanted = header + 1.0 + body + 1.0 + 74.0;
@@ -988,49 +995,55 @@ fn tile_avatars_stay_inside_their_tile() {
     }
 }
 
-/// No key is drawn over an avatar until it is chosen, then only its own.
-#[test]
-fn a_tile_avatar_shows_its_key_only_once_chosen() {
-    let picker = four_tiles(3);
-    assert!(drawn(&picker, "Chip::cap").is_empty());
-    picker.set_chosen_at(2);
-    let caps = drawn(&picker, "Chip::cap");
-    assert_eq!(caps.len(), 1, "{caps:?}");
-    let chips = drawn(&picker, "Tile::chip");
-    let (cx, _, cw, _) = caps[0];
-    assert!(
-        chips
-            .iter()
-            .any(|&(x, _, w, _)| cx + cw / 2.0 >= x && cx + cw / 2.0 <= x + w)
-    );
-    let under = |picker: &crate::Picker| {
-        i_slint_backend_testing::ElementHandle::find_by_element_type_name(picker, "Text")
-            .filter_map(|text| text.accessible_label())
-            .any(|label| label == "p2")
-    };
-    assert!(
-        under(&picker),
-        "the line under the name says the chosen profile"
-    );
+/// The key in the corner of the first tile.
+fn corner_key(picker: &crate::Picker) -> String {
+    let (x, y, w, h) = drawn(picker, "Tile::corner")[0];
+    i_slint_backend_testing::ElementHandle::find_by_element_type_name(picker, "Text")
+        .filter(|text| {
+            let at = text.absolute_position();
+            at.x >= x && at.x < x + w && at.y >= y && at.y < y + h
+        })
+        .find_map(|text| text.accessible_label())
+        .unwrap_or_default()
+        .into()
 }
 
-/// Pointing at a tile avatar shows its key over it, and leaving it takes the key away.
+/// A profile chosen among the avatars says its name and its key where the tile says its own.
 #[test]
-fn a_tile_avatar_shows_its_key_while_pointed_at() {
+fn a_tile_says_the_key_of_the_profile_chosen_in_its_corner() {
+    let picker = four_tiles(3);
+    picker.set_chosen_at(0);
+    assert_eq!(corner_key(&picker), "1");
+    picker.set_chosen_at(2);
+    assert_eq!(corner_key(&picker), "3");
+    assert!(
+        i_slint_backend_testing::ElementHandle::find_by_element_type_name(&picker, "Text")
+            .filter_map(|text| text.accessible_label())
+            .any(|label| label == "p2"),
+        "the line under the name says the chosen profile"
+    );
+    picker.set_chosen_at(4);
+    assert_eq!(corner_key(&picker), "1", "another tile is chosen");
+}
+
+/// Pointing at a tile avatar chooses it, and leaving it for no other destination changes nothing:
+/// Enter still opens the last one pointed at.
+#[test]
+fn a_tile_avatar_pointed_at_stays_chosen() {
     use slint::platform::WindowEvent;
     let picker = four_tiles(3);
     let (x, y, w, h) = drawn(&picker, "Tile::chip")[1];
-    let over = slint::LogicalPosition::new(x + w / 2.0, y + h / 2.0);
-    picker
-        .window()
-        .dispatch_event(WindowEvent::PointerMoved { position: over });
-    let caps = drawn(&picker, "Chip::cap");
-    assert_eq!(caps.len(), 1, "{caps:?}");
-    assert!(caps[0].0 + caps[0].2 / 2.0 >= x && caps[0].0 + caps[0].2 / 2.0 <= x + w);
+    for step in [0.0, 2.0] {
+        let over = slint::LogicalPosition::new(x + w / 2.0 + step, y + h / 2.0);
+        picker
+            .window()
+            .dispatch_event(WindowEvent::PointerMoved { position: over });
+    }
+    assert_eq!(corner_key(&picker), "3");
     picker.window().dispatch_event(WindowEvent::PointerMoved {
         position: slint::LogicalPosition::new(1.0, 1.0),
     });
-    assert!(drawn(&picker, "Chip::cap").is_empty());
+    assert_eq!(corner_key(&picker), "3");
 }
 
 /// Four other profiles show two words and «+2», inside the line at the narrowest sheet.

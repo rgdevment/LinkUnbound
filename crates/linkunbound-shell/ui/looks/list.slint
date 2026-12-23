@@ -1,6 +1,6 @@
 import { Destination } from "../contract.slint";
 import { Palette, Measures, Words } from "../tokens.slint";
-import { KeyCap, Badge } from "../parts.slint";
+import { KeyCap, Badge, Aim } from "../parts.slint";
 
 // A profile's mark: its picture when there is one, else its initial on its color, ringed in the
 // sheet's color so it reads over the browser's icon.
@@ -49,10 +49,13 @@ export component ListLook inherits Rectangle {
     in property <[Destination]> rows;
     in property <bool> private-on;
     in property <int> chosen-at;
+    // Whether the rows scroll to the chosen one: not when the pointer chose it.
+    in property <bool> follow;
     in property <length> room;
     in property <bool> grouped;
     callback open(int);
-    callback hovered(int);
+    callback pointed(int, length, length);
+    accessible-role: AccessibleRole.list;
 
     // The first row of the group unfolded into rows, or -1.
     property <int> unfolded: -1;
@@ -74,6 +77,9 @@ export component ListLook inherits Rectangle {
         }
     }
     function bring(top: length) {
+        if (!root.follow) {
+            return;
+        }
         list.content-y = clamp(list.content-y, -top, root.room - (top + Measures.row + 11px));
     }
 
@@ -82,6 +88,8 @@ export component ListLook inherits Rectangle {
         content-height: column.preferred-height;
         column := VerticalLayout {
             padding: 6px;
+            // The rows carry the last pixel: one more, and a list that fits would still scroll.
+            padding-bottom: 5px;
             spacing: 0px;
             for item[i] in root.rows: row := Rectangle {
                 // Grouped, the first row of a browser carries the rows right after it, its other
@@ -94,10 +102,7 @@ export component ListLook inherits Rectangle {
                 property <int> marks: !self.carries ? 0 : (self.riders <= 3 ? self.riders : 2);
                 property <int> more: self.carries ? self.riders - self.marks : 0;
                 property <bool> greyed: root.private-on && !item.can-private;
-                property <bool> lit: touch.has-hover || i == root.chosen-at;
-                property <bool> marked: self.lit && !self.greyed && Palette.contrast;
-                // The chip under the pointer, if any: leaving the row for a chip is not leaving it.
-                property <int> chip-hover: -1;
+                property <bool> chosen: i == root.chosen-at;
                 // Chosen among the profiles behind «+N»: they unfold, so the chosen one is seen.
                 property <bool> hides-chosen: self.carries && root.chosen-at > i + self.marks && root.chosen-at <= i + self.riders;
                 changed hides-chosen => {
@@ -121,17 +126,22 @@ export component ListLook inherits Rectangle {
                     y: 0px;
                     height: Measures.row - 1px;
                     border-radius: Measures.r-card;
-                    background: row.marked ? Palette.brand-soft : (row.lit && !row.greyed ? Palette.hover : transparent);
-                    border-width: row.marked ? 1.5px : (Palette.contrast ? 1px : 0px);
-                    border-color: row.marked ? Palette.brand : Palette.row-edge;
+                    background: touch.held ? Palette.mark(root.private-on) : (row.chosen && !row.greyed ? Palette.mark-soft(root.private-on) : transparent);
+                    border-width: row.holds-chosen ? Measures.ring : (Palette.contrast ? 1px : 0px);
+                    border-color: row.holds-chosen ? Palette.mark(root.private-on) : Palette.row-edge;
                     opacity: row.greyed ? 0.45 : 1.0;
-                    accessible-role: button;
+                    accessible-role: list-item;
                     accessible-label: item.under != "" ? item.title + " · " + item.under : item.title;
+                    accessible-enabled: !row.greyed;
+                    accessible-item-selectable: true;
+                    accessible-item-selected: row.chosen;
+                    accessible-item-index: i;
                     accessible-action-default => { root.open(i); }
-                    touch := TouchArea {
-                        enabled: !row.greyed && !row.riding;
+                    touch := Aim {
+                        enabled: !row.riding;
+                        barred: row.greyed;
                         clicked => { root.open(i); }
-                        changed has-hover => { root.hovered(self.has-hover ? i : row.chip-hover); }
+                        aimed(x, y) => { root.pointed(i, x, y); }
                     }
                     HorizontalLayout {
                         padding-left: 10px;
@@ -175,7 +185,7 @@ export component ListLook inherits Rectangle {
                                 text: item.title;
                                 font-size: Measures.text-body;
                                 font-weight: Measures.weight-strong;
-                                color: Palette.ink;
+                                color: touch.held ? Palette.mark-ink(root.private-on) : Palette.ink;
                                 overflow: elide;
                                 vertical-alignment: center;
                                 height: item.under != "" ? min(self.preferred-height, (Measures.row - 1px) * 0.52) : self.preferred-height;
@@ -183,7 +193,7 @@ export component ListLook inherits Rectangle {
                             if item.under != "": Text {
                                 text: item.under;
                                 font-size: Measures.text-small;
-                                color: Palette.dim;
+                                color: touch.held ? Palette.mark-ink(root.private-on) : Palette.dim;
                                 overflow: elide;
                                 vertical-alignment: center;
                                 height: min(self.preferred-height, (Measures.row - 1px) * 0.46);
@@ -198,24 +208,25 @@ export component ListLook inherits Rectangle {
                                 property <int> at: i + 1 + j;
                                 property <Destination> other: root.rows[self.at];
                                 property <bool> off: root.private-on && !self.other.can-private;
-                                property <bool> lit: chip.has-hover || self.at == root.chosen-at;
+                                property <bool> chosen: self.at == root.chosen-at;
                                 y: (parent.height - self.height) / 2;
                                 height: root.chip-side + 8px;
                                 width: chip-row.preferred-width;
                                 border-radius: Measures.r-card - 3px;
-                                background: self.lit && !self.off ? Palette.brand-soft : Palette.chip;
-                                border-width: self.lit && !self.off && Palette.contrast ? 1.5px : 0px;
-                                border-color: Palette.brand;
-                                accessible-role: button;
+                                background: chip.held ? Palette.mark(root.private-on) : (self.chosen && !self.off ? Palette.mark-soft(root.private-on) : Palette.chip);
+                                border-width: self.chosen ? Measures.ring : 0px;
+                                border-color: Palette.mark(root.private-on);
+                                accessible-role: list-item;
                                 accessible-label: self.other.under != "" ? self.other.title + " · " + self.other.under : self.other.title;
+                                accessible-enabled: !self.off;
+                                accessible-item-selectable: true;
+                                accessible-item-selected: self.chosen;
+                                accessible-item-index: self.at;
                                 accessible-action-default => { root.open(self.at); }
-                                chip := TouchArea {
-                                    enabled: !mark.off;
+                                chip := Aim {
+                                    barred: mark.off;
                                     clicked => { root.open(mark.at); }
-                                    changed has-hover => {
-                                        row.chip-hover = self.has-hover ? mark.at : -1;
-                                        root.hovered(self.has-hover ? mark.at : (touch.has-hover ? i : -1));
-                                    }
+                                    aimed(x, y) => { root.pointed(mark.at, x, y); }
                                 }
                                 chip-row := HorizontalLayout {
                                     padding-left: 3px;
@@ -232,17 +243,17 @@ export component ListLook inherits Rectangle {
                                     KeyCap {
                                         y: (parent.height - self.height) / 2;
                                         key: mark.other.key;
-                                        lit: mark.at == root.chosen-at && !mark.off;
+                                        lit: mark.chosen && !mark.off;
+                                        secret: root.private-on;
                                     }
                                 }
                             }
                             if row.more > 0: Rectangle {
-                                property <bool> lit: unfold.has-hover;
                                 y: (parent.height - self.height) / 2;
                                 height: root.chip-side + 8px;
                                 width: count.preferred-width + 14px;
                                 border-radius: Measures.r-card - 3px;
-                                background: self.lit ? Palette.brand-soft : Palette.chip;
+                                background: unfold.pressed ? Palette.key-bg : (unfold.has-hover ? Palette.brand-soft : Palette.chip);
                                 accessible-role: button;
                                 accessible-label: "+" + row.more + " " + Words.more-profiles;
                                 accessible-action-default => { root.unfolded = i; }
@@ -267,7 +278,8 @@ export component ListLook inherits Rectangle {
                                 y: (parent.height - self.height) / 2;
                                 x: parent.width - self.width;
                                 key: item.key;
-                                lit: i == root.chosen-at && !row.greyed;
+                                lit: (row.chosen || touch.held) && !row.greyed;
+                                secret: root.private-on;
                             }
                         }
                     }

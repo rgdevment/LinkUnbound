@@ -588,7 +588,7 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     {
         let handle = picker.as_weak();
-        picker.on_typed(move |typed, private, chorded| {
+        picker.on_typed(move |typed, _, chorded| {
             let Some(window) = handle.upgrade() else {
                 return false;
             };
@@ -596,7 +596,7 @@ fn main() -> Result<(), slint::PlatformError> {
             linkunbound_shell::row_typed(&shown, &typed, chorded, |typed| {
                 Current.digit_behind(typed)
             })
-            .map(|index| window.invoke_open(index, private))
+            .map(|index| window.invoke_choose(index))
             .is_some()
         });
     }

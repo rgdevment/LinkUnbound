@@ -1,23 +1,51 @@
 import { Reach } from "contract.slint";
 import { Palette, Measures } from "tokens.slint";
 
+// Pointing at something chooses it only once the pointer moves over it, so each place that opens
+// a destination says where the pointer is in the window.
+export component Aim inherits TouchArea {
+    // What cannot be chosen now is pointed at all the same, to say why, and never looks pressed.
+    in property <bool> barred;
+    out property <bool> held: self.pressed && !self.barred;
+    callback aimed(length, length);
+    pointer-event(event) => {
+        if (event.kind == PointerEventKind.move) {
+            root.aimed(root.absolute-position.x + root.mouse-x, root.absolute-position.y + root.mouse-y);
+        }
+    }
+}
+
 // Two sheets, one over the other: rectangles, which the software renderer draws with edges,
-// where a stroked path came out soft. Lit once the address was really copied.
+// where a stroked path came out soft. A tick takes their place once the address was really copied.
 export component CopyMark inherits Rectangle {
     in property <bool> done;
     in property <string> label;
+    in property <string> shortcut;
+    out property <bool> pointed: touch.has-hover;
     callback pressed();
 
     accessible-role: button;
     accessible-label: root.label;
+    accessible-description: root.shortcut;
     accessible-action-default => { root.pressed(); }
     width: 28px;
     height: 28px;
     border-radius: Measures.r-ctl;
-    background: touch.has-hover ? Palette.hover : transparent;
-    property <brush> line: root.done ? Palette.accent : (touch.has-hover ? Palette.dim : Palette.faint);
+    background: touch.pressed ? Palette.key-bg : (touch.has-hover ? Palette.hover : transparent);
+    property <brush> line: touch.has-hover ? Palette.dim : Palette.faint;
 
-    Rectangle {
+    if root.done: Path {
+        x: 7px;
+        y: 8px;
+        width: 14px;
+        height: 12px;
+        viewbox-width: 14;
+        viewbox-height: 12;
+        commands: "M 1 6.5 L 5 10.5 L 13 1.5";
+        stroke: Palette.good;
+        stroke-width: 2px;
+    }
+    if !root.done: Rectangle {
         x: 7px;
         y: 7px;
         width: 10px;
@@ -26,7 +54,7 @@ export component CopyMark inherits Rectangle {
         border-width: 1.5px;
         border-color: root.line;
     }
-    Rectangle {
+    if !root.done: Rectangle {
         x: 11px;
         y: 11px;
         width: 10px;
@@ -51,6 +79,9 @@ export component UpdateStrip inherits Rectangle {
     in property <string> link;
     in property <int> far;
     in property <bool> busy;
+    // The button the keys rest on, in the order they are drawn: the link, what is offered and
+    // later. None: -1.
+    in property <int> at: -1;
     callback asked();
     callback dismissed();
     callback link-pressed();
@@ -88,9 +119,18 @@ export component UpdateStrip inherits Rectangle {
                 accessible-action-default => { root.link-pressed(); }
                 text: root.link;
                 font-size: Measures.text-note;
-                color: link-touch.has-hover ? Palette.ink : Palette.dim;
+                color: link-touch.pressed ? Palette.brand : (link-touch.has-hover || root.at == 0 ? Palette.ink : Palette.dim);
                 vertical-alignment: center;
                 overflow: elide;
+                if root.at == 0: strip-ring-link := Rectangle {
+                    x: -4px;
+                    y: -2px;
+                    width: min(parent.preferred-width, parent.width) + 8px;
+                    height: parent.height + 4px;
+                    border-radius: Measures.r-key;
+                    border-width: Measures.ring;
+                    border-color: Palette.brand;
+                }
                 link-touch := TouchArea {
                     clicked => { root.link-pressed(); }
                 }
@@ -119,7 +159,16 @@ export component UpdateStrip inherits Rectangle {
             width: take-words.preferred-width + 24px;
             border-radius: 13px;
             background: Palette.accent;
-            opacity: take-touch.has-hover ? 0.9 : 1.0;
+            opacity: take-touch.pressed ? 0.75 : (take-touch.has-hover ? 0.9 : 1.0);
+            if root.at == 1: strip-ring-take := Rectangle {
+                x: -3px;
+                y: -3px;
+                width: parent.width + 6px;
+                height: parent.height + 6px;
+                border-radius: self.height / 2;
+                border-width: Measures.ring;
+                border-color: Palette.ink;
+            }
             take-words := Text {
                 text: root.button;
                 font-size: Measures.text-label;
@@ -144,7 +193,9 @@ export component UpdateStrip inherits Rectangle {
             width: 22px;
             height: 22px;
             border-radius: Measures.r-ctl;
-            background: later-touch.has-hover ? Palette.fill-hover : transparent;
+            background: later-touch.pressed ? Palette.key-bg : (later-touch.has-hover ? Palette.fill-hover : transparent);
+            border-width: root.at == 2 ? Measures.ring : 0px;
+            border-color: Palette.ink;
             Path {
                 x: 7px;
                 y: 7px;
@@ -199,11 +250,12 @@ export global ChipsRoom {
 export component KeyCap inherits Rectangle {
     in property <string> key;
     in property <bool> lit;
+    in property <bool> secret;
     width: max(20px, words.preferred-width + 10px);
     height: 20px;
     border-radius: Measures.r-key;
     visible: root.key != "";
-    background: root.lit ? Palette.brand : Palette.key-bg;
+    background: root.lit ? Palette.mark(root.secret) : Palette.key-bg;
     Rectangle {
         x: 2px;
         y: 1px;
@@ -216,7 +268,7 @@ export component KeyCap inherits Rectangle {
         text: root.key;
         font-size: Measures.text-note;
         font-weight: Measures.weight-strong;
-        color: root.lit ? Palette.brand-ink : Palette.key-ink;
+        color: root.lit ? Palette.mark-ink(root.secret) : Palette.key-ink;
         horizontal-alignment: center;
         vertical-alignment: center;
         width: 100%;
@@ -251,16 +303,20 @@ export component Badge inherits Rectangle {
 export component MaskButton inherits Rectangle {
     in property <bool> on;
     in property <string> label;
+    in property <string> shortcut;
+    out property <bool> pointed: touch.has-hover;
     callback pressed();
 
     accessible-role: checkbox;
     accessible-label: root.label;
+    accessible-description: root.shortcut;
+    accessible-checkable: true;
     accessible-checked: root.on;
     accessible-action-default => { root.pressed(); }
     width: 28px;
     height: 28px;
     border-radius: Measures.r-ctl;
-    background: root.on ? Palette.secret-soft : (touch.has-hover ? Palette.hover : transparent);
+    background: touch.pressed ? Palette.key-bg : root.on ? Palette.secret-soft : (touch.has-hover ? Palette.hover : transparent);
     Path {
         x: 6px;
         y: 6px;
@@ -289,15 +345,18 @@ export component MaskButton inherits Rectangle {
 
 export component CloseMark inherits Rectangle {
     in property <string> label;
+    in property <string> shortcut;
+    out property <bool> pointed: touch.has-hover;
     callback pressed();
 
     accessible-role: button;
     accessible-label: root.label;
+    accessible-description: root.shortcut;
     accessible-action-default => { root.pressed(); }
     width: 28px;
     height: 28px;
     border-radius: Measures.r-ctl;
-    background: touch.has-hover ? Palette.hover : transparent;
+    background: touch.pressed ? Palette.key-bg : (touch.has-hover ? Palette.hover : transparent);
     Path {
         x: 9px;
         y: 9px;
@@ -328,14 +387,19 @@ export component ReachMenu inherits Rectangle {
     drop-shadow-blur: 12px;
     drop-shadow-color: #00000040;
     drop-shadow-offset-y: 4px;
+    accessible-role: radio-group;
     TouchArea {}
     shelf := VerticalLayout {
         padding: 4px;
         for item in root.reaches: Rectangle {
             height: 28px;
             border-radius: 5px;
-            opacity: item.dead ? 0.4 : 1.0;
-            background: item.index == root.reach-index ? Palette.brand-soft : (option.has-hover ? Palette.hover : transparent);
+            accessible-role: radio-button;
+            accessible-label: item.label;
+            accessible-checkable: true;
+            accessible-checked: item.index == root.reach-index;
+            accessible-action-default => { root.picked(item.index); }
+            background: option.pressed ? Palette.key-bg : item.index == root.reach-index ? Palette.brand-soft : (option.has-hover ? Palette.hover : transparent);
             HorizontalLayout {
                 padding-left: 10px;
                 padding-right: 10px;
@@ -349,7 +413,6 @@ export component ReachMenu inherits Rectangle {
                 }
             }
             option := TouchArea {
-                enabled: !item.dead;
                 clicked => { root.picked(item.index); }
             }
         }

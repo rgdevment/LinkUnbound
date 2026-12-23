@@ -1,7 +1,7 @@
 {
   "picker_from": "Desde {{app}}",
   "picker_remember": "Recordar esta elección",
-  "picker_private": "Privada",
+  "picker_private": "Abrir en privado",
   "picker_copy": "Copiar la dirección",
   "picker_close": "Cerrar",
   "picker_ask": "¿Dónde abro este enlace?",
@@ -36,7 +36,22 @@
   "picker_more_profiles": "perfiles más",
   "picker_hint_move": "mover",
   "picker_hint_open": "abrir",
-  "picker_hint_remember": "recordar",
   "picker_hint_private": "privado",
-  "picker_hint_close": "cerrar"
+  "picker_hint_close": "cerrar",
+  "picker_key_shift": "Mayús",
+  "say_once": "Solo esta vez, en {{browser}}",
+  "say_once_private": "Solo esta vez, en {{browser}}, en privado",
+  "say_once_open": "Solo esta vez, sin guardar nada",
+  "say_always": "{{what}} se abrirá siempre en {{browser}}",
+  "say_always_private": "{{what}} se abrirá siempre en {{browser}}, en privado",
+  "say_always_open": "{{what}} se abrirá siempre donde elijas",
+  "say_never_private": "{{browser}} no abre ventanas privadas: elige otro",
+  "say_what_url": "Esta dirección exacta",
+  "say_what_site": "Todo {{site}}",
+  "say_what_prefix": "Lo que empiece con {{prefix}}",
+  "say_what_suffix": "Lo que termine con {{ending}}",
+  "say_what_contains": "Lo que contenga {{piece}}",
+  "say_what_file_type": "Todo archivo .{{extension}}",
+  "say_what_from_app": "Todo lo que llegue desde {{app}}",
+  "say_what_file_type_from_app": "Todo archivo .{{extension}} que llegue desde {{app}}"
 }

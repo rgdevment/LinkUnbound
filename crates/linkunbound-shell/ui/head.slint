@@ -1,134 +1,166 @@
-import { Reach } from "contract.slint";
-import { Palette, Measures } from "tokens.slint";
-import { Grip, MaskButton, CopyMark, CloseMark } from "parts.slint";
+import { Reach, Sentence } from "contract.slint";
+import { Palette, Measures, Words } from "tokens.slint";
+import { Grip, MaskButton, CopyMark, CloseMark, KeyCap } from "parts.slint";
 
-export component Tools inherits HorizontalLayout {
+// The three buttons of the header. Pointed at, each says what it does and the key that does it.
+export component Tools inherits Rectangle {
     width: Measures.tools-width;
+    height: 28px;
     in property <bool> private-on;
     in property <string> private-label;
     in property <bool> copied;
     in property <string> copy-label;
     in property <string> close-label;
+    // At the foot of the window, what a button says goes over it.
+    in property <bool> says-above;
     callback toggle-private();
     callback copy();
     callback close();
-    spacing: 2px;
-    MaskButton {
-        on: root.private-on;
-        label: root.private-label;
-        pressed => { root.toggle-private(); }
-    }
-    CopyMark {
-        label: root.copy-label;
-        done: root.copied;
-        pressed => { root.copy(); }
-    }
-    Rectangle {
-        width: 9px;
+    property <string> said: mask.pointed ? mask.label + " · " + mask.shortcut
+        : copier.pointed ? copier.label + " · " + copier.shortcut
+        : closer.pointed ? closer.label + " · " + closer.shortcut : "";
+    HorizontalLayout {
+        spacing: 2px;
+        mask := MaskButton {
+            on: root.private-on;
+            label: root.private-label;
+            shortcut: Words.shift-key;
+            pressed => { root.toggle-private(); }
+        }
+        copier := CopyMark {
+            label: root.copy-label;
+            shortcut: Words.copy-key;
+            done: root.copied;
+            pressed => { root.copy(); }
+        }
         Rectangle {
-            x: 4px;
-            y: (parent.height - self.height) / 2;
-            width: 1px;
-            height: 16px;
-            background: Palette.hair;
+            width: 9px;
+            Rectangle {
+                x: 4px;
+                y: (parent.height - self.height) / 2;
+                width: 1px;
+                height: 16px;
+                background: Palette.hair;
+            }
+        }
+        closer := CloseMark {
+            label: root.close-label;
+            shortcut: "Esc";
+            pressed => { root.close(); }
         }
     }
-    CloseMark {
-        label: root.close-label;
-        pressed => { root.close(); }
+    if root.said != "": tip := Rectangle {
+        x: root.width - self.width;
+        y: root.says-above ? -self.height - 5px : root.height + 5px;
+        width: tip-said.preferred-width + 16px;
+        height: tip-said.preferred-height + 8px;
+        border-radius: Measures.r-ctl;
+        background: Palette.ink;
+        tip-said := Text {
+            text: root.said;
+            font-size: Measures.text-small;
+            color: Palette.ground;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            width: 100%;
+            height: 100%;
+        }
     }
 }
 
 // How tall the header and the footer stand, read by the sheet so the two never drift apart.
 export global HeadRoom {
-    // The capsule's own height, the same in every header.
-    out property <length> capsule: 32px * Measures.grow;
-    // Classic and the looks drawn as it: the capsule and the tools on one line.
+    // The address in two lines, and the tools beside it.
     out property <length> address: 56px * Measures.grow;
-    // Tabear and Tiles: the question, and the capsule under it.
+    // Tabear: the question, and the address under it.
     out property <length> ask: 104px * Measures.grow;
-    // «Recordar»: its label over the segmented track.
+    // «Recordar»: what the choice is about to do, over the segmented track.
     out property <length> foot: 74px * Measures.grow;
     out property <length> track: 32px * Measures.grow;
+    // The keys that Keys lists under it.
+    out property <length> hints: 30px * Measures.grow;
 }
 
-// The address in a capsule, with one line at its far end: where the link came from, that it
-// opens privately, or what went wrong, which wins over the other two.
-export component Capsule inherits Rectangle {
-    in property <string> host;
+// Where the link goes, in two lines. The domain is what stands out: what surrounds it is dimmer
+// and gives way first. Under it the path, which is cut before the origin at its end; a problem
+// takes the whole line.
+export component Address inherits VerticalLayout {
+    in property <string> before;
+    in property <string> domain;
+    in property <string> after;
     in property <string> trail;
     in property <string> line;
     in property <brush> line-color;
-    // Said with weight: the private window or a problem; where it came from stays plain.
+    // The private window or a problem keep their own colour; an origin is plain.
     in property <bool> loud;
-    // The most the line at the end may take: each header knows how much room it has.
-    in property <length> line-most: 120px * Measures.grow;
-    height: HeadRoom.capsule;
-    // A full capsule where the system rounds its controls, the control's corner where it squares them.
-    border-radius: Measures.r-ctl >= 8px ? self.height / 2 : Measures.r-ctl;
-    background: Palette.fill;
-    border-width: Palette.contrast ? 1px : 0px;
-    border-color: Palette.row-edge;
-
+    in property <bool> wrong;
+    in property <bool> centered;
+    in property <length> size: Measures.text-host;
+    // The most a line may take.
+    in property <length> room;
+    // Rounding at fractional scales can shave the exact width and elide the last letter.
+    property <length> slack: 1px;
+    alignment: center;
     HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 12px;
-        spacing: 7px;
-        Rectangle {
-            width: 14px;
+        alignment: root.centered ? center : start;
+        if root.before != "": Text {
+            text: root.before;
+            font-size: root.size;
+            font-weight: Measures.weight-strong;
+            color: Palette.dim;
             horizontal-stretch: 0;
-            Path {
-                y: (parent.height - self.height) / 2;
-                width: 14px;
-                height: 14px;
-                viewbox-width: 16;
-                viewbox-height: 16;
-                stroke: Palette.faint;
-                stroke-width: 1.3px;
-                commands: "M 2 8 A 6 6 0 1 0 14 8 A 6 6 0 1 0 2 8 Z M 2 8 L 14 8 M 8 2 C 10 4 10 12 8 14 M 8 2 C 6 4 6 12 8 14";
-            }
+            overflow: elide;
         }
-        HorizontalLayout {
-            horizontal-stretch: 1;
-            Text {
-                text: root.host;
-                font-size: Measures.text-body;
-                font-weight: Measures.weight-strong;
-                color: Palette.ink;
-                vertical-alignment: center;
-                horizontal-stretch: 0;
-                overflow: elide;
-            }
-            Text {
-                text: root.trail;
-                font-size: Measures.text-body;
-                color: Palette.dim;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-                overflow: elide;
-            }
+        domain-said := Text {
+            text: root.domain;
+            font-size: root.size;
+            font-weight: Measures.weight-heavy;
+            color: Palette.ink;
+            min-width: min(self.preferred-width + root.slack, root.room);
+            horizontal-stretch: 0;
+            overflow: elide;
         }
-        // The origin names any app, so it never takes the host's room.
-        if root.line != "": Text {
+        if root.after != "": Text {
+            text: root.after;
+            font-size: root.size;
+            font-weight: Measures.weight-strong;
+            color: Palette.dim;
+            horizontal-stretch: 0;
+            overflow: elide;
+        }
+    }
+    HorizontalLayout {
+        alignment: root.centered ? center : start;
+        spacing: 6px;
+        if root.trail != "" && !root.wrong: trail-said := Text {
+            text: root.trail;
+            font-size: Measures.text-small;
+            color: Palette.dim;
+            horizontal-stretch: 0;
+            overflow: elide;
+        }
+        if root.line != "": line-said := Text {
             text: root.line;
             font-size: Measures.text-small;
-            font-weight: root.loud ? Measures.weight-strong : Measures.weight-plain;
-            color: root.line-color;
-            vertical-alignment: center;
+            font-weight: Measures.weight-strong;
+            color: root.loud ? root.line-color : Palette.neutral-ink;
+            min-width: min(self.preferred-width + root.slack, root.room);
             horizontal-stretch: 0;
-            max-width: root.line-most;
             overflow: elide;
         }
     }
 }
 
-// Classic's header: the capsule, and the tools beside it.
+// The header of every look but Tabear and Compact: the address, and the tools beside it.
 export component AddressHead inherits Rectangle {
-    in property <string> host;
+    in property <string> before;
+    in property <string> domain;
+    in property <string> after;
     in property <string> trail;
     in property <string> line;
     in property <brush> line-color;
     in property <bool> loud;
+    in property <bool> wrong;
     in property <bool> private-on;
     in property <string> private-label;
     in property <bool> copied;
@@ -143,52 +175,45 @@ export component AddressHead inherits Rectangle {
     Grip {
         grabbed => { root.grabbed(); }
     }
-
-    HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 10px;
-        spacing: 8px;
-        alignment: stretch;
-        VerticalLayout {
-            alignment: center;
-            horizontal-stretch: 1;
-            Capsule {
-                host: root.host;
-                trail: root.trail;
-                line: root.line;
-                line-color: root.line-color;
-                loud: root.loud;
-                // Narrow beside the tools: the origin stays short, a problem or the private
-                // window may take more of the host's room.
-                line-most: (root.loud ? 180px : 120px) * Measures.grow;
-            }
-        }
-        VerticalLayout {
-            alignment: center;
-            horizontal-stretch: 0;
-            Tools {
-                height: 28px;
-                private-on: root.private-on;
-                private-label: root.private-label;
-                copied: root.copied;
-                copy-label: root.copy-label;
-                close-label: root.close-label;
-                toggle-private => { root.toggle-private(); }
-                copy => { root.copy(); }
-                close => { root.close(); }
-            }
-        }
+    Address {
+        x: 16px;
+        width: root.width - 16px - Measures.tools-width - 10px - 10px;
+        height: root.height;
+        room: self.width;
+        before: root.before;
+        domain: root.domain;
+        after: root.after;
+        trail: root.trail;
+        line: root.line;
+        line-color: root.line-color;
+        loud: root.loud;
+        wrong: root.wrong;
+    }
+    Tools {
+        x: root.width - 10px - self.width;
+        y: (root.height - self.height) / 2;
+        private-on: root.private-on;
+        private-label: root.private-label;
+        copied: root.copied;
+        copy-label: root.copy-label;
+        close-label: root.close-label;
+        toggle-private => { root.toggle-private(); }
+        copy => { root.copy(); }
+        close => { root.close(); }
     }
 }
 
-// The bear's header: it asks, and the capsule answers under the question.
+// The bear's header: it asks, small, and the address answers under the question.
 export component AskHead inherits Rectangle {
     in property <string> ask;
-    in property <string> host;
+    in property <string> before;
+    in property <string> domain;
+    in property <string> after;
     in property <string> trail;
     in property <string> line;
     in property <brush> line-color;
     in property <bool> loud;
+    in property <bool> wrong;
     in property <bool> private-on;
     in property <string> private-label;
     in property <bool> copied;
@@ -206,42 +231,40 @@ export component AskHead inherits Rectangle {
     }
 
     VerticalLayout {
-        padding-top: 26px;
-        padding-bottom: 14px;
+        padding-top: 22px;
         padding-left: 14px;
         padding-right: 14px;
-        spacing: 9px;
+        spacing: 1px;
         alignment: start;
         HorizontalLayout {
             padding-left: root.ask-margin - 14px;
             padding-right: root.ask-margin - 14px;
             Text {
                 text: root.ask;
-                font-size: Measures.text-title;
-                font-weight: Measures.weight-heavy;
-                color: root.private-on ? Palette.secret : Palette.ink;
+                font-size: Measures.text-body;
+                font-weight: root.private-on ? Measures.weight-strong : Measures.weight-plain;
+                color: root.private-on ? Palette.secret : Palette.dim;
                 horizontal-alignment: center;
                 overflow: elide;
             }
         }
-        // As wide as the address asks, never wider than the sheet.
-        HorizontalLayout {
-            alignment: center;
-            Capsule {
-                host: root.host;
-                trail: root.trail;
-                line: root.line;
-                line-color: root.line-color;
-                loud: root.loud;
-                // The sheet is wide under the question: the private sentence fits whole.
-                line-most: 260px * Measures.grow;
-            }
+        Address {
+            room: root.width - 28px;
+            centered: true;
+            size: Measures.text-domain;
+            before: root.before;
+            domain: root.domain;
+            after: root.after;
+            trail: root.trail;
+            line: root.line;
+            line-color: root.line-color;
+            loud: root.loud;
+            wrong: root.wrong;
         }
     }
     Tools {
         x: root.width - 8px - self.width;
         y: 9px;
-        height: 28px;
         private-on: root.private-on;
         private-label: root.private-label;
         copied: root.copied;
@@ -253,9 +276,48 @@ export component AskHead inherits Rectangle {
     }
 }
 
-// «Recordar»: the reaches in a segmented track, the rest behind «Más».
+// What the choice is about to do, said out loud by a screen reader each time it changes.
+export component SentenceLine inherits Rectangle {
+    in property <Sentence> said;
+    // What is read out: the sentence, or what the keys rest on when it is no destination.
+    in property <string> read-out;
+    in property <bool> keeps;
+    in property <bool> private-on;
+    in property <length> room;
+    height: 20px;
+    accessible-role: text;
+    accessible-label: root.read-out;
+    accessible-live-region: polite;
+    HorizontalLayout {
+        spacing: 8px;
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            alignment: start;
+            for piece in root.said.pieces: said-piece := Text {
+                accessible-role: none;
+                text: piece.text;
+                font-size: Measures.text-label;
+                font-weight: piece.strong ? Measures.weight-strong : Measures.weight-plain;
+                color: !piece.strong ? Palette.dim : !root.keeps ? Palette.ink : Palette.mark(root.private-on);
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+                min-width: piece.gives ? 0px : min(self.preferred-width + 1px, root.room * 0.6);
+                overflow: elide;
+            }
+        }
+        KeyCap { key: "Tab"; }
+    }
+}
+
+// «Recordar»: what it does in a sentence, and the reaches in a segmented track under it, the
+// rest behind «Más».
 export component RememberFoot inherits Rectangle {
+    in property <length> room;
     in property <string> label;
+    in property <Sentence> said;
+    in property <string> read-out;
+    in property <bool> keeps;
+    in property <bool> private-on;
     in property <[Reach]> reaches;
     in property <bool> has-more;
     in property <string> more-said;
@@ -269,29 +331,39 @@ export component RememberFoot inherits Rectangle {
     VerticalLayout {
         padding-left: 12px;
         padding-right: 12px;
-        padding-top: 10px;
-        padding-bottom: 12px;
-        spacing: 7px;
-        Text {
-            text: root.label;
-            font-size: Measures.text-note;
-            font-weight: Measures.weight-strong;
-            color: Palette.faint;
-            x: 3px;
+        padding-top: 8px;
+        padding-bottom: 10px;
+        spacing: 4px;
+        HorizontalLayout {
+            padding-left: 3px;
+            padding-right: 3px;
+            SentenceLine {
+                room: root.room;
+                said: root.said;
+                read-out: root.read-out;
+                keeps: root.keeps;
+                private-on: root.private-on;
+            }
         }
         Rectangle {
             height: HeadRoom.track;
             border-radius: Measures.r-ctl + 3px;
             background: Palette.track;
+            accessible-role: radio-group;
+            accessible-label: root.label;
             HorizontalLayout {
                 padding: 3px;
                 spacing: 2px;
-                for item in root.reaches: Rectangle {
+                for item in root.reaches: segment := Rectangle {
                     property <bool> on: item.index == root.reach-index;
+                    accessible-role: radio-button;
+                    accessible-label: item.label;
+                    accessible-checkable: true;
+                    accessible-checked: self.on;
+                    accessible-action-default => { root.picked(item.index); }
                     horizontal-stretch: 1;
                     border-radius: Measures.r-ctl;
-                    opacity: item.dead ? 0.4 : 1.0;
-                    background: self.on ? Palette.thumb : transparent;
+                    background: seg.pressed ? Palette.key-bg : (self.on ? Palette.thumb : transparent);
                     border-width: self.on && Palette.contrast ? 1px : 0px;
                     border-color: Palette.glow;
                     drop-shadow-blur: self.on ? 2px : 0px;
@@ -308,14 +380,18 @@ export component RememberFoot inherits Rectangle {
                         width: parent.width - 8px;
                     }
                     seg := TouchArea {
-                        enabled: !item.dead;
                         clicked => { root.picked(item.index); }
                     }
                 }
                 if root.has-more: Rectangle {
+                    accessible-role: button;
+                    accessible-label: root.more-said;
+                    accessible-expandable: true;
+                    accessible-expanded: root.more-open;
+                    accessible-action-default => { root.more(); }
                     horizontal-stretch: 1;
                     border-radius: Measures.r-ctl;
-                    background: root.more-holds ? Palette.thumb : transparent;
+                    background: opener.pressed ? Palette.key-bg : (root.more-holds ? Palette.thumb : transparent);
                     HorizontalLayout {
                         alignment: center;
                         spacing: 5px;

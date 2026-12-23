@@ -4,7 +4,7 @@
 
 use slint::{ComponentHandle, Model};
 
-use crate::{Listed, Look, Picker};
+use crate::{Listed, Look, Picker, at_the_top, edge_row, next_open_row};
 
 /// Where a row is drawn: the card or line it shares with its browser, and its place there,
 /// 0 for the browser's own and 1 on for the profiles it offers beside it.
@@ -165,13 +165,48 @@ pub fn steer(picker: &Picker) {
         let Some(window) = handle.upgrade() else {
             return -1;
         };
-        let cards: Vec<usize> = window
-            .get_rows()
-            .iter()
-            .map(|row| usize::try_from(row.card).unwrap_or(0))
-            .collect();
-        next_row(&cards, window.get_chosen_at(), by, by_card)
+        let (cards, open) = stops(&window);
+        next_open_row(&cards, &open, window.get_chosen_at(), by, by_card)
     });
+    let handle = picker.as_weak();
+    picker.on_edge_row(move |last| {
+        let Some(window) = handle.upgrade() else {
+            return -1;
+        };
+        let (_, mut open) = stops(&window);
+        open.truncate(window.get_rows().row_count());
+        edge_row(&open, last, window.get_chosen_at())
+    });
+    let handle = picker.as_weak();
+    picker.on_at_the_top(move |across| {
+        let Some(window) = handle.upgrade() else {
+            return false;
+        };
+        let (cards, open) = stops(&window);
+        let across = usize::try_from(across).unwrap_or(0);
+        at_the_top(&cards, &open, window.get_chosen_at(), across)
+    });
+}
+
+/// Where the keys may land: each row on its card, and whether it can be chosen now. The card to
+/// add a browser comes last, where it is drawn.
+fn stops(window: &Picker) -> (Vec<usize>, Vec<bool>) {
+    let private = window.get_private_on();
+    let (mut cards, mut open): (Vec<usize>, Vec<bool>) = window
+        .get_rows()
+        .iter()
+        .map(|row| {
+            (
+                usize::try_from(row.card).unwrap_or(0),
+                !private || row.can_private,
+            )
+        })
+        .unzip();
+    if window.get_can_add() {
+        cards.push(cards.last().map_or(0, |card| card + 1));
+        open.push(true);
+    }
+    (cards, open)
 }
 
 #[cfg(test)]
@@ -429,19 +464,26 @@ mod tests {
     }
 
     #[test]
-    fn keys_waits_with_its_first_row_chosen_and_the_others_with_none() {
+    fn every_look_waits_with_its_first_row_chosen_and_none_without_rows() {
         let window = picker();
         let words = english();
         let rows = catalogue();
-        window.set_look(Look::Keys);
-        dress(&window, &words, "https://example.com", None, &rows);
-        assert_eq!(window.get_chosen_at(), 0);
-        window.set_look(Look::Bear);
-        dress(&window, &words, "https://example.com", None, &rows);
-        assert_eq!(window.get_chosen_at(), -1);
-        window.set_look(Look::Keys);
-        dress(&window, &words, "https://example.com", None, &[]);
-        assert_eq!(window.get_chosen_at(), -1);
+        for look in [
+            Look::Bear,
+            Look::List,
+            Look::Tiles,
+            Look::Compact,
+            Look::Keys,
+            Look::Text,
+            Look::Orbit,
+        ] {
+            window.set_look(look);
+            window.set_chosen_at(3);
+            dress(&window, &words, "https://example.com", None, &rows);
+            assert_eq!(window.get_chosen_at(), 0, "{look:?}");
+            dress(&window, &words, "https://example.com", None, &[]);
+            assert_eq!(window.get_chosen_at(), -1, "{look:?} with nothing to offer");
+        }
     }
 
     #[test]
@@ -566,22 +608,20 @@ mod tests {
     }
 
     #[test]
-    fn the_keys_sheet_is_as_tall_as_the_list_for_the_same_rows() {
+    fn the_keys_sheet_is_the_list_with_its_shortcuts_under_it() {
         let rows = catalogue();
         let keys = sheet(Look::Keys, false, &rows);
         let list = sheet(Look::List, false, &rows);
         near(
             keys.get_wanted_height(),
-            list.get_wanted_height(),
+            list.get_wanted_height() + 30.0,
             "Keys against the list",
         );
         near(
             keys.get_wanted_height(),
-            56.0 + 1.0 + (6.0 * 45.0 + 11.0) + 1.0 + 74.0,
+            56.0 + 1.0 + (6.0 * 45.0 + 11.0) + 1.0 + 104.0,
             "six rows",
         );
-        assert_eq!(keys.get_chosen_at(), 0);
-        assert_eq!(list.get_chosen_at(), -1);
     }
 
     #[test]
@@ -600,12 +640,12 @@ mod tests {
         );
         near(
             apart.get_wanted_height(),
-            104.0 + 1.0 + crate::baselines::tiles_body(1.0, 52.0, 3, 0) + 1.0 + 74.0,
+            56.0 + 1.0 + crate::baselines::tiles_body(1.0, 52.0, 3, 0) + 1.0 + 74.0,
             "one line of tiles",
         );
         near(
             together.get_wanted_height(),
-            104.0 + 1.0 + crate::baselines::tiles_body(1.0, 52.0, 2, 1) + 1.0 + 74.0,
+            56.0 + 1.0 + crate::baselines::tiles_body(1.0, 52.0, 2, 1) + 1.0 + 74.0,
             "one line of two tiles, the first with badges",
         );
     }

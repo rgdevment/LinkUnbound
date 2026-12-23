@@ -2,6 +2,7 @@
 
 slint::include_modules!();
 
+mod address;
 pub mod apps_seen;
 pub mod font;
 mod groups;
@@ -15,9 +16,11 @@ pub mod place;
 pub mod platform;
 mod reach;
 mod row;
+mod sentence;
 pub mod settings_start;
 pub mod shortcut;
 pub mod single;
+mod steps;
 pub mod tray;
 pub mod units;
 pub mod waking;
@@ -29,6 +32,7 @@ pub use groups::{Lines, Spot, browsers, grouped, next_row, places, spots, steer}
 pub use orbit::drawn_look;
 pub use reach::{IN_THE_ROW, Reaches, Said, in_the_row, next_live, reaches};
 pub use row::{Listed, destinations, short_name};
+pub use steps::{at_the_top, edge_row, next_open_row};
 
 use linkunbound_core::update::{Looked, Progress, ShopSaid, how_it_installs};
 use linkunbound_core::{Strings, host_of, local_file_parts, looks_unresolved, site_of};
@@ -257,6 +261,7 @@ pub fn show_rows(window: &Picker, rows: &[Listed]) {
             card: i32::try_from(spot.card).unwrap_or(i32::MAX),
             slot: i32::try_from(spot.slot).unwrap_or(i32::MAX),
             line_tall: lines.holds_tall(*spot),
+            is_app: opener::is_app(&row.browser_id),
         })
         .collect();
     window.set_grouped(together);
@@ -286,6 +291,10 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
     let matched = host_of(url).unwrap_or_else(|| host.clone());
     let site = site_of(&matched);
 
+    let (before, domain, after) = address::around_the_domain(url, &host);
+    window.set_host_before(before.into());
+    window.set_domain(domain.into());
+    window.set_host_after(after.into());
     window.set_host(host.clone().into());
     window.set_trail(trail.into());
     window.set_source_line(
@@ -297,24 +306,34 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
     window.set_remember_label(words.picker_remember.into());
     window.set_private_label(words.picker_private.into());
     window.set_private_line(words.picker_private_short.into());
-    window
-        .global::<Words>()
-        .set_more_profiles(words.picker_more_profiles.into());
+    let said = window.global::<Words>();
+    said.set_more_profiles(words.picker_more_profiles.into());
+    said.set_shift_key(words.picker_key_shift.into());
+    said.set_copy_key(
+        if window.get_on_mac() {
+            "⌘ C"
+        } else {
+            "Ctrl C"
+        }
+        .into(),
+    );
     window.set_remember_short(words.picker_remember_short.into());
     window.set_ask(words.picker_ask.into());
     window.set_ask_private(words.picker_ask_private.into());
     window.set_motto(words.picker_motto.into());
     window.set_add(words.picker_add.into());
     window.set_add_more(words.picker_add_more.into());
-    // Keys is typed at: its first row waits chosen, for Enter alone to open it.
-    let typed_at = window.get_look() == Look::Keys && !rows.is_empty();
-    window.set_chosen_at(if typed_at { 0 } else { -1 });
+    // The first destination waits chosen, for Enter alone to open it.
+    window.set_chosen_at(if rows.is_empty() { -1 } else { 0 });
+    window.set_strip_at(-1);
+    window.set_cards_listing(-1);
+    window.invoke_forget_the_pointer();
+    sentence::follow(window, *words);
     window.set_preview(false);
     window.set_copy_label(words.picker_copy.into());
     window.set_close_label(words.picker_close.into());
     window.set_hint_move(words.picker_hint_move.into());
     window.set_hint_open(words.picker_hint_open.into());
-    window.set_hint_remember(words.picker_hint_remember.into());
     window.set_hint_private(words.picker_hint_private.into());
     window.set_hint_close(words.picker_hint_close.into());
     window.set_update_later(words.update_later.into());
@@ -340,13 +359,15 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
     let said = reaches(words, url, &matched, &site, source);
     let all: Vec<Reach> = said
         .into_iter()
-        .enumerate()
-        .map(|(at, one)| Reach {
+        .zip(0..)
+        .map(|(one, at)| Reach {
             label: one.label.into(),
             full: one.full.into(),
             keeps: one.keeps,
             dead: one.dead,
-            index: i32::try_from(at).unwrap_or(0),
+            index: at,
+            covers: sentence::covers(words, Reaches::at(at), url, &matched, &site, source).into(),
+            covers_for_app: sentence::covers_for_app(words, Reaches::at(at), url, source).into(),
         })
         .collect();
     window.set_all_reaches(Rc::new(slint::VecModel::from(all.clone())).into());
@@ -384,14 +405,18 @@ pub fn dress(window: &Picker, words: &Strings, url: &str, source: Option<&str>, 
 
     let rest: Vec<Reach> = all
         .into_iter()
-        .filter(|one| !in_the_row(one.index))
+        .filter(|one| !in_the_row(one.index) && !one.dead)
         .collect();
+    // Measured with the dead ones, so the sheet keeps its width; drawn without them.
+    let row: Vec<Reach> = row.into_iter().filter(|one| !one.dead).collect();
     window.set_reaches(Rc::new(slint::VecModel::from(row)).into());
     window.set_reaches_more(Rc::new(slint::VecModel::from(rest)).into());
 }
 
 #[cfg(test)]
 mod baselines;
+#[cfg(test)]
+mod keyboard;
 
 #[cfg(test)]
 mod tests {
@@ -516,7 +541,7 @@ mod tests {
                 "no browser here has a second profile"
             );
             let tall = 0;
-            let wanted = 104.0
+            let wanted = 56.0
                 + 1.0
                 + crate::baselines::tiles_body(1.0, 52.0, window.get_places() as usize, tall)
                 + 1.0
@@ -942,7 +967,7 @@ mod tests {
         let row = window.get_reaches();
         let menu = window.get_reaches_more();
         assert_eq!(row.row_count(), 4);
-        assert_eq!(menu.row_count(), 4);
+        assert_eq!(menu.row_count(), 2, "what this link cannot do is not drawn");
         let order: Vec<i32> = row.iter().map(|one| one.index).collect();
         assert_eq!(
             order,
@@ -965,8 +990,6 @@ mod tests {
                 (2, words.reach_subdomain.to_owned()),
                 (3, words.reach_site.to_owned()),
                 (4, words.reach_prefix("docs.google.com/a")),
-                (5, words.reach_suffix("")),
-                (6, words.reach_contains("")),
                 (7, "Desde ms-teams".to_owned()),
             ],
             "every reach kept the number Reaches::at reads"
@@ -1051,8 +1074,8 @@ mod tests {
         assert_eq!(offered.row_data(0).expect("first").label, words.reach_once);
         assert_eq!(
             window.get_reaches_more().row_count(),
-            3,
-            "the prefix, ending and piece reaches, but no origin reach without an origin"
+            1,
+            "the prefix reach, but no origin reach without an origin"
         );
         assert_eq!(window.get_problem(), "", "an ordinary link raises nothing");
         assert_eq!(window.get_source_line(), "");
@@ -1063,10 +1086,16 @@ mod tests {
             "it names the app: {}",
             window.get_source_line()
         );
+        let drawn: Vec<i32> = window
+            .get_reaches()
+            .iter()
+            .chain(window.get_reaches_more().iter())
+            .map(|one| one.index)
+            .collect();
         assert_eq!(
-            window.get_reaches().row_count() + window.get_reaches_more().row_count(),
-            8,
-            "the origin reach joins the ones behind the opener"
+            drawn,
+            [0, 3, 1, 4, 7],
+            "no subdomain where there is none, and the origin behind the opener"
         );
 
         dress(

@@ -18,6 +18,8 @@ export struct Destination {
     card: int,
     slot: int,
     line-tall: bool,
+    // An app: whatever the reach, it is remembered for the document's type alone.
+    is-app: bool,
 }
 
 export struct Reach {
@@ -26,6 +28,20 @@ export struct Reach {
     keeps: bool,
     dead: bool,
     index: int,
+    covers: string,
+    covers-for-app: string,
+}
+
+// A sentence in pieces: the names weigh more, and the piece that gives is cut before the others.
+export struct Piece {
+    text: string,
+    strong: bool,
+    gives: bool,
+}
+
+export struct Sentence {
+    pieces: [Piece],
+    whole: string,
 }
 
 export enum Look { list, tiles, compact, bear, keys, orbit, text }

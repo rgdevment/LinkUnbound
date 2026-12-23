@@ -1,16 +1,18 @@
 import { Destination } from "../contract.slint";
 import { Palette, Measures, Words } from "../tokens.slint";
-import { KeyCap } from "../parts.slint";
+import { KeyCap, Aim } from "../parts.slint";
 
 // A key centred on its line, so it sits by its word whatever the line measures.
 component Key inherits Rectangle {
     in property <string> key;
     in property <bool> lit;
+    in property <bool> secret;
     width: cap.width;
     cap := KeyCap {
         y: (parent.height - self.height) / 2;
         key: root.key;
         lit: root.lit;
+        secret: root.secret;
     }
 }
 
@@ -21,27 +23,31 @@ component Word inherits Rectangle {
     in property <string> said;
     in property <bool> chosen;
     in property <bool> greyed;
+    in property <bool> secret;
+    in property <int> at;
     callback open();
-    callback hovered(bool);
-    property <bool> lit: touch.has-hover || root.chosen;
-    property <bool> marked: self.lit && !self.greyed && Palette.contrast;
+    callback pointed(length, length);
     width: words.preferred-width;
     height: 30px * Measures.grow;
     border-radius: Measures.r-ctl;
-    background: self.lit && !self.greyed ? Palette.brand-soft : transparent;
-    border-width: self.marked ? 1.5px : 0px;
-    border-color: Palette.brand;
-    accessible-role: button;
+    background: touch.held ? Palette.mark(root.secret) : (self.chosen && !self.greyed ? Palette.mark-soft(root.secret) : transparent);
+    border-width: self.chosen ? Measures.ring : 0px;
+    border-color: Palette.mark(root.secret);
+    accessible-role: list-item;
     accessible-label: root.said;
+    accessible-enabled: !root.greyed;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.chosen;
+    accessible-item-index: root.at;
     accessible-action-default => {
         if !root.greyed {
             root.open();
         }
     }
-    touch := TouchArea {
-        enabled: !root.greyed;
+    touch := Aim {
+        barred: root.greyed;
         clicked => { root.open(); }
-        changed has-hover => { root.hovered(self.has-hover); }
+        aimed(x, y) => { root.pointed(x, y); }
     }
     words := HorizontalLayout {
         padding-left: 7px;
@@ -52,12 +58,13 @@ component Word inherits Rectangle {
             max-width: 160px * Measures.grow;
             overflow: elide;
             font-size: Measures.text-body;
-            color: root.lit && !root.greyed ? Palette.ink : Palette.dim;
+            color: touch.held ? Palette.mark-ink(root.secret) : (root.chosen && !root.greyed ? Palette.ink : Palette.dim);
             vertical-alignment: center;
         }
         Key {
             key: root.key;
             lit: root.chosen && !root.greyed;
+            secret: root.secret;
         }
     }
 }
@@ -70,11 +77,14 @@ export component TextLook inherits Rectangle {
     in property <[Destination]> rows;
     in property <bool> private-on;
     in property <int> chosen-at;
+    // Whether the lines scroll to the chosen one: not when the pointer chose it.
+    in property <bool> follow;
     in property <length> room;
     // Apart, every profile is a line of its own.
     in property <bool> grouped: false;
     callback open(int);
-    callback hovered(int);
+    callback pointed(int, length, length);
+    accessible-role: AccessibleRole.list;
 
     // The first row of the browser whose «+N» was pressed; -1 when every line is folded.
     property <int> spread-at: -1;
@@ -94,7 +104,10 @@ export component TextLook inherits Rectangle {
     }
     // A row taller than the window shows its top.
     function bring(top: length, tall: length) {
-        list.content-y = clamp(list.content-y, min(-top, root.room - (top + tall + 6px)), -top);
+        if (!root.follow) {
+            return;
+        }
+        list.content-y = max(-top, min(list.content-y, root.room - (top + tall + 6px)));
     }
 
     list := Flickable {
@@ -123,7 +136,7 @@ export component TextLook inherits Rectangle {
                     : self.own >= 2 && self.head-wide + self.first-wide + self.second-wide + self.more-wide <= self.line-wide ? 2
                     : self.head-wide + self.first-wide + self.more-wide <= self.line-wide ? 1 : 0;
                 property <int> kept: self.own - self.worded;
-                property <bool> spread: self.kept > 0 && (root.spread-at == i || (root.chosen-at > i + self.worded && root.chosen-at <= self.last));
+                property <bool> spread: self.kept > 0 && root.spread-at == i;
                 property <bool> greyed: root.private-on && !item.can-private;
                 // Where the chosen row sits in the line: on the line itself, or on a spread one.
                 property <bool> chosen-below: root.chosen-at > i + self.worded && root.chosen-at <= self.last;
@@ -134,7 +147,11 @@ export component TextLook inherits Rectangle {
                         root.bring(self.y + self.chosen-top, self.chosen-tall);
                     }
                 }
+                // It stays spread once the choice leaves, so nothing moves under the pointer.
                 changed chosen-top => {
+                    if self.chosen-below {
+                        root.spread-at = i;
+                    }
                     if self.holds-chosen {
                         root.bring(self.y + self.chosen-top, self.chosen-tall);
                     }
@@ -165,30 +182,35 @@ export component TextLook inherits Rectangle {
                     }
                 }
                 if opens: line-box := Rectangle {
-                    property <bool> lit: touch.has-hover || i == root.chosen-at;
-                    property <bool> marked: self.lit && !greyed && Palette.contrast;
+                    property <bool> chosen: i == root.chosen-at;
                     height: root.line;
                     border-radius: Measures.r-ctl;
-                    background: self.marked || (self.lit && !greyed) ? Palette.brand-soft : transparent;
-                    border-width: self.marked ? 1.5px : (Palette.contrast ? 1px : 0px);
-                    border-color: self.marked ? Palette.brand : Palette.row-edge;
+                    background: self.chosen && !greyed ? Palette.mark-soft(root.private-on) : transparent;
+                    border-width: holds-chosen ? Measures.ring : (Palette.contrast ? 1px : 0px);
+                    border-color: holds-chosen ? Palette.mark(root.private-on) : Palette.row-edge;
                     opacity: greyed ? 0.45 : 1.0;
                     HorizontalLayout {
                         spacing: 4px;
                         // The browser's own row: its name, the profile it opens with and its key.
                         Rectangle {
                             width: head.preferred-width;
-                            accessible-role: button;
+                            border-radius: Measures.r-ctl;
+                            background: touch.held ? Palette.mark(root.private-on) : transparent;
+                            accessible-role: list-item;
                             accessible-label: item.under != "" ? item.title + " · " + item.under : item.title;
+                            accessible-enabled: !greyed;
+                            accessible-item-selectable: true;
+                            accessible-item-selected: i == root.chosen-at;
+                            accessible-item-index: i;
                             accessible-action-default => {
                                 if !greyed {
                                     root.open(i);
                                 }
                             }
-                            touch := TouchArea {
-                                enabled: !greyed;
+                            touch := Aim {
+                                barred: greyed;
                                 clicked => { root.open(i); }
-                                changed has-hover => { root.hovered(self.has-hover ? i : -1); }
+                                aimed(x, y) => { root.pointed(i, x, y); }
                             }
                             head := HorizontalLayout {
                                 padding-left: 8px;
@@ -200,7 +222,7 @@ export component TextLook inherits Rectangle {
                                     max-width: 180px * Measures.grow;
                                     font-size: Measures.text-name;
                                     font-weight: Measures.weight-heavy;
-                                    color: Palette.ink;
+                                    color: touch.held ? Palette.mark-ink(root.private-on) : Palette.ink;
                                     vertical-alignment: center;
                                     overflow: elide;
                                 }
@@ -208,13 +230,14 @@ export component TextLook inherits Rectangle {
                                     text: item.under;
                                     max-width: 140px * Measures.grow;
                                     font-size: Measures.text-body;
-                                    color: Palette.dim;
+                                    color: touch.held ? Palette.mark-ink(root.private-on) : Palette.dim;
                                     vertical-alignment: center;
                                     overflow: elide;
                                 }
                                 Key {
                                     key: item.key;
-                                    lit: i == root.chosen-at && !greyed;
+                                    lit: (i == root.chosen-at || touch.held) && !greyed;
+                                    secret: root.private-on;
                                 }
                             }
                         }
@@ -225,15 +248,17 @@ export component TextLook inherits Rectangle {
                             said: root.rows[i + 1 + j].under != "" ? root.rows[i + 1 + j].title + " · " + root.rows[i + 1 + j].under : root.rows[i + 1 + j].title;
                             chosen: root.chosen-at == i + 1 + j;
                             greyed: greyed;
+                            secret: root.private-on;
+                            at: i + 1 + j;
                             open => { root.open(i + 1 + j); }
-                            hovered(on) => { root.hovered(on ? i + 1 + j : -1); }
+                            pointed(x, y) => { root.pointed(i + 1 + j, x, y); }
                         }
                         if kept > 0: kept-box := Rectangle {
                             y: (parent.height - self.height) / 2;
                             width: more.preferred-width + 16px;
                             height: 30px * Measures.grow;
                             border-radius: Measures.r-ctl;
-                            background: more-touch.has-hover && !greyed ? Palette.brand-soft : transparent;
+                            background: more-touch.pressed ? Palette.key-bg : (more-touch.has-hover && !greyed ? Palette.brand-soft : transparent);
                             accessible-role: button;
                             accessible-label: (item.short != "" ? item.short : item.name) + " +" + kept + " " + Words.more-profiles;
                             accessible-action-default => {
@@ -274,8 +299,10 @@ export component TextLook inherits Rectangle {
                             said: root.rows[i + 1 + worded + j].under != "" ? root.rows[i + 1 + worded + j].title + " · " + root.rows[i + 1 + worded + j].under : root.rows[i + 1 + worded + j].title;
                             chosen: root.chosen-at == i + 1 + worded + j;
                             greyed: greyed;
+                            secret: root.private-on;
+                            at: i + 1 + worded + j;
                             open => { root.open(i + 1 + worded + j); }
-                            hovered(on) => { root.hovered(on ? i + 1 + worded + j : -1); }
+                            pointed(x, y) => { root.pointed(i + 1 + worded + j, x, y); }
                         }
                         Rectangle {
                             horizontal-stretch: 1;
