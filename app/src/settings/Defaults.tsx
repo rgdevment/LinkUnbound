@@ -496,25 +496,25 @@ function Known({
       {/* Only Windows reports Edge: the channel the notice is about exists nowhere else. */}
       {state.edge_installed && <TeamsAndOutlook />}
 
-      {givesBack && (
-        <div>
-          <Button small onClick={() => setLeaving(true)}>
-            {t("unregisterTitle")}
-          </Button>
-        </div>
-      )}
-      {givesBack && leaving && (
-        <ConfirmDialog
-          title={t("unregisterTitle")}
-          body={t("unregisterBody")}
-          go={t("unregisterGo")}
-          onConfirm={() => {
-            setLeaving(false);
-            change("system_set_registered", false);
-          }}
-          onCancel={() => setLeaving(false)}
-        />
-      )}
+      {givesBack &&
+        (leaving ? (
+          <ConfirmDialog
+            title={t("unregisterTitle")}
+            body={t("unregisterBody")}
+            go={t("unregisterGo")}
+            onConfirm={() => {
+              setLeaving(false);
+              change("system_set_registered", false);
+            }}
+            onCancel={() => setLeaving(false)}
+          />
+        ) : (
+          <div>
+            <Button small onClick={() => setLeaving(true)}>
+              {t("unregisterTitle")}
+            </Button>
+          </div>
+        ))}
     </>
   );
 }

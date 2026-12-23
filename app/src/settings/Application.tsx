@@ -142,8 +142,6 @@ function ShortcutLine({
           disabled={waits === "unsupported"}
           onKeyDown={(e) => {
             if (!capturing) return;
-            // Alone, Tab goes on to the next control, and leaving the button ends the capture.
-            if (e.key === "Tab" && !(e.ctrlKey || e.altKey || e.metaKey)) return;
             e.preventDefault();
             if (e.key === "Escape") {
               setCapturing(false);
