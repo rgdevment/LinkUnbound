@@ -431,8 +431,13 @@ function SourceLine({
 }) {
   const t = useWords();
   const [draft, setDraft] = useState(kept);
+  const [seen, setSeen] = useState(kept);
   const field = useRef<HTMLInputElement>(null);
-  useEffect(() => setDraft(kept), [kept]);
+  // Not in an effect: it would run after the first keystroke and undo it.
+  if (seen !== kept) {
+    setSeen(kept);
+    setDraft(kept);
+  }
   const changed = draft.trim() !== kept;
   return (
     <Line title={t("sourceTitle")} note={t("sourceNote")} refusal={refusal}>
