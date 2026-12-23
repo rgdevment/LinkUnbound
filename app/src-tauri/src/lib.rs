@@ -1,6 +1,7 @@
 mod about;
 mod appearance;
 mod apps;
+mod attempt;
 mod bundle;
 mod channel;
 mod editing;
@@ -513,23 +514,16 @@ async fn update_install(app: AppHandle, busy: tauri::State<'_, Updating>) -> Res
 /// restarts as itself, an errand brings the resident back and goes away.
 async fn install(app: AppHandle, from_the_window: bool) -> Result<(), String> {
     let dir = folders::own_dir();
-    let started = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let outcome = install_from(app, &dir, from_the_window, &started).await;
-    // Only an install this process began is this process's to declare dead: a refusal before
-    // that — busy, gone, not here — is about somebody else's, still under way.
-    if outcome.is_err() && started.load(std::sync::atomic::Ordering::Acquire) {
-        let mut said = update::progress(&dir).unwrap_or_default();
-        said.stage = "failed".to_owned();
-        update::tell(&dir, &said);
-    }
-    outcome
+    let tried = std::sync::OnceLock::new();
+    let outcome = install_from(app, &dir, from_the_window, &tried).await;
+    attempt::told_if_it_failed(&dir, tried.get().map(String::as_str), outcome)
 }
 
 async fn install_from(
     app: AppHandle,
     dir: &std::path::Path,
     from_the_window: bool,
-    started: &std::sync::atomic::AtomicBool,
+    tried: &std::sync::OnceLock<String>,
 ) -> Result<(), String> {
     if !Current::OFFERS_RELEASES {
         return Err("updateNotHere".to_owned());
@@ -575,9 +569,9 @@ async fn install_from(
         );
     };
     progress("starting", 0);
-    started.store(true, std::sync::atomic::Ordering::Release);
+    let _ = tried.set(want.clone());
 
-    let update = channel::vouched_offer(&app, &want).await?;
+    let update = channel::vouched_offer(&app, &want, || progress("starting", 0)).await?;
 
     let Some(mut update) = update else {
         return Err(moved_on(dir, kept, looked.candidates).await);
@@ -604,6 +598,8 @@ async fn install_from(
         // again, on the new version, to be told there is nothing left to take.
         update = update.restart_after_install(false);
     }
+    // The sources may have taken a while, and the first byte may too.
+    progress("starting", 0);
     let bytes = update
         .download(
             move |chunk, whole| {
