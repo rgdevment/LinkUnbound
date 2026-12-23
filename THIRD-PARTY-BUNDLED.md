@@ -13,13 +13,13 @@ also under About → Licence texts.
 
 | Package | Version | Licence |
 | --- | --- | --- |
-| `@tauri-apps/api` | 2.11.1 | Apache-2.0 OR MIT |
+| `@tauri-apps/api` | 2.13.0 | Apache-2.0 OR MIT |
 | `@tauri-apps/plugin-opener` | 2.5.5 | MIT OR Apache-2.0 |
 | `react` | 19.3.1 | MIT |
 | `react-dom` | 19.3.1 | MIT |
 | `scheduler` | 0.28.0 | MIT |
 
-## In the core (371 crates)
+## In the core (369 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ also under About → Licence texts.
 | `deranged` | 0.5.9 | MIT OR Apache-2.0 |
 | `derive_more` | 2.1.1 | MIT |
 | `dirs-sys` | 0.5.0 | MIT OR Apache-2.0 |
-| `dirs` | 6.0.0 | MIT OR Apache-2.0 |
+| `dirs` | 7.0.0 | MIT OR Apache-2.0 |
 | `dispatch` | 0.2.0 | MIT |
 | `dispatch2` | 0.3.1 | Zlib OR Apache-2.0 OR MIT |
 | `dpi` | 0.1.2 | Apache-2.0 AND MIT |
@@ -111,7 +111,6 @@ also under About → Licence texts.
 | `futures-util` | 0.3.34 | MIT OR Apache-2.0 |
 | `getrandom` | 0.2.17 | MIT OR Apache-2.0 |
 | `getrandom` | 0.3.4 | MIT OR Apache-2.0 |
-| `getrandom` | 0.4.4 | MIT OR Apache-2.0 |
 | `gif` | 0.14.2 | MIT OR Apache-2.0 |
 | `gimli` | 0.34.1 | MIT OR Apache-2.0 |
 | `glob` | 0.3.4 | MIT OR Apache-2.0 |
@@ -120,7 +119,6 @@ also under About → Licence texts.
 | `harfrust` | 0.12.0 | MIT |
 | `hashbrown` | 0.16.1 | MIT OR Apache-2.0 |
 | `hashbrown` | 0.17.2 | MIT OR Apache-2.0 |
-| `heck` | 0.5.0 | MIT OR Apache-2.0 |
 | `htmlparser` | 0.2.1 | MIT OR Apache-2.0 |
 | `http-body-util` | 0.1.5 | MIT |
 | `http-body` | 1.1.0 | MIT |
@@ -160,9 +158,8 @@ also under About → Licence texts.
 | `interprocess` | 2.4.11 | 0BSD OR Apache-2.0 |
 | `ipnet` | 2.12.3 | MIT OR Apache-2.0 |
 | `itoa` | 1.0.19 | MIT OR Apache-2.0 |
-| `json-patch` | 4.2.0 | MIT/Apache-2.0 |
-| `jsonptr` | 0.7.1 | MIT OR Apache-2.0 |
-| `keyboard-types` | 0.7.0 | MIT OR Apache-2.0 |
+| `json-patch` | 5.0.0 | MIT/Apache-2.0 |
+| `jsonptr` | 0.8.2 | MIT OR Apache-2.0 |
 | `keyboard-types` | 0.8.3 | MIT OR Apache-2.0 |
 | `kurbo` | 0.13.1 | Apache-2.0 OR MIT |
 | `libc` | 0.2.191 | MIT OR Apache-2.0 |
@@ -186,7 +183,7 @@ also under About → Licence texts.
 | `miniz_oxide` | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | `mio` | 1.2.6 | MIT |
 | `moxcms` | 0.8.2 | BSD-3-Clause OR Apache-2.0 |
-| `muda` | 0.19.3 | Apache-2.0 OR MIT |
+| `muda` | 0.22.2 | Apache-2.0 OR MIT |
 | `num-conv` | 0.2.2 | MIT OR Apache-2.0 |
 | `num-traits` | 0.2.19 | MIT OR Apache-2.0 |
 | `objc-sys` | 0.3.5 | MIT |
@@ -218,8 +215,8 @@ also under About → Licence texts.
 | `parley_data` | 0.11.1 | Apache-2.0 OR MIT |
 | `parley` | 0.11.1 | Apache-2.0 OR MIT |
 | `percent-encoding` | 2.3.2 | MIT OR Apache-2.0 |
-| `phf_shared` | 0.13.1 | MIT |
-| `phf` | 0.13.1 | MIT |
+| `phf_shared` | 0.14.0 | MIT |
+| `phf` | 0.14.0 | MIT |
 | `pico-args` | 0.5.0 | MIT |
 | `pin-project-lite` | 0.2.19 | Apache-2.0 OR MIT |
 | `pin-project` | 1.2.0 | Apache-2.0 OR MIT |
@@ -290,15 +287,15 @@ also under About → Licence texts.
 | `system-configuration-sys` | 0.6.0 | MIT OR Apache-2.0 |
 | `system-configuration` | 0.8.0 | MIT OR Apache-2.0 |
 | `taffy` | 0.10.1 | MIT |
-| `tao` | 0.35.3 | Apache-2.0 |
+| `tao` | 0.38.0 | Apache-2.0 |
 | `tar` | 0.4.47 | MIT OR Apache-2.0 |
 | `tauri-plugin-opener` | 2.5.5 | Apache-2.0 OR MIT |
 | `tauri-plugin-single-instance` | 2.4.5 | Apache-2.0 OR MIT |
 | `tauri-plugin-updater` | 2.12.0 | Apache-2.0 OR MIT |
-| `tauri-runtime-wry` | 2.11.4 | Apache-2.0 OR MIT |
-| `tauri-runtime` | 2.11.3 | Apache-2.0 OR MIT |
-| `tauri-utils` | 2.10.3 | Apache-2.0 OR MIT |
-| `tauri` | 2.11.6 | Apache-2.0 OR MIT |
+| `tauri-runtime-wry` | 2.14.0 | Apache-2.0 OR MIT |
+| `tauri-runtime` | 2.13.1 | Apache-2.0 OR MIT |
+| `tauri-utils` | 2.11.1 | Apache-2.0 OR MIT |
+| `tauri` | 2.13.1 | Apache-2.0 OR MIT |
 | `tempfile` | 3.27.0 | MIT OR Apache-2.0 |
 | `thiserror` | 2.0.21 | MIT OR Apache-2.0 |
 | `time-core` | 0.1.9 | MIT OR Apache-2.0 |
@@ -320,7 +317,7 @@ also under About → Licence texts.
 | `tower` | 0.5.3 | MIT |
 | `tracing-core` | 0.1.37 | MIT |
 | `tracing` | 0.1.45 | MIT |
-| `tray-icon` | 0.24.2 | MIT OR Apache-2.0 |
+| `tray-icon` | 0.28.0 | MIT OR Apache-2.0 |
 | `try-lock` | 0.2.5 | MIT |
 | `typeid` | 1.0.3 | MIT OR Apache-2.0 |
 | `unicase` | 2.10.0 | MIT OR Apache-2.0 |
@@ -341,12 +338,13 @@ also under About → Licence texts.
 | `want` | 0.3.2 | MIT |
 | `web-time` | 1.1.0 | MIT OR Apache-2.0 |
 | `webbrowser` | 1.2.8 | MIT OR Apache-2.0 |
-| `webview2-com-sys` | 0.38.2 | MIT |
-| `webview2-com` | 0.38.2 | MIT |
+| `webview2-com-sys` | 0.39.1 | MIT |
+| `webview2-com` | 0.39.1 | MIT |
 | `weezl` | 0.1.12 | MIT OR Apache-2.0 |
 | `widestring` | 1.2.1 | MIT OR Apache-2.0 |
 | `winapi-util` | 0.1.11 | Unlicense OR MIT |
-| `window-vibrancy` | 0.6.0 | Apache-2.0 OR MIT |
+| `window-vibrancy` | 0.8.1 | Apache-2.0 OR MIT |
+| `windows_x86_64_msvc` | 0.48.5 | MIT OR Apache-2.0 |
 | `windows_x86_64_msvc` | 0.52.6 | MIT OR Apache-2.0 |
 | `windows_x86_64_msvc` | 0.53.1 | MIT OR Apache-2.0 |
 | `windows-collections` | 0.2.0 | MIT OR Apache-2.0 |
@@ -356,7 +354,6 @@ also under About → Licence texts.
 | `windows-future` | 0.2.1 | MIT OR Apache-2.0 |
 | `windows-future` | 0.3.2 | MIT OR Apache-2.0 |
 | `windows-link` | 0.1.3 | MIT OR Apache-2.0 |
-| `windows-link` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-link` | 0.2.1 | MIT OR Apache-2.0 |
 | `windows-numerics` | 0.2.0 | MIT OR Apache-2.0 |
 | `windows-numerics` | 0.3.1 | MIT OR Apache-2.0 |
@@ -365,11 +362,12 @@ also under About → Licence texts.
 | `windows-result` | 0.4.1 | MIT OR Apache-2.0 |
 | `windows-strings` | 0.4.2 | MIT OR Apache-2.0 |
 | `windows-strings` | 0.5.1 | MIT OR Apache-2.0 |
-| `windows-sys` | 0.101.0 | MIT OR Apache-2.0 |
+| `windows-sys` | 0.48.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.52.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.59.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.60.2 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.61.2 | MIT OR Apache-2.0 |
+| `windows-targets` | 0.48.5 | MIT OR Apache-2.0 |
 | `windows-targets` | 0.52.6 | MIT OR Apache-2.0 |
 | `windows-targets` | 0.53.5 | MIT OR Apache-2.0 |
 | `windows-threading` | 0.1.0 | MIT OR Apache-2.0 |
@@ -381,7 +379,7 @@ also under About → Licence texts.
 | `winnow` | 1.0.5 | MIT |
 | `winreg` | 0.56.0 | MIT |
 | `writeable` | 0.6.4 | Unicode-3.0 |
-| `wry` | 0.55.1 | Apache-2.0 OR MIT |
+| `wry` | 0.58.2 | Apache-2.0 OR MIT |
 | `xattr` | 1.7.0 | MIT OR Apache-2.0 |
 | `xmlwriter` | 0.1.0 | MIT |
 | `yazi` | 0.2.2 | Apache-2.0 OR MIT |

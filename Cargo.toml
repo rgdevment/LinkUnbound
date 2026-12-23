@@ -17,7 +17,7 @@ linkunbound-mac = { path = "crates/linkunbound-mac" }
 linkunbound-platform = { path = "crates/linkunbound-platform" }
 linkunbound-win = { path = "crates/linkunbound-win" }
 linkunbound-shell = { path = "crates/linkunbound-shell" }
-# Slint 1.19 moves to muda 0.21 while Tauri 2.11 stays on 0.19: two muda break the macOS link.
+# Tauri 2.13 uses muda 0.22, and so does the backend in vendor/, which only fits Slint 1.18: two muda break the macOS link.
 slint = { version = "~1.18", default-features = false, features = [
   "compat-1-2",
   "backend-winit",
@@ -35,7 +35,7 @@ interprocess = "2.4"
 # `common-controls-v6` is a default feature, and Cargo unifies features across
 # the workspace: it put a TaskDialogIndirect import into the resident, whose
 # test binaries carry no manifest to satisfy it.
-# tauri 2.12 moves to muda 0.20 while slint stays on 0.19: two muda break the macOS link.
+# A Tauri minor can move muda, which has to stay the one vendor/i-slint-backend-winit uses.
 tauri = { version = "~2.13", default-features = false, features = ["wry", "compression"] }
 tauri-build = { version = "2", features = [] }
 tauri-plugin-single-instance = "2"
