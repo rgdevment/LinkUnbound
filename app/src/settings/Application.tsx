@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CATALOGUES,
   choiceOf,
@@ -15,6 +15,8 @@ import {
 } from "../i18n";
 import { platform } from "../platform";
 import { saidPlainly } from "../refusal";
+import KeepFocus from "./KeepFocus";
+import { useTell } from "./Live";
 import {
   Button,
   Card,
@@ -96,18 +98,23 @@ const ASKING_AGAIN: Partial<Record<Waits, Key>> = {
 };
 
 type ShortcutState = {
+  capturing: boolean;
   shortcut: string | null;
   waits: Waits | null;
   taken: boolean;
   heldAs: string | null;
 };
 
-function shortcutNoteOf(t: Words, { shortcut, waits, taken, heldAs }: ShortcutState): string {
+function shortcutNoteOf(
+  t: Words,
+  { shortcut, waits, taken, heldAs, capturing }: ShortcutState,
+): string | undefined {
+  if (capturing) return t("shortcutCapturing");
   if (waits === "unsupported") return t("shortcutUnsupported", { command: RESIDENT_COMMAND });
   if (waits) return t(WAITING_NOTES[waits]);
   if (taken) return t("shortcutTaken");
   if (heldAs) return t("shortcutHeldAs", { held: heldAs });
-  return shortcut ? t("shortcutHow") : t("shortcutOff");
+  return shortcut ? undefined : t("shortcutOff");
 }
 
 /// The key the desktop holds, when it took another than the one asked for.
@@ -120,24 +127,28 @@ function heldAsOf(settings: Settings, settling: number): string | null {
 
 function ShortcutLine({
   state,
-  capturing,
   setCapturing,
   apply,
   askAgain,
 }: {
   state: ShortcutState;
-  capturing: boolean;
   setCapturing: (on: boolean) => void;
   apply: (patch: Partial<Preferences>) => void;
   askAgain: () => void;
 }) {
   const t = useWords();
-  const { shortcut, waits, taken, heldAs } = state;
+  const tell = useTell();
+  const { shortcut, waits, taken, heldAs, capturing } = state;
   const asking = waits ? ASKING_AGAIN[waits] : undefined;
   const name = heldAs ?? shortcut ?? t("shortcutNone");
   return (
     <Line title={t("shortcutTitle")} note={shortcutNoteOf(t, state)}>
-      <div className="flex shrink-0 items-center gap-2">
+      {/* A row, so the button that leaves once it is pressed hands its focus to the next one. */}
+      <fieldset
+        data-row="shortcut"
+        aria-label={t("shortcutTitle")}
+        className="flex shrink-0 items-center gap-2"
+      >
         {asking && (
           <Button small onClick={askAgain}>
             {t(asking)}
@@ -153,6 +164,11 @@ function ShortcutLine({
           disabled={waits === "unsupported"}
           onKeyDown={(e) => {
             if (!capturing) return;
+            // Tab goes on to the next control; with Ctrl or Alt it is a combination like any other.
+            if (e.key === "Tab" && !(e.ctrlKey || e.altKey || e.metaKey)) {
+              setCapturing(false);
+              return;
+            }
             e.preventDefault();
             if (e.key === "Escape") {
               setCapturing(false);
@@ -161,7 +177,10 @@ function ShortcutLine({
             const next = combinationOf(e);
             if (next) apply({ shortcut: next });
           }}
-          onClick={() => setCapturing(true)}
+          onClick={() => {
+            setCapturing(true);
+            tell(t("shortcutCapturing"));
+          }}
           onBlur={() => setCapturing(false)}
           className="min-w-[124px]"
         >
@@ -180,7 +199,7 @@ function ShortcutLine({
             {t("remove")}
           </Button>
         )}
-      </div>
+      </fieldset>
     </Line>
   );
 }
@@ -288,6 +307,7 @@ export default function Application({
   const { prefs, shortcut_held } = settings;
   const waits = settings.shortcut_waits ?? null;
   const shortcutState: ShortcutState = {
+    capturing,
     shortcut: prefs.shortcut,
     waits,
     taken: prefs.shortcut !== null && shortcut_held === null && waits === null,
@@ -295,13 +315,13 @@ export default function Application({
   };
 
   return (
-    <>
+    <KeepFocus>
       <PageHead title={t("navApp")} />
-      {problem && <Problem>{problem}</Problem>}
+      {problem && <Problem role="alert">{problem}</Problem>}
 
-      <Section title={t("appLanguage")}>
+      <Section title={t("appGeneral")}>
         <Card>
-          <Line title={t("appLanguageLine")}>
+          <Line title={t("appLanguage")}>
             <Select
               aria-label={t("appLanguageLine")}
               value={choiceOf(prefs, CODES)}
@@ -315,11 +335,6 @@ export default function Application({
               ))}
             </Select>
           </Line>
-        </Card>
-      </Section>
-
-      <Section title={t("appStartup")}>
-        <Card>
           <Line
             title={t("startupTitle")}
             note={startupIsOurs ? t("startupOurs") : t("startupWindows")}
@@ -331,18 +346,19 @@ export default function Application({
               onChange={(next) => onSystem("system_set_startup", next)}
             />
           </Line>
-        </Card>
-      </Section>
-
-      <Section title={t("appQuick")}>
-        <Card>
           <ShortcutLine
             state={shortcutState}
-            capturing={capturing}
             setCapturing={setCapturing}
             apply={apply}
             askAgain={confirmShortcut}
           />
+          <Line title={t("notifyTitle")} note={t("notifyNote")}>
+            <Switch
+              on={prefs.notify_on_rule}
+              label={t("notifyTitle")}
+              onChange={(notify_on_rule) => apply({ notify_on_rule })}
+            />
+          </Line>
         </Card>
       </Section>
 
@@ -358,7 +374,7 @@ export default function Application({
             </Line>
             {settings.installs_here && (
               <Line
-                title={t("automaticTitle")}
+                title={t("automaticLine")}
                 note={prefs.looks_for_updates ? t("automaticNote") : t("automaticNeedsLooking")}
               >
                 <Switch
@@ -373,25 +389,14 @@ export default function Application({
           </Card>
         </Section>
       )}
-
-      <Section title={t("appRule")}>
-        <Card>
-          <Line title={t("notifyTitle")} note={t("notifyNote")}>
-            <Switch
-              on={prefs.notify_on_rule}
-              label={t("notifyTitle")}
-              onChange={(notify_on_rule) => apply({ notify_on_rule })}
-            />
-          </Line>
-        </Card>
-      </Section>
-    </>
+    </KeepFocus>
   );
 }
 
 function SourceLine({ kept, save }: { kept: string; save: (source: string) => void }) {
   const t = useWords();
   const [draft, setDraft] = useState(kept);
+  const field = useRef<HTMLInputElement>(null);
   useEffect(() => setDraft(kept), [kept]);
   const changed = draft.trim() !== kept;
   return (
@@ -401,10 +406,14 @@ function SourceLine({ kept, save }: { kept: string; save: (source: string) => vo
         className="flex shrink-0 items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (changed) save(draft);
+          if (!changed) return;
+          // Saved, the button turns off and would drop the focus.
+          field.current?.focus();
+          save(draft);
         }}
       >
         <Input
+          ref={field}
           type="url"
           inputMode="url"
           spellCheck={false}
