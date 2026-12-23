@@ -126,8 +126,9 @@ after every push, so they show as waiting until then. Leave **Allow edits by
 maintainers** ticked: a maintainer can then add a test or tidy a detail on top,
 without rewriting your commits or your authorship.
 
-A pull request from a fork that changes `.github/`, `scripts/`, a `package.json` or
-a `pnpm-lock.yaml` also waits for a maintainer to read those files and label it
+A pull request from a fork that changes `.github/`, `scripts/`, `.cargo/`, a
+`package.json`, a `pnpm-lock.yaml`, or the settings of the Rust toolchain, a linter or a
+formatter also waits for a maintainer to read those files and label it
 `ci: read`, again after every push. One that changes `AGENTS.md` is refused.
 
 **These block the merge.** A job your change does not reach is skipped, and that
