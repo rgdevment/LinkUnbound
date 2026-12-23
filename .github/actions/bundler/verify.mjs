@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
+import { lockedCli } from "./locked.mjs";
 
 const [wantedLock, dir] = process.argv.slice(2);
-const packagesOf = (path) => JSON.parse(readFileSync(path, "utf8")).packages ?? {};
-const wanted = packagesOf(wantedLock);
-const got = packagesOf(`${dir}/package-lock.json`);
+const wanted = lockedCli(wantedLock);
+const got = JSON.parse(readFileSync(`${dir}/package-lock.json`, "utf8")).packages ?? {};
 
 const MAIN = "node_modules/@tauri-apps/cli";
 const isTheCli = (path) => /^node_modules\/@tauri-apps\/cli(-[a-z0-9-]+)?$/.test(path);
@@ -14,7 +14,7 @@ for (const path of installed) {
   const name = path.slice("node_modules/".length);
   if (!isTheCli(path)) {
     problems.push(`${name} came with the CLI, and nothing but the CLI may run here`);
-  } else if (!wanted[path]?.integrity || wanted[path].integrity !== got[path].integrity) {
+  } else if (!wanted.has(name) || wanted.get(name).integrity !== got[path].integrity) {
     problems.push(`${name} is not the one the lockfile names`);
   }
 }

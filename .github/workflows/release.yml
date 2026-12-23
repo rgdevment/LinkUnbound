@@ -194,6 +194,8 @@ jobs:
           VERSION: ${{ steps.resolve.outputs.version }}
         run: bash scripts/news.sh "$VERSION"
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: startsWith(github.ref, 'refs/tags/v')
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: startsWith(github.ref, 'refs/tags/v')
         with:
@@ -205,10 +207,10 @@ jobs:
       - name: The notices on main name what this build ships
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          (cd app && npm ci --ignore-scripts)
-          npm run notices
+          (cd app && pnpm install --frozen-lockfile --ignore-scripts)
+          pnpm run notices
           if ! git diff --exit-code THIRD-PARTY-BUNDLED.md THIRD-PARTY-LICENSES.md; then
-            echo "::error::THIRD-PARTY-BUNDLED.md or THIRD-PARTY-LICENSES.md is behind the lockfiles; run npm run notices and land them before tagging"
+            echo "::error::THIRD-PARTY-BUNDLED.md or THIRD-PARTY-LICENSES.md is behind the lockfiles; run pnpm run notices and land them before tagging"
             exit 1
           fi
 
@@ -312,6 +314,7 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
@@ -320,8 +323,8 @@ jobs:
       - name: Build
         working-directory: app
         run: |
-          npm ci --ignore-scripts
-          npm run build
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm run build
 
       - name: What the build jobs must find unchanged
         id: sum
@@ -1282,7 +1285,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            app/package-lock.json
+            app/pnpm-lock.yaml
             .github/actions/bundler/
           sparse-checkout-cone-mode: false
 

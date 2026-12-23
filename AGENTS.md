@@ -34,12 +34,12 @@ The same rules as for people. The person you work for answers for what you send.
 ## Checks
 
 ```sh
-npm ci && npm ci --prefix app
+pnpm install && pnpm --dir app install
 bash scripts/sidecar.sh    # first: the workspace does not compile without it
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 cargo nextest run --workspace && cargo test --doc --workspace    # a plain cargo test fails: see CONTRIBUTING
-npm run lint --prefix app && npm run build --prefix app && npm test --prefix app
-bash scripts/rules.sh && npm run lint:md && npm run locales
+pnpm --dir app run lint && pnpm --dir app run build && pnpm --dir app test
+bash scripts/rules.sh && pnpm run lint:md && pnpm run locales
 ```
 
 ## Refused here
@@ -51,7 +51,7 @@ bash scripts/rules.sh && npm run lint:md && npm run locales
 - An interface text in the code: it goes in `locales/en` and `locales/es`, and the
   Spanish is neutral.
 - Generated, never edited by hand: `THIRD-PARTY-BUNDLED.md` and
-  `THIRD-PARTY-LICENSES.md`, written by `npm run notices`.
+  `THIRD-PARTY-LICENSES.md`, written by `pnpm run notices`.
 
 ## License
 

@@ -51,6 +51,7 @@ You need:
   `rustfmt` and `clippy` with it.
 - [Node.js](https://nodejs.org) 26, the version CI runs. The oldest the window's
   tools accept are 22.22.2 and 24.15.
+- [pnpm](https://pnpm.io/installation) 12, for the packages of the window and the prose.
 - Bash for the scripts and the hooks: Git Bash on Windows.
 - **[cargo-nextest](https://nexte.st/)**, for the tests:
   `cargo install cargo-nextest --locked`.
@@ -71,7 +72,7 @@ Fork the repository, clone your fork, and branch from this repository's `main`:
 ```sh
 git remote add upstream https://github.com/rgdevment/LinkUnbound.git
 git fetch upstream && git switch --no-track -c feat/my-improvement upstream/main
-npm ci && npm ci --prefix app    # the first one also turns the hooks on
+pnpm install && pnpm --dir app install    # the first one also turns the hooks on
 ```
 
 ### Run it
@@ -81,7 +82,7 @@ without it, nothing that compiles the whole workspace gets past the first step.
 
 ```sh
 bash scripts/sidecar.sh
-cd app && npm run tauri dev      # the settings window, with hot reload
+cd app && pnpm run tauri dev      # the settings window, with hot reload
 ```
 
 `cargo run -p linkunbound-shell -- https://example.org` opens the picker for a
@@ -90,20 +91,20 @@ rows and no resident; its flags are listed at the top of
 `crates/linkunbound-shell/examples/preview.rs`.
 
 For a release build, run `bash scripts/sidecar.sh release` and then
-`npm run tauri build` from `app/`, never `cargo build` alone: that one does not
+`pnpm run tauri build` from `app/`, never `cargo build` alone: that one does not
 rebuild the front end, and the window opens empty.
 
 ### Run what CI runs
 
 ```sh
-npm run lint:md
+pnpm run lint:md
 bash scripts/rules.sh
 bash scripts/commits.sh upstream/main..HEAD
 bash scripts/sidecar.sh
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo nextest run --workspace
-npm run lint --prefix app && npm run build --prefix app && npm test --prefix app
+pnpm --dir app run lint && pnpm --dir app run build && pnpm --dir app test
 ```
 
 `cargo nextest` gives each test its own process; under a plain `cargo test`, the ones
@@ -114,8 +115,8 @@ you touch what they read:
 
 | You changed | Run |
 | :-- | :-- |
-| `locales/` | `npm run locales` |
-| A dependency | `npm run lockfiles`, `cargo deny check`, and `npm run notices` to rewrite the third-party notices |
+| `locales/` | `pnpm run locales` |
+| A dependency | `pnpm run lockfiles`, `cargo deny check`, and `pnpm run notices` to rewrite the third-party notices |
 | A file in `scripts/` that has a `.test.mjs` | `node --test scripts/<name>.test.mjs` |
 
 ## What the checks do
@@ -126,7 +127,7 @@ maintainers** ticked: a maintainer can then add a test or tidy a detail on top,
 without rewriting your commits or your authorship.
 
 A pull request from a fork that changes `.github/`, `scripts/`, a `package.json` or
-a `package-lock.json` also waits for a maintainer to read those files and label it
+a `pnpm-lock.yaml` also waits for a maintainer to read those files and label it
 `ci: read`, again after every push. One that changes `AGENTS.md` is refused.
 
 **These block the merge.** A job your change does not reach is skipped, and that
@@ -147,7 +148,7 @@ advisories on a dependency.
 SonarCloud is skipped on a pull request from a fork: the analysis runs on `main`
 once it is merged. Mutation testing does not run on pull requests: a sweep of the
 whole tree measures it twice a week. `cargo mutants -p <crate>` and
-`npm run mutants --prefix app -- --inPlace` run it on your machine.
+`pnpm --dir app run mutants --inPlace` run it on your machine.
 
 If you have only one system, say so in the pull request and CI covers the others.
 
@@ -201,11 +202,11 @@ To see yours as **Verified**, follow
 
 ### Hooks
 
-`npm ci` at the root points git at `hooks/`. None of them runs the suite, clippy or
+`pnpm install` at the root points git at `hooks/`. None of them runs the suite, clippy or
 a build: those belong to CI.
 
 - `pre-commit` runs `scripts/rules.sh`, checks the branch name, the Rust formatting
-  and biome, and reminds you of `npm run notices` when a lockfile is staged alone.
+  and biome, and reminds you of `pnpm run notices` when a lockfile is staged alone.
 - `commit-msg` checks the subject, and refuses lines under it.
 - `pre-push` runs the conventions again, and checks the branch name on the remote and
   every subject you are about to send. On a release tag it also asks for that

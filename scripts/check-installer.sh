@@ -97,7 +97,7 @@ stray=$(grep -oiE 'RmDir( /[A-Za-z]+)* /r "[^"]*"' "$flat" \
   | grep -iE '(\.tabear|\$\{HOMENAME\}|\$\{DIR\})"$' || true)
 [ -z "$stray" ] || amiss "the generated installer deletes a whole data folder at once: $stray"
 
-cli=$(node -p 'require("./app/package-lock.json").packages["node_modules/@tauri-apps/cli"]?.version ?? ""' 2>/dev/null || true)
+cli=$(node .github/actions/bundler/locked.mjs app/pnpm-lock.yaml 2>/dev/null || true)
 want "; From the installer.nsi of @tauri-apps/cli ${cli:-?}" \
   "come from the installer.nsi of the CLI the lockfile names; bring the template up to that version"
 

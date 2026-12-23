@@ -45,9 +45,9 @@ Quick start:
 ```sh
 git clone https://github.com/rgdevment/LinkUnbound.git
 cd LinkUnbound
-npm ci && npm ci --prefix app
+pnpm install && pnpm --dir app install
 bash scripts/sidecar.sh
-cd app && npm run tauri dev
+cd app && pnpm run tauri dev
 ```
 
 Every pull request starts from an open issue: [open one](https://github.com/rgdevment/LinkUnbound/issues/new/choose) or pick one, and write `Refs #123` in the description with its number. Before opening it:
@@ -57,7 +57,7 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo nextest run --workspace    # cargo install cargo-nextest --locked
 bash scripts/rules.sh
-npm run lint --prefix app && npm test --prefix app
+pnpm --dir app run lint && pnpm --dir app test
 ```
 
 Branch from the latest `main`, as `kind/what`. Commit subjects follow Conventional Commits. The first pull request asks you to sign a one-time [CLA](https://github.com/rgdevment/LinkUnbound/blob/main/CLA.md); you keep the copyright on your work.
