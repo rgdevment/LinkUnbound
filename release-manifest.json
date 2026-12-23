@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "latest": "2.20.0",
-  "published": "2026-12-22T07:00:34Z",
+  "latestPrerelease": "2.21.0-rc1",
+  "published": "2026-12-23T14:20:40Z",
   "feeds": []
 }
