@@ -1,3 +1,4 @@
+use linkunbound_core::SeenApp;
 use std::path::Path;
 
 /// Where a system answers nothing, the common code keeps today's rule: the name lowercased,
@@ -11,6 +12,11 @@ pub trait AppNames {
     /// The name the person reads for an app a rule saved by its key.
     fn name_of(&self, _saved: &str) -> Option<String> {
         None
+    }
+
+    /// The apps seen as the person tells them apart, where two may go by one name.
+    fn told_apart(&self, seen: Vec<SeenApp>) -> Vec<SeenApp> {
+        seen
     }
 
     /// Where the app saved under this key lives, to draw its icon.

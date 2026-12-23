@@ -85,7 +85,7 @@ pub use rule::{
     Origin, Replaced, Rule, RuleSet, Scope, Target, Why, file_type_named, is_public_suffix,
     same_name, site_of, visible, why_first,
 };
-pub use seen::{APPS_SEEN, SeenApp};
+pub use seen::{APPS_SEEN, SeenApp, key_read_as, name_read_for, told_apart};
 pub use shortcut::{Claim, ShortcutWaits};
 pub use star::{Asking, asking};
 pub use store::{

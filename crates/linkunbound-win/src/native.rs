@@ -894,6 +894,48 @@ fn image_path(process: HANDLE) -> Option<String> {
     String::from_utf16(&buffer[..size as usize]).ok()
 }
 
+/// What the program says it is, as Task Manager shows it: `Microsoft Teams` for `ms-teams.exe`.
+pub(crate) fn described(program: &str) -> Option<String> {
+    use windows::Win32::Storage::FileSystem::{
+        GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+    };
+    use windows::core::HSTRING;
+    let program = HSTRING::from(program);
+    let size = unsafe { GetFileVersionInfoSizeW(&program, None) };
+    if size == 0 {
+        return None;
+    }
+    let mut block = vec![0u32; (size as usize).div_ceil(4)];
+    unsafe { GetFileVersionInfoW(&program, None, size, block.as_mut_ptr().cast()) }.ok()?;
+    let words = |path: &str, bytes_each: usize| {
+        let (mut at, mut length) = (std::ptr::null_mut(), 0u32);
+        let found = unsafe {
+            VerQueryValueW(
+                block.as_ptr().cast(),
+                &HSTRING::from(path),
+                &raw mut at,
+                &raw mut length,
+            )
+        };
+        // The answer points inside `block`, which outlives the copy made here.
+        (found.as_bool() && !at.is_null() && length > 0).then(|| unsafe {
+            std::slice::from_raw_parts(at.cast::<u16>(), length as usize * bytes_each / 2).to_vec()
+        })
+    };
+    words(r"\VarFileInfo\Translation", 1)?
+        .chunks_exact(2)
+        .find_map(|tongue| {
+            let (language, page) = (tongue[0], tongue[1]);
+            let said = words(
+                &format!(r"\StringFileInfo\{language:04x}{page:04x}\FileDescription"),
+                2,
+            )?;
+            let said = String::from_utf16_lossy(&said);
+            let said = said.trim_matches(|c: char| c == '\0' || c.is_whitespace());
+            (!said.is_empty()).then(|| said.to_owned())
+        })
+}
+
 /// The executable owning the foreground window, which is the application the
 /// link was clicked in. Must be read before the picker is shown, or the answer
 /// is the picker itself.
