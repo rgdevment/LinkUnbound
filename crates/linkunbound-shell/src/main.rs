@@ -437,13 +437,13 @@ fn announce(ui: &Rc<Ui>, fired: &Fired) {
         return;
     }
     ui.firing.replace(Some(fired.rule_id.clone()));
+
     let words = ui.words.get();
-    notice::flash(
-        &ui.notice,
-        words.notice_opened(&fired.browser),
-        words.notice_by_rule(&fired.host),
-        Some(words.notice_undo),
-    );
+    let headline = words.notice_opened(&fired.browser);
+    let reason = words.notice_by_rule(&fired.host);
+    let undo = Some(words.notice_undo);
+
+    notice::flash(&ui.notice, &words, (headline, reason), undo);
     ui.count_down();
     // Shown over an open picker, the notice must not take the digits being typed.
     if ui.picker.window().is_visible()
