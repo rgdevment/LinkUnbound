@@ -762,6 +762,19 @@ describe("appearance settings", () => {
       expect(screen.getByText(/could not be written/)).toBeInTheDocument();
     });
 
+    it("repaints the window and an open preview with the one accepted before a refusal", async () => {
+      const [first, last] = await held();
+      await userEvent.click(screen.getByRole("button", { name: "Probar el selector" }));
+      const paints = () => invoke.mock.calls.filter(([cmd]) => cmd === "prefs_get").length;
+      vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {} }));
+      follow();
+      const before = paints();
+      await first.accept();
+      expect([paints(), previews()]).toEqual([before, 1]);
+      await last.refuse();
+      expect([paints(), previews()]).toEqual([before + 1, 2]);
+    });
+
     it("goes back to the accepted one when its answer follows the refusal", async () => {
       const [first, last] = await held();
       await last.refuse();

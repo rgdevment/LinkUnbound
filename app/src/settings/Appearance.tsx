@@ -129,14 +129,14 @@ export default function Appearance() {
   const language = useSpoken();
   const [look, setLook] = useState<Look | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [previewing, setPreviewing] = useState(false);
+  const previewing = useRef(false);
   const [fonts, setFonts] = useState<Fonts | null>(null);
   const [placed, setPlaced] = useState(true);
   const [browsers, setBrowsers] = useState<BrowserView[] | null>(null);
   const [grouped, setGrouped] = useState(true);
   // The last look the backend accepted, and for which of the asks: a refusal goes back to it.
   const held = useRef<{ look: Look; of: number } | null>(null);
-  const asks = useRef({ made: 0, settled: true });
+  const asks = useRef({ made: 0, settled: true, painted: 0 });
 
   useEffect(() => {
     void invoke<Look>("appearance_get")
@@ -165,7 +165,7 @@ export default function Appearance() {
   }, []);
 
   const preview = () => {
-    setPreviewing(true);
+    previewing.current = true;
     void invoke("picker_preview").catch(noop);
   };
 
@@ -174,20 +174,22 @@ export default function Appearance() {
   // last ask has its answer, and an older one that comes later changes nothing newer.
   const settle = (asked: Promise<Look>) => {
     const mine = asks.current.made + 1;
-    asks.current = { made: mine, settled: false };
+    asks.current = { ...asks.current, made: mine, settled: false };
     const answered = () => {
       if (mine === asks.current.made) asks.current.settled = true;
-      if (asks.current.settled && held.current) setLook(held.current.look);
+      if (!asks.current.settled || !held.current) return;
+      setLook(held.current.look);
+      if (held.current.of === asks.current.painted) return;
+      asks.current.painted = held.current.of;
+      refresh();
+      if (previewing.current) preview();
     };
     void asked
       .then((next) => {
         if (mine < (held.current?.of ?? 0)) return;
         held.current = { look: next, of: mine };
         answered();
-        if (!asks.current.settled) return;
         if (mine === asks.current.made) setProblem(null);
-        refresh();
-        if (previewing) preview();
       })
       .catch((e: unknown) => {
         answered();
