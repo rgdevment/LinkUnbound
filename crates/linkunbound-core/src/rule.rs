@@ -216,9 +216,10 @@ impl RuleSet {
         Some((at, self.rules.remove(at)))
     }
 
-    /// Undoes `take`. Refused when it was saved again meanwhile, which gives it the same id.
+    /// Undoes `take`. Refused when saved again meanwhile, which gives one from 1.x its id of today.
     pub fn put_back(&mut self, at: usize, rule: Rule) -> bool {
-        let free = self.rules.iter().all(|r| r.id != rule.id);
+        let today = rule.identity();
+        let free = !self.rules.iter().any(|r| r.id == rule.id || r.id == today);
         if free {
             self.rules.insert(at.min(self.rules.len()), rule);
         }

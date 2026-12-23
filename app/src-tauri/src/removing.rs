@@ -173,6 +173,22 @@ mod tests {
         assert_eq!(store.rules().unwrap().rules, now);
     }
 
+    /// The older one would win, and the choice just made would never apply.
+    #[test]
+    fn a_rule_from_1x_does_not_return_over_the_one_saved_in_its_place() {
+        let (_dir, store) = store_of(three());
+        let removed = remove_in(&store, "migrated-1").unwrap().unwrap();
+        store
+            .edit_rules(|rules| {
+                rules.upsert(rule("", "b.test"));
+                true
+            })
+            .unwrap();
+        let now = store.rules().unwrap().rules;
+        assert_eq!(restore_in(&store, removed), Err("ruleExists".to_owned()));
+        assert_eq!(store.rules().unwrap().rules, now);
+    }
+
     #[test]
     fn deleting_a_rule_that_is_gone_leaves_nothing_to_undo() {
         let (_dir, store) = store_of(three());
