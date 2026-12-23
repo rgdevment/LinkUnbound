@@ -923,9 +923,10 @@ pub(crate) fn described(program: &str) -> Option<String> {
         })
     };
     words(r"\VarFileInfo\Translation", 1)?
-        .chunks_exact(2)
-        .find_map(|tongue| {
-            let (language, page) = (tongue[0], tongue[1]);
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .find_map(|&[language, page]| {
             let said = words(
                 &format!(r"\StringFileInfo\{language:04x}{page:04x}\FileDescription"),
                 2,
