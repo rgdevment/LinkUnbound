@@ -46,7 +46,7 @@ When there's a new version:
 - a strip appears at the top of the picker: *Version 2.x ready*, with **Update** and **Not now**;
 - **Settings › About** says *Version 2.x is available*, with **Update**.
 
-Pressing **Update** downloads the installer, checks it, and runs it. TaBear restarts on its own a moment later. **Nothing is downloaded or installed until you press it**, unless you turned on **Settings › Application › Install updates on their own** (Windows and macOS): then the download follows the check, and it installs while the picker is out of sight.
+Pressing **Update** downloads the installer, checks it, and runs it. TaBear restarts on its own a moment later. **Nothing is downloaded or installed until you press it**, unless you turned on **Settings › Application › Install them on their own** (Windows and macOS): then the download follows the check, and it installs while the picker is out of sight.
 
 Before running a single byte of the installer, TaBear verifies its **signature** against a key built into the copy you're running, and checks that it comes from the release of the version you were offered. A tampered or misplaced file is refused (*The download address is not where our releases live*).
 

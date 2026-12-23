@@ -195,7 +195,7 @@ your browser when you press them. TaBear does not request them.
 
 ## A report for a bug
 
-Settings › About can show, copy or save a report. It is plain text, in English,
+Settings › Maintenance can show, copy or save a report. It is plain text, in English,
 made on your computer and **never sent anywhere**. Saved, it is
 `tabear-report-<date>.txt` on your Desktop, or in the temporary folder if there
 is none.

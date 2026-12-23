@@ -2,16 +2,18 @@
 
 Una regla le dice a TaBear *«los enlaces como este se abren siempre ahí»*, para que deje de preguntar. Las creas desde el [[selector|El-selector]] mientras trabajas, o desde **Ajustes › Reglas** antes de necesitarlas.
 
-![La página Reglas: Teams, Slack y algunos sitios van al perfil de trabajo de Vivaldi, otros a Chrome o Firefox](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/es/03-reglas.png)
+![La página Reglas: las reglas en grupos, en el orden en que ganan, con el campo para buscarlas o probar un enlace arriba](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/es/03-reglas.png)
 
-## Los cuatro alcances
+## Los alcances
 
 | Alcance | Se escribe | Coincide con |
 | :-- | :-- | :-- |
 | **Esta URL** | `https://docs.google.com/document/d/abc` | Esa dirección exacta |
+| **Empieza con**, **Termina con**, **Contiene** | `https://github.com/mi-equipo`, `.pdf`, `mi-equipo` | Las direcciones con ese trozo al inicio, al final o en cualquier parte |
 | **Subdominio** (host) | `docs.google.com` | Todos los enlaces de ese host, y nada más |
 | **Sitio** | `google.com` | El sitio y todos sus subdominios: `mail.google.com`, `drive.google.com`… |
 | **Desde** (una aplicación) | `Slack` | Todo lo que envía esa aplicación, sea cual sea la dirección |
+| **Tipo de archivo** | `pdf` | Los archivos de ese tipo que abres desde tu equipo |
 
 Cada regla indica un **navegador** (y perfil) y puede pedir una **ventana privada**, si ese navegador la tiene.
 
@@ -20,8 +22,9 @@ Cada regla indica un **navegador** (y perfil) y puede pedir una **ventana privad
 Cuando varias reglas coinciden con un enlace:
 
 1. **Una regla atada a una aplicación gana sobre cualquier regla de dirección.** Nombrar el origen es una decisión deliberada: *«todo lo de Teams va a Edge»* no debería quedar anulado por una regla general para `github.com`.
-2. Entre las demás, **gana la más precisa**: una URL exacta antes que un subdominio, y un subdominio antes que el sitio entero.
-3. Entre dos reglas del mismo tipo, responde la que está **más arriba en la lista**.
+2. Entre las demás, **gana la más precisa**: primero una URL exacta, luego una parte de la dirección, después un subdominio y al final el sitio entero.
+
+**Ajustes › Reglas** las muestra en ese mismo orden: si coinciden varias, gana la que está más arriba.
 
 ### Ejemplo
 
@@ -47,13 +50,15 @@ Si el navegador de la regla ya no está o no arranca, el aviso dice *La regla no
 
 ## Administrar las reglas en Ajustes
 
-**Ajustes › Reglas** muestra todas las reglas y cuántas son.
+**Ajustes › Reglas** muestra todas las reglas y cuántas son, en grupos que van en el orden en que ganan: *Desde una aplicación*, *Una dirección exacta*, *Parte de la dirección*, *Subdominio*, *Todo el sitio* y *Tipo de archivo*. Las que perdieron su navegador o su perfil van primero, en *Necesitan un navegador*: cada una dice qué es lo que ya no está, y con **Elegir otro navegador** vuelve a funcionar.
 
+- **Busca o prueba un enlace** en el campo de arriba. Escribe para filtrar la lista por sitio, aplicación o navegador. Pega un enlace y TaBear te dice dónde se abriría y qué regla decide; si tienes reglas de aplicaciones, también puedes elegir desde cuál llega.
 - **Cambia el navegador** de una regla desde su menú, sin tocar su alcance.
-- **Elimina** una regla con su botón. Los enlaces que cubría vuelven a preguntarte.
+- **Edita** una regla con el lápiz.
+- **Elimina** una regla con su botón. No pregunta antes: un aviso ofrece **Deshacer** durante diez segundos (o `Ctrl+Z`, `⌘Z` en Mac). Los enlaces que cubría vuelven a preguntarte.
 - **Agregar regla** abre un pequeño formulario:
-  - **Cuándo**: *Esta URL exacta*, *Este dominio*, *Todo el sitio* o *Los enlaces de una aplicación*.
-  - El valor: una dirección, un dominio, un sitio, o el nombre de la aplicación tal como lo muestra el selector (*Slack*, de «Desde Slack»).
+  - **Cuándo**: *Todo el sitio*, *Este subdominio*, *La URL empieza con*, *La URL termina con*, *La URL contiene*, *Esta URL exacta*, *Los enlaces de una aplicación* o *Un tipo de archivo*.
+  - El valor: un sitio, un subdominio, un trozo de la dirección, una dirección entera, un tipo de archivo, o la aplicación, que puedes buscar o escribir tal como la muestra el selector (*Slack*, de «Desde Slack»).
   - **Abrir en**: el navegador y el perfil.
   - **En ventana privada**, si la quieres.
 
