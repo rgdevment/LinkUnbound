@@ -11,6 +11,7 @@ import {
   Line,
   Problem,
   Section,
+  Strong,
   Success,
   Switch,
   Tag,
@@ -292,7 +293,7 @@ export default function Browsers() {
 
       {notice && (
         <Success role="status">
-          <b>{notice.title}</b> · {notice.note}
+          <Strong>{notice.title}</Strong> · {notice.note}
         </Success>
       )}
 

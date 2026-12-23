@@ -17,6 +17,7 @@ import {
   Problem,
   Progress,
   Section,
+  Strong,
   Success,
   Switch,
   Tag,
@@ -602,7 +603,7 @@ export default function About({
 
       <Section title={t("troubleSection")}>
         <Text kind="note" className="leading-relaxed">
-          {t("reportWhat")} <b>{t("reportStays")}</b> {t("reportPick")}
+          {t("reportWhat")} <Strong>{t("reportStays")}</Strong> {t("reportPick")}
         </Text>
         <div className="flex flex-wrap gap-2">
           <Button small onClick={showReport} aria-expanded={preview !== null}>

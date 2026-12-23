@@ -75,6 +75,8 @@ export const STANDARD: Row[] = [
     look: { size: "text-sm", color: "text-danger" },
   },
 
+  { role: "strong words", at: "Strong strong", look: { weight: "font-semibold" } },
+
   {
     role: "notice",
     at: "Notice div",
@@ -427,7 +429,7 @@ export const STANDARD: Row[] = [
   {
     role: "chosen option",
     at: "Choice span",
-    when: "o.id === value",
+    when: "chosen",
     look: {
       weight: "font-semibold",
       color: "text-ink",
@@ -438,7 +440,7 @@ export const STANDARD: Row[] = [
   {
     role: "option not chosen",
     at: "Choice span",
-    when: "not o.id === value",
+    when: "not chosen",
     look: { color: "text-mut" },
   },
 ];

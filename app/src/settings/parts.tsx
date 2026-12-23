@@ -339,6 +339,11 @@ export function Kbd({ title, children }: { title?: string; children: ReactNode }
   );
 }
 
+/// The words of a text that count the most.
+export function Strong({ children }: { children: ReactNode }) {
+  return <strong className="font-semibold">{children}</strong>;
+}
+
 /// The piece of a text that a search found.
 export function Match({ children }: { children: ReactNode }) {
   return <mark className="rounded-key bg-brand-soft text-ink">{children}</mark>;
@@ -441,27 +446,30 @@ export function Choice<T extends string>({
       className={`relative flex gap-0.5 rounded-[calc(var(--r-ctl)+3px)] bg-track p-[3px] disabled:opacity-40 ${wrap ? "min-w-0 flex-wrap" : "shrink-0"}`}
     >
       <legend className="sr-only">{label}</legend>
-      {options.map((o) => (
-        <label key={o.id} className="contents">
-          <input
-            type="radio"
-            name={label}
-            value={o.id}
-            className="peer sr-only"
-            checked={o.id === value}
-            onChange={() => onPick(o.id)}
-          />
-          <span
-            className={`rounded-ctl px-[11px] py-[5px] text-sm whitespace-nowrap transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-brand ${
-              o.id === value
-                ? "bg-thumb font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.18)] contrast:ring-1 contrast:ring-edge"
-                : "text-mut"
-            } ${disabled || o.id === value ? "" : "cursor-pointer hover:text-ink"}`}
-          >
-            {t(o.label)}
-          </span>
-        </label>
-      ))}
+      {options.map((o) => {
+        const chosen = o.id === value;
+        return (
+          <label key={o.id} className="contents">
+            <input
+              type="radio"
+              name={label}
+              value={o.id}
+              className="peer sr-only"
+              checked={chosen}
+              onChange={() => onPick(o.id)}
+            />
+            <span
+              className={`rounded-ctl px-[11px] py-[5px] text-sm whitespace-nowrap transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-brand ${
+                chosen
+                  ? "bg-thumb font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/0.18)] contrast:ring-1 contrast:ring-edge"
+                  : "text-mut"
+              } ${disabled || chosen ? "" : "cursor-pointer hover:text-ink"}`}
+            >
+              {t(o.label)}
+            </span>
+          </label>
+        );
+      })}
     </fieldset>
   );
 }

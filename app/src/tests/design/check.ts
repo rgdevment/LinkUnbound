@@ -12,7 +12,14 @@ import {
 } from "./standard";
 
 type Node = { type: string; start: number; end: number } & Record<string, unknown>;
-type Element = { node: Node; name: string; component: string; above: Element | null };
+type Element = {
+  node: Node;
+  name: string;
+  component: string;
+  above: Element | null;
+  /// Every node from the file down to this one.
+  path: Node[];
+};
 type Prop = keyof Look;
 type Styled = {
   prop: Prop | "effect" | "paint";
@@ -42,6 +49,11 @@ const BY_TAG: Record<string, string> = {
   button: "Button",
   select: "Select",
   textarea: "Input",
+  a: "Button",
+  b: "Strong",
+  strong: "Strong",
+  small: "Text",
+  code: "Text",
   kbd: "Kbd",
   mark: "Match",
 };
@@ -58,12 +70,14 @@ const BY_ROLE: Record<string, string> = {
   checkbox: "Switch",
   radio: "Choice",
   heading: "Section",
+  tab: "NavItem",
   option: "Option",
+  menuitem: "Option",
   dialog: "Dialog",
   progressbar: "Progress",
 };
 const LOOSE_STYLE =
-  /^(--.*|color|font.*|background.*|border.*|outline.*|boxShadow|textShadow|fill|stroke|opacity|filter|letterSpacing|text(Transform|Decoration).*|accentColor|caretColor)$/;
+  /^(--.*|color|font.*|background.*|border.*|outline.*|boxShadow|textShadow|fill|stroke|opacity|filter|letterSpacing|zoom|scale|text(Transform|Decoration).*|accentColor|caretColor)$/;
 
 const isNode = (it: unknown): it is Node =>
   typeof it === "object" && it !== null && typeof (it as Node).type === "string";
@@ -85,6 +99,30 @@ function parse(file: string, text: string): Node {
   return program as unknown as Node;
 }
 
+/// The names a pattern gives, as { a, b: [c] } gives a and c.
+function namesIn(pattern: Node | null): string[] {
+  if (!pattern) return [];
+  if (pattern.type === "Identifier") return [pattern.name as string];
+  const held = pattern.properties ?? pattern.elements;
+  if (held) return (held as (Node | null)[]).flatMap(namesIn);
+  return namesIn((pattern.value ?? pattern.left ?? pattern.argument ?? null) as Node | null);
+}
+
+const isFunction = (node: Node) => /Function/.test(node.type);
+
+/// A name given again inside a function is no longer the constant of the file.
+function givenAgain(program: Node): Set<string> {
+  const found = new Set<string>();
+  const walk = (node: Node, inside: boolean) => {
+    const names = isFunction(node) ? (node.params as Node[]).flatMap(namesIn) : [];
+    if (inside && node.type === "VariableDeclarator") names.push(...namesIn(node.id as Node));
+    for (const name of names) found.add(name);
+    for (const it of childrenOf(node)) walk(it, inside || isFunction(node));
+  };
+  walk(program, false);
+  return found;
+}
+
 function constants(program: Node): Map<string, Node> {
   const found = new Map<string, Node>();
   for (const said of program.body as Node[]) {
@@ -94,7 +132,23 @@ function constants(program: Node): Map<string, Node> {
       if (one.init) found.set((one.id as Node).name as string, bare(one.init as Node));
     }
   }
+  for (const name of givenAgain(program)) found.delete(name);
   return found;
+}
+
+/// The names this file takes from settings/parts.tsx.
+function fromParts(program: Node, file: string): Set<string> {
+  const said = (program.body as Node[]).filter(
+    (it) =>
+      it.type === "ImportDeclaration" &&
+      new URL(String((it.source as Node).value), `file:///${file}`).pathname === "/settings/parts",
+  );
+  return new Set(
+    said
+      .flatMap((it) => it.specifiers as Node[])
+      .filter((it) => (it.imported as Node | undefined)?.name === (it.local as Node).name)
+      .map((it) => (it.local as Node).name as string),
+  );
 }
 
 /// A fragment opens too, with neither name nor attributes.
@@ -105,7 +159,8 @@ const attributesOf = (element: Element) =>
 
 function elements(program: Node): Element[] {
   const found: Element[] = [];
-  const walk = (node: Node, component: string, above: Element | null) => {
+  const walk = (node: Node, component: string, above: Element | null, up: Node[]) => {
+    const path = [...up, node];
     let inside = component;
     let holder = above;
     const id = node.id as Node | null | undefined;
@@ -114,16 +169,17 @@ function elements(program: Node): Element[] {
     if (node.type === "JSXElement" || node.type === "JSXFragment") {
       const opening = openingOf(node);
       const name = opening.name as Node | undefined;
-      holder = { node, name: String(name ? (name.name ?? name.type) : ""), component, above };
+      const said = String(name ? (name.name ?? name.type) : "");
+      holder = { node, name: said, component, above, path };
       found.push(holder);
       // What an attribute holds is not inside the element: a title, a handler, a drawing.
-      for (const it of childrenOf(opening)) walk(it, inside, null);
-      for (const it of node.children as Node[]) walk(it, inside, holder);
+      for (const it of childrenOf(opening)) walk(it, inside, null, path);
+      for (const it of node.children as Node[]) walk(it, inside, holder, path);
       return;
     }
-    for (const it of childrenOf(node)) walk(it, inside, holder);
+    for (const it of childrenOf(node)) walk(it, inside, holder, path);
   };
-  walk(program, "", null);
+  walk(program, "", null, []);
   return found;
 }
 
@@ -214,7 +270,7 @@ const TEXT_LAYOUT =
   /^text-(left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip)$/;
 const WEIGHT = /^font-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black|\[\d+\])$/;
 const EFFECT =
-  /^(uppercase|lowercase|capitalize|italic|underline|overline|line-through|tracking-.+|opacity-.+|text-shadow-.+)$/;
+  /^(uppercase|lowercase|capitalize|italic|underline|overline|line-through|tracking-.+|opacity-.+|text-shadow-.+|-?scale-.+)$/;
 const BORDER_WIDTH = /^border(-[xytrblse])?(-(\d+|\[[\d.]+px\]))?$/;
 const BORDER_STYLE =
   /^border-(solid|dashed|dotted|double|none|hidden|collapse|separate|spacing-.+)$/;
@@ -222,6 +278,7 @@ const BACKGROUND_LAYOUT =
   /^bg-(none|cover|contain|auto|center|top|bottom|left|right|fixed|local|scroll|repeat.*|no-repeat|clip-.+|origin-.+)$/;
 const PAINT =
   /^(ring-offset|ring|inset-ring|outline|divide|fill|stroke|caret|accent|decoration|placeholder|from|via|to)-(.+)$/;
+const RING_WIDTH = /^(inset-)?ring(-(\d+|\[[\d.]+px\]))?$/;
 const PAINT_LAYOUT =
   /^(\d+%?|none|hidden|inset|solid|dashed|dotted|double|wavy|auto|from-font|offset-.+|[xy](-.+)?|\[[\d.]+(px|%)\])$/;
 
@@ -240,6 +297,7 @@ function styled(said: string): Styled | null {
   const sized = name.replace(/\/[^/\]]+$/, "");
 
   const property = name.match(/^\[([\w-]+):(.*)\]$/);
+  if (/^(zoom|scale)$/.test(property?.[1] ?? "")) return as("effect");
   if (property)
     return LOOSE_STYLE.test(camel(property[1])) ? as("paint", `[${property[2]}]`) : null;
   if (EFFECT.test(name)) return as("effect");
@@ -258,6 +316,7 @@ function styled(said: string): Styled | null {
   if (name.startsWith("border-")) return as("border", name.slice(7).replace(/^[xytrblse]-/, ""));
   if (/^(inset-|drop-)?shadow(-|$)/.test(name)) return as("shadow");
   if (/^p[xytrblse]?-/.test(name)) return as("padding");
+  if (RING_WIDTH.test(name)) return as("paint");
   const paint = name.match(PAINT);
   if (paint && !PAINT_LAYOUT.test(paint[2])) return as("paint", paint[2]);
   return null;
@@ -406,12 +465,14 @@ export function checkParts(source: Source): Violation[] {
       report(element, "className", `className cannot be read: ${cause.message}`, where);
       continue;
     }
-    for (const { text: classes, when } of ways) {
-      const looks = classes
-        .split(/\s+/)
-        .filter(Boolean)
+    const dressed = ways.map(({ text: classes, when }) => ({
+      when,
+      looks: classesOf([{ text: classes, when }])
         .map(styled)
-        .filter((it) => it !== null);
+        .filter((it) => it !== null),
+    }));
+    const draws = dressed.some(({ looks }) => looks.some((it) => it.plain));
+    for (const { looks, when } of dressed) {
       for (const one of looks.filter((it) => !it.plain)) {
         const fixed = ["size", "weight", "font"].includes(one.prop) || /\bdark:/.test(one.full);
         const loose = fixed
@@ -422,7 +483,7 @@ export function checkParts(source: Source): Violation[] {
         report(element, one.name, said, where);
       }
       const plain = looks.filter((it) => it.plain);
-      if (plain.length === 0) continue;
+      if (!draws) continue;
       const rows = rowsFor(at, when);
       for (const row of rows) used.add(row);
       const wears = Object.assign({}, ...rows.map((row) => row.look)) as Look;
@@ -458,34 +519,67 @@ function wornBy(element: Element, known: Map<string, Node>, text: string) {
 }
 
 function handMade(element: Element, known: Map<string, Node>, text: string): string | null {
-  const literal = (name: string) => read(element, name, known, text)[0]?.text ?? "";
+  const first = (name: string, by: Record<string, string>) =>
+    read(element, name, known, text)
+      .map((it) => by[it.text])
+      .find(Boolean);
   if (HEADING.test(element.name)) return "Section";
-  if (element.name === "input") return BY_TYPE[literal("type")] ?? "Input";
-  return BY_TAG[element.name] ?? BY_ROLE[literal("role")] ?? null;
+  if (element.name === "input") return first("type", BY_TYPE) ?? "Input";
+  return BY_TAG[element.name] ?? first("role", BY_ROLE) ?? null;
 }
 
 const drawsElements = (node: Node): boolean =>
   /^JSX(Element|Fragment)$/.test(node.type) || childrenOf(node).some(drawsElements);
 
-/// The names in a file that hold elements: a piece drawn apart, or a prop typed as a ReactNode.
-function drawings(program: Node, source: string): Set<string> {
-  const found = new Set(["children"]);
+/// The names in a file that hold elements, as a piece drawn apart or a prop typed as a ReactNode,
+/// and the functions that may draw them.
+type Drawn = { names: Set<string>; functions: Map<string, Node> };
+
+function drawings(program: Node, source: string): Drawn {
+  const names = new Set(["children"]);
+  const functions = new Map<string, Node>();
   const walk = (node: Node) => {
     const typed = node.typeAnnotation as Node | undefined;
-    const name = String((node.key as Node | undefined)?.name ?? node.name);
-    if (typed && /ReactNode$/.test(source.slice(typed.start, typed.end))) found.add(name);
-    const init = node.type === "VariableDeclarator" ? (node.init as Node | null) : null;
-    if (init && !/Function/.test(init.type) && drawsElements(init)) {
-      found.add(String((node.id as Node).name));
+    const type = typed ? source.slice(typed.start, typed.end) : "";
+    const name = ((node.key ?? node.id) as Node | null | undefined)?.name ?? node.name;
+    const held = node.type === "VariableDeclarator" ? node.init : node.value;
+    if (typeof name === "string") {
+      const holds = isNode(held) && !isFunction(held) && node.type !== "JSXAttribute";
+      if (/\b(ReactNode|ReactElement|JSX\.Element)\b/.test(type) && !type.includes("=>")) {
+        names.add(name);
+      }
+      if (holds && drawsElements(held)) names.add(name);
+      if (isNode(held) && isFunction(held)) functions.set(name, held);
+      if (node.type === "FunctionDeclaration") functions.set(name, node);
     }
     childrenOf(node).forEach(walk);
   };
   walk(program);
-  return found;
+  return { names, functions };
+}
+
+/// What a function gives back, past the functions inside it.
+function returnsOf(made: Node): Node[] {
+  const body = made.body as Node;
+  if (body.type !== "BlockStatement") return [body];
+  const within = (node: Node): Node[] => {
+    if (isFunction(node)) return [];
+    if (node.type === "ReturnStatement") return node.argument ? [node.argument as Node] : [];
+    return childrenOf(node).flatMap(within);
+  };
+  return within(body);
+}
+
+/// The function whose result a call puts on the screen: its own, or the one given to map.
+function drawnBy(call: Node, { functions }: Drawn): Node | undefined {
+  const callee = bare(call.callee as Node);
+  const maps = /^(map|flatMap)$/.test(String((callee.property as Node | undefined)?.name));
+  const made = maps ? (call.arguments as Node[])[0] : callee;
+  return made && isFunction(made) ? made : functions.get(String(made?.name));
 }
 
 /// A child that puts words on the screen, rather than elements.
-function speaks(node: Node, drawn: Set<string>): boolean {
+function speaks(node: Node, drawn: Drawn): boolean {
   const it = bare(node);
   switch (it.type) {
     case "JSXText":
@@ -495,11 +589,24 @@ function speaks(node: Node, drawn: Set<string>): boolean {
     case "ConditionalExpression":
       return speaks(it.consequent as Node, drawn) || speaks(it.alternate as Node, drawn);
     case "LogicalExpression":
-      return speaks(it.right as Node, drawn);
+      return [it.right, ...(it.operator === "&&" ? [] : [it.left])].some((one) =>
+        speaks(one as Node, drawn),
+      );
+    case "ArrayExpression":
+      return childrenOf(it).some((one) => speaks(one, drawn));
+    case "CallExpression": {
+      const made = drawnBy(it, drawn);
+      if (!made) return !drawsElements(it);
+      // Without itself, so one that calls itself ends.
+      const functions = new Map([...drawn.functions].filter(([, one]) => one !== made));
+      return returnsOf(made).some((one) => speaks(one, { ...drawn, functions }));
+    }
     case "Literal":
       return ["string", "number"].includes(typeof it.value) && String(it.value).trim() !== "";
     case "Identifier":
-      return it.name !== "undefined" && !drawn.has(String(it.name));
+      return it.name !== "undefined" && !drawn.names.has(String(it.name));
+    case "MemberExpression":
+      return it.computed === true || !drawn.names.has(String((it.property as Node).name));
     case "JSXElement":
     case "JSXFragment":
     case "JSXEmptyExpression":
@@ -508,6 +615,31 @@ function speaks(node: Node, drawn: Set<string>): boolean {
       return !drawsElements(it);
   }
 }
+
+/// Two elements that are never on the screen together.
+function apart(one: Element, other: Element, text: string): boolean {
+  const at = one.path.findIndex((it, index) => it !== other.path[index]);
+  // One inside the other.
+  if (at < 0) return false;
+  const fork = one.path[at - 1];
+  const ways = [one.path, other.path].map((path) => path.slice(at));
+  if (/^(ConditionalExpression|IfStatement)$/.test(fork.type)) return true;
+  const returned = ways.every(
+    (way) => /Return|Function/.exec(way.map((it) => it.type).join())?.[0] === "Return",
+  );
+  const [a, b] = ways.map(([start]) => {
+    const said = bare((start.expression as Node | undefined) ?? start);
+    const left = said.operator === "&&" ? (said.left as Node) : null;
+    return left ? text.slice(left.start, left.end) : "";
+  });
+  return returned || (a !== "" && b !== "" && (a === `!${b}` || b === `!${a}`));
+}
+
+/// Words for a screen reader alone.
+const unseen = (element: Element) => {
+  const said = String(valueIn(attribute(element, "className"))?.value ?? "").split(/\s+/);
+  return said.includes("sr-only") && !said.some((it) => it.endsWith("not-sr-only"));
+};
 
 /// A view names roles and places them; it draws no look of its own.
 export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS): Violation[] {
@@ -518,6 +650,7 @@ export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS):
   const known = constants(program);
   const all = elements(program);
   const drawn = drawings(program, text);
+  const ours = fromParts(program, file);
   const texts = STANDARD.filter((row) => row.at === "Text As");
   const offered = (prop: Styled["prop"]) => {
     const kinds = new Map<string, string[]>();
@@ -527,7 +660,7 @@ export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS):
     }
     return [...kinds].map(([value, all]) => `${shown(value, tokens)} for ${all.join(", ")}`);
   };
-  let headlines = 0;
+  const headlines: Element[] = [];
 
   const inspect = (element: Element) => {
     const { name } = element;
@@ -543,6 +676,10 @@ export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS):
       report(element, "spread", `${tag} takes props that cannot be read, name each one`, spread);
     }
 
+    if (COMMON.has(name) && !ours.has(name)) {
+      report(element, tag, `${tag} is another one, the standard is the one of settings/parts.tsx`);
+    }
+
     const instead = component ? null : handMade(element, known, text);
     if (instead) {
       report(element, tag, `${tag} is written by hand, the standard is <${instead}>`);
@@ -551,14 +688,14 @@ export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS):
       name === "Text" &&
       read(element, "kind", known, text).some((it) => it.text === "headline")
     ) {
-      headlines += 1;
-      if (headlines > 1) {
+      if (headlines.some((it) => !apart(it, element, text))) {
         report(element, "headline", "a second headline, the standard is one in each view");
       }
+      headlines.push(element);
     }
 
     let holder: Element | null = element;
-    while (holder && !HOLDS_TEXT.has(holder.name)) holder = holder.above;
+    while (holder && !HOLDS_TEXT.has(holder.name) && !unseen(holder)) holder = holder.above;
     if (!holder && !instead) {
       const words = (element.node.children as Node[]).some((it) => speaks(it, drawn));
       if (words || TEXT_TAGS.has(name)) {
@@ -617,6 +754,13 @@ export function checkView(source: Source, exceptions: Exception[] = EXCEPTIONS):
       if (one.name !== "divide-hair") box.push(one.full);
     }
 
+    framed ||= ways.some((way) => {
+      const edges = way.text
+        .split(/\s+/)
+        .map((it) => it.match(/^border-([xytrbl])$/)?.[1])
+        .join("");
+      return /x.*y|y.*x/.test(edges) || [..."trbl"].every((it) => edges.includes(it));
+    });
     const sides = box.every((it) => /^(.*:)?border(-[xytrblse](-.+)?|-hair)$/.test(it));
     let hidden = false;
     for (let it: Element | null = element; it; it = it.above) {

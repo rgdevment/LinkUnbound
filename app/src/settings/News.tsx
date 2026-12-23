@@ -3,7 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useRef, useState } from "react";
 import bear from "../assets/tabear.svg";
 import { useSpoken, useWords } from "../i18n";
-import { Button, Dialog, Tag, Text } from "./parts";
+import { Button, Dialog, Strong, Tag, Text } from "./parts";
 import { headline, toldFor } from "./told";
 import { changelogPage } from "./update";
 
@@ -86,7 +86,7 @@ export default function News() {
                   key={`${one.version}-${said.title}`}
                   className="border-b border-hair py-2.5 leading-relaxed last:border-b-0"
                 >
-                  <b>{said.title}</b>: {said.said}
+                  <Strong>{said.title}</Strong>: {said.said}
                 </Text>
               ))}
             </ul>
