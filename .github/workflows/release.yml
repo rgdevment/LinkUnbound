@@ -23,6 +23,8 @@ env:
   # Built into every copy: the keys its feed has to be signed with, from wherever it is read.
   TABEAR_FEED_KEY: ${{ vars.FEED_PQ_KEY }}
   TABEAR_FEED_SPARE: ${{ vars.FEED_PQ_KEY_SPARE }}
+  # Copies up to 2.19.1 refuse a download under any other name, and GitHub redirects this one after a rename.
+  DOWNLOAD_REPO: rgdevment/LinkUnbound
 
 jobs:
   tested:
@@ -1426,7 +1428,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           MACOS: ${{ needs.version.outputs.macos }}
         run: |
-          base="https://github.com/${{ github.repository }}/releases/download/v$VERSION"
+          base="https://github.com/$DOWNLOAD_REPO/releases/download/v$VERSION"
           macos=false
           if [ "$MACOS" = true ] && [ -s "dist/tabear-$VERSION-macos-aarch64.app.tar.gz.sig" ]; then
             macos=true
@@ -1515,7 +1517,7 @@ jobs:
           done
           command -v minisign rpm rpm2cpio cpio
           v="${{ needs.version.outputs.version }}"
-          base="https://github.com/${{ github.repository }}/releases/download/${GITHUB_REF_NAME}"
+          base="https://github.com/$DOWNLOAD_REPO/releases/download/${GITHUB_REF_NAME}"
 
           bash scripts/feed.sh "$v" "$base" \
             "https://github.com/${{ github.repository }}/releases/tag/${GITHUB_REF_NAME}" \
@@ -1865,7 +1867,7 @@ jobs:
 
           jq -r '.plugins.updater.pubkey' app/src-tauri/tauri.conf.json | base64 -d > feed.pub
           bash scripts/check-update.sh channel.json "$v" feed.pub \
-            "https://github.com/${{ github.repository }}/releases/download/v$v/"
+            "https://github.com/$DOWNLOAD_REPO/releases/download/v$v/"
 
   msstore:
     name: Microsoft Store
