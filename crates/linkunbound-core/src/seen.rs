@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{Origin, Store, seconds_now};
+use crate::{Origin, Store, same_name, seconds_now};
 
 pub const APPS_SEEN: &str = "apps-seen.json";
 const KEPT: usize = 50;
@@ -76,9 +76,49 @@ fn with_sighting(
     seen
 }
 
+/// Apps that go by one name, or by the key of another, are shown by their keys instead.
+#[must_use]
+pub fn told_apart(mut seen: Vec<SeenApp>) -> Vec<SeenApp> {
+    let shared: Vec<bool> = seen
+        .iter()
+        .map(|app| {
+            seen.iter().any(|other| {
+                other.key != app.key
+                    && (same_name(&other.label, &app.label) || same_name(&other.key, &app.label))
+            })
+        })
+        .collect();
+    for (app, shared) in seen.iter_mut().zip(shared) {
+        if shared {
+            app.label.clone_from(&app.key);
+        }
+    }
+    seen
+}
+
+/// The key of the app seen that goes by this name, when the name is not a key already.
+#[must_use]
+pub fn key_read_as(seen: &[SeenApp], said: &str) -> Option<String> {
+    let said = said.trim();
+    if seen.iter().any(|app| same_name(&app.key, said)) {
+        return None;
+    }
+    seen.iter()
+        .find(|app| same_name(&app.label, said))
+        .map(|app| app.key.clone())
+}
+
+/// The name an app seen goes by, when it is not just its key.
+#[must_use]
+pub fn name_read_for(seen: &[SeenApp], key: &str) -> Option<String> {
+    seen.iter()
+        .find(|app| same_name(&app.key, key) && !same_name(&app.label, key))
+        .map(|app| app.label.clone())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{APPS_SEEN, KEPT, SeenApp, with_sighting};
+    use super::{APPS_SEEN, KEPT, SeenApp, key_read_as, name_read_for, told_apart, with_sighting};
     use crate::{Origin, Store};
 
     fn app(key: &str, links: u64, last_seen: u64) -> SeenApp {
@@ -89,6 +129,58 @@ mod tests {
             last_seen,
             program: None,
         }
+    }
+
+    fn read_as(key: &str, label: &str) -> SeenApp {
+        SeenApp {
+            label: label.to_owned(),
+            ..app(key, 1, 1)
+        }
+    }
+
+    #[test]
+    fn an_app_chosen_by_the_name_it_shows_is_saved_by_its_key() {
+        let seen = [
+            read_as("ms-teams", "Microsoft Teams"),
+            read_as("slack", "slack"),
+        ];
+        for said in ["Microsoft Teams", " microsoft teams "] {
+            assert_eq!(key_read_as(&seen, said).as_deref(), Some("ms-teams"));
+        }
+        assert_eq!(
+            key_read_as(&seen, "ms-teams"),
+            None,
+            "it is the key already"
+        );
+        assert_eq!(key_read_as(&seen, "Zoom"), None);
+        assert_eq!(
+            name_read_for(&seen, "MS-Teams").as_deref(),
+            Some("Microsoft Teams")
+        );
+        assert_eq!(name_read_for(&seen, "slack"), None);
+        assert_eq!(name_read_for(&seen, "zoom"), None);
+    }
+
+    #[test]
+    fn apps_that_go_by_one_name_are_shown_and_saved_by_their_keys() {
+        let seen = told_apart(vec![
+            read_as("teams", "Microsoft Teams"),
+            read_as("ms-teams", "microsoft teams"),
+            read_as("olk", "Microsoft Outlook"),
+            read_as("notes", "slack"),
+            read_as("slack", "slack"),
+        ]);
+        let labels: Vec<&str> = seen.iter().map(|app| app.label.as_str()).collect();
+        assert_eq!(
+            labels,
+            ["teams", "ms-teams", "Microsoft Outlook", "notes", "slack"]
+        );
+        assert_eq!(key_read_as(&seen, "ms-teams"), None);
+        assert_eq!(name_read_for(&seen, "ms-teams"), None);
+        assert_eq!(
+            key_read_as(&seen, "Microsoft Outlook").as_deref(),
+            Some("olk")
+        );
     }
 
     #[test]

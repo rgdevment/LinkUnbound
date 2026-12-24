@@ -417,6 +417,11 @@ export component RememberFoot inherits Rectangle {
                     accessible-expandable: true;
                     accessible-expanded: root.more-open;
                     accessible-action-default => { root.more(); }
+                    accessible-action-expand => {
+                        if (!root.more-open) {
+                            root.more();
+                        }
+                    }
                     horizontal-stretch: 1;
                     border-radius: Measures.r-ctl;
                     background: opener.pressed ? Palette.key-bg : (root.more-holds ? Palette.thumb : transparent);

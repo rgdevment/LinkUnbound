@@ -11,11 +11,13 @@ import {
   WORK,
 } from "../../tests/browsers";
 import { page, said } from "../../tests/page";
+import { comeBackByTheDock } from "../../tests/window";
 import Detail from "./Detail";
 import { nextColor, sourceOf } from "./Profiles";
 import { PALETTE } from "./palette";
 import type { BrowserView, ProfileView } from "./types";
 
+vi.mock("@tauri-apps/api/event", async () => (await import("../../tests/window")).events);
 vi.mock("@tauri-apps/api/core", async () => (await import("../../tests/browsers")).core);
 
 function open(b: BrowserView, others: BrowserView[] = []) {
@@ -493,6 +495,17 @@ describe("profiles of a browser", () => {
       expect(entry()).toHaveFocus();
       run.mockClear();
       fireEvent.focus(window);
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(run).toHaveBeenCalledWith("browsers_list");
+    });
+
+    it("reads the browsers again on coming back by the Dock after the dialog closed", async () => {
+      const { run } = open(TWO);
+      await waitForIt();
+      await userEvent.keyboard("{Enter}");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      run.mockClear();
+      await comeBackByTheDock();
       expect(run).toHaveBeenCalledTimes(1);
       expect(run).toHaveBeenCalledWith("browsers_list");
     });

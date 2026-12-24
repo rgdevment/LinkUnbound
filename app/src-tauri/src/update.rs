@@ -364,6 +364,17 @@ pub(crate) fn client() -> Option<reqwest::blocking::Client> {
         .ok()
 }
 
+/// How long a download may go without a byte before it fails.
+pub const STALLED: Duration = Duration::from_secs(60);
+
+/// Every byte starts the wait again, so a slow download goes on and a stalled one ends.
+pub fn gives_up_on_silence(
+    client: reqwest::ClientBuilder,
+    silence: Duration,
+) -> reqwest::ClientBuilder {
+    client.read_timeout(silence)
+}
+
 #[must_use]
 pub fn fetch(everywhere: bool) -> Option<String> {
     let own = crate::store().prefs().update_source;
@@ -462,7 +473,9 @@ pub fn ahead(
         .map_or(Ahead::Nothing, |one| Ahead::Is(one.version))
 }
 
-pub use linkunbound_core::update::{Progress, keep, looked, progress, settle, tell, under_way_for};
+pub use linkunbound_core::update::{
+    Progress, fail, keep, looked, progress, settle, tell, under_way_for,
+};
 
 #[cfg(test)]
 mod tests {
@@ -1345,5 +1358,90 @@ mod tests {
             .expect("the updater pubkey is a string");
         assert_eq!(id_as_hex(main), "51DEA754ABBA4A9A");
         assert_eq!(id_as_hex(super::SPARE_KEY), "7095BF7641C474B3");
+    }
+
+    #[test]
+    fn the_updater_is_set_up_the_way_a_release_is_published() {
+        let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json"))
+            .expect("tauri.conf.json parses");
+        assert_eq!(
+            config["plugins"]["updater"]["requireSignedVersion"].as_bool(),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn a_download_gives_up_well_before_it_is_read_as_dead() {
+        assert!(STALLED * 2 <= linkunbound_core::update::SILENCE_OF_A_DEAD_DOWNLOAD);
+        assert!(!linkunbound_core::update::gone_quiet(
+            "getting",
+            Some(STALLED)
+        ));
+    }
+
+    const SILENCE: Duration = Duration::from_secs(1);
+
+    fn answering(length: usize, body: impl FnOnce(std::net::TcpStream) + Send + 'static) -> String {
+        use std::io::{BufRead, BufReader, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a local port");
+        let at = listener.local_addr().expect("an address");
+        std::thread::spawn(move || {
+            let (stream, _) = listener.accept().expect("a caller");
+            stream.set_nodelay(true).expect("no delay");
+            let mut asked = BufReader::new(&stream);
+            let mut line = String::new();
+            while asked.read_line(&mut line).is_ok_and(|read| read > 2) {
+                line.clear();
+            }
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {length}\r\n\r\n");
+            (&stream).write_all(head.as_bytes()).expect("the headers");
+            body(stream);
+        });
+        format!("http://{at}/")
+    }
+
+    fn downloaded(url: &str) -> Result<Vec<u8>, reqwest::Error> {
+        install_ring();
+        tauri::async_runtime::block_on(async {
+            let client = gives_up_on_silence(reqwest::ClientBuilder::new(), SILENCE)
+                .no_proxy()
+                .build()
+                .expect("a client");
+            let answer = client.get(url).send().await?;
+            Ok(answer.bytes().await?.to_vec())
+        })
+    }
+
+    #[test]
+    fn a_download_that_goes_silent_times_out() {
+        use std::io::Write;
+        let held = Duration::from_secs(10);
+        let url = answering(100, move |mut stream| {
+            stream.write_all(b"some").expect("a few bytes");
+            std::thread::sleep(held);
+        });
+
+        let began = std::time::Instant::now();
+        let failed = downloaded(&url).expect_err("the rest never comes");
+
+        assert!(failed.is_timeout(), "{failed:?}");
+        assert!(began.elapsed() < held / 2, "{:?}", began.elapsed());
+    }
+
+    #[test]
+    fn a_slow_download_that_keeps_sending_arrives_whole() {
+        use std::io::Write;
+        let url = answering(10, |mut stream| {
+            for byte in b"0123456789" {
+                std::thread::sleep(SILENCE / 5);
+                stream.write_all(&[*byte]).expect("a byte");
+            }
+        });
+
+        let began = std::time::Instant::now();
+        let body = downloaded(&url).expect("every byte arrives");
+
+        assert_eq!(body, b"0123456789");
+        assert!(began.elapsed() > SILENCE, "{:?}", began.elapsed());
     }
 }

@@ -8,7 +8,13 @@ const invoke = vi.fn();
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 // Without this the window's update listener reaches for a Tauri runtime that is not there, and
 // the suite reports every test passing while the run itself fails.
-vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}) }));
+const heard = new Map<string, () => void>();
+vi.mock("@tauri-apps/api/event", () => ({
+  listen: (name: string, told: () => void) => {
+    heard.set(name, told);
+    return Promise.resolve(() => {});
+  },
+}));
 
 const BASE = {
   registered: true,
@@ -215,6 +221,18 @@ describe("settings", () => {
 
     answers(BASE);
     window.dispatchEvent(new Event("focus"));
+
+    expect(await screen.findByText("TaBear recibe todos tus enlaces")).toBeInTheDocument();
+  });
+
+  /// Back through the macOS Dock, the page hears no focus until it is clicked.
+  it("asks again when only the window tells that it came back", async () => {
+    answers({ ...BASE, is_default: false, associations: [] });
+    await opened();
+    expect(await screen.findByText(/todavía no recibe/)).toBeInTheDocument();
+
+    answers(BASE);
+    act(() => heard.get("tauri://focus")?.());
 
     expect(await screen.findByText("TaBear recibe todos tus enlaces")).toBeInTheDocument();
   });

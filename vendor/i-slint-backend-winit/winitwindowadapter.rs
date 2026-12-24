@@ -1190,6 +1190,8 @@ impl WinitWindowAdapter {
         callback: impl FnOnce(&RefCell<crate::accesskit::AccessKitAdapter>),
     ) {
         let Some(self_) = self_weak.upgrade() else { return };
+        // LinkUnbound: what a change brought in is made first, so the focus finds its node.
+        WindowInner::from_pub(self_.window()).ensure_tree_instantiated();
         let winit_window_or_none = self_.winit_window_or_none.borrow();
         match &*winit_window_or_none {
             WinitWindowOrNone::HasWindow { accesskit_adapter, .. } => callback(accesskit_adapter),

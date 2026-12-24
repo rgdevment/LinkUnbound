@@ -95,16 +95,22 @@ fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
         Scope::FileType(kind) => opener::app_found(&rule.target.browser_id, &[kind.as_str()]),
         _ => opener::app_found(&rule.target.browser_id, local_web_file_extensions()),
     });
+    // Saved while the browser still offered its profiles, the rule opens it all the same.
+    let profile_id = rule
+        .target
+        .profile_id
+        .clone()
+        .filter(|_| !found.is_some_and(Browser::takes_only_links));
     // A profile that is gone is a rule that never fires, however present its browser.
+    let profile_gone = found.is_some() && profile_id.is_some() && profile.is_none();
     let resolved = match &app {
         Some(name) => name.is_some(),
-        None => found.is_some() && (rule.target.profile_id.is_none() || profile.is_some()),
+        None => found.is_some() && !profile_gone,
     };
-    let profile_gone = found.is_some() && rule.target.profile_id.is_some() && profile.is_none();
     RuleView {
         id: rule.id.clone(),
         browser_id: opener::current_id(&rule.target.browser_id),
-        profile_id: rule.target.profile_id.clone(),
+        profile_id,
         kind,
         covers,
         browser: app
@@ -585,7 +591,7 @@ fn program_of(app: &Offered) -> Option<String> {
 pub fn apps_seen() -> Vec<SeenAppView> {
     let store = store();
     let rules = store.rules().map(|set| set.rules).unwrap_or_default();
-    let all = offered(store.apps_seen(), &rules, shown_origin);
+    let all = offered(Current.told_apart(store.apps_seen()), &rules, shown_origin);
     linkunbound_core::prune_icons(
         &app_icons_dir(),
         all.iter().map(|app| app.origin.key.as_str()),

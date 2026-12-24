@@ -15,6 +15,12 @@ impl Launching for System {
         Ok(())
     }
 
+    /// Arc refuses the second instance a switch needs, and the link is lost with it. Told by its
+    /// program, which a copy renamed in Finder keeps.
+    fn takes_only_links(&self, exe: &str) -> bool {
+        Path::new(exe).join("Contents/MacOS/Arc").is_file()
+    }
+
     fn forget(&self, child: Child) {
         unix::forget(child);
     }
@@ -67,6 +73,7 @@ fn command_for(app: &Path, args: &[String]) -> Command {
 #[cfg(test)]
 mod tests {
     use super::{How, command_for, how};
+    use crate::{Launching, System};
     use std::path::Path;
 
     fn args(list: &[&str]) -> Vec<String> {
@@ -153,6 +160,27 @@ mod tests {
                 "https://a.test"
             ]
         );
+    }
+
+    #[test]
+    fn arc_takes_only_links_under_any_name_and_no_other_browser_does() {
+        let root = std::env::temp_dir().join(format!("linkunbound-arc-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for (bundle, program) in [
+            ("Arc.app", "Arc"),
+            ("My browser.app", "Arc"),
+            ("Dia.app", "Dia"),
+            ("Google Chrome.app", "Google Chrome"),
+            ("Firefox.app", "firefox"),
+        ] {
+            let programs = root.join(bundle).join("Contents/MacOS");
+            std::fs::create_dir_all(&programs).expect("a bundle");
+            std::fs::write(programs.join(program), "").expect("a program");
+            let exe = root.join(bundle).to_string_lossy().into_owned();
+            assert_eq!(System.takes_only_links(&exe), program == "Arc", "{bundle}");
+        }
+        assert!(!System.takes_only_links("/nowhere/Arc.app"));
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

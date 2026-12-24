@@ -419,6 +419,8 @@ mod baselines;
 mod foot;
 #[cfg(test)]
 mod keyboard;
+#[cfg(test)]
+mod read_aloud;
 
 #[cfg(test)]
 mod tests {

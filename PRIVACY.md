@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** December 21, 2026
+**Last updated:** December 23, 2026
 
 ## The short version
 
@@ -42,7 +42,7 @@ accounts out of that folder.
 | `update.json`, `updating.json`, `feed.json` | The last version check, an update under way and the newest feed accepted. On Windows they stay in `%LOCALAPPDATA%\LinkUnbound\` |
 | `rules.1x.json`, `browsers.1x.json`, `preferences.unread.json` | Copies set aside when upgrading from 1.x, or when the settings could not be read |
 | `safe-graphics` | On Linux, the version in which the settings window failed to draw |
-| `*.lock`, `shell.sock` | Empty lock files, and the channel TaBear's own processes speak through on macOS and Linux |
+| `*.lock`, `shell.sock`, `prefs.sock` | Empty lock files, and the channels TaBear's own processes speak through: `shell.sock` on macOS and Linux, and `prefs.sock` on macOS, for the settings window |
 
 Outside that folder:
 

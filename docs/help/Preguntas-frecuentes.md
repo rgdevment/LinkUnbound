@@ -25,7 +25,7 @@ No se nota. La parte que recibe los enlaces es pequeña, está escrita en Rust y
 Cualquiera que el sistema conozca: Chrome, Edge, Firefox, Brave, Vivaldi, Opera, Arc, Safari, LibreWolf, Zen y el resto. También puedes agregar cualquier programa a mano, con sus propios argumentos. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
 
 **¿Maneja perfiles?**
-Sí. Se detectan los perfiles de los navegadores basados en Chromium y de Firefox y sus parientes, con su nombre y su color, en Windows, Mac y Linux. Puedes mostrarlos cada uno por separado o agrupados bajo su navegador. Safari aparece como un solo destino. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
+Sí. Se detectan los perfiles de los navegadores basados en Chromium y de Firefox y sus parientes, con su nombre y su color, en Windows, Mac y Linux. Puedes mostrarlos cada uno por separado o agrupados bajo su navegador. Safari y Arc aparecen como un solo destino cada uno. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
 
 **¿Una regla puede depender de la aplicación donde hice clic?**
 Sí: *«todo lo de Slack en Brave»*. Ese tipo de regla gana sobre cualquier regla de dirección. Consulta [[Reglas]].

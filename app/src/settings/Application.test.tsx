@@ -1,10 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { comeBackByTheDock } from "../tests/window";
 import Application from "./Application";
 import Live from "./Live";
 
 const invoke = vi.fn();
+vi.mock("@tauri-apps/api/event", async () => (await import("../tests/window")).events);
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...a: unknown[]) => invoke(...a),
 }));
@@ -395,6 +397,16 @@ describe("application settings", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("reads the shortcut again on coming back by the Dock", async () => {
+    mount();
+    expect(await screen.findByRole("button", { name: "Alt+Shift+L" })).toBeInTheDocument();
+    waiting("lost");
+    await comeBackByTheDock();
+    expect(
+      await screen.findByText("El atajo se desconectó y ya no abre TaBear"),
+    ).toBeInTheDocument();
   });
 
   it("reads the shortcut again when the window comes back to the front", async () => {

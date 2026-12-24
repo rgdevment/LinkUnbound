@@ -7,6 +7,11 @@ pub trait Launching {
     /// reads it.
     fn spawn(&self, exe: &str, args: &[String], token: Option<&str>) -> io::Result<()>;
 
+    /// Whether this browser can be handed a link and nothing else: no profile, no switch.
+    fn takes_only_links(&self, _exe: &str) -> bool {
+        false
+    }
+
     fn forget(&self, child: Child);
 
     fn windowless(&self, command: &mut Command);
