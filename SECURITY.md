@@ -90,8 +90,8 @@ earlier release does not receive them. Always use the
 
 ## What the design protects
 
-- **Your data stays on your computer.** No account, no telemetry and no server
-  that receives your links, your rules or your browsers. What reaches the
+- **Your data stays on your computer.** No account and no server that
+  receives your links, your rules or your browsers. What reaches the
   network is written out in [PRIVACY.md](PRIVACY.md).
 - **There is no history of links.** A link is held in memory while it is routed.
   It reaches the disk only inside a rule you asked for, and the log and the

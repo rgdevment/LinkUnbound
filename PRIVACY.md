@@ -1,18 +1,19 @@
 # Privacy policy
 
-**Last updated:** December 23, 2026
+**Last updated:** December 24, 2026
 
 ## The short version
 
-TaBear collects nothing. No account, no telemetry, no analytics, no ads and no
-crash reporting. Your links, your rules and your browsers stay on your computer.
+Your links, your rules and your browsers stay on your computer. There is no
+account and there are no ads. Today TaBear sends no usage statistics and no crash
+reports of its own, and if that ever changes it will ask you first.
 
 On its own, it checks whether a newer version exists. That request says only
 which version you run, and whoever answers it sees your IP address, as with any
 website. You can turn it off.
 
-That is not a policy promise you have to take on trust — it is a property of the
-code, which is [public and auditable](https://github.com/rgdevment/LinkUnbound).
+What TaBear does today is not something you have to take on trust — it is a
+property of the code, which is [public and auditable](https://github.com/rgdevment/LinkUnbound).
 Run a network monitor against it if you like.
 
 ## What is stored, and how
