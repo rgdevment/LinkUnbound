@@ -200,3 +200,29 @@ jobs:
             exit 1
           fi
           echo "the branch holds only: $(echo "$held" | tr '\n' ' ')"
+
+      # Copies up to 2.21.1 ask there, those before 2.19.2 nowhere else, and GitHub promises no redirect for raw.
+      - name: The former address serves the same feed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORMER: rgdevment/LinkUnbound
+        run: |
+          set -euo pipefail
+          held=$(gh api "repos/${{ github.repository }}/contents?ref=manifest" -q '.[].name')
+          for one in $held; do
+            same=no
+            for attempt in 1 2 3 4 5; do
+              if curl -fsSL -H "Cache-Control: no-cache" -o now "https://raw.githubusercontent.com/${{ github.repository }}/manifest/$one" \
+                && curl -fsSL -H "Cache-Control: no-cache" -o former "https://raw.githubusercontent.com/$FORMER/manifest/$one" \
+                && cmp -s now former; then
+                same=yes
+                break
+              fi
+              [ "$attempt" = 5 ] || sleep $((attempt * 20))
+            done
+            if [ "$same" = no ]; then
+              echo "::error::$one is not the same file under $FORMER, so the copies that ask there hear nothing or something old"
+              exit 1
+            fi
+            echo "  $one answers under $FORMER"
+          done
