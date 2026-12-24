@@ -448,7 +448,7 @@ mod tests {
     #[test]
     fn only_one_settings_process_may_exist() {
         let wiring = include_str!("lib.rs");
-        assert!(wiring.contains("tauri_plugin_single_instance::init"));
+        assert!(wiring.contains("builder.plugin(Current.one_copy("));
     }
 
     #[test]

@@ -19,6 +19,7 @@ linkunbound-win = { path = "crates/linkunbound-win" }
 linkunbound-shell = { path = "crates/linkunbound-shell" }
 # Tauri 2.13 uses muda 0.22, and so does the backend in vendor/, which only fits Slint 1.18: two muda break the macOS link.
 slint = { version = "~1.18", default-features = false, features = [
+  "accessibility",
   "compat-1-2",
   "backend-winit",
   "raw-window-handle-06",

@@ -2,10 +2,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "../../tests/page";
+import { comeBackByTheDock } from "../../tests/window";
 import NewProfile from "./NewProfile";
 import type { BrowserView } from "./types";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
+vi.mock("@tauri-apps/api/event", async () => (await import("../../tests/window")).events);
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
 const CHROME = {
@@ -203,9 +205,19 @@ describe("new profile dialog", () => {
       const { reread } = open();
       await toWaiting();
       reread.mockClear();
-      fireEvent.focus(window);
-      fireEvent.focus(window);
+      const clock = vi.spyOn(performance, "now");
+      for (const at of [1000, 5000]) {
+        clock.mockReturnValue(at);
+        fireEvent.focus(window);
+      }
       expect(reread).toHaveBeenCalledTimes(2);
+    });
+
+    it("reads again on coming back by the Dock", async () => {
+      const { reread } = open();
+      await toWaiting();
+      await comeBackByTheDock();
+      expect(reread).toHaveBeenCalledTimes(1);
     });
 
     it("does not read on focus before the manager was opened", () => {

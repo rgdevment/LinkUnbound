@@ -52,6 +52,8 @@ STORE_LOGOS = {
     "Square150x150Logo": 150,
     "Square310x310Logo": 310,
 }
+# Every side Windows lists for the unplated icon of the taskbar and Start; without one, it draws a plate.
+UNPLATED_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256]
 
 
 def source(svg: str) -> str:
@@ -182,6 +184,9 @@ def windows_icons() -> None:
 
     for name, size in STORE_LOGOS.items():
         render("app-windows.svg", size, os.path.join(OUT, f"{name}.png"))
+    for size in UNPLATED_SIZES:
+        target = os.path.join(OUT, f"Square44x44Logo.targetsize-{size}.png")
+        render("app-windows.svg", size, target)
 
     # The menu bar template is compiled into the binary on every system; the taskbar shows 32x32.png.
     render("menubar-template.svg", 32, os.path.join(OUT, "menubar-template-32.png"))

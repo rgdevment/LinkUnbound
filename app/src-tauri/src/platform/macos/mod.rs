@@ -5,6 +5,7 @@ mod app_names;
 mod autostart;
 mod diagnostics;
 mod legacy;
+mod one_copy;
 mod registration;
 mod shop;
 mod updates;

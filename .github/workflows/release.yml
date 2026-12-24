@@ -1056,6 +1056,13 @@ jobs:
           for logo in StoreLogo Square44x44Logo Square71x71Logo Square150x150Logo; do
             cp "app/src-tauri/icons/$logo.png" "msix/Assets/$logo.png"
           done
+          # Unplated for the dark theme and for the light one: without both, Windows puts the icon on a plate.
+          for icon in app/src-tauri/icons/Square44x44Logo.targetsize-*.png; do
+            name=$(basename "$icon" .png)
+            for form in altform-unplated altform-lightunplated; do
+              cp "$icon" "msix/Assets/${name}_$form.png"
+            done
+          done
 
           python scripts/fill_manifest.py app/src-tauri/msix/AppxManifest.xml.in msix/AppxManifest.xml
           languages=$(node scripts/package-texts.mjs msix)
@@ -1119,6 +1126,20 @@ jobs:
           if (-not (Test-Path "$out\resources.pri")) {
             Write-Host "::error::the package has no resources.pri, so its ms-resource: name and description show as written"; exit 1
           }
+          foreach ($side in 16, 24, 32, 48, 256) {
+            foreach ($form in "unplated", "lightunplated") {
+              if (-not (Test-Path "$out\Assets\Square44x44Logo.targetsize-${side}_altform-$form.png")) {
+                Write-Host "::error::the package has no $form icon at $side, so Windows draws it on a plate"; exit 1
+              }
+            }
+          }
+          $makepri = "$($sdk.FullName)\x64\makepri.exe"
+          $pri = "$env:RUNNER_TEMP\pri.xml"
+          if (Test-Path $makepri) { & $makepri dump /if "$out\resources.pri" /of $pri /o | Out-Null }
+          if (-not ((Test-Path $pri) -and (Select-String -Path $pri -Pattern "altform-unplated" -Quiet))) {
+            Write-Host "::warning::resources.pri does not name the unplated icons, so Windows may still draw a plate"
+          }
+          $global:LASTEXITCODE = 0
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.gate.outputs.go == 'yes'

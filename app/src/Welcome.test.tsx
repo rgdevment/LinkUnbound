@@ -1,9 +1,11 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { comeBackByTheDock } from "./tests/window";
 import Welcome from "./Welcome";
 
 const invoke = vi.fn();
+vi.mock("@tauri-apps/api/event", async () => (await import("./tests/window")).events);
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
 const ELSEWHERE = {
@@ -40,6 +42,14 @@ describe("welcome", () => {
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("reads the language again on coming back by the Dock", async () => {
+    render(<Welcome />);
+    expect(await screen.findByRole("button", { name: "Comenzar" })).toBeInTheDocument();
+    answers({ prefs_get: () => Promise.resolve({ ...PREFS, language: "en" }) });
+    await comeBackByTheDock();
+    expect(await screen.findByRole("button", { name: "Get started" })).toBeInTheDocument();
   });
 
   /// The language is picked in the Settings window, which tells this one nothing.

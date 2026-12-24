@@ -115,6 +115,17 @@ pub fn tell(dir: &Path, progress: &Progress) {
     write(dir, &under_way(dir), progress);
 }
 
+/// Under the version that was tried: with any other, the resident would take it for one nobody
+/// tried and go for it again by itself.
+pub fn fail(dir: &Path, version: &str) {
+    let failed = Progress {
+        version: version.to_owned(),
+        stage: "failed".to_owned(),
+        far: 0,
+    };
+    tell(dir, &failed);
+}
+
 /// Nothing under way any more: a stale file would show the last install's bar on the next offer.
 pub fn settle(dir: &Path) {
     let _ = std::fs::remove_file(under_way(dir));
@@ -130,6 +141,9 @@ pub fn progress_age(dir: &Path) -> Option<Duration> {
         .and_then(|at| at.elapsed().ok())
 }
 
+/// Longer than a download is let go without a byte, so one read as dead has already given up.
+pub const SILENCE_OF_A_DEAD_DOWNLOAD: Duration = Duration::from_secs(120);
+
 /// A download reports every second while it lives; an install hands over to the installer and
 /// says nothing more, so it is given the minutes an installer can take. Silence past that is a
 /// process that is no longer there, and a file whose age cannot be read is read the same way:
@@ -137,7 +151,7 @@ pub fn progress_age(dir: &Path) -> Option<Duration> {
 #[must_use]
 pub fn gone_quiet(stage: &str, age: Option<Duration>) -> bool {
     let allowed = match stage {
-        "starting" | "getting" => Duration::from_secs(120),
+        "starting" | "getting" => SILENCE_OF_A_DEAD_DOWNLOAD,
         "installing" => Duration::from_secs(600),
         _ => return false,
     };
@@ -280,6 +294,7 @@ pub fn how_it_installs(words: &crate::Strings, unattended: bool) -> &'static str
 
 #[cfg(test)]
 mod tests {
+    use super::fail;
     use super::how_it_installs;
     use super::{
         Looked, Progress, asks_about_automatic, gone_quiet, keep, looked, minor_of, newer_than,
@@ -608,6 +623,29 @@ mod tests {
 
         settle(&dir);
         assert!(progress(&dir).is_none(), "settled means gone, not zeroed");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_failed_install_is_written_under_the_version_tried_and_that_one_is_not_taken_again() {
+        let dir = scratch("failed");
+        assert!(progress(&dir).is_none());
+
+        fail(&dir, "2.12.0");
+
+        assert_eq!(progress(&dir), Some(attempt("2.12.0", "failed")));
+        assert!(!takes_by_itself(
+            &wanting(),
+            &found("2.12.0"),
+            progress(&dir).as_ref(),
+            "2.11.0"
+        ));
+        assert!(takes_by_itself(
+            &wanting(),
+            &found("2.12.1"),
+            progress(&dir).as_ref(),
+            "2.11.0"
+        ));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

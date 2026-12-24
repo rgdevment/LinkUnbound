@@ -1,10 +1,18 @@
 use crate::platform::{AppLifecycle, Current};
 use crate::{shell, store};
+use tauri::plugin::TauriPlugin;
 use tauri::{App, AppHandle, RunEvent, Runtime};
 
 impl AppLifecycle for Current {
     fn before_the_window(&self) {
         linkunbound_mac::keep_what_is_typed();
+    }
+
+    fn one_copy<R: Runtime>(
+        &self,
+        told: impl Fn(&AppHandle<R>, Vec<String>) + Send + Sync + 'static,
+    ) -> TauriPlugin<R> {
+        super::one_copy::plugin(told)
     }
 
     fn started<R: Runtime>(&self, app: &AppHandle<R>, errand: bool) {
