@@ -2023,7 +2023,7 @@ jobs:
           INTEL_SHA=$(sha256sum "/tmp/$DMG_INTEL" | awk '{print $1}')
 
           AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GIST_TOKEN" | base64 -w0)"
-          git -c http.extraheader="$AUTH" clone https://github.com/rgdevment/homebrew-tap.git /tmp/tap
+          git -c http.extraheader="$AUTH" clone https://github.com/rgment-dev/homebrew-tap.git /tmp/tap
           cd /tmp/tap
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

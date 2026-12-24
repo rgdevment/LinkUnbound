@@ -21,7 +21,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: () => Promise.resolve(() => {}
 const BUILD = {
   version: "2.0.0",
   license: "GPL-3.0-only",
-  repository: "https://github.com/rgdevment/LinkUnbound",
+  repository: "https://github.com/rgment-dev/LinkUnbound",
   candidates: false,
   candidatesApply: true,
   keptByTheStore: false,
@@ -144,11 +144,11 @@ describe("about", () => {
     }
 
     expect(opened).toEqual([
-      "https://github.com/sponsors/rgdevment",
+      "https://github.com/sponsors/rgment-dev",
       "https://buymeacoffee.com/rgdevment",
       "https://www.tisty.app/",
       "https://www.copanda.app/",
-      "https://github.com/rgdevment/LinkUnbound",
+      "https://github.com/rgment-dev/LinkUnbound",
     ]);
   });
 

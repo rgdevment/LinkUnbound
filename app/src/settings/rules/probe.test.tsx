@@ -38,7 +38,7 @@ const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 describe("what looks like a link", () => {
   it.each([
-    "https://github.com/rgdevment",
+    "https://github.com/rgment-dev",
     "github.com",
     "docs.google.com/x",
     "localhost:3000",

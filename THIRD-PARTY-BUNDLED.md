@@ -6,7 +6,7 @@ TaBear is GPL-3.0-only. The binary carries the work below, each under its own
 licence. Nothing of it was copied into TaBear's own source, save the crates under
 `vendor/`, kept as published with the changes `vendor/README.md` describes, and the icons
 under "Drawn into the window", whose paths were redrawn from the work named there. The licence text
-of every crate is in [THIRD-PARTY-LICENSES.md](https://github.com/rgdevment/LinkUnbound/blob/main/THIRD-PARTY-LICENSES.md),
+of every crate is in [THIRD-PARTY-LICENSES.md](https://github.com/rgment-dev/LinkUnbound/blob/main/THIRD-PARTY-LICENSES.md),
 also under About → Licence texts.
 
 ## In the window (5 packages)

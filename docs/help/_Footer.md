@@ -1,1 +1,1 @@
-TaBear — libre, de código abierto y local · free, open source and local. [Repositorio · Repository](https://github.com/rgdevment/LinkUnbound) · [Versiones · Releases](https://github.com/rgdevment/LinkUnbound/releases) · [Reportes · Issues](https://github.com/rgdevment/LinkUnbound/issues)
+TaBear — libre, de código abierto y local · free, open source and local. [Repositorio · Repository](https://github.com/rgment-dev/LinkUnbound) · [Versiones · Releases](https://github.com/rgment-dev/LinkUnbound/releases) · [Reportes · Issues](https://github.com/rgment-dev/LinkUnbound/issues)

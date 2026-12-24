@@ -4,8 +4,8 @@ El selector es la ventanita que aparece cuando un enlace no tiene [[regla|Reglas
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es-light.png" alt="El selector en el estilo TaBear, con los perfiles de Chrome y Firefox agrupados bajo su navegador, el primer destino marcado y, al pie, qué se recuerda, bajo la frase que dice qué va a pasar"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/picker-tabear-es-light.png" alt="El selector en el estilo TaBear, con los perfiles de Chrome y Firefox agrupados bajo su navegador, el primer destino marcado y, al pie, qué se recuerda, bajo la frase que dice qué va a pasar"/>
   </picture>
 </p>
 
@@ -72,8 +72,8 @@ En **Ajustes › Apariencia › Estilo**:
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-look-es-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-look-es-light.png" alt="Ajustes › Apariencia: la vista previa del selector con tus navegadores y los seis estilos para elegir"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-look-es-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-look-es-light.png" alt="Ajustes › Apariencia: la vista previa del selector con tus navegadores y los seis estilos para elegir"/>
   </picture>
 </p>
 

@@ -141,7 +141,7 @@ mod tests {
     #[test]
     fn a_host_is_lowercased_and_stripped_of_everything_around_it() {
         assert_eq!(
-            host_of("https://GitHub.com/rgdevment").as_deref(),
+            host_of("https://GitHub.com/rgment-dev").as_deref(),
             Some("github.com")
         );
         assert_eq!(

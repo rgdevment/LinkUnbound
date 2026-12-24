@@ -3,15 +3,15 @@
 # copies the previous version's text. {{version}} becomes the version being submitted.
 Publisher: rgdevment
 PublisherUrl: https://rgdevment.dev/
-PublisherSupportUrl: https://github.com/rgdevment/LinkUnbound/issues
-PrivacyUrl: https://github.com/rgdevment/LinkUnbound/blob/main/PRIVACY.md
+PublisherSupportUrl: https://github.com/rgment-dev/LinkUnbound/issues
+PrivacyUrl: https://github.com/rgment-dev/LinkUnbound/blob/main/PRIVACY.md
 Author: Mario Hidalgo G.
 PackageName: TaBear
 PackageUrl: https://www.tabear.app/
 License: GPL-3.0-only
-LicenseUrl: https://github.com/rgdevment/LinkUnbound/blob/main/LICENSE
+LicenseUrl: https://github.com/rgment-dev/LinkUnbound/blob/main/LICENSE
 Copyright: Copyright (c) 2026 rgdevment
-CopyrightUrl: https://github.com/rgdevment/LinkUnbound/blob/main/LICENSE
+CopyrightUrl: https://github.com/rgment-dev/LinkUnbound/blob/main/LICENSE
 ShortDescription: Open source browser picker that opens every link in the browser or profile you choose.
 Description: |-
   TaBear (formerly LinkUnbound) puts itself between a link and your browsers, so every link
@@ -41,13 +41,13 @@ Tags:
 InstallationNotes: |-
   TaBear updates itself from GitHub Releases, so winget upgrade --all leaves it alone;
   winget upgrade rgdevment.LinkUnbound still works when you name it.
-ReleaseNotesUrl: https://github.com/rgdevment/LinkUnbound/releases/tag/v{{version}}
+ReleaseNotesUrl: https://github.com/rgment-dev/LinkUnbound/releases/tag/v{{version}}
 Documentations:
 - DocumentLabel: Help
   DocumentUrl: https://www.tabear.app/docs
 - DocumentLabel: Commercial licence
-  DocumentUrl: https://github.com/rgdevment/LinkUnbound/blob/main/COMMERCIAL.md
+  DocumentUrl: https://github.com/rgment-dev/LinkUnbound/blob/main/COMMERCIAL.md
 - DocumentLabel: Privacy
-  DocumentUrl: https://github.com/rgdevment/LinkUnbound/blob/main/PRIVACY.md
+  DocumentUrl: https://github.com/rgment-dev/LinkUnbound/blob/main/PRIVACY.md
 - DocumentLabel: Security
-  DocumentUrl: https://github.com/rgdevment/LinkUnbound/blob/main/SECURITY.md
+  DocumentUrl: https://github.com/rgment-dev/LinkUnbound/blob/main/SECURITY.md
