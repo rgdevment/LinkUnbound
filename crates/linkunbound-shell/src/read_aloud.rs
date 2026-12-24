@@ -1,5 +1,7 @@
 //! What a screen reader is told of the picker: the item it follows, the lists and the controls.
 
+use std::cell::Cell;
+use std::rc::Rc;
 use std::time::Duration;
 
 use i_slint_backend_testing::{
@@ -9,7 +11,9 @@ use linkunbound_core::{Browser, Language, Profile, Strings};
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, Model, SharedString};
 
-use crate::{Listed, Look, Picker, Strip, destinations, drawn_look, dress, show_strip, steer};
+use crate::{
+    Listed, Look, Notice, Picker, Strip, destinations, drawn_look, dress, show_strip, steer,
+};
 
 const LOOKS: [Look; 7] = [
     Look::Bear,
@@ -112,7 +116,7 @@ fn elements(window: &impl ElementRoot) -> Vec<ElementHandle> {
     ElementQuery::from_root(window).find_all()
 }
 
-fn having(window: &Picker, role: AccessibleRole) -> Vec<ElementHandle> {
+fn having(window: &impl ElementRoot, role: AccessibleRole) -> Vec<ElementHandle> {
     elements(window)
         .into_iter()
         .filter(|one| one.accessible_role() == Some(role))
@@ -446,5 +450,92 @@ fn expanding_what_says_it_expands_opens_it_and_never_closes_it() {
             settle();
             assert_eq!(opener.accessible_expanded(), Some(true), "{look:?}");
         }
+    }
+}
+
+fn notice(undoable: bool) -> Notice {
+    i_slint_backend_testing::init_no_event_loop();
+    let words = spanish();
+    let window = Notice::new().expect("a notice");
+    window.set_headline("Abierto en Firefox".into());
+    window.set_reason("Por una regla de docs.example.com".into());
+    window.set_spoken("Abierto en Firefox. Por una regla de docs.example.com".into());
+    window.set_undo_label(words.notice_undo.into());
+    window.set_close_label(words.picker_close.into());
+    window.set_undoable(undoable);
+    window.show().expect("shown");
+    window.window().set_size(slint::LogicalSize::new(
+        window.get_wanted_width(),
+        window.get_wanted_height(),
+    ));
+    settle();
+    window
+}
+
+#[test]
+fn the_notice_names_its_undo_and_close_buttons_and_each_does_only_its_own_work() {
+    let words = spanish();
+    let window = notice(true);
+    let undone = Rc::new(Cell::new(0));
+    let dismissed = Rc::new(Cell::new(0));
+    let count = Rc::clone(&undone);
+    window.on_undo(move || count.set(count.get() + 1));
+    let count = Rc::clone(&dismissed);
+    window.on_dismissed(move || count.set(count.get() + 1));
+
+    let buttons = having(&window, AccessibleRole::Button);
+    let names: Vec<_> = buttons.iter().map(label_of).collect();
+    assert_eq!(names, [words.notice_undo, words.picker_close]);
+
+    buttons[0].invoke_accessible_default_action();
+    assert_eq!((undone.get(), dismissed.get()), (1, 0));
+    buttons[1].invoke_accessible_default_action();
+    assert_eq!((undone.get(), dismissed.get()), (1, 1));
+}
+
+#[test]
+fn a_notice_with_nothing_to_undo_has_only_the_close_button() {
+    let window = notice(false);
+    let names: Vec<_> = having(&window, AccessibleRole::Button)
+        .iter()
+        .map(label_of)
+        .collect();
+    assert_eq!(names, [spanish().picker_close]);
+}
+
+#[test]
+fn the_notice_has_one_polite_live_region_that_says_what_is_spoken() {
+    let window = notice(true);
+    let found: Vec<_> = elements(&window)
+        .into_iter()
+        .filter(|one| {
+            one.accessible_live_region()
+                .is_some_and(|how| how != AccessibleLiveness::Off)
+        })
+        .collect();
+    assert_eq!(found.len(), 1, "one live region: {:?}", said(&found));
+    assert_eq!(
+        found[0].accessible_live_region(),
+        Some(AccessibleLiveness::Polite)
+    );
+    assert_eq!(label_of(&found[0]), window.get_spoken().as_str());
+}
+
+#[test]
+fn the_countdown_of_the_notice_is_never_read_and_changes_nothing_that_is() {
+    let window = notice(true);
+    let labels = |left: i32| {
+        window.set_left(left);
+        settle();
+        let labels: Vec<_> = elements(&window).iter().map(label_of).collect();
+        assert!(
+            !labels.contains(&left.to_string()),
+            "the countdown {left} is read: {labels:?}"
+        );
+        labels
+    };
+    let first = labels(6);
+    for left in [5, 1, 0] {
+        assert_eq!(labels(left), first, "with {left} left");
     }
 }

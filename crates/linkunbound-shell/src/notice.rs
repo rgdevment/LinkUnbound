@@ -1,4 +1,5 @@
 use std::rc::Rc;
+use std::time::Duration;
 
 use linkunbound_core::Strings;
 use linkunbound_shell::platform::{Current, Dressing, Focus, Placing};
@@ -9,15 +10,25 @@ use crate::{Ui, native_handle, physical, store, ui};
 
 const NOTICE_SECONDS: i32 = 6;
 const NOTICE_MARGIN: f32 = 16.0;
+/// A screen reader announces what changes, and finds a window's first words already there.
+const SPOKEN_AFTER: Duration = Duration::from_millis(300);
 
 /// Never focused: it must not take the keyboard from whatever is being done.
-pub fn flash(notice: &Notice, headline: String, reason: String, undo: Option<&str>) {
+pub fn flash(
+    notice: &Notice,
+    words: &Strings,
+    (headline, reason): (String, String),
+    undo: Option<&str>,
+) {
+    notice.set_close_label(words.picker_close.into());
+    notice.set_spoken(slint::SharedString::default());
     notice.set_headline(headline.into());
     notice.set_reason(reason.into());
     notice.set_undo_label(undo.unwrap_or_default().into());
     notice.set_undoable(undo.is_some());
     notice.set_left(NOTICE_SECONDS);
     let _ = notice.show();
+    say_it_once_up(notice);
     if let Some(handle) = native_handle(notice.window()) {
         Current.keep_off_the_taskbar(handle, linkunbound_shell::CLASSIC_CORNER);
         Current.never_activates(handle);
@@ -28,6 +39,16 @@ pub fn flash(notice: &Notice, headline: String, reason: String, undo: Option<&st
     {
         Current.let_whoever_opens_next_come_forward();
     }
+}
+
+fn say_it_once_up(notice: &Notice) {
+    let handle = notice.as_weak();
+    slint::Timer::single_shot(SPOKEN_AFTER, move || {
+        if let Some(notice) = handle.upgrade() {
+            let said = format!("{}. {}", notice.get_headline(), notice.get_reason());
+            notice.set_spoken(said.into());
+        }
+    });
 }
 
 /// Once, after the update: everybody moves to the bear. Settings opens on its own to tell what
@@ -55,9 +76,9 @@ pub fn noted(area: &'static str, what: &str) {
 pub fn troubled(area: &'static str, what: &str, said: impl FnOnce(&Strings) -> (String, String)) {
     noted(area, what);
     let Some(ui) = ui() else { return };
-    let (headline, reason) = said(&ui.words.get());
+    let words = ui.words.get();
     ui.firing.replace(None);
-    flash(&ui.notice, headline, reason, None);
+    flash(&ui.notice, &words, said(&words), None);
     ui.count_down();
     if ui.picker.window().is_visible()
         && let Some(handle) = native_handle(ui.picker.window())
@@ -85,6 +106,8 @@ fn in_the_corner(notice: &Notice) {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::{flash, moved_to_the_bear};
     use linkunbound_core::{PickerStyle, Store};
     use linkunbound_shell::Notice;
@@ -117,17 +140,56 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         let notice = Notice::new().expect("a notice");
 
-        flash(&notice, "Opened".into(), "by a rule".into(), Some("Undo"));
+        let words = linkunbound_core::Language::of_code("en")
+            .expect("en is embedded")
+            .strings();
+        flash(
+            &notice,
+            &words,
+            ("Opened".into(), "by a rule".into()),
+            Some("Undo"),
+        );
         assert!(notice.get_undoable());
         assert_eq!(notice.get_undo_label(), "Undo");
 
         flash(
             &notice,
-            "The rule could not open Firefox".into(),
-            "why".into(),
+            &words,
+            ("The rule could not open Firefox".into(), "why".into()),
             None,
         );
         assert!(!notice.get_undoable());
         assert_eq!(notice.get_headline(), "The rule could not open Firefox");
+    }
+
+    #[test]
+    fn a_notice_says_its_words_only_once_up_and_says_them_every_time() {
+        i_slint_backend_testing::init_no_event_loop();
+        let notice = Notice::new().expect("a notice");
+        let words = linkunbound_core::Language::of_code("en")
+            .expect("en is embedded")
+            .strings();
+        let opened = |headline: &str| {
+            flash(&notice, &words, (headline.into(), "by a rule".into()), None);
+        };
+        let pass = |millis| {
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(millis));
+        };
+
+        for _ in 0..2 {
+            opened("Opened in Firefox");
+            assert_eq!(notice.get_spoken(), "");
+            pass(200);
+            assert_eq!(notice.get_spoken(), "");
+            pass(200);
+            assert_eq!(notice.get_spoken(), "Opened in Firefox. by a rule");
+        }
+
+        opened("Opened in Edge");
+        pass(100);
+        opened("Opened in Chrome");
+        assert_eq!(notice.get_spoken(), "");
+        pass(400);
+        assert_eq!(notice.get_spoken(), "Opened in Chrome. by a rule");
     }
 }
