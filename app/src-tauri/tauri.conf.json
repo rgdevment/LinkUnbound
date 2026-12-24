@@ -60,7 +60,8 @@
           "/usr/share/applications/dev.rgdevment.linkunbound.desktop": "linux/dev.rgdevment.linkunbound.desktop"
         },
         "depends": [
-          "libwebkit2gtk-4.1-0 (>= 2.44.0)"
+          "libwebkit2gtk-4.1-0 (>= 2.44.0)",
+          "libxkbcommon-x11-0"
         ],
         "preRemoveScript": "linux/prerm.sh"
       },
@@ -69,6 +70,9 @@
         "files": {
           "/usr/share/applications/dev.rgdevment.linkunbound.desktop": "linux/dev.rgdevment.linkunbound.desktop"
         },
+        "depends": [
+          "libxkbcommon-x11"
+        ],
         "preRemoveScript": "linux/prerm.sh"
       }
     },

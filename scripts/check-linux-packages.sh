@@ -71,6 +71,12 @@ for bin in linkunbound-settings linkunbound-shell; do
       has "$soname()(64bit)" "$needs" || amiss "$bin links $soname, and the .rpm does not require it"
     fi
   done
+  # Opened by name at start-up, so objdump never lists it, and neither GTK nor WebKitGTK brings it.
+  if grep -aqF 'libxkbcommon-x11.so.0' "$unpacked/usr/bin/$bin"; then
+    want=libxkbcommon-x11
+    [ "$format" = rpm ] || want=libxkbcommon-x11-0
+    has "$want" "$needs" || amiss "$bin opens libxkbcommon-x11.so.0, and the .$format does not ask for $want"
+  fi
 done
 
 if [ "$format" = deb ]; then
