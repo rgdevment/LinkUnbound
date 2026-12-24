@@ -36,7 +36,7 @@ pub fn repaint<R: Runtime>(app: &AppHandle<R>, theme: Theme) {
     }
 }
 
-/// Tauri only logs a webview that failed and keeps its window; asking that window is what tells.
+/// A handle can outlive its window; asking that window is what tells.
 fn exists<R: Runtime>(window: &tauri::WebviewWindow<R>) -> bool {
     window.is_visible().is_ok()
 }
@@ -58,9 +58,10 @@ fn next(exists: bool, updating: bool) -> Next {
     }
 }
 
-fn can_show<R: Runtime>(app: &AppHandle<R>, settings: &tauri::WebviewWindow<R>) -> bool {
+/// `None` is a window Tauri could not build.
+fn can_show<R: Runtime>(app: &AppHandle<R>, settings: Option<&tauri::WebviewWindow<R>>) -> bool {
     let updating = app.state::<crate::Updating>().0.is_held();
-    let next = next(exists(settings), updating);
+    let next = next(settings.is_some_and(exists), updating);
     if next == Next::Leave {
         linkunbound_core::note(
             &linkunbound_core::data_dir(),
@@ -85,7 +86,7 @@ fn welcome<R: Runtime>(app: &AppHandle<R>) -> Option<tauri::WebviewWindow<R>> {
         .find(|window| is_welcome(window.label()) && exists(window))
 }
 
-/// A welcome that failed keeps its label, so the one built after it needs another.
+/// A label can still be held by a welcome that is gone, so the one built after it needs another.
 fn free_welcome(taken: impl Fn(&str) -> bool) -> String {
     let mut label = WELCOME.to_owned();
     let mut count = 1;
@@ -132,7 +133,7 @@ pub fn open_settings<R: Runtime>(
     leave: Option<&str>,
 ) {
     if let Some(window) = app.get_webview_window(SETTINGS) {
-        if !can_show(app, &window) {
+        if !can_show(app, Some(&window)) {
             return;
         }
         if let Some(page) = page {
@@ -167,10 +168,11 @@ fn build_settings<R: Runtime>(app: &AppHandle<R>, theme: Theme, page: Option<&st
         .resizable(true)
         // WebView2 keeps the page's own drag and drop for itself while files may be dropped.
         .disable_drag_drop_handler();
-    if let Ok(window) = builder.build() {
-        if !can_show(app, &window) {
-            return;
-        }
+    let built = builder.build().ok();
+    if !can_show(app, built.as_ref()) {
+        return;
+    }
+    if let Some(window) = built {
         dressed(&window, theme);
         if let Some(welcome) = welcome(app) {
             Current.keep_over(&welcome, &window);
@@ -185,9 +187,9 @@ pub fn open_welcome<R: Runtime>(app: &AppHandle<R>, theme: Theme) {
     }
     let _building = Building;
     // Settings failed and the process is on its way out: another webview would only hold it up.
-    if app
+    if !app
         .get_webview_window(SETTINGS)
-        .is_some_and(|settings| !exists(&settings))
+        .is_some_and(|settings| exists(&settings))
     {
         return;
     }
@@ -342,13 +344,21 @@ mod tests {
     fn settings_is_asked_whether_it_exists_before_it_is_shown_and_after_it_is_built() {
         let source = include_str!("shell.rs");
         let shipped = source.split("#[cfg(test)]").next().expect("the code");
-        for (from, before) in [
-            ("pub fn open_settings", "window.show()"),
-            ("fn build_settings", "dressed(&window"),
+        for (from, guard, before) in [
+            (
+                "pub fn open_settings",
+                "if !can_show(app, Some(&window))",
+                "window.show()",
+            ),
+            (
+                "fn build_settings",
+                "if !can_show(app, built.as_ref())",
+                "dressed(&window",
+            ),
         ] {
             let body = shipped.split(from).nth(1).expect(from);
             let asked = body.split(before).next().expect(before);
-            assert!(asked.contains("if !can_show(app, &window)"), "{from}");
+            assert!(asked.contains(guard), "{from}");
         }
     }
 

@@ -2,7 +2,7 @@ use std::sync::mpsc::Sender;
 
 use linkunbound_core::Strings;
 use muda::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
-use tray_icon::{TrayIcon, TrayIconBuilder, TrayIconEvent};
+use tray_icon::{TrayIcon, TrayIconAttributes, TrayIconEvent};
 
 use crate::platform::tray_events::{artwork, forward};
 use crate::platform::{Asked, TrayHost};
@@ -21,14 +21,15 @@ impl TrayIconHost {
         let menu = Menu::new();
         menu.append_items(&[&settings, &separator, &quit]).ok()?;
 
-        let icon = TrayIconBuilder::new()
-            .with_menu(Box::new(menu))
-            .with_tooltip(linkunbound_core::APP_NAME)
-            .with_icon(artwork(drawing)?)
-            .with_icon_as_template(template)
-            .with_menu_on_left_click(false)
-            .build()
-            .ok()?;
+        let icon = TrayIcon::new(TrayIconAttributes {
+            menu: Some(Box::new(menu)),
+            tooltip: Some(linkunbound_core::APP_NAME.into()),
+            icon: Some(artwork(drawing)?),
+            icon_is_template: template,
+            menu_on_left_click: false,
+            ..Default::default()
+        })
+        .ok()?;
 
         Some(Self {
             icon,

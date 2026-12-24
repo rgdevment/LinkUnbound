@@ -44,7 +44,7 @@ yanked = "deny"
 unsound = "all"
 # Since cargo-deny 0.22 the default only looks at our own direct dependencies.
 unmaintained = "all"
-# Unmaintained or unsound rather than vulnerable, each reached through Slint, Tauri or GTK3 with no
+# Unmaintained or unsound rather than vulnerable, each reached through Slint or Tauri with no
 # release that drops it. Listed one by one so a new advisory still fails the build.
 # cargo audit reads the whole lock and also names bincode (RUSTSEC-2025-0141): it is an optional
 # dependency of typed-index-collections that i-slint-compiler never turns on, so it is not in this
@@ -52,10 +52,6 @@ unmaintained = "all"
 ignore = [
   "RUSTSEC-2026-0441", # pin-utils, via Slint's spin_on
   "RUSTSEC-2026-0543", # chrono, via i-slint-core
-  # Linux only, from GTK3 0.18, which tauri, wry, tao and muda pin; both are gone by gtk-rs 0.20.
-  # linkunbound-settings uses gtk 0.18 too, to match tauri, and moving it alone would not drop them.
-  "RUSTSEC-2024-0429", # glib 0.18 VariantStrIter, which tabear's own code never calls
-  "RUSTSEC-2024-0370", # proc-macro-error, via glib-macros 0.18
   # Linux only, from zbus 5, which Slint's winit backend, ksni and the Tauri opener and
   # single-instance plugins pin; zbus 6 folds these crates in. linkunbound-linux uses zbus 5 too,
   # and moving it alone would not drop them.
@@ -65,9 +61,6 @@ ignore = [
   # Linux only, via sctk-adwaita 0.10 -> ab_glyph -> owned_ttf_parser, which vendor/winit keeps
   # as upstream winit 0.30 has it.
   "RUSTSEC-2026-0192", # ttf-parser
-  # Linux only, from tao 0.35, which Tauri 2.11 pins; nothing in this graph asks tao for its display
-  # handle. The fix needs Tauri 2.12, whose muda 0.20 does not link on macOS beside Slint's 0.19.
-  "RUSTSEC-2026-0717", # tao raw_display_handle
 ]
 
 [sources]

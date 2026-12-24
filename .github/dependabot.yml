@@ -35,7 +35,7 @@ updates:
       default-days: 7
     commit-message:
       prefix: "chore"
-    # slint pulls muda 0.19, and a second muda breaks the macOS LTO link on its duplicated Objective-C class.
+    # Tauri, tray-icon and vendor/i-slint-backend-winit share muda 0.22, and a second one breaks the macOS LTO link on its duplicated Objective-C class.
     # windows-future's types cross into the windows crate's Store API, so it moves only when windows does.
     ignore:
       - dependency-name: muda

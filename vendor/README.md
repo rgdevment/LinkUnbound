@@ -46,13 +46,16 @@ same lines over, and update this note.
 
 ## i-slint-backend-winit 1.18.1
 
-**Why:** two things in Slint's winit backend keep tabear's picker from taking the front on
-Linux. On Wayland, every window adapter registers itself to be created as soon as the event
+**Why (Linux):** two things in Slint's winit backend keep tabear's picker from taking the
+front. On Wayland, every window adapter registers itself to be created as soon as the event
 loop runs, shown or not, so the picker's `xdg_toplevel` is made at startup without a buffer;
 when the first link maps it, the compositor never hands it the keyboard. And the window
 attributes hook runs only once, when the adapter is made: every later window, such as the
 one Wayland makes anew each time the picker comes back, loses tabear's app id and the
 activation token its link arrived with.
+
+**Why (muda):** Slint 1.18 asks for muda 0.19 and Tauri 2.13 for 0.22. Each copy of muda
+defines the same Objective-C class, and with two of them the macOS release does not link.
 
 **Why (screen readers):** the picker keeps the keyboard on one scope and moves a selection among
 its rows. Slint tells a reader that the scope has the focus, so nothing is said of the row the
@@ -66,6 +69,9 @@ rows hang deeper and at no fixed place.
 - `lib.rs` and `winitwindowadapter.rs`: the hook moves from `Backend` to the adapter (a
   shared `Rc` instead of a `Box`) and runs in `ensure_window`, on every window made, instead
   of in `create_window_adapter`.
+- `Cargo.toml` and `muda.rs`: muda goes from 0.19 to 0.22, with the calls its interface
+  changed. They are the ones Slint made itself in 1.19 and, for the last step, in
+  [slint-ui/slint#15347](https://github.com/slint-ui/slint/pull/15347).
 - `accesskit.rs`, `NodeCollection::focus_node`: where the focused item names no delegate, the
   focus a reader is told of is the first item inside it with `accessible-item-selected`, if the
   tree sent holds a node for it.
@@ -75,21 +81,22 @@ rows hang deeper and at no fixed place.
 Everything else is the crate as published on crates.io (`.cargo_vcs_info.json` names the
 upstream commit), minus its `Cargo.lock`.
 
-**Changed on:** 2026-12-07, the two for Linux; 2026-12-23, the two for screen readers.
+**Changed on:** 2026-12-07, the two for Linux; 2026-12-23, muda and the two for screen readers.
 
 **Licence:** the copy and the patch on it are distributed under the expression the files
 already carry, `GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0`,
 copyright SixtyFPS GmbH. The three texts are in `LICENSES/`, and every file keeps its copyright
 line and SPDX header untouched; the changed lines are only the ones marked `LinkUnbound:`, in
-`accesskit.rs`, `lib.rs` and `winitwindowadapter.rs`. It was already listed in the third-party
-notices as part of Slint.
+`accesskit.rs`, `lib.rs`, `winitwindowadapter.rs`, `muda.rs` and `Cargo.toml`. It was already
+listed in the third-party notices as part of Slint.
 
 **When it goes:** once a released Slint makes Wayland windows on their first `show()`, runs the
-hook on every window it makes, and lets the focused item hand a reader's focus to one at any
-depth. Then delete `vendor/i-slint-backend-winit` and its `[patch.crates-io]` entry, and check
-on a Wayland session that the first link of a session opens the picker with the keyboard, and
-that the browser chosen from it comes to the front. With a screen reader on, check that the
-arrows read out each destination.
+hook on every window it makes, lets the focused item hand a reader's focus to one at any depth,
+and uses the same `muda` as Tauri: `cargo tree -d --target all` names no second one without this
+copy. The muda change alone goes with Slint 1.20. Then delete `vendor/i-slint-backend-winit` and
+its `[patch.crates-io]` entry, and check on a Wayland session that the first link of a session
+opens the picker with the keyboard, and that the browser chosen from it comes to the front. With
+a screen reader on, check that the arrows read out each destination.
 
 **Updating Slint meanwhile:** the patch only applies while Slint asks for
 `i-slint-backend-winit` 1.18.1. On a newer Slint, Cargo warns that it is unused: copy the new
