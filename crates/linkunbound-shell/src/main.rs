@@ -131,11 +131,13 @@ fn claims_the_window(shown: &mut Shown, arrival: Arrival, attended: bool) -> Opt
 /// Past this many, the oldest goes: nobody clicks that many links while a picker is up.
 const WAITING_ROOM: usize = 12;
 
-/// Only a picker that holds the front is being looked at; one up without it is clicked past.
-/// Slint's shown flag stays on behind another window; a picker held for the browser is let go.
+/// Only a picker that holds the front is being looked at; one up without it is clicked past, save
+/// in its first moment, when it may still be on its way there. Slint's shown flag stays on behind
+/// another window; a picker held for the browser is let go.
 fn attended(picker: &Picker) -> bool {
     look::up_and_not_held(picker)
-        && asked_about(picker.window()).is_some_and(|ours| Current.is_in_front(ours))
+        && (asked_about(picker.window()).is_some_and(|ours| Current.is_in_front(ours))
+            || ui().is_some_and(|ui| still_settling(ui.put_up.get())))
 }
 
 /// Whether the link went on screen, rather than behind one already being answered.
@@ -345,8 +347,7 @@ impl Ui {
     fn watch_focus(self: &Rc<Self>) {
         self.held_focus.set(false);
         self.shown_over.set(None);
-        self.put_up
-            .set(<Current as Focus>::TAKES_THE_FRONT_BACK.then(std::time::Instant::now));
+        self.put_up.set(Some(std::time::Instant::now()));
         let weak = Rc::downgrade(self);
         self.watch.start(
             slint::TimerMode::Repeated,
@@ -367,7 +368,8 @@ impl Ui {
                 ui.picker.invoke_hear_shift(Current.shift_is_down());
                 if Current.is_in_front(ours) {
                     ui.held_focus.set(true);
-                } else if still_settling(ui.put_up.get())
+                } else if <Current as Focus>::TAKES_THE_FRONT_BACK
+                    && still_settling(ui.put_up.get())
                     && Current.clicked_in() == ui.shown.borrow().source
                 {
                     ui.held_focus.set(false);
@@ -822,9 +824,9 @@ fn main() -> Result<(), slint::PlatformError> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Arrival, Current, FRONT_SETTLES_WITHIN, Focus, INPUT_SETTLES_WITHIN, Shown, UI, Ui,
-        WAITING_ROOM, claims_the_window, link_from, next_in_line, physical, present,
-        still_settling, too_soon, wants_no_window,
+        Arrival, FRONT_SETTLES_WITHIN, INPUT_SETTLES_WITHIN, Shown, UI, Ui, WAITING_ROOM,
+        claims_the_window, link_from, next_in_line, physical, present, still_settling, too_soon,
+        wants_no_window,
     };
     use linkunbound_core::{Language, normalise};
     use linkunbound_shell::{Notice, Picker, Reaches};
@@ -902,10 +904,9 @@ mod tests {
         ui.watch_focus();
         assert!(ui.picker.window().is_visible());
         assert_eq!(ui.shown.borrow().url.as_deref(), Some("https://one.test/"));
-        assert_eq!(
-            ui.put_up.get().is_some(),
-            <Current as Focus>::TAKES_THE_FRONT_BACK
-        );
+        let long_ago = std::time::Instant::now().checked_sub(FRONT_SETTLES_WITHIN * 2);
+        ui.put_up
+            .set(Some(long_ago.expect("uptime beyond a second")));
 
         assert!(present(
             &ui.picker,
@@ -948,10 +949,7 @@ mod tests {
             .checked_sub(FRONT_SETTLES_WITHIN * 2)
             .expect("uptime beyond a second");
         assert!(!still_settling(Some(stale)), "the moment has passed");
-        assert!(
-            !still_settling(None),
-            "never put up, or a system that never takes it back"
-        );
+        assert!(!still_settling(None), "never put up");
     }
 
     /// The screen is measured in physical pixels and the window is described in logical ones, so

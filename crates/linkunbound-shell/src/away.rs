@@ -25,6 +25,29 @@ mod tests {
     use std::rc::Rc;
 
     #[test]
+    fn a_link_arriving_while_the_picker_is_still_opening_waits_for_the_first_one() {
+        let ui = crate::tests::headless_ui();
+        let show = |url: &str| {
+            let arrival = Arrival {
+                url: url.to_owned(),
+                source: None,
+            };
+            present(&ui.picker, &ui.words.get(), &ui.shown, arrival)
+        };
+        let on_screen = || ui.shown.borrow().url.clone();
+
+        assert!(show("https://one.test/"));
+        ui.watch_focus();
+        assert!(!show("https://two.test/"), "it waits its turn");
+        assert_eq!(on_screen().as_deref(), Some("https://one.test/"));
+
+        dismissed(&ui.picker, &ui.shown);
+        assert!(ui.picker.window().is_visible());
+        assert_eq!(on_screen().as_deref(), Some("https://two.test/"));
+        assert!(ui.shown.borrow().waiting.is_empty());
+    }
+
+    #[test]
     fn a_picker_put_away_with_esc_and_then_quitting_leaves_nothing_for_the_exit() {
         let ui = crate::tests::headless_ui();
         {
