@@ -359,20 +359,6 @@ pub fn tuck_under(window: isize, above: isize) {
 /// so the window is given a dialog's frame, which draws none.
 pub fn strip_title_icon(window: isize) {
     let hwnd = HWND(window as *mut std::ffi::c_void);
-    unsafe {
-        SendMessageW(
-            hwnd,
-            WM_SETICON,
-            Some(WPARAM(ICON_SMALL as usize)),
-            Some(LPARAM(0)),
-        );
-        SendMessageW(
-            hwnd,
-            WM_SETICON,
-            Some(WPARAM(ICON_BIG as usize)),
-            Some(LPARAM(0)),
-        );
-    }
     let style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
     unsafe {
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | WS_EX_DLGMODALFRAME.0 as isize);
@@ -388,6 +374,20 @@ pub fn strip_title_icon(window: isize) {
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
         )
     };
+    unsafe {
+        SendMessageW(
+            hwnd,
+            WM_SETICON,
+            Some(WPARAM(ICON_SMALL as usize)),
+            Some(LPARAM(0)),
+        );
+        SendMessageW(
+            hwnd,
+            WM_SETICON,
+            Some(WPARAM(ICON_BIG as usize)),
+            Some(LPARAM(0)),
+        );
+    }
 }
 
 /// The digit a key would type unshifted. Slint hands over the character the

@@ -139,7 +139,7 @@ pub fn open_settings<R: Runtime>(
         if let Some(page) = page {
             let _ = window.eval(format!("location.hash = '{page}'"));
         }
-        let _ = window.show();
+        shown(&window);
         let _ = window.unminimize();
         let _ = window.set_focus();
         // A first run's welcome, still unanswered, stays over settings and takes the leave.
@@ -198,7 +198,7 @@ pub fn open_welcome<R: Runtime>(app: &AppHandle<R>, theme: Theme) {
         if !window.is_visible().unwrap_or(false) {
             return;
         }
-        let _ = window.show();
+        shown(&window);
         let _ = window.unminimize();
         let _ = window.set_focus();
         return;
@@ -264,6 +264,12 @@ fn dressed<R: Runtime>(window: &tauri::WebviewWindow<R>, theme: Theme) {
     });
 }
 
+/// Showing a window writes its styles anew, and on Windows the title's icon comes back with them.
+fn shown<R: Runtime>(window: &tauri::WebviewWindow<R>) {
+    let _ = window.show();
+    Current.drop_the_title_icon(window);
+}
+
 #[tauri::command]
 pub fn settings_painted(window: tauri::WebviewWindow) {
     reveal(&window);
@@ -273,7 +279,7 @@ pub fn reveal<R: Runtime>(window: &tauri::WebviewWindow<R>) {
     if window.is_visible().unwrap_or(true) {
         return;
     }
-    let _ = window.show();
+    shown(window);
     let _ = window.set_focus();
     // Settings may paint after the welcome, and must not cover it when it does.
     if window.label() == SETTINGS
@@ -348,7 +354,7 @@ mod tests {
             (
                 "pub fn open_settings",
                 "if !can_show(app, Some(&window))",
-                "window.show()",
+                "shown(&window)",
             ),
             (
                 "fn build_settings",
@@ -360,6 +366,18 @@ mod tests {
             let asked = body.split(before).next().expect(before);
             assert!(asked.contains(guard), "{from}");
         }
+    }
+
+    /// No window can be had here, so what is held is that none is shown any other way.
+    #[test]
+    fn every_window_shown_loses_its_title_icon_again() {
+        let source = include_str!("shell.rs");
+        let shipped = source.split("#[cfg(test)]").next().expect("the code");
+        assert_eq!(shipped.matches(".show()").count(), 1);
+        let body = shipped.split("fn shown<").nth(1).expect("shown");
+        let body = body.split("\n}").next().expect("its body");
+        let (_, after) = body.split_once("window.show()").expect("it shows");
+        assert!(after.contains("drop_the_title_icon(window)"));
     }
 
     #[test]
