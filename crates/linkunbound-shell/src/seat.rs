@@ -90,6 +90,7 @@ fn still_answering(ui: &Ui) -> bool {
     ui.picker.window().is_visible()
         || ui.notice.window().is_visible()
         || ui.notice_wait.running()
+        || ui.countdown.running()
         || !ui.shown.borrow().waiting.is_empty()
 }
 
@@ -173,6 +174,16 @@ mod tests {
         ui.notice.show().expect("shown");
         assert!(still_answering(&ui));
         ui.notice.hide().expect("hidden");
+        assert!(!still_answering(&ui));
+    }
+
+    #[test]
+    fn a_notice_counting_down_before_its_window_is_made_is_still_an_answer() {
+        let ui = headless_ui();
+        ui.notice.set_left(1);
+        ui.count_down();
+        assert!(still_answering(&ui));
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
         assert!(!still_answering(&ui));
     }
 }

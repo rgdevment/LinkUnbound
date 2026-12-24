@@ -5,6 +5,7 @@ use linkunbound_core::Strings;
 use linkunbound_shell::platform::{Current, Dressing, Focus, Placing};
 use linkunbound_shell::{Notice, units};
 use slint::ComponentHandle;
+use slint::winit_030::WinitWindowAccessor;
 
 use crate::{Ui, native_handle, physical, store, ui};
 
@@ -27,17 +28,54 @@ pub fn flash(
     notice.set_undo_label(undo.unwrap_or_default().into());
     notice.set_undoable(undo.is_some());
     notice.set_left(NOTICE_SECONDS);
-    let _ = notice.show();
-    say_it_once_up(notice);
-    if let Some(handle) = native_handle(notice.window()) {
-        Current.keep_off_the_taskbar(handle, linkunbound_shell::CLASSIC_CORNER);
-        Current.never_activates(handle);
+    if !comes_up_once_made(notice) {
+        come_up(notice);
     }
+}
+
+/// On a cold start X11 has no window yet to refuse the keyboard with, and one shown before it is
+/// made comes up holding it.
+fn comes_up_once_made(notice: &Notice) -> bool {
+    if !Current.makes_windows_before_showing() || native_handle(notice.window()).is_some() {
+        return false;
+    }
+    let notice = notice.clone_strong();
+    slint::spawn_local(async move {
+        let _ = notice.window().winit_window().await;
+        if notice.get_left() > 0 {
+            come_up(&notice);
+        }
+    })
+    .is_ok()
+}
+
+fn come_up(notice: &Notice) {
+    dressed_around(&Current, native_handle(notice.window()), || {
+        let _ = notice.show();
+        native_handle(notice.window())
+    });
+    say_it_once_up(notice);
     in_the_corner(notice);
     if <Current as Focus>::YIELDS_AFTER_A_NOTICE
         && !ui().is_some_and(|ui| ui.picker.window().is_visible())
     {
         Current.let_whoever_opens_next_come_forward();
+    }
+}
+
+/// Before, since the system hands the keyboard over on showing; and after, since winit writes the
+/// styles of the window anew as it shows.
+fn dressed_around<D: Dressing>(
+    system: &D,
+    made: Option<isize>,
+    show: impl FnOnce() -> Option<isize>,
+) {
+    if let Some(handle) = made {
+        system.never_activates(handle);
+    }
+    if let Some(handle) = show() {
+        system.keep_off_the_taskbar(handle, linkunbound_shell::CLASSIC_CORNER);
+        system.never_activates(handle);
     }
 }
 
@@ -108,9 +146,10 @@ fn in_the_corner(notice: &Notice) {
 mod tests {
     use std::time::Duration;
 
-    use super::{flash, moved_to_the_bear};
+    use super::{dressed_around, flash, moved_to_the_bear};
     use linkunbound_core::{PickerStyle, Store};
     use linkunbound_shell::Notice;
+    use linkunbound_shell::platform::fake::{System, WindowsLike, Worn};
 
     /// A look chosen before the update moves to the bear once, and is left alone after that.
     #[test]
@@ -133,6 +172,28 @@ mod tests {
         assert!(!moved_to_the_bear(&store), "once is enough");
         assert_eq!(store.prefs().picker_style, PickerStyle::Compact);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_notice_refuses_the_keyboard_before_it_shows_and_again_after() {
+        let system = System::<WindowsLike>::new();
+        let mut worn_on_showing = Vec::new();
+        dressed_around(&system, Some(4), || {
+            worn_on_showing = system.worn();
+            Some(4)
+        });
+        assert_eq!(worn_on_showing, [(4, Worn::NeverActivates)]);
+        assert_eq!(system.worn().last(), Some(&(4, Worn::NeverActivates)));
+        assert_eq!(system.worn().len(), 3);
+    }
+
+    #[test]
+    fn a_window_only_made_on_showing_is_dressed_once_it_is_there() {
+        let system = System::<WindowsLike>::new();
+        dressed_around(&system, None, || None);
+        assert!(system.worn().is_empty());
+        dressed_around(&system, None, || Some(4));
+        assert_eq!(system.worn().last(), Some(&(4, Worn::NeverActivates)));
     }
 
     #[test]

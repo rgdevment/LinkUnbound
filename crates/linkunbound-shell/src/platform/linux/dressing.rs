@@ -24,6 +24,10 @@ impl Dressing for Current {
         linkunbound_linux::dressing::never_activates(window);
     }
 
+    fn makes_windows_before_showing(&self) -> bool {
+        linkunbound_linux::session::current().x11_only_features()
+    }
+
     fn stack(&self, head: isize, paws: isize, picker: isize) {
         linkunbound_linux::tuck_beside(head, picker, true);
         linkunbound_linux::tuck_beside(paws, picker, false);
@@ -57,6 +61,14 @@ mod tests {
         Current.keep_off_the_taskbar(1, 14.0);
         Current.never_activates(1);
         Current.stack(1, 2, 3);
+    }
+
+    #[test]
+    fn only_x11_makes_a_window_before_it_shows() {
+        assert_eq!(
+            Current.makes_windows_before_showing(),
+            linkunbound_linux::session::current().x11_only_features()
+        );
     }
 
     #[test]

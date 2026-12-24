@@ -522,6 +522,23 @@ fn the_notice_has_one_polite_live_region_that_says_what_is_spoken() {
 }
 
 #[test]
+fn a_long_site_goes_on_under_the_first_line_and_never_past_the_notice() {
+    let window = notice(true);
+    let tall = |site: &str| {
+        window.set_reason(spanish().notice_by_rule(site).into());
+        settle();
+        ElementHandle::find_by_element_id(&window, "Notice::why")
+            .next()
+            .expect("the reason")
+            .size()
+            .height
+    };
+    let one_line = tall("a.es");
+    assert!(tall("remember.example.com") > one_line * 1.5);
+    assert!(tall(&"muy.largo.".repeat(25)) <= 45.0);
+}
+
+#[test]
 fn the_countdown_of_the_notice_is_never_read_and_changes_nothing_that_is() {
     let window = notice(true);
     let labels = |left: i32| {

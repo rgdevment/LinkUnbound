@@ -118,8 +118,13 @@ a serial that is the keyboard enter, a key held, the last key let go, or a press
 surface. winit keeps no serial of the keyboard at all, and asks for a token only through an
 event that arrives after the picker has already launched and hidden.
 
+**Why (Windows):** winit shows every window with `SW_SHOW`, which activates it even when it
+wears `WS_EX_NOACTIVATE`, so the notice of a rule took the keyboard from whatever was being typed.
+
 **What changed:** each change is marked `LinkUnbound:`.
 
+- `windows/window_state.rs`, `apply_diff`: a window that wears `WS_EX_NOACTIVATE` is shown with
+  `SW_SHOWNOACTIVATE`.
 - `wayland/window/state.rs`: `WindowState` keeps the serial and seat of the latest keyboard
   enter, key, button press or touch down on the window (`note_input`, `latest_input`), and
   apart, those of the keyboard enter that gave it the focus (`note_focus`, `focus_input`).
@@ -136,15 +141,17 @@ event that arrives after the picker has already launched and hidden.
 Everything else is the crate as published on crates.io (`.cargo_vcs_info.json` names the
 upstream commit), minus its `Cargo.lock`.
 
-**Changed on:** 2026-12-07.
+**Changed on:** 2026-12-07, the ones for Wayland; 2026-12-24, the one for Windows.
 
 **Licence:** Apache-2.0, its text in `LICENSE` beside it. It was already listed in the
 third-party notices as a dependency of Slint.
 
 **When it goes:** once a released winit asks for activation tokens with the serial of the
-latest input and offers a way to have one inside the event that chose, and Slint depends on
-it. Then delete `vendor/winit` and its `[patch.crates-io]` entry, and check on KDE Wayland
-that a browser already open comes to the front when chosen from the picker.
+latest input, offers a way to have one inside the event that chose, and shows a window with
+`WS_EX_NOACTIVATE` without activating it, and Slint depends on it. Then delete `vendor/winit`
+and its `[patch.crates-io]` entry, and check on KDE Wayland that a browser already open comes
+to the front when chosen from the picker, and on Windows that the notice of a rule leaves the
+keyboard where it was.
 
 **Updating Slint meanwhile:** the patch only applies while Slint asks for winit 0.30.13. On
 a newer one, Cargo warns that it is unused: copy the new version here, carry the
