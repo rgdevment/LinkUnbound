@@ -4,8 +4,8 @@ The picker is the small window that appears when a link has no [[rule|Rules]]: n
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-en-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/picker-tabear-en-light.png" alt="The picker in the TaBear look, with the Chrome and Firefox profiles grouped under their browser, the first destination lit, and at the foot what is remembered, under the sentence that says what will happen"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/picker-tabear-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/picker-tabear-en-light.png" alt="The picker in the TaBear look, with the Chrome and Firefox profiles grouped under their browser, the first destination lit, and at the foot what is remembered, under the sentence that says what will happen"/>
   </picture>
 </p>
 
@@ -72,8 +72,8 @@ Under **Settings › Appearance › Look**:
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-look-en-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-look-en-light.png" alt="Settings › Appearance: the live preview of the picker with your browsers, and the six looks to choose from"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-look-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-look-en-light.png" alt="Settings › Appearance: the live preview of the picker with your browsers, and the six looks to choose from"/>
   </picture>
 </p>
 

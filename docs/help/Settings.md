@@ -4,8 +4,8 @@ Open the settings window by double-clicking the tray (or menu bar) icon, with **
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-light.png" alt="The settings window on the Browsers page: the browsers in the picker's order, each with its profiles, its keys and its switch"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-light.png" alt="The settings window on the Browsers page: the browsers in the picker's order, each with its profiles, its keys and its switch"/>
   </picture>
 </p>
 
@@ -25,8 +25,8 @@ Whether the system is sending links to TaBear, and the button to make it so.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-defaults-en-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/screenshots/settings-defaults-en-light.png" alt="Settings › Defaults on Windows: the status on top with its button, and what opens links, saved web pages and optional types today"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-defaults-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-defaults-en-light.png" alt="Settings › Defaults on Windows: the status on top with its button, and what opens links, saved web pages and optional types today"/>
   </picture>
 </p>
 

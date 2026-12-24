@@ -32,7 +32,7 @@ const BASE = {
 const BUILD = {
   version: "2.0.0",
   license: "GPL-3.0-only",
-  repository: "https://github.com/rgdevment/LinkUnbound",
+  repository: "https://github.com/rgment-dev/LinkUnbound",
   candidates: false,
   candidatesApply: true,
 };

@@ -1,10 +1,10 @@
 # Privacidad
 
-**Todo queda en tu equipo.** TaBear no tiene cuenta, ni anuncios, ni un servidor que reciba tus datos. Hoy no envía estadísticas de uso; si algún día eso cambia, te lo preguntará antes. Los enlaces que abres nunca salen de tu equipo. Lo que hace hoy no tienes que creerlo a ciegas: el código es [abierto](https://github.com/rgdevment/LinkUnbound) y puedes vigilar su tráfico de red por tu cuenta.
+**Todo queda en tu equipo.** TaBear no tiene cuenta, ni anuncios, ni un servidor que reciba tus datos. Hoy no envía estadísticas de uso; si algún día eso cambia, te lo preguntará antes. Los enlaces que abres nunca salen de tu equipo. Lo que hace hoy no tienes que creerlo a ciegas: el código es [abierto](https://github.com/rgment-dev/LinkUnbound) y puedes vigilar su tráfico de red por tu cuenta.
 
-![Nada sale de tu equipo: sin cuentas, sin suscripciones, sin telemetría](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/es/06-privado.png)
+![Nada sale de tu equipo: sin cuentas, sin suscripciones, sin telemetría](https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/store/screenshots/es/06-privado.png)
 
-Esta página es la versión corta. La política completa es [PRIVACY.md](https://github.com/rgdevment/LinkUnbound/blob/main/PRIVACY.md) en el repositorio (en inglés).
+Esta página es la versión corta. La política completa es [PRIVACY.md](https://github.com/rgment-dev/LinkUnbound/blob/main/PRIVACY.md) en el repositorio (en inglés).
 
 ## Qué guarda
 

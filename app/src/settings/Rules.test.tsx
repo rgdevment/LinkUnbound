@@ -1025,9 +1025,9 @@ describe("rules", () => {
     }
 
     it("says where the link would open and why that rule answers", async () => {
-      await test("https://github.com/rgdevment", [SITE, LINK], { ...WON, why: "alone", also: [] });
+      await test("https://github.com/rgment-dev", [SITE, LINK], { ...WON, why: "alone", also: [] });
       expect(calls("rules_probe")).toEqual([
-        ["rules_probe", { url: "https://github.com/rgdevment", fromApp: null }],
+        ["rules_probe", { url: "https://github.com/rgment-dev", fromApp: null }],
       ]);
       expect(probed()).toHaveTextContent("Se abriría en");
       expect(probed()).toHaveTextContent("Chrome · Tu Chrome");

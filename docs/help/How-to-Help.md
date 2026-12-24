@@ -4,20 +4,20 @@ TaBear is made by one person in their spare time. Every kind of help counts, and
 
 ## Use it and tell us
 
-- **Report a bug**: [open an issue](https://github.com/rgdevment/LinkUnbound/issues/new). A [diagnostic report](Troubleshooting#putting-together-a-report) attached saves a lot of back and forth.
+- **Report a bug**: [open an issue](https://github.com/rgment-dev/LinkUnbound/issues/new). A [diagnostic report](Troubleshooting#putting-together-a-report) attached saves a lot of back and forth.
 - **A browser it doesn't detect**, or a private-window switch it doesn't know: say which, with its version and system.
-- **Ideas**: what you wish a browser picker did. [Share an idea](https://github.com/rgdevment/LinkUnbound/issues/new?template=idea.yml), or [ask a question](https://github.com/rgdevment/LinkUnbound/issues/new?template=question.yml) when something is unclear.
-- **Security problems**: privately, as described in [SECURITY.md](https://github.com/rgdevment/LinkUnbound/blob/main/SECURITY.md), never in a public issue.
+- **Ideas**: what you wish a browser picker did. [Share an idea](https://github.com/rgment-dev/LinkUnbound/issues/new?template=idea.yml), or [ask a question](https://github.com/rgment-dev/LinkUnbound/issues/new?template=question.yml) when something is unclear.
+- **Security problems**: privately, as described in [SECURITY.md](https://github.com/rgment-dev/LinkUnbound/blob/main/SECURITY.md), never in a public issue.
 
 ## Spread the word
 
-There's no advertising, so people only find TaBear when someone recommends it. A star on [GitHub](https://github.com/rgdevment/LinkUnbound), a rating in the [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC), or a mention to a colleague who juggles browsers all help.
+There's no advertising, so people only find TaBear when someone recommends it. A star on [GitHub](https://github.com/rgment-dev/LinkUnbound), a rating in the [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC), or a mention to a colleague who juggles browsers all help.
 
 ## Support the work
 
 TaBear is free and will stay free. If it saves you an annoyance a day:
 
-- [Sponsor on GitHub](https://github.com/sponsors/rgdevment)
+- [Sponsor on GitHub](https://github.com/sponsors/rgment-dev)
 - [Buy me a coffee](https://buymeacoffee.com/rgdevment)
 
 If you can't or don't want to, that's completely fine.
@@ -43,14 +43,14 @@ TaBear is a Cargo workspace (Rust) plus a React settings window on Tauri:
 Quick start:
 
 ```sh
-git clone https://github.com/rgdevment/LinkUnbound.git
+git clone https://github.com/rgment-dev/LinkUnbound.git
 cd LinkUnbound
 pnpm install && pnpm --dir app install
 bash scripts/sidecar.sh
 cd app && pnpm run tauri dev
 ```
 
-Every pull request starts from an open issue: [open one](https://github.com/rgdevment/LinkUnbound/issues/new/choose) or pick one, and write `Refs #123` in the description with its number. Before opening it:
+Every pull request starts from an open issue: [open one](https://github.com/rgment-dev/LinkUnbound/issues/new/choose) or pick one, and write `Refs #123` in the description with its number. Before opening it:
 
 ```sh
 cargo fmt --all
@@ -60,9 +60,9 @@ bash scripts/rules.sh
 pnpm --dir app run lint && pnpm --dir app test
 ```
 
-Branch from the latest `main`, as `kind/what`. Commit subjects follow Conventional Commits. The first pull request asks you to sign a one-time [CLA](https://github.com/rgdevment/LinkUnbound/blob/main/CLA.md); you keep the copyright on your work.
+Branch from the latest `main`, as `kind/what`. Commit subjects follow Conventional Commits. The first pull request asks you to sign a one-time [CLA](https://github.com/rgment-dev/LinkUnbound/blob/main/CLA.md); you keep the copyright on your work.
 
-Everything else (what each system needs, architecture, conventions, the hooks) is in [CONTRIBUTING.md](https://github.com/rgdevment/LinkUnbound/blob/main/CONTRIBUTING.md).
+Everything else (what each system needs, architecture, conventions, the hooks) is in [CONTRIBUTING.md](https://github.com/rgment-dev/LinkUnbound/blob/main/CONTRIBUTING.md).
 
 ## Improve this wiki
 
