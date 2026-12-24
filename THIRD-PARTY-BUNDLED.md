@@ -119,7 +119,7 @@ also under About → Licence texts.
 | `gif` | 0.14.2 | MIT OR Apache-2.0 |
 | `gimli` | 0.34.1 | MIT OR Apache-2.0 |
 | `glob` | 0.3.4 | MIT OR Apache-2.0 |
-| `global-hotkey` | 0.10.0 | Apache-2.0 OR MIT |
+| `global-hotkey` | 0.11.0 | Apache-2.0 OR MIT |
 | `h2` | 0.4.21 | MIT |
 | `harfrust` | 0.12.0 | MIT |
 | `hashbrown` | 0.16.1 | MIT OR Apache-2.0 |
@@ -169,7 +169,7 @@ also under About → Licence texts.
 | `kurbo` | 0.13.1 | Apache-2.0 OR MIT |
 | `libc` | 0.2.191 | MIT OR Apache-2.0 |
 | `libm` | 0.2.16 | MIT |
-| `libsqlite3-sys` | 0.40.0 | MIT |
+| `libsqlite3-sys` | 0.41.0 | MIT |
 | `linebender_resource_handle` | 0.1.1 | Apache-2.0 OR MIT |
 | `litemap` | 0.8.3 | Unicode-3.0 |
 | `lock_api` | 0.4.14 | MIT OR Apache-2.0 |
@@ -249,7 +249,7 @@ also under About → Licence texts.
 | `rgb` | 0.8.53 | MIT |
 | `ring` | 0.17.14 | Apache-2.0 AND ISC |
 | `roxmltree` | 0.21.3 | MIT OR Apache-2.0 |
-| `rusqlite` | 0.43.0 | MIT |
+| `rusqlite` | 0.44.0 | MIT |
 | `rustc-demangle` | 0.1.28 | MIT/Apache-2.0 |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | `rustls-pki-types` | 1.16.0 | MIT OR Apache-2.0 |

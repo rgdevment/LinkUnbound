@@ -36,11 +36,30 @@ updates:
     commit-message:
       prefix: "chore"
     # Tauri, tray-icon and vendor/i-slint-backend-winit share muda 0.22, and a second one breaks the macOS LTO link on its duplicated Objective-C class.
+    # windows 0.62 is the one Slint and Tauri use, and a newer one adds a third copy to the Windows build.
     # windows-future's types cross into the windows crate's Store API, so it moves only when windows does.
+    # fontique has to be the one Slint draws with, or the font list offers families the picker cannot draw.
+    # resvg is the one Slint locks and x11rb the one winit locks: moving them alone ships a second copy on Linux.
     ignore:
       - dependency-name: muda
       - dependency-name: tray-icon
+      - dependency-name: windows
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
       - dependency-name: windows-future
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      - dependency-name: fontique
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      - dependency-name: resvg
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      - dependency-name: x11rb
         update-types:
           - version-update:semver-major
           - version-update:semver-minor

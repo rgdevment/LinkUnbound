@@ -9,8 +9,7 @@ use futures_util::{Stream, StreamExt};
 use linkunbound_core::{Language, Store, data_dir};
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, timeout, timeout_at};
-use zbus::zvariant::Value;
-use zbus::{Connection, Message, Proxy};
+use zbus::{Connection, Message, Proxy, Variant};
 
 use crate::portal::APP_ID;
 use crate::session::{self, Backend};
@@ -219,8 +218,8 @@ async fn show(replaces: u32, press: Sender<()>) -> Option<()> {
     let signals = asked(server.receive_all_signals()).await?;
     let (summary, body) = words();
     let hints = HashMap::from([
-        ("desktop-entry", Value::from(APP_ID)),
-        ("transient", Value::from(true)),
+        ("desktop-entry", Variant::from(APP_ID)),
+        ("transient", Variant::from(true)),
     ]);
     let actions = [DEFAULT_ACTION, summary.as_str()];
     let id: u32 = asked(server.call(
