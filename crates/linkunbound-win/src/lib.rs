@@ -23,7 +23,7 @@ pub use native::{
     current_user_sid, cursor, digit_behind, follow_the_scale, foreground_process_path,
     front_is_ours, front_window, is_in_front, keep_off_the_taskbar, keep_see_through,
     let_whoever_opens_next_come_forward, never_activates, notify_associations_changed,
-    on_session_end, open_with, reopened_with, runs_where_most_do, shift_is_down,
+    on_session_end, open_with, reopened_with, runs_where_most_do, shift_is_down, something_to_read,
     started_over_on_the_desktop, strip_title_icon, take_off_acrylic, take_the_keyboard, tuck_under,
     wear_acrylic, wear_solid, work_area_at, write_line_to_pipe,
 };

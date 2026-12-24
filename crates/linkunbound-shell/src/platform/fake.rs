@@ -5,7 +5,7 @@ use super::{
     Keyboard, LinkSource, NoTray, OpenWith, Placing, Shape, Shortcut, Tray, WindowEvents,
 };
 use crate::opener::Offered;
-use interprocess::local_socket::{ListenerOptions, Name};
+use interprocess::local_socket::{ListenerOptions, Name, Stream};
 use linkunbound_core::fonts::Family;
 use linkunbound_core::{Browser, Origin};
 use slint::winit_030::winit::event::WindowEvent;
@@ -13,6 +13,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 pub use linkunbound_platform::fake::{MacLike, OtherLike, WindowsLike};
 
@@ -797,6 +798,10 @@ impl<P> Channel for System<P> {
 
     fn only_this_user<'a>(&self, options: ListenerOptions<'a>) -> Option<ListenerOptions<'a>> {
         self.has_room.then_some(options)
+    }
+
+    fn read_by(_stream: &Stream, _into: &mut [u8], _until: Instant) -> std::io::Result<usize> {
+        Ok(0)
     }
 
     fn opened(&self, socket: &str) {
