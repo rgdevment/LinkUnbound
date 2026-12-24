@@ -23,6 +23,7 @@ const SITE = {
   source_app: null,
   resolved: true,
   profile_gone: false,
+  private_gone: false,
 };
 
 const LINK = {
@@ -38,6 +39,7 @@ const LINK = {
   source_app: null,
   resolved: true,
   profile_gone: false,
+  private_gone: false,
 };
 
 const FROM_TEAMS = {
@@ -53,6 +55,7 @@ const FROM_TEAMS = {
   source_app: "teams",
   resolved: true,
   profile_gone: false,
+  private_gone: false,
 };
 
 const GONE = {
@@ -68,6 +71,7 @@ const GONE = {
   source_app: null,
   resolved: false,
   profile_gone: false,
+  private_gone: false,
 };
 
 const BROWSERS = [

@@ -124,6 +124,7 @@
   "ruleBrokenNoteUnnamed": "El navegador de esta regla ya no está; la regla no se aplica y el selector vuelve a preguntar.",
   "ruleBrowserGone": "Un navegador que ya no está",
   "ruleProfileGoneNote": "El perfil de {{browser}} que usaba esta regla ya no está; la regla no se aplica y el selector vuelve a preguntar.",
+  "rulePrivateGoneNote": "{{browser}} no abre ventanas privadas; esta regla no se aplica y el selector vuelve a preguntar.",
   "ruleBrokenPick": "Elegir otro navegador",
   "ruleBrokenPickFor": "Elegir otro navegador para la regla de {{target}}",
   "ruleNoPrivate": "sin ventana privada",

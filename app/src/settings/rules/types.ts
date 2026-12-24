@@ -38,6 +38,7 @@ export type RuleView = {
   source_app: string | null;
   resolved: boolean;
   profile_gone: boolean;
+  private_gone: boolean;
 };
 
 export type Why = "alone" | "origin" | "narrower" | "earlier";

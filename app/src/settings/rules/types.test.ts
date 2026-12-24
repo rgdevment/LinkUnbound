@@ -24,6 +24,7 @@ const rule = (over: Partial<RuleView>): RuleView => ({
   source_app: null,
   resolved: true,
   profile_gone: false,
+  private_gone: false,
   ...over,
 });
 
