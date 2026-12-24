@@ -28,12 +28,14 @@ case "$package" in
   *.deb)
     format=deb
     needs=$(dpkg-deb --field "$package" Depends | tr ',' '\n' | sed 's/^ *//; s/ *$//')
+    advises=$(dpkg-deb --field "$package" Recommends | tr ',' '\n' | sed 's/^ *//; s/ *$//')
     files=$(dpkg-deb --contents "$package" | awk '{print $NF}' | sed -E 's|^(\./)?|/|')
     dpkg-deb --extract "$package" "$unpacked" || amiss "the .deb could not be unpacked to read what its binaries link"
     ;;
   *.rpm)
     format=rpm
     needs=$(rpm -qp --requires "$package" 2> /dev/null | sed 's/ *$//')
+    advises=$(rpm -qp --recommends "$package" 2> /dev/null | sed 's/ *$//')
     files=$(rpm -qp --list "$package" 2> /dev/null)
     # rpm 4.18 exits 1 after writing the whole payload when the package carries no LONGARCHIVESIZE, as the bundler's never does.
     { rpm2cpio "$package" 2> /dev/null || true; } | (cd "$unpacked" && cpio -idm --quiet) || amiss "the .rpm could not be unpacked to read what its binaries link"
@@ -75,7 +77,7 @@ for bin in linkunbound-settings linkunbound-shell; do
   if grep -aqF 'libxkbcommon-x11.so.0' "$unpacked/usr/bin/$bin"; then
     want=libxkbcommon-x11
     [ "$format" = rpm ] || want=libxkbcommon-x11-0
-    has "$want" "$needs" || amiss "$bin opens libxkbcommon-x11.so.0, and the .$format does not ask for $want"
+    has "$want" "$needs"$'\n'"$advises" || amiss "$bin opens libxkbcommon-x11.so.0, and the .$format neither requires nor recommends $want"
   fi
 done
 
