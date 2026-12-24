@@ -15,7 +15,7 @@ after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 });
 
-const flagNames = ["rust", "picker", "deps", "packaging", "notices"];
+const flagNames = ["rust", "picker", "deps", "packaging", "notices", "installer"];
 
 function git(cwd, ...args) {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -176,6 +176,38 @@ test("editing the bundle workflow raises packaging", () => {
 test("editing the Linux package check raises packaging", () => {
   const flags = flagsOf({ write: ["scripts/check-linux-packages.sh"] });
   assert.equal(flags.packaging, true);
+});
+
+test("the installer, its hooks, its check and its trial are tried for real", () => {
+  for (const path of [
+    "app/src-tauri/installer.nsi",
+    "app/src-tauri/nsis/hooks.nsh",
+    "scripts/check-installer.sh",
+    "scripts/try-installer.ps1",
+    ".github/workflows/bundle.yml",
+  ]) {
+    const flags = flagsOf({ write: [path] });
+    assert.equal(flags.installer, true, path);
+    assert.equal(flags.packaging, true, path);
+  }
+  assert.equal(flagsOf({ write: ["crates/linkunbound-win/src/lib.rs"] }).installer, false);
+});
+
+test("the lockfile tries the installer only when the CLI moves in it", () => {
+  const lock = (cli, react) => `packages:\n\n  '@tauri-apps/cli@${cli}':\n    a: 1\n\n  'react@${react}':\n    a: 1\n`;
+  const moved = (cli, react) => {
+    const { cwd } = scenario();
+    put(cwd, "app/pnpm-lock.yaml", lock("2.11.5", "19.3.0"));
+    git(cwd, "add", "-A");
+    git(cwd, "commit", "-q", "-m", "lock");
+    const sha = git(cwd, "rev-parse", "HEAD");
+    put(cwd, "app/pnpm-lock.yaml", lock(cli, react));
+    git(cwd, "add", "-A");
+    git(cwd, "commit", "-q", "-m", "move");
+    return run(cwd, sha).flags.installer;
+  };
+  assert.equal(moved("2.13.1", "19.3.0"), true);
+  assert.equal(moved("2.11.5", "19.3.1"), false);
 });
 
 test("the Linux crate raises rust and packaging", () => {

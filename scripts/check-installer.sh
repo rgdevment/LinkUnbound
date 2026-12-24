@@ -57,7 +57,7 @@ want 'DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "LinkU
   "take away Run\LinkUnbound in its uninstall hook"
 want 'DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "LinkUnbound"' \
   "take away StartupApproved\Run\LinkUnbound in its uninstall hook"
-want '${OrIf} $R0 <> 0' \
+want '${OrIf} $VersionCompareResult <> 0' \
   "tell the old uninstaller it is an update when run by hand, so it keeps the default browser and Run\LinkUnbound"
 want 'Rename "$SMPROGRAMS\${HOMENAME}.lnk" "$SMPROGRAMS\${PRODUCTNAME}.lnk"' \
   "turn the LinkUnbound.lnk of 2.x into the one it names"
@@ -102,10 +102,11 @@ want "; From the installer.nsi of @tauri-apps/cli ${cli:-?}" \
   "come from the installer.nsi of the CLI the lockfile names; bring the template up to that version"
 
 never 'Uninstall\\\$\{PRODUCTNAME\}' "the uninstall key"
+never 'WINDOWSUNINSTKEY\}\\\$\{PRODUCTNAME\}' "the uninstall key"
 never 'MANUKEY\}\\\$\{PRODUCTNAME\}' "the key under the publisher"
 never 'Programs\\\$\{PRODUCTNAME\}' "the install folder"
 never 'LOCALAPPDATA\\\$\{PRODUCTNAME\}' "a folder in the data or the install"
-never 'PROGRAMFILES(64)?\\\$\{PRODUCTNAME\}' "an all-users install folder"
+never 'PROGRAMFILES(32|64)?\\\$\{PRODUCTNAME\}' "an all-users install folder"
 never 'CurrentVersion\\Run" "\$\{PRODUCTNAME\}"' "the startup value"
 
 exit $status
