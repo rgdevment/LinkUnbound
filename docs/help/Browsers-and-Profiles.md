@@ -15,9 +15,10 @@ It also reads each browser's **profiles**, with the names you gave them, on Wind
 
 | Family | Where they come from | What is read |
 | :-- | :-- | :-- |
-| **Chromium** (Chrome, Edge, Brave, Vivaldi, Opera, Arc, Chromium and others) | `Local State` | Name and folder; in Chrome, the color too and, if the profile signed in, the account picture |
+| **Chromium** (Chrome, Edge, Brave, Vivaldi, Opera, Chromium and others) | `Local State` | Name and folder; in Chrome, the color too and, if the profile signed in, the account picture |
 | **Firefox** and its relatives (LibreWolf, Waterfox, Zen…) | `profiles.ini` and Firefox's new profile manager | Name and folder |
 | **Safari** | — | A single destination: Safari doesn't let another app open a specific profile |
+| **Arc** | — | A single destination: its profiles aren't read |
 
 Where the browser gives no color, TaBear assigns one you can change. The account's email and name are never read. Each channel reads its own profiles, so Chrome Beta doesn't offer Chrome's. A Chromium you added by hand (a portable copy, a Scoop install) lists its profiles too, read from its `--user-data-dir=` or from the data folder next to the program.
 
@@ -81,9 +82,11 @@ TaBear knows the private-window switch each family expects:
 | Microsoft Edge | `-inprivate` |
 | Firefox, LibreWolf, Waterfox, Zen | `-private-window` |
 | Opera | `--private` |
-| Chrome, Chromium, Brave, Vivaldi, Thorium, ungoogled-chromium, Arc | `--incognito` |
+| Chrome, Chromium, Brave, Vivaldi, Thorium, ungoogled-chromium, and Arc on Windows | `--incognito` |
 
 A browser it doesn't recognise gets **no** private window rather than a guessed one: a wrong switch isn't ignored (Chromium reads it as an address, Firefox opens an error page). You can give a custom browser its own switch.
+
+On Mac, Arc gets no private window: TaBear can only hand it the link.
 
 ## Adding a browser by hand
 

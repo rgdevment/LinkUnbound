@@ -15,9 +15,10 @@ También lee los **perfiles** de cada navegador, con los nombres que les diste, 
 
 | Familia | De dónde salen | Qué se lee |
 | :-- | :-- | :-- |
-| **Chromium** (Chrome, Edge, Brave, Vivaldi, Opera, Arc, Chromium y otros) | `Local State` | Nombre y carpeta; en Chrome, también el color y, si el perfil inició sesión, la foto de la cuenta |
+| **Chromium** (Chrome, Edge, Brave, Vivaldi, Opera, Chromium y otros) | `Local State` | Nombre y carpeta; en Chrome, también el color y, si el perfil inició sesión, la foto de la cuenta |
 | **Firefox** y sus parientes (LibreWolf, Waterfox, Zen…) | `profiles.ini` y el gestor nuevo de perfiles de Firefox | Nombre y carpeta |
 | **Safari** | — | Un solo destino: Safari no deja que otra aplicación abra un perfil concreto |
+| **Arc** | — | Un solo destino: sus perfiles no se leen |
 
 Donde el navegador no trae color, TaBear le asigna uno que puedes cambiar. El correo y el nombre de la cuenta nunca se leen. Cada canal lee sus propios perfiles, así que Chrome Beta no ofrece los de Chrome. Un Chromium que agregaste a mano (una copia portable, una instalación de Scoop) también lista sus perfiles, leídos de su `--user-data-dir=` o de la carpeta de datos que está junto al programa.
 
@@ -81,9 +82,11 @@ TaBear conoce el argumento de ventana privada que espera cada familia:
 | Microsoft Edge | `-inprivate` |
 | Firefox, LibreWolf, Waterfox, Zen | `-private-window` |
 | Opera | `--private` |
-| Chrome, Chromium, Brave, Vivaldi, Thorium, ungoogled-chromium, Arc | `--incognito` |
+| Chrome, Chromium, Brave, Vivaldi, Thorium, ungoogled-chromium y Arc en Windows | `--incognito` |
 
 Un navegador que no reconoce se queda **sin** ventana privada en vez de recibir un argumento adivinado: uno equivocado no se ignora (Chromium lo lee como una dirección y Firefox abre una página de error). A un navegador personalizado puedes darle su propio argumento.
+
+En Mac, Arc se queda sin ventana privada: TaBear solo puede entregarle el enlace.
 
 ## Agregar un navegador a mano
 

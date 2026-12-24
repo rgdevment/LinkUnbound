@@ -25,7 +25,7 @@ No noticeable delay. The part that receives links is small, written in Rust, and
 Any browser the system knows about: Chrome, Edge, Firefox, Brave, Vivaldi, Opera, Arc, Safari, LibreWolf, Zen and the rest. You can also add any program by hand, with its own arguments. See [[Browsers and profiles|Browsers-and-Profiles]].
 
 **Does it handle profiles?**
-Yes. Profiles are detected for Chromium-based browsers and for Firefox and its relatives, with their name and color, on Windows, Mac and Linux. You can show each one on its own or grouped under its browser. Safari shows as a single destination. See [[Browsers and profiles|Browsers-and-Profiles]].
+Yes. Profiles are detected for Chromium-based browsers and for Firefox and its relatives, with their name and color, on Windows, Mac and Linux. You can show each one on its own or grouped under its browser. Safari and Arc show as a single destination each. See [[Browsers and profiles|Browsers-and-Profiles]].
 
 **Can a rule depend on the app I clicked in?**
 Yes: *"everything from Slack in Brave"*. That kind of rule wins over every address rule. See [[Rules]].
