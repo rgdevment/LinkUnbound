@@ -5,6 +5,7 @@ use tauri::AppHandle;
 pub async fn vouched_offer(
     app: &AppHandle,
     want: &str,
+    still_asking: impl Fn(),
 ) -> Result<Option<tauri_plugin_updater::Update>, String> {
     let own = crate::store().prefs().update_source;
     let kept = linkunbound_core::update::vouched(&crate::folders::own_dir());
@@ -16,6 +17,7 @@ pub async fn vouched_offer(
         if feed::out_of_time(began, &base) {
             continue;
         }
+        still_asking();
         let (asking, wanting) = (base.clone(), want.to_owned());
         let said = tauri::async_runtime::spawn_blocking(move || {
             feed::vouched_channel(&asking, channel, &wanting)
@@ -85,6 +87,8 @@ async fn offered(
         // Pinned to the version the person was shown, so a feed that moves cannot swap it.
         .version_comparator(move |_, release| release.version.to_string() == asked)
         .timeout(std::time::Duration::from_secs(30))
+        // The download keeps this client's setting, and not the timeout above.
+        .configure_client(|client| update::gives_up_on_silence(client, update::STALLED))
         .build()
         .map_err(|why| crate::update_failed(&why))?
         .check()
