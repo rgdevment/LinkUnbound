@@ -2,7 +2,6 @@
 
 use crate::placing::x11::{Display, display};
 use crate::session;
-use x11rb::connection::Connection;
 use x11rb::cookie::VoidCookie;
 use x11rb::errors::ConnectionError;
 use x11rb::properties::WmHints;
@@ -83,7 +82,8 @@ fn dress(view: isize, wear: impl FnOnce(&Display, Window)) {
         return;
     };
     wear(display, window);
-    let _ = display.conn.flush();
+    // winit shows the window over a connection of its own: a flush would let it get there first.
+    let _ = display.conn.sync();
 }
 
 /// Nobody reads the connection's events, so an error left on it would stay queued for good.
@@ -181,6 +181,8 @@ fn ask(display: &Display, window: Window, message: Atom, data: [u32; 5]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::xproto::{CreateWindowAux, WindowClass};
 
     #[test]
     fn only_the_states_not_held_yet_are_added() {
@@ -237,6 +239,54 @@ mod tests {
             } else {
                 Some(isize::MAX as u32)
             }
+        );
+    }
+
+    /// Read over another connection, as the window manager does the moment the window is mapped.
+    #[test]
+    fn a_window_that_never_activates_says_so_before_it_is_mapped() {
+        if !session::current().x11_only_features() {
+            return;
+        }
+        let (conn, screen) = x11rb::connect(None).expect("the X server");
+        let window = conn.generate_id().expect("an id");
+        conn.create_window(
+            x11rb::COPY_DEPTH_FROM_PARENT,
+            window,
+            conn.setup().roots[screen].root,
+            0,
+            0,
+            10,
+            10,
+            0,
+            WindowClass::INPUT_OUTPUT,
+            x11rb::COPY_FROM_PARENT,
+            &CreateWindowAux::new(),
+        )
+        .expect("asked")
+        .check()
+        .expect("a window");
+
+        never_activates(isize::try_from(window).expect("a handle"));
+
+        let hints = WmHints::get(&conn, window).expect("asked").reply();
+        assert_eq!(hints.expect("read").expect("hints").input, Some(false));
+        let atoms = &display().expect("a display").atoms;
+        let kind = conn
+            .get_property(
+                false,
+                window,
+                atoms._NET_WM_WINDOW_TYPE,
+                AtomEnum::ATOM,
+                0,
+                1,
+            )
+            .expect("asked")
+            .reply()
+            .expect("read");
+        assert_eq!(
+            kind.value32().and_then(|mut kinds| kinds.next()),
+            Some(atoms._NET_WM_WINDOW_TYPE_NOTIFICATION)
         );
     }
 

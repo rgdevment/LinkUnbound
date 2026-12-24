@@ -875,11 +875,14 @@ export component Notice inherits Window {
                     color: Palette.ink;
                     overflow: elide;
                 }
-                Text {
+                why := Text {
                     accessible-role: none;
                     text: root.reason;
                     font-size: Measures.text-note;
                     color: Palette.dim;
+                    // Up to three lines, so the site a rule answered for, which comes last, is not cut.
+                    height: min(self.preferred-height, 45px);
+                    wrap: word-wrap;
                     overflow: elide;
                 }
             }

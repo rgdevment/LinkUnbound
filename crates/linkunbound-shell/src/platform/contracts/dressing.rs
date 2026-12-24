@@ -23,6 +23,12 @@ pub trait Dressing {
 
     fn never_activates(&self, _window: isize) {}
 
+    /// Whether a window with no handle yet will have one before it shows, so it can wait for it to
+    /// be dressed. Wayland makes it only on showing.
+    fn makes_windows_before_showing(&self) -> bool {
+        false
+    }
+
     fn stack(&self, head: isize, paws: isize, picker: isize);
 
     /// The bear is windows of its own beside the picker, so it shows only where they can be placed.
