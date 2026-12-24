@@ -174,6 +174,7 @@ export component CompactLook inherits Rectangle {
             content-width: max(self.width, icons.preferred-width);
             content-height: self.height;
             accessible-role: list;
+            accessible-item-count: root.rows.length;
             if root.rows.length == 0: Text {
                 width: strip.width;
                 height: 72px;

@@ -115,6 +115,8 @@ export component UpdateStrip inherits Rectangle {
             }
             if root.link != "": Text {
                 accessible-role: AccessibleRole.button;
+                accessible-item-selectable: root.at == 0;
+                accessible-item-selected: root.at == 0;
                 accessible-label: root.link;
                 accessible-action-default => { root.link-pressed(); }
                 text: root.link;
@@ -151,6 +153,8 @@ export component UpdateStrip inherits Rectangle {
 
         if root.button != "": Rectangle {
             accessible-role: AccessibleRole.button;
+            accessible-item-selectable: root.at == 1;
+            accessible-item-selected: root.at == 1;
             accessible-label: root.button;
             accessible-action-default => { root.asked(); }
             horizontal-stretch: 0;
@@ -186,6 +190,8 @@ export component UpdateStrip inherits Rectangle {
 
         if !root.busy: Rectangle {
             accessible-role: AccessibleRole.button;
+            accessible-item-selectable: root.at == 2;
+            accessible-item-selected: root.at == 2;
             accessible-label: root.later;
             accessible-action-default => { root.dismissed(); }
             horizontal-stretch: 0;

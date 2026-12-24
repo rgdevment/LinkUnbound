@@ -72,6 +72,7 @@ export component KeysLook inherits Rectangle {
     callback open(int);
     callback pointed(int, length, length);
     accessible-role: AccessibleRole.list;
+    accessible-item-count: root.rows.length;
 
     // The arrows choose rows the window may not show: the chosen one is brought into sight, and a
     // new link starts from the top.

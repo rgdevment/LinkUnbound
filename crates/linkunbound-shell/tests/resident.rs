@@ -10,6 +10,7 @@
 // Taken out rather than deleted: it comes back with the Linux host.
 #![cfg(any(windows, target_os = "macos"))]
 
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -1057,4 +1058,293 @@ fn the_host_of_a_link_is_matched_whatever_its_case_and_the_link_reaches_the_brow
         seen,
         vec![vec!["https://EXAMPLE.com:8443/Path?Q=1".to_owned()]]
     );
+}
+
+/// Reads the picker as a screen reader does, presses the right arrow once the picker has the front,
+/// and says where the focus went. The console the tests run in would dispute the front, so it is
+/// minimised meanwhile; every change of the front is said with its time.
+const READ_THE_PICKER: &str = r#"
+param([int]$Resident)
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -IgnoreWarnings -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+
+public static class Screen {
+    delegate bool Each(IntPtr window, IntPtr extra);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Each each, IntPtr extra);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder name, int most);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, int[] edges);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
+    [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint what, UIntPtr extra);
+
+    static readonly Stopwatch clock = Stopwatch.StartNew();
+    static readonly List<string> log = new List<string>();
+    static int resident;
+    static string last = "";
+
+    public static void Watch(int process) {
+        resident = process;
+        var thread = new Thread(Look);
+        thread.IsBackground = true;
+        thread.Start();
+    }
+
+    public static void Say(string what) {
+        lock (log) {
+            if (what != last) log.Add(clock.ElapsedMilliseconds + " ms " + what);
+            last = what;
+        }
+    }
+
+    public static string[] Said() {
+        lock (log) { return log.ToArray(); }
+    }
+
+    // The bear's own windows are smaller than the sheet, and the rest of the resident's are hidden.
+    public static IntPtr Picker() {
+        var found = IntPtr.Zero;
+        EnumWindows(delegate(IntPtr window, IntPtr extra) {
+            int process;
+            GetWindowThreadProcessId(window, out process);
+            var edges = new int[4];
+            if (process != resident || !IsWindowVisible(window) || !GetWindowRect(window, edges)) return true;
+            if (edges[3] - edges[1] < 200) return true;
+            found = window;
+            return false;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    public static string Front() {
+        var front = GetForegroundWindow();
+        if (front == IntPtr.Zero) return "nobody";
+        int process;
+        GetWindowThreadProcessId(front, out process);
+        var name = new StringBuilder(128);
+        GetClassName(front, name, name.Capacity);
+        var of = "gone";
+        try { of = Process.GetProcessById(process).ProcessName; } catch (Exception) { }
+        return of + " " + process + " " + name;
+    }
+
+    static void Look() {
+        IntPtr wasFront = new IntPtr(-1), wasPicker = new IntPtr(-1);
+        while (true) {
+            IntPtr front = GetForegroundWindow(), picker = Picker();
+            if (front != wasFront || picker != wasPicker) {
+                Say("picker " + (picker == IntPtr.Zero ? "away" : picker == front ? "in front" : "up, not in front") + "; front " + Front());
+            }
+            wasFront = front;
+            wasPicker = picker;
+            Thread.Sleep(5);
+        }
+    }
+}
+'@
+
+$automation = [System.Windows.Automation.AutomationElement]
+$selection = [System.Windows.Automation.SelectionItemPattern]::Pattern
+$any = [System.Windows.Automation.Condition]::TrueCondition
+
+function Wait-For($seconds, $what) {
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    do {
+        $got = & $what
+        if ($got) { return $got }
+        Start-Sleep -Milliseconds 20
+    } while ($clock.Elapsed.TotalSeconds -lt $seconds)
+}
+
+function Read-Picker {
+    try {
+        foreach ($one in $automation::FromHandle([Screen]::Picker()).FindAll('Descendants', $any)) {
+            $pattern = $null
+            $selected = $one.TryGetCurrentPattern($selection, [ref]$pattern) -and $pattern.Current.IsSelected
+            [pscustomobject]@{
+                Element = $one
+                Kind = $one.Current.ControlType.ProgrammaticName
+                Name = $one.Current.Name
+                Selected = $selected
+                Focused = $one.Current.HasKeyboardFocus
+            }
+        }
+    } catch {
+        # An element that vanished mid-walk: whoever asked reads the tree again.
+        [Screen]::Say("read cut short: $_")
+    }
+}
+
+function Read-Rows { @(Read-Picker | Where-Object Kind -eq 'ControlType.ListItem') }
+
+function Say-Rows($when, $rows) {
+    [Screen]::Say("$when, front $([Screen]::Front())")
+    foreach ($row in $rows) { [Screen]::Say("  $($row.Name) selected=$($row.Selected) focused=$($row.Focused)") }
+}
+
+function Test-Front {
+    $picker = [Screen]::Picker()
+    $picker -ne [IntPtr]::Zero -and $picker -eq [Screen]::GetForegroundWindow()
+}
+
+# Past the half second in which the picker takes the front back by itself, twice in a row.
+function Test-Holds {
+    Wait-For 2 {
+        if (Test-Front) { Start-Sleep -Milliseconds 100; Test-Front }
+    }
+}
+
+$ways = [ordered]@{
+    'with nobody else in the way' = { }
+    'by the focus of UI Automation' = { $automation::FromHandle([Screen]::Picker()).SetFocus() }
+    'by SetForegroundWindow' = { [void][Screen]::SetForegroundWindow([Screen]::Picker()) }
+}
+function Win-Front($way) {
+    try { if (-not (Test-Front)) { & $ways[$way] } } catch { [Screen]::Say("$way refused: $_") }
+}
+
+$read = $false
+$console = [Screen]::GetForegroundWindow()
+[Screen]::Say("in front at first: $([Screen]::Front())")
+[void][Screen]::ShowWindow($console, 6)
+Start-Sleep -Milliseconds 500
+[Screen]::Say("in front once minimised: $([Screen]::Front())")
+[Screen]::Watch($Resident)
+try {
+    foreach ($way in $ways.Keys) {
+        [Screen]::Say("--- $way")
+        'SEND'
+        if (-not (Wait-For 20 { [Screen]::Picker() -ne [IntPtr]::Zero })) { [Screen]::Say('no picker came'); continue }
+        Win-Front $way
+        if (-not $read) {
+            $seen = Wait-For 10 { $all = @(Read-Picker); if (@($all | Where-Object Kind -eq 'ControlType.ListItem').Count) { , $all } }
+            foreach ($one in $seen) { "{0}`t{1}`t{2}`t{3}" -f $one.Kind, $one.Name, $one.Selected, $one.Focused }
+            $read = @($seen).Count -gt 0
+        }
+        Start-Sleep -Milliseconds 600
+        Win-Front $way
+        if (-not (Test-Holds)) { "NEVER`t$way" }
+        else {
+            $before = Read-Rows
+            Say-Rows 'before the arrow' $before
+            if (Test-Front) {
+                foreach ($what in 1, 3) { [Screen]::keybd_event(0x27, 0x4D, $what, [UIntPtr]::Zero) }
+                [Screen]::Say('arrow pressed')
+                $began = @($before | Where-Object Focused)
+                $moved = Wait-For 5 { $now = Read-Rows; if (@($now | Where-Object { $_.Focused -and $_.Name -ne $before[0].Name }).Count) { , $now } }
+                $after = if ($moved) { $moved } else { Read-Rows }
+                Say-Rows 'after the arrow' $after
+                if (Test-Front) {
+                    "HELD`t$way"
+                    "BEGAN`t$(@($began | ForEach-Object Name) -join ',')"
+                    "SELECTED`t$(@($after | Where-Object Selected | ForEach-Object Name) -join ',')"
+                    "FOCUS`t$(@($after | Where-Object Focused | ForEach-Object Name) -join ',')"
+                    break
+                }
+            }
+            "LOST`t$way"
+        }
+        $close = @(Read-Picker | Where-Object Kind -eq 'ControlType.Button')
+        if ($close.Count -gt 1) {
+            try { $close[1].Element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { }
+            [void](Wait-For 3 { [Screen]::Picker() -eq [IntPtr]::Zero })
+        }
+    }
+} finally {
+    [void][Screen]::ShowWindow($console, 4)
+}
+[Screen]::Said()
+"#;
+
+#[test]
+fn a_screen_reader_finds_the_browsers_of_the_picker_and_follows_the_arrows() {
+    if !ON_WINDOWS {
+        return;
+    }
+    let mut world = Sandbox::new();
+    let ids = ["alpha", "beta", "gamma"];
+    world.configure_all(ids.iter().map(|id| marked(id)).collect(), Vec::new());
+    let script = world.root.join("read-the-picker.ps1");
+    std::fs::write(&script, READ_THE_PICKER).expect("the script is written");
+    world.start_resident(&[linkunbound_core::HUSHED]);
+
+    let mut reader = Command::new("powershell.exe")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+        ])
+        .arg("-File")
+        .arg(&script)
+        .arg(world.residents[0].id().to_string())
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("powershell runs");
+    let mut output = String::new();
+    for line in BufReader::new(reader.stdout.take().expect("its output")).lines() {
+        let line = line.expect("text");
+        if line == "SEND" {
+            world.send("https://example.com/read");
+        }
+        output.push_str(&line);
+        output.push('\n');
+    }
+    reader.wait().expect("the script ends");
+    let lines: Vec<Vec<&str>> = output
+        .lines()
+        .map(|line| line.split('\t').collect())
+        .collect();
+    let of_kind = |kind: &str| -> Vec<&Vec<&str>> {
+        lines
+            .iter()
+            .filter(|line| line.len() == 4 && line[0] == format!("ControlType.{kind}"))
+            .collect()
+    };
+
+    let items = of_kind("ListItem");
+    for id in ids {
+        let name = format!("Fake {id}");
+        assert!(
+            items.iter().any(|item| item[1] == name),
+            "no list item for {name}:\n{output}"
+        );
+    }
+    assert_eq!(items[0][2], "True", "the first is selected:\n{output}");
+    assert!(
+        of_kind("RadioButton").iter().any(|one| one[2] == "True"),
+        "a reach is selected:\n{output}"
+    );
+    assert!(!of_kind("CheckBox").is_empty(), "no switch:\n{output}");
+    assert!(of_kind("Button").len() >= 2, "no buttons:\n{output}");
+    let some = |what: &str| lines.iter().any(|line| line[0] == what);
+    assert!(
+        some("HELD") || some("LOST"),
+        "the picker never reached the front, which says nothing of the focus:\n{output}"
+    );
+    assert!(
+        some("HELD"),
+        "the picker lost the front around the arrow, which says nothing of the focus:\n{output}"
+    );
+    for (what, name) in [
+        ("BEGAN", "Fake alpha"),
+        ("SELECTED", "Fake beta"),
+        ("FOCUS", "Fake beta"),
+    ] {
+        assert!(
+            lines.contains(&vec![what, name]),
+            "the picker held the front and the focus did not follow, {what} is not {name}:\n{output}"
+        );
+    }
 }

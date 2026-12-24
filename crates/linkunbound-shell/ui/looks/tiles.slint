@@ -63,8 +63,9 @@ component Avatar inherits Rectangle {
 component Chip inherits Rectangle {
     in property <Destination> who;
     in property <int> at;
-    in property <bool> lit;
+    in property <bool> chosen;
     in property <bool> greyed;
+    property <bool> lit: root.chosen && !root.greyed;
     in property <bool> secret;
     callback open();
     callback pointed(length, length);
@@ -78,7 +79,7 @@ component Chip inherits Rectangle {
     accessible-label: root.who.short + " · " + root.who.profile + " · " + root.who.key;
     accessible-enabled: !root.greyed;
     accessible-item-selectable: true;
-    accessible-item-selected: root.lit;
+    accessible-item-selected: root.chosen;
     accessible-item-index: root.at;
     accessible-action-default => { root.open(); }
     touch := Aim {
@@ -138,7 +139,8 @@ component Tile inherits Rectangle {
     accessible-label: root.item.under != "" ? root.item.title + " · " + root.item.under : root.item.title;
     accessible-enabled: !root.greyed;
     accessible-item-selectable: true;
-    accessible-item-selected: root.chosen-at == root.at;
+    // A profile riding on its browser's tile has one of its own that is not drawn.
+    accessible-item-selected: root.chosen-at == root.at && (!root.grouped || root.item.first);
     accessible-item-index: root.at;
     accessible-action-default => {
         if !root.greyed {
@@ -232,7 +234,7 @@ component Tile inherits Rectangle {
         for k in root.shown: chip := Chip {
             who: root.rows[root.at + 1 + k];
             at: root.at + 1 + k;
-            lit: root.chosen-at == root.at + 1 + k && !root.greyed;
+            chosen: root.chosen-at == root.at + 1 + k;
             greyed: root.greyed;
             secret: root.private-on;
             open => {
@@ -250,6 +252,9 @@ component Tile inherits Rectangle {
             border-width: root.chosen-in-rest ? Measures.ring : 0px;
             border-color: Palette.mark(root.private-on);
             accessible-role: button;
+            // Chosen among what it hides, it stands for it.
+            accessible-item-selectable: root.chosen-in-rest;
+            accessible-item-selected: root.chosen-in-rest;
             accessible-label: "+" + root.rest + " " + Words.more-profiles;
             accessible-action-default => { more.show(); }
             plus := Text {
@@ -350,6 +355,7 @@ export component TilesLook inherits Rectangle {
     callback pointed(int, length, length);
     callback adding();
     accessible-role: list;
+    accessible-item-count: root.rows.length;
 
     in property <int> columns: 4;
     property <length> gap: TilesRoom.gap;
