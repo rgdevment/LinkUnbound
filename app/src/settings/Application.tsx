@@ -248,6 +248,26 @@ export default function Application({
     return () => clearInterval(looking);
   }, [askedAt]);
 
+  // Asked again once the resident has had time to claim the new shortcut.
+  useEffect(() => {
+    if (settling === 0) return;
+    let current = true;
+    const asking = setTimeout(() => {
+      void invoke<Settings>("prefs_get")
+        .then((next) => {
+          if (!current) return;
+          setSettings(next);
+          if (next.shortcut_waits === "needsConfirmation") setAskedAt(Date.now());
+        })
+        .catch(noop)
+        .finally(() => current && setSettling(0));
+    }, RESIDENT_ANSWERS_WITHIN);
+    return () => {
+      current = false;
+      clearTimeout(asking);
+    };
+  }, [settling]);
+
   // Emptied before asking, so the same refusal said twice is read out twice.
   const asking = (at: Spot) => {
     setRefused(null);
@@ -263,7 +283,7 @@ export default function Application({
       .then((next) => {
         setSettings(next);
         onLanguage(spoken(next.language));
-        if ("shortcut" in patch) askAgainOnceTheResidentHasIt();
+        if ("shortcut" in patch) setSettling((change) => change + 1);
       })
       .catch(refuse)
       .finally(() => setCapturing(false));
@@ -279,19 +299,6 @@ export default function Application({
     void invoke<Settings>("update_source_set", { source: source.trim() || null })
       .then(setSettings)
       .catch(asking("source"));
-  };
-
-  const askAgainOnceTheResidentHasIt = () => {
-    setSettling((pending) => pending + 1);
-    setTimeout(() => {
-      void invoke<Settings>("prefs_get")
-        .then((next) => {
-          setSettings(next);
-          if (next.shortcut_waits === "needsConfirmation") setAskedAt(Date.now());
-        })
-        .catch(noop)
-        .finally(() => setSettling((pending) => pending - 1));
-    }, RESIDENT_ANSWERS_WITHIN);
   };
 
   const confirmShortcut = () => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { comeBackByTheDock } from "../tests/window";
@@ -313,11 +313,32 @@ describe("application settings", () => {
           prefs: { ...PREFS, shortcut: "Control+Alt+B" },
         }),
       );
+      await act(() => vi.advanceTimersByTimeAsync(0));
       invoke.mockClear();
 
-      await vi.advanceTimersByTimeAsync(1500);
+      await act(() => vi.advanceTimersByTimeAsync(1500));
       expect(invoke).toHaveBeenCalledWith("prefs_get");
       await vi.waitFor(() => expect(screen.getByText(/Otra aplicación ya usa/)).toBeTruthy());
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks nothing more once the page is gone", async () => {
+    vi.useFakeTimers();
+    try {
+      mount();
+      const button = await vi.waitFor(() => screen.getByRole("button", { name: "Alt+Shift+L" }));
+      answers({ ...PREFS, shortcut: "Control+Alt+B" }, null);
+      fireEvent.click(button);
+      fireEvent.keyDown(button, { code: "KeyB", ctrlKey: true, altKey: true });
+      await vi.waitFor(() => screen.getByRole("button", { name: "Control+Alt+B" }));
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      invoke.mockClear();
+
+      cleanup();
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(invoke).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
