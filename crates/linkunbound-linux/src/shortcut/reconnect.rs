@@ -19,11 +19,6 @@ pub(super) const REOPENING_WAITS: [Duration; 5] = [
 const ASKING_GIVES_UP_AFTER: Duration = Duration::from_secs(5);
 const BACKENDS: &str = "org.freedesktop.impl.portal.desktop.";
 const BACKEND_SESSION: &str = "org.freedesktop.impl.portal.Session";
-const NOT_THERE: [&str; 3] = [
-    "org.freedesktop.DBus.Error.UnknownObject",
-    "org.freedesktop.DBus.Error.UnknownMethod",
-    "org.freedesktop.DBus.Error.UnknownInterface",
-];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Redo {
@@ -149,15 +144,26 @@ async fn ask_the_backends_to_close(path: &str) -> Vec<CloseAnswer> {
         );
         answers.push(match timeout(ASKING_GIVES_UP_AFTER, closing).await {
             Ok(Ok(_)) => CloseAnswer::Closed,
-            Ok(Err(zbus::Error::MethodError(error, _, _)))
-                if NOT_THERE.contains(&error.as_str()) =>
-            {
-                CloseAnswer::NoSuchSession
-            }
-            _ => CloseAnswer::Failed,
+            Ok(Err(refused)) => refusal(&refused),
+            Err(_) => CloseAnswer::Failed,
         });
     }
     answers
+}
+
+fn refusal(refused: &zbus::Error) -> CloseAnswer {
+    use zbus::fdo::Error::{UnknownInterface, UnknownMethod, UnknownObject};
+    match refused {
+        zbus::Error::FDO(named)
+            if matches!(
+                **named,
+                UnknownObject(_) | UnknownMethod(_) | UnknownInterface(_)
+            ) =>
+        {
+            CloseAnswer::NoSuchSession
+        }
+        _ => CloseAnswer::Failed,
+    }
 }
 
 #[cfg(test)]
@@ -209,6 +215,30 @@ mod tests {
         assert_eq!(while_gone(Some("CTRL+l"), false), None);
         assert_eq!(while_gone(None, true), None);
         assert_eq!(while_gone(None, false), None);
+    }
+
+    #[test]
+    fn a_backend_that_does_not_know_the_session_has_nothing_to_close() {
+        use zbus::fdo::Error;
+        for unknown in [
+            Error::UnknownObject("gone".to_owned()),
+            Error::UnknownMethod("gone".to_owned()),
+            Error::UnknownInterface("gone".to_owned()),
+        ] {
+            assert_eq!(refusal(&unknown.into()), CloseAnswer::NoSuchSession);
+        }
+    }
+
+    #[test]
+    fn any_other_refusal_leaves_the_session_in_doubt() {
+        use zbus::fdo::Error;
+        for other in [
+            Error::AccessDenied("no".to_owned()),
+            Error::NoReply("late".to_owned()),
+        ] {
+            assert_eq!(refusal(&other.into()), CloseAnswer::Failed);
+        }
+        assert_eq!(refusal(&zbus::Error::InvalidReply), CloseAnswer::Failed);
     }
 
     #[test]

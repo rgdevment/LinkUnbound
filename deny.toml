@@ -52,9 +52,8 @@ unmaintained = "all"
 ignore = [
   "RUSTSEC-2026-0441", # pin-utils, via Slint's spin_on
   "RUSTSEC-2026-0543", # chrono, via i-slint-core
-  # Linux only, from zbus 5, which Slint's winit backend, ksni and the Tauri opener and
-  # single-instance plugins pin; zbus 6 folds these crates in. linkunbound-linux uses zbus 5 too,
-  # and moving it alone would not drop them.
+  # Linux only, from zbus 5, which Slint's winit backend, accesskit, ksni and the Tauri opener and
+  # single-instance plugins pin; zbus 6, which linkunbound-linux uses, folds these crates in.
   "RUSTSEC-2026-0370", # zvariant
   "RUSTSEC-2026-0371", # zbus_names
   "RUSTSEC-2026-0372", # zvariant_derive
