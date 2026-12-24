@@ -87,11 +87,6 @@ ${StrLoc}
 !define ESTIMATEDSIZE "{{estimated_size}}"
 !define STARTMENUFOLDER "{{start_menu_folder}}"
 
-# additional plugins
-;
-; Keep above the includes below, they use plugin commands
-!addplugindir "${ADDITIONALPLUGINSPATH}"
-
 ; Command line arguments without the executable path
 Var InstallerArgs
 
