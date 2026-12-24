@@ -354,7 +354,7 @@ mod tests {
             other => panic!("{name}: {other:?}"),
         };
         assert_eq!(home("Chromium.app"), "Chromium");
-        assert_eq!(home("Arc.app"), "Arc/User Data");
+        assert_eq!(of("company.thebrowser.Browser", "Arc.app"), None);
         assert_eq!(home("Opera.app"), "com.operasoftware.Opera");
         assert_eq!(home("Opera GX.app"), "com.operasoftware.OperaGX");
         assert_eq!(home("Brave Browser.app"), "BraveSoftware/Brave-Browser");

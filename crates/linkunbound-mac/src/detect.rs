@@ -229,7 +229,7 @@ fn read_bundle_with(found: &NSURL, profiles: Profiles<'_>) -> Option<Browser> {
     let name = name_of(&bundle, app)?;
     let private_flag = private_flag_for(&bundle_name(app)).map(str::to_owned);
     let found = profiles(&bundle_id, &path);
-    Some(Browser {
+    let mut browser = Browser {
         id: id_for(&bundle_id),
         name,
         private_flag,
@@ -239,7 +239,11 @@ fn read_bundle_with(found: &NSURL, profiles: Profiles<'_>) -> Option<Browser> {
         profiles_guarded: found.guarded,
         exe: path,
         ..Default::default()
-    })
+    };
+    if browser.takes_only_links() {
+        browser.private_flag = None;
+    }
+    Some(browser)
 }
 
 fn add_unseen(found: &mut Vec<Browser>, browser: Browser) {

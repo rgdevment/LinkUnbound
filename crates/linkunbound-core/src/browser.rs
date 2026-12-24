@@ -1,3 +1,4 @@
+use linkunbound_platform::{Current, Launching};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -165,15 +166,34 @@ pub fn picker_keys(browsers: &[Browser]) -> Vec<std::collections::BTreeMap<Strin
 /// that detection no longer sees was uninstalled and goes.
 #[must_use]
 pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
+    merge_on(&Current, detected, saved)
+}
+
+fn merge_on(system: &impl Launching, detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
     let mut out: Vec<Browser> = Vec::with_capacity(detected.len() + saved.len());
+    let settled_as = |browser: Browser, exe: &str| {
+        if system.takes_only_links(exe) {
+            browser.kept_to_links()
+        } else {
+            browser
+        }
+    };
+    let settled = |browser: Browser| {
+        let exe = browser.exe.clone();
+        settled_as(browser, &exe)
+    };
+    let detected: Vec<Browser> = detected.into_iter().map(settled).collect();
     for kept in saved {
+        // The path saved may be one the browser has left; the one found says what it is.
+        let now = detected.iter().find(|d| d.id == kept.id && !kept.custom);
+        let kept = &settled_as(kept.clone(), now.map_or(&kept.exe, |found| &found.exe));
         if kept.custom {
             let mut mine = Browser {
                 renamed: true,
                 ..kept.clone()
             };
             mine.read_hand_added_profiles();
-            out.push(mine);
+            out.push(settled(mine));
         } else if let Some(found) = detected.iter().find(|d| d.id == kept.id) {
             let (name, detected_name) = chosen_name(kept, found);
             // Left unread, the profiles are the ones last read: none would wipe keys, order and colors.
@@ -253,6 +273,26 @@ fn same_program(one: &str, other: &str) -> bool {
 }
 
 impl Browser {
+    /// Whether the system can hand it a link and nothing else.
+    #[must_use]
+    pub fn takes_only_links(&self) -> bool {
+        Current.takes_only_links(&self.exe)
+    }
+
+    /// One row, on the key of the profile it opened, and no private window.
+    fn kept_to_links(mut self) -> Self {
+        let opened = self.default_profile().map(|p| p.id.clone());
+        if let Some(key) = opened.and_then(|id| self.keys.remove(&id)) {
+            self.keys.entry(String::new()).or_insert(key);
+        }
+        self.private_flag = None;
+        self.profiles.clear();
+        self.profile_sources.clear();
+        self.profiles_guarded = None;
+        self.forget_gone_keys();
+        self
+    }
+
     /// Where the icon comes from: the override when set, the executable otherwise.
     #[must_use]
     pub fn icon_source(&self) -> &str {
@@ -444,6 +484,9 @@ mod guarded;
 
 #[cfg(test)]
 mod hand_added;
+
+#[cfg(test)]
+mod only_links;
 
 #[cfg(test)]
 mod merging {
