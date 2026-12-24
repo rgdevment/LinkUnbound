@@ -33,6 +33,8 @@ pub struct RuleView {
     resolved: bool,
     /// The browser is there and only the profile the rule names is not.
     profile_gone: bool,
+    /// The rule asks for a private window and its browser opens none.
+    private_gone: bool,
 }
 
 fn is_scheme(said: &str) -> bool {
@@ -103,9 +105,10 @@ fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
         .filter(|_| !found.is_some_and(Browser::takes_only_links));
     // A profile that is gone is a rule that never fires, however present its browser.
     let profile_gone = found.is_some() && profile_id.is_some() && profile.is_none();
+    let private_gone = rule.private && found.is_some_and(|b| !b.supports_private());
     let resolved = match &app {
         Some(name) => name.is_some(),
-        None => found.is_some() && !profile_gone,
+        None => found.is_some() && !profile_gone && !private_gone,
     };
     RuleView {
         id: rule.id.clone(),
@@ -127,6 +130,7 @@ fn describe(rule: &Rule, browsers: &[Browser]) -> RuleView {
         source_app: rule.source_app.as_deref().map(shown_origin),
         resolved,
         profile_gone,
+        private_gone,
     }
 }
 
@@ -624,6 +628,7 @@ impl RuleView {
             source_app: Some("mail".to_owned()),
             resolved: true,
             profile_gone: false,
+            private_gone: false,
         }
     }
 }
@@ -866,78 +871,6 @@ mod tests {
             Err("browserGone"),
             "a profile the browser does not have is a destination that is gone"
         );
-    }
-
-    fn rule_for(browser: &str, profile: Option<&str>) -> Rule {
-        Rule {
-            id: "r1".to_owned(),
-            scope: Scope::Site("github.com".to_owned()),
-            source_app: None,
-            target: Target {
-                browser_id: browser.to_owned(),
-                profile_id: profile.map(str::to_owned),
-            },
-            private: false,
-        }
-    }
-
-    #[test]
-    fn a_rule_pointing_at_a_browser_that_is_gone_is_not_called_resolved() {
-        let installed = [detected("chrome")];
-
-        let live = describe(&rule_for("chrome", Some("Default")), &installed);
-        assert!(live.resolved);
-        assert_eq!(live.browser.as_deref(), Some("Google Chrome"));
-        assert_eq!(live.profile.as_deref(), Some("Personal"));
-
-        let gone = describe(&rule_for("brave", None), &installed);
-        assert!(
-            !gone.resolved,
-            "an uninstalled browser must not read as live"
-        );
-        assert_eq!(
-            gone.browser.as_deref(),
-            Some("brave"),
-            "and it still names what it was"
-        );
-    }
-
-    #[test]
-    fn a_rule_of_a_removed_browser_added_by_hand_does_not_name_it_by_its_id() {
-        // The last two are the ones 1.x gave to a new browser and to a copy.
-        for id in [
-            "custom-1",
-            "custom-my-browser",
-            "custom-chrome-copy-1712345678901",
-        ] {
-            let gone = describe(&rule_for(id, None), &[detected("chrome")]);
-            assert!(!gone.resolved);
-            assert_eq!(gone.browser, None, "{id}");
-        }
-        let there = describe(&rule_for("custom-1", None), &[detected("custom-1")]);
-        assert_eq!(there.browser.as_deref(), Some("Google Chrome"));
-    }
-
-    #[test]
-    fn a_rule_whose_profile_is_gone_says_so_apart_from_a_gone_browser() {
-        let installed = [detected("chrome")];
-        let profile = describe(&rule_for("chrome", Some("Work")), &installed);
-        assert!(!profile.resolved);
-        assert!(profile.profile_gone);
-        let browser = describe(&rule_for("brave", Some("Work")), &installed);
-        assert!(!browser.resolved);
-        assert!(
-            !browser.profile_gone,
-            "the browser itself is what is missing"
-        );
-        assert!(!describe(&rule_for("chrome", Some("Default")), &installed).profile_gone);
-    }
-
-    #[test]
-    fn a_rule_carries_the_destination_it_was_saved_with() {
-        let view = describe(&rule_for("chrome", Some("Default")), &[detected("chrome")]);
-        assert_eq!(view.browser_id, "chrome");
-        assert_eq!(view.profile_id.as_deref(), Some("Default"));
     }
 
     fn rule_of(id: &str, scope: Scope, app: Option<&str>, browser: &str) -> Rule {
@@ -1497,3 +1430,7 @@ mod tests {
 #[cfg(test)]
 #[path = "tests/snapshot.rs"]
 mod snapshot;
+
+#[cfg(test)]
+#[path = "tests/broken_rules.rs"]
+mod broken_rules;

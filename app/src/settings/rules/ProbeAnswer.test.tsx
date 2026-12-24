@@ -18,6 +18,7 @@ const RULE: RuleView = {
   source_app: null,
   resolved: true,
   profile_gone: false,
+  private_gone: false,
 };
 
 const NEXT: RuleView = { ...RULE, id: "site:a.test", kind: "site" };

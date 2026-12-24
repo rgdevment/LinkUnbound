@@ -39,10 +39,14 @@ export function Where({
   );
 }
 
-function WhyBroken({ rule: { browser, profile_gone } }: Readonly<{ rule: RuleView }>) {
+function WhyBroken({
+  rule: { browser, profile_gone, private_gone },
+}: Readonly<{ rule: RuleView }>) {
   const t = useWords();
   if (browser === null) return <Text kind="caution">{t("ruleBrokenNoteUnnamed")}</Text>;
-  const note = profile_gone ? "ruleProfileGoneNote" : "ruleBrokenNote";
+  let note: "ruleProfileGoneNote" | "rulePrivateGoneNote" | "ruleBrokenNote" = "ruleBrokenNote";
+  if (profile_gone) note = "ruleProfileGoneNote";
+  else if (private_gone) note = "rulePrivateGoneNote";
   return <Text kind="caution">{t(note, { browser })}</Text>;
 }
 

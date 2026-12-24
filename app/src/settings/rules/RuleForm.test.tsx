@@ -41,6 +41,7 @@ const RULE: RuleView = {
   source_app: null,
   resolved: false,
   profile_gone: false,
+  private_gone: false,
 };
 
 const kindButton = () => screen.getByRole("button", { name: /^Cuándo:/ });

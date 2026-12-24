@@ -124,6 +124,7 @@
   "ruleBrokenNoteUnnamed": "The browser of this rule is no longer there; the rule does not apply and the picker asks again.",
   "ruleBrowserGone": "A browser that is no longer there",
   "ruleProfileGoneNote": "The {{browser}} profile this rule used is gone; the rule does not apply and the picker asks again.",
+  "rulePrivateGoneNote": "{{browser}} opens no private windows; this rule does not apply and the picker asks again.",
   "ruleBrokenPick": "Choose another browser",
   "ruleBrokenPickFor": "Choose another browser for the rule for {{target}}",
   "ruleNoPrivate": "no private window",

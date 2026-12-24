@@ -18,6 +18,7 @@ const RULE: RuleView = {
   source_app: null,
   resolved: true,
   profile_gone: false,
+  private_gone: false,
 };
 
 const CHOICES: Destination[] = [
@@ -195,6 +196,13 @@ describe("rule row", () => {
       screen.getByText(/El perfil de Google Chrome que usaba esta regla ya no está/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/ya no está instalado/)).toBeNull();
+  });
+
+  it("blames the private window when the browser is there and opens none", () => {
+    inList({ rule: { ...RULE, private: true, resolved: false, private_gone: true } });
+    expect(screen.getByText(/Google Chrome no abre ventanas privadas/)).toBeInTheDocument();
+    expect(screen.queryByText(/ya no está/)).toBeNull();
+    expect(screen.getByRole("button", { name: PICK })).toBeInTheDocument();
   });
 
   it("offers no way to choose another browser when there is none to choose", () => {

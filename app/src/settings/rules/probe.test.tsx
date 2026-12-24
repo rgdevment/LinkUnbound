@@ -19,6 +19,7 @@ const RULE: RuleView = {
   source_app: null,
   resolved: true,
   profile_gone: false,
+  private_gone: false,
 };
 
 const NONE: Probe = { winner: null, why: null, also: [], site: "a.test", file_type: null };
