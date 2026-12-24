@@ -39,7 +39,7 @@ En Mac, establecer TaBear como predeterminado también anota qué navegador ten�
 
 ## La red
 
-TaBear hace una sola petición por su cuenta: leer el número firmado de la última versión. Pregunta primero a tu fuente propia si pusiste una, luego a `www.tabear.app` y `rgment.dev` (en Cloudflare, que redirigen a GitHub), luego a GitHub (`raw.githubusercontent.com`), y se detiene en la primera que responde con un archivo que verifica. Cada una ve tu dirección IP y la versión de TaBear, nada más. Es de solo lectura, se rinde a los cinco segundos por petición y falla en silencio. Los detalles, la fuente propia y cómo desactivarla están en [[Actualizaciones]].
+TaBear hace una sola petición por su cuenta: leer el número firmado de la última versión. Pregunta primero a tu fuente propia si pusiste una, luego a `www.tabear.app` y `rgment.dev` (en Cloudflare, que redirigen a GitHub), luego a GitHub (`raw.githubusercontent.com`), y se detiene en la primera que responde con un archivo que verifica. Cada una ve tu dirección IP y la versión de TaBear, nada más. Quien mantiene TaBear ve cuántas consultas de versión llegan, por versión y país. Es de solo lectura, se rinde a los cinco segundos por petición y falla en silencio. Los detalles, la fuente propia y cómo desactivarla están en [[Actualizaciones]].
 
 La única otra descarga es el instalador de una versión nueva, cuando presionas **Actualizar**, o por su cuenta si activaste **Instalarlas solas**, en **Ajustes › Aplicación**. Una copia de Microsoft Store le pregunta a la Store, con los Ajustes abiertos, y solo lee el canal de arriba cuando no puede leer el catálogo de la Store.
 
