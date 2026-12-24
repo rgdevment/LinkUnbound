@@ -46,7 +46,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-24.04]
+        # What needs a Mac waits for main; `tests` stands for this matrix, so a pull request misses no required check.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["windows-latest", "ubuntu-24.04"]' || '["windows-latest", "macos-latest", "ubuntu-24.04"]') }}
     env:
       # A failing test needs a file and a line, not the whole debug info, which is most of what a build writes.
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
@@ -103,8 +104,8 @@ jobs:
       # A display of its own, so the resident's start up to the tray (GTK) runs here and not only on a desktop.
       - if: runner.os == 'Linux'
         run: xvfb-run -a cargo nextest run --workspace --no-tests=pass
-      # Compiling the doc tests is most of what they cost, and macOS is the job with time to spare.
-      - if: runner.os == 'macOS'
+      # Compiling the doc tests is most of what they cost, and macOS is the job with time to spare; a pull request has none.
+      - if: runner.os == (github.event_name == 'pull_request' && 'Linux' || 'macOS')
         run: cargo test --doc --workspace
 
   # A skipped matrix never reports the names it would have had, so the required check is this one.
@@ -308,7 +309,7 @@ jobs:
     name: coverage / the Mac crate
     needs: changes
     runs-on: macos-latest
-    if: github.actor != 'dependabot[bot]' && needs.changes.outputs.rust == 'true'
+    if: github.event_name != 'pull_request' && github.actor != 'dependabot[bot]' && needs.changes.outputs.rust == 'true'
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -338,7 +339,7 @@ jobs:
     needs: [coverage, coverage-mac]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # The Mac crate is skipped on a branch that never touched Rust, and Sonar still reads the window.
+    # The Mac crate is skipped on a pull request, and where Rust was never touched, and Sonar still reads the rest.
     if: >-
       !cancelled()
       && needs.coverage.result == 'success'
@@ -365,6 +366,7 @@ jobs:
       - if: needs.coverage-mac.result != 'success'
         run: touch lcov-mac.info
 
+      # What only the Mac job measures would read as uncovered on a pull request, where that job is skipped.
       - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -380,11 +382,11 @@ jobs:
             -Dsonar.javascript.lcov.reportPaths=app/coverage/lcov.info
             -Dsonar.cpd.exclusions=app/src/i18n.ts,crates/linkunbound-linux/**,crates/linkunbound-platform/src/other/**,crates/linkunbound-shell/src/platform/other/**,app/src-tauri/src/platform/other/**
             -Dsonar.rust.clippy.enabled=false
-            -Dsonar.coverage.exclusions=app/src/main.tsx,crates/linkunbound-linux/**,app/src-tauri/src/**,crates/linkunbound-platform/src/other/**,crates/linkunbound-shell/src/platform/other/**,crates/linkunbound-shell/src/main.rs,crates/linkunbound-shell/src/offer.rs,crates/linkunbound-shell/src/hotkey.rs,crates/linkunbound-shell/src/platform/tray_icon.rs,crates/linkunbound-shell/src/platform/macos/tray.rs
+            -Dsonar.coverage.exclusions=app/src/main.tsx,crates/linkunbound-linux/**,app/src-tauri/src/**,crates/linkunbound-platform/src/other/**,crates/linkunbound-shell/src/platform/other/**,crates/linkunbound-shell/src/main.rs,crates/linkunbound-shell/src/offer.rs,crates/linkunbound-shell/src/hotkey.rs,crates/linkunbound-shell/src/platform/tray_icon.rs,crates/linkunbound-shell/src/platform/macos/tray.rs${{ github.event_name == 'pull_request' && ',crates/linkunbound-mac/**,crates/linkunbound-platform/src/macos/**,crates/linkunbound-shell/src/platform/macos/**,crates/linkunbound-shell/src/platform/tray_events.rs' || '' }}
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
 
-  # The whole workflow in one answer; the ruleset asks for its jobs by name, not for this one. A skip passes only where the scope gave the job nothing to do.
+  # The whole workflow in one answer; the ruleset asks for its jobs by name, not for this one. A skip passes only where the scope gave the job nothing to do, or where a Mac job waits for main.
   gate:
     name: CI / gate
     if: always()
@@ -438,7 +440,7 @@ jobs:
           human=$([ "$ACTOR" != "dependabot[bot]" ] && echo true || echo false)
           code=$([ "$RUST" = true ] || [ "$FRONTEND" = true ] && echo true || echo false)
           coverage=$([ "$human" = true ] && [ "$code" = true ] && echo true || echo false)
-          coverage_mac=$([ "$human" = true ] && [ "$RUST" = true ] && echo true || echo false)
+          coverage_mac=$([ "$EVENT" != pull_request ] && [ "$human" = true ] && [ "$RUST" = true ] && echo true || echo false)
           ours=$([ "$EVENT" = push ] || [ "$HEAD_REPO" = "$REPO" ] && echo true || echo false)
           sonar=$([ "$coverage" = true ] && [ "$ours" = true ] && echo true || echo false)
           judge "tests" true "$TESTS"
