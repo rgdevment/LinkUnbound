@@ -358,6 +358,9 @@ pub fn tuck_under(window: isize, above: isize) {
 /// that the title does not. Clearing both icons alone still leaves the frame reserving the space,
 /// so the window is given a dialog's frame, which draws none.
 pub fn strip_title_icon(window: isize) {
+    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::UI::WindowsAndMessaging::{IDI_APPLICATION, LoadIconW};
+
     let hwnd = HWND(window as *mut std::ffi::c_void);
     let style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
     unsafe {
@@ -374,19 +377,15 @@ pub fn strip_title_icon(window: isize) {
             SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
         )
     };
-    unsafe {
-        SendMessageW(
-            hwnd,
-            WM_SETICON,
-            Some(WPARAM(ICON_SMALL as usize)),
-            Some(LPARAM(0)),
-        );
-        SendMessageW(
-            hwnd,
-            WM_SETICON,
-            Some(WPARAM(ICON_BIG as usize)),
-            Some(LPARAM(0)),
-        );
+    // One that never had an icon draws the generic: it is given ours, shared and so never freed.
+    let ours = unsafe {
+        GetModuleHandleW(None).and_then(|exe| LoadIconW(Some(exe.into()), IDI_APPLICATION))
+    };
+    for icon in [ours.map_or(0, |icon| icon.0 as isize), 0] {
+        for size in [ICON_SMALL, ICON_BIG] {
+            let size = Some(WPARAM(size as usize));
+            unsafe { SendMessageW(hwnd, WM_SETICON, size, Some(LPARAM(icon))) };
+        }
     }
 }
 
