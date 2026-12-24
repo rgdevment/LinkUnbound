@@ -64,7 +64,7 @@ serde.workspace = true
 
 linkunbound-win.workspace = true
 windows-future = "0.3"
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "ApplicationModel",
   "Management_Deployment",
   "Services_Store",

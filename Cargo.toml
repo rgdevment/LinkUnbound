@@ -29,7 +29,7 @@ slint = { version = "~1.18", default-features = false, features = [
 ] }
 slint-build = "~1.18"
 tray-icon = "0.28"
-global-hotkey = "0.10"
+global-hotkey = "0.11"
 muda = "0.22"
 interprocess = "2.4"
 # No tray feature: the resident owns the tray, through the `tray-icon` crate.
@@ -63,7 +63,7 @@ base64 = "0.23"
 thiserror = "2"
 # Firefox's new profile manager keeps its profiles only in SQLite. Bundled, so every platform
 # reads the same SQLite whatever the system ships; tabear only ever reads a copy of it.
-rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 tempfile = "3"
 backtrace = "0.3.77"
 log = { version = "0.4", features = ["std"] }
