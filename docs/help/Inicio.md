@@ -4,7 +4,7 @@
 
 <h1 align="center">El wiki de TaBear</h1>
 
-<p align="center"><strong>Elige tú en qué navegador se abre cada enlace.</strong><br/>Sin cuentas. Sin suscripciones. Sin telemetría. Sin nube.</p>
+<p align="center"><strong>Elige tú en qué navegador se abre cada enlace.</strong><br/>Sin cuentas. Sin suscripciones. Sin anuncios. Sin nube.</p>
 
 <p align="center"><a href="Home">English</a> · <strong>Español</strong></p>
 
@@ -55,7 +55,7 @@ Funciona en **Windows**, **macOS** y **Linux**, es gratuito y de código abierto
 
 ## Por qué existe
 
-Detrás de TaBear no hay una empresa. Es un desarrollador que se cansó de que el sistema operativo decidiera en qué navegador se abre un enlace, hizo una herramienta para resolverlo y la compartió con quien tenga la misma molestia. Por eso no hay anuncios, ni telemetría, ni cuentas, ni versión premium: lo que instalas es la aplicación completa, y lo único que le pregunta a la red es si existe una versión nueva.
+Detrás de TaBear no hay una empresa. Es un desarrollador que se cansó de que el sistema operativo decidiera en qué navegador se abre un enlace, hizo una herramienta para resolverlo y la compartió con quien tenga la misma molestia. Por eso no hay anuncios, ni cuentas, ni versión premium: lo que instalas es la aplicación completa, y solo usa la red para saber si hay una versión nueva y para descargarla.
 
 ---
 

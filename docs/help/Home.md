@@ -4,7 +4,7 @@
 
 <h1 align="center">The TaBear wiki</h1>
 
-<p align="center"><strong>You choose which browser opens every link.</strong><br/>No accounts. No subscriptions. No telemetry. No cloud.</p>
+<p align="center"><strong>You choose which browser opens every link.</strong><br/>No accounts. No subscriptions. No ads. No cloud.</p>
 
 <p align="center"><strong>English</strong> · <a href="Inicio">Español</a></p>
 
@@ -55,7 +55,7 @@ It runs on **Windows**, **macOS** and **Linux**, it's free and open source, and 
 
 ## Why it exists
 
-There is no company behind TaBear. It's one developer who got tired of the operating system deciding which browser opens a link, built a tool to fix it, and shared it with whoever has the same itch. That's why there are no ads, no telemetry, no accounts and no premium version: what you install is the whole application, and the only thing it ever asks the network is whether a new version exists.
+There is no company behind TaBear. It's one developer who got tired of the operating system deciding which browser opens a link, built a tool to fix it, and shared it with whoever has the same itch. That's why there are no ads, no accounts and no premium version: what you install is the whole application, and it uses the network only to check for a new version and to download it.
 
 ---
 

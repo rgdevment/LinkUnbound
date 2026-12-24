@@ -11,7 +11,7 @@ TaBear is made by one person in their spare time. Every kind of help counts, and
 
 ## Spread the word
 
-There's no telemetry and no advertising, so people only find TaBear when someone recommends it. A star on [GitHub](https://github.com/rgdevment/LinkUnbound), a rating in the [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC), or a mention to a colleague who juggles browsers all help.
+There's no advertising, so people only find TaBear when someone recommends it. A star on [GitHub](https://github.com/rgdevment/LinkUnbound), a rating in the [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC), or a mention to a colleague who juggles browsers all help.
 
 ## Support the work
 

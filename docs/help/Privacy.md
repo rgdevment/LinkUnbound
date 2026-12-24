@@ -1,6 +1,6 @@
 # Privacy
 
-**Everything stays on your computer.** TaBear has no account, no telemetry, no analytics, no ads and no server that receives your data. The links you open never leave your machine. This isn't a promise you have to trust: the code is [open](https://github.com/rgdevment/LinkUnbound), and you can watch its network traffic yourself.
+**Everything stays on your computer.** TaBear has no account, no ads and no server that receives your data. Today it sends no usage statistics, and if that ever changes it will ask you first. The links you open never leave your machine. You don't have to take what it does today on trust: the code is [open](https://github.com/rgdevment/LinkUnbound), and you can watch its network traffic yourself.
 
 ![Nothing leaves your computer: no accounts, no subscriptions, no telemetry](https://raw.githubusercontent.com/rgdevment/LinkUnbound/main/resources/assets/store/screenshots/en/06-private.png)
 

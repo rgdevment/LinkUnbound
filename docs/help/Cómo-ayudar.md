@@ -11,7 +11,7 @@ TaBear lo hace una sola persona en su tiempo libre. Toda ayuda cuenta, y casi ni
 
 ## Corre la voz
 
-No hay telemetría ni publicidad, así que la gente solo encuentra TaBear cuando alguien lo recomienda. Una estrella en [GitHub](https://github.com/rgdevment/LinkUnbound), una valoración en [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC) o mencionárselo a un colega que hace malabares con navegadores, todo ayuda.
+No hay publicidad, así que la gente solo encuentra TaBear cuando alguien lo recomienda. Una estrella en [GitHub](https://github.com/rgdevment/LinkUnbound), una valoración en [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC) o mencionárselo a un colega que hace malabares con navegadores, todo ayuda.
 
 ## Apoya el trabajo
 
