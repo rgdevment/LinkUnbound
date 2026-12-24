@@ -7,7 +7,7 @@
   "startupWindows": "Gestionado desde las aplicaciones de inicio de tu escritorio",
   "unregisterTitle": "Dejar de ser el navegador predeterminado",
   "unregisterNote": "Los enlaces vuelven al navegador que los abría antes",
-  "unregisterBody": "Los enlaces vuelven a tu navegador anterior. Puedes elegir TaBear otra vez desde la pestaña Enlaces.",
+  "unregisterBody": "Los enlaces vuelven a tu navegador anterior. Puedes elegir TaBear otra vez en Predeterminadas.",
   "pendingBody": "Mientras no lo elijas en la configuración del sistema, los enlaces se siguen abriendo en tu navegador de siempre y TaBear no puede preguntarte nada.",
   "welcomeLinkBody": "Para preguntarte en qué navegador abrir cada enlace, tu sistema tiene que enviárselos a TaBear. Se hace una sola vez.",
   "welcomeLinkStep1": "Presiona «Elegir TaBear»",
