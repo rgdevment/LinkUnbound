@@ -90,7 +90,7 @@ jobs:
           retention-days: 14
 
   shell:
-    name: shell / shard ${{ matrix.shard }} of 4
+    name: shell / shard ${{ matrix.shard }} of 8
     needs: plan
     if: needs.plan.outputs.slice == 'core' || needs.plan.outputs.slice == 'all'
     runs-on: ubuntu-24.04
@@ -98,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -113,12 +113,12 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq $DESKTOP_LIBS xvfb
 
-      - name: One quarter of every mutant the picker carries
+      - name: One eighth of every mutant the picker carries
         id: run
         run: |
           set +e
           # A display, so the start up to the tray (GTK) runs; the portal and the GTK pump need a desktop.
-          xvfb-run -a cargo mutants -p linkunbound-shell --shard $(( ${{ matrix.shard }} - 1 ))/4 -j 2 \
+          xvfb-run -a cargo mutants -p linkunbound-shell --shard $(( ${{ matrix.shard }} - 1 ))/8 -j 2 \
             --exclude-re "$NOT_ON_LINUX"
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
@@ -126,7 +126,7 @@ jobs:
         if: always()
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: linkunbound-shell, shard ${{ matrix.shard }} of 4
+          TITLE: linkunbound-shell, shard ${{ matrix.shard }} of 8
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -364,7 +364,7 @@ jobs:
       - name: Every shard told as one report
         env:
           WANT_WINDOW: 4
-          WANT_CRATES: 12
+          WANT_CRATES: 16
         run: bash scripts/mutants-score.sh
 
       - name: The report where a survivor can be read one by one
