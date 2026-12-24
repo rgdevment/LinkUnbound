@@ -134,13 +134,16 @@ formatter also waits for a maintainer to read those files and label it
 **These block the merge.** A job your change does not reach is skipped, and that
 counts as passed.
 
-- The Rust tests and clippy on Windows, macOS and Linux, and the formatting.
+- The Rust tests and clippy on Windows and Linux, and the formatting.
 - The settings window: lint, build and tests.
 - The Markdown, the project's conventions, and the title and commit subjects.
-- Coverage has to run on Linux and macOS; no percentage is asked of a fork.
-- The Windows installer and the macOS bundle build.
+- Coverage has to run on Linux; no percentage is asked of a fork.
+- The Windows installer builds.
 - The licences of the dependencies and the third-party notices.
 - The CLA, the open issue, and the `ci: read` label where it applies.
+
+What needs a Mac (its tests, its coverage and the bundle) runs on `main` once the change
+is merged, so a pull request shows those jobs as skipped or not at all.
 
 **These only inform**, though a maintainer reads them before merging: the `.deb`
 and `.rpm` packages, the **Locales** check, **Mentions**, and new security
@@ -151,7 +154,8 @@ once it is merged. Mutation testing does not run on pull requests: a sweep of th
 whole tree measures it twice a week. `cargo mutants -p <crate>` and
 `pnpm --dir app run mutants --inPlace` run it on your machine.
 
-If you have only one system, say so in the pull request and CI covers the others.
+If you have only one system, say so in the pull request: CI covers Windows and Linux
+before the merge, and macOS after it.
 
 ## Style and tests
 

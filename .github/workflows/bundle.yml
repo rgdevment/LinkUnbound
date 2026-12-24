@@ -22,7 +22,7 @@ on:
       - ".github/workflows/bundle.yml"
       - ".github/workflows/release.yml"
       - ".github/actions/bundler/**"
-      # The code the installer and the bundle carry, which a pull request now builds them for as well.
+      # The code the installer and the bundle carry, which a pull request now builds the installer for as well.
       - "crates/**"
       - "app/src/**"
       - "app/src-tauri/**"
@@ -249,7 +249,7 @@ jobs:
   macos:
     name: the bundle builds
     needs: [changes, frontend]
-    if: ${{ !cancelled() && needs.changes.outputs.packaging == 'true' }}
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.packaging == 'true' }}
     runs-on: macos-latest
     timeout-minutes: 60
     env:
@@ -450,7 +450,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # The one check the ruleset asks of this workflow: a skip passes only when the branch touched nothing packaged.
+  # The one check the ruleset asks of this workflow: a skip passes only when the branch touched nothing packaged, or for the Mac bundle on a pull request.
   gate:
     name: Bundle / gate
     if: always()
@@ -462,6 +462,7 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           NEEDED: ${{ needs.changes.outputs.packaging }}
+          EVENT: ${{ github.event_name }}
           FRONTEND: ${{ needs.frontend.result }}
           NSIS: ${{ needs.nsis.result }}
           MACOS: ${{ needs.macos.result }}
@@ -477,6 +478,9 @@ jobs:
             label=${pair%=*}
             result=${pair##*=}
             if [ "$result" = success ] || { [ "$result" = skipped ] && [ "$NEEDED" != true ]; }; then
+              continue
+            fi
+            if [ "$label" = "the bundle builds" ] && [ "$result" = skipped ] && [ "$EVENT" = pull_request ]; then
               continue
             fi
             echo "::error::$label ended as $result, and the branch touched what it builds ($NEEDED)"

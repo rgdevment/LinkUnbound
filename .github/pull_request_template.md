@@ -13,7 +13,7 @@ Refs #
 ## How it was tested
 
 <!-- What you ran or tried by hand, and on which system: Windows, macOS or Linux.
-CI runs the suite on all three. -->
+CI runs the suite on Windows and Linux, and on macOS once it is merged. -->
 
 ## Not covered
 
