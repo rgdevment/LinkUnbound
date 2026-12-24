@@ -885,7 +885,7 @@ pub fn run() {
     let builder = if errand.is_some() || asked_by_the_installer(&args) {
         builder
     } else {
-        builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+        builder.plugin(Current.one_copy(|app, args| {
             if quits(&args) {
                 quit_with_the_resident(app);
                 return;
