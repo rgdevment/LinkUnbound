@@ -49,11 +49,15 @@ jobs:
           echo "this run: $slice"
 
   core:
-    name: core / every mutant
+    name: core / shard ${{ matrix.shard }} of 2
     needs: plan
     if: needs.plan.outputs.slice == 'core' || needs.plan.outputs.slice == 'all'
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,24 +67,25 @@ jobs:
         with:
           tool: nextest,cargo-mutants
 
-      - name: Every mutant the core carries
+      - name: One half of every mutant the core carries
         id: run
         run: |
           set +e
-          cargo mutants -p linkunbound-platform -p linkunbound-core -j 2 --exclude-re "$NOT_ON_LINUX"
+          cargo mutants -p linkunbound-platform -p linkunbound-core --shard $(( ${{ matrix.shard }} - 1 ))/2 -j 2 \
+            --exclude-re "$NOT_ON_LINUX"
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
         if: always()
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: linkunbound-core and linkunbound-platform
+          TITLE: linkunbound-core and linkunbound-platform, shard ${{ matrix.shard }} of 2
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: mutants-core
+          name: mutants-core-${{ matrix.shard }}
           path: mutants.out/
           retention-days: 14
 
@@ -321,7 +326,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.plan.outputs.slice == 'all'
         with:
-          pattern: mutants-core
+          pattern: mutants-core-*
           path: crates
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -359,7 +364,7 @@ jobs:
       - name: Every shard told as one report
         env:
           WANT_WINDOW: 4
-          WANT_CRATES: 11
+          WANT_CRATES: 12
         run: bash scripts/mutants-score.sh
 
       - name: The report where a survivor can be read one by one

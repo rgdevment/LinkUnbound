@@ -14,7 +14,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-SHARD = re.compile(r"^mutants-(core|(shell|settings|mac|mac-elsewhere|window)-[0-9]+)$")
+SHARD = re.compile(r"^mutants-(core|shell|settings|mac|mac-elsewhere|window)-[0-9]+$")
 
 
 def gh_pages(endpoint: str) -> list[dict]:
