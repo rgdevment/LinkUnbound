@@ -91,7 +91,8 @@ pub struct Rule {
 }
 
 impl Rule {
-    /// What `upsert` already treats as the same rule, so the id cannot name two.
+    /// What `upsert` already treats as the same rule, so the id cannot name two. An address can
+    /// hold any text, so a rule tied to an app starts its own way and says how long the name is.
     #[must_use]
     pub fn identity(&self) -> String {
         let scope = match &self.scope {
@@ -105,7 +106,7 @@ impl Rule {
             Scope::FileType(kind) => format!("type:{kind}"),
         };
         match &self.source_app {
-            Some(app) => format!("{scope}@{}", app.to_ascii_lowercase()),
+            Some(app) => format!("app:{}:{}:{scope}", app.len(), app.to_ascii_lowercase()),
             None => scope,
         }
     }
@@ -138,6 +139,20 @@ pub struct RuleSet {
 }
 
 impl RuleSet {
+    /// Earlier versions could give one id to two rules, and the window asks for a rule by its id:
+    /// the ones that share theirs are named again. The rest keep the one they were saved with.
+    pub fn tell_apart(&mut self) {
+        let shared: Vec<usize> = (0..self.rules.len())
+            .filter(|&at| {
+                let id = &self.rules[at].id;
+                self.rules.iter().filter(|r| r.id == *id).count() > 1
+            })
+            .collect();
+        for at in shared {
+            self.rules[at].id = self.rules[at].identity();
+        }
+    }
+
     /// Replaces the rule covering the same scope and origin instead of appending.
     /// Without this, choosing "always here" a second time for the same site adds
     /// a rule that never wins and the app appears to ignore the request.
@@ -286,6 +301,9 @@ pub fn why_first(winner: &Rule, next: Option<&Rule>) -> Why {
         Why::Earlier
     }
 }
+
+#[cfg(test)]
+mod ids;
 
 #[cfg(test)]
 mod tests {
@@ -737,38 +755,6 @@ mod tests {
     }
 
     #[test]
-    fn two_rules_that_upsert_would_merge_cannot_hold_different_ids() {
-        let a = rule(
-            "x",
-            Scope::Site("github.com".to_owned()),
-            Some("Slack"),
-            "chrome",
-        );
-        let b = rule(
-            "y",
-            Scope::Site("github.com".to_owned()),
-            Some("slack"),
-            "firefox",
-        );
-        assert_eq!(a.identity(), b.identity());
-
-        let c = rule("z", Scope::Host("github.com".to_owned()), None, "chrome");
-        assert_ne!(a.identity(), c.identity());
-    }
-
-    #[test]
-    fn saving_a_rule_names_it_after_what_it_covers() {
-        let mut set = RuleSet::default();
-        set.upsert(rule(
-            "ignored",
-            Scope::Site("github.com".to_owned()),
-            None,
-            "chrome",
-        ));
-        assert_eq!(set.rules[0].id, "site:github.com");
-    }
-
-    #[test]
     fn removing_a_rule_takes_only_that_one() {
         let mut set = RuleSet::default();
         set.upsert(rule(
@@ -1100,7 +1086,7 @@ mod tests {
             "firefox",
         );
         assert_eq!(set.replace("host", for_an_app), super::Replaced::Done);
-        assert_eq!(set.rules[1].id, "site:github.com@teams");
+        assert_eq!(set.rules[1].id, "app:5:teams:site:github.com");
     }
 
     const REPORT: &str = "file:///C:/Users/ana/Downloads/Report.PDF";

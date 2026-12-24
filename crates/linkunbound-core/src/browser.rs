@@ -163,7 +163,7 @@ pub fn picker_keys(browsers: &[Browser]) -> Vec<std::collections::BTreeMap<Strin
 
 /// What the registry finds is the truth about paths and profiles; what the user
 /// saved is the truth about order, hiding and their own entries. A saved entry
-/// that detection no longer sees was uninstalled and goes.
+/// that detection does not see is not listed.
 #[must_use]
 pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
     merge_on(&Current, detected, saved)
@@ -171,22 +171,19 @@ pub fn merge(detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
 
 fn merge_on(system: &impl Launching, detected: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
     let mut out: Vec<Browser> = Vec::with_capacity(detected.len() + saved.len());
-    let settled_as = |browser: Browser, exe: &str| {
-        if system.takes_only_links(exe) {
-            browser.kept_to_links()
-        } else {
-            browser
-        }
-    };
     let settled = |browser: Browser| {
         let exe = browser.exe.clone();
-        settled_as(browser, &exe)
+        settled_on(system, browser, &exe)
     };
     let detected: Vec<Browser> = detected.into_iter().map(settled).collect();
     for kept in saved {
         // The path saved may be one the browser has left; the one found says what it is.
         let now = detected.iter().find(|d| d.id == kept.id && !kept.custom);
-        let kept = &settled_as(kept.clone(), now.map_or(&kept.exe, |found| &found.exe));
+        let kept = &settled_on(
+            system,
+            kept.clone(),
+            now.map_or(&kept.exe, |found| &found.exe),
+        );
         if kept.custom {
             let mut mine = Browser {
                 renamed: true,
@@ -243,6 +240,51 @@ fn merge_on(system: &impl Launching, detected: Vec<Browser>, saved: &[Browser]) 
         }
     }
     out
+}
+
+fn settled_on(system: &impl Launching, browser: Browser, exe: &str) -> Browser {
+    if system.takes_only_links(exe) {
+        browser.kept_to_links()
+    } else {
+        browser
+    }
+}
+
+/// What to save after a change to the list on screen. A detected browser the list lacks was only
+/// missing from this look, so it stays where it was with everything the person set, save the
+/// keys given to another meanwhile.
+#[must_use]
+pub fn with_the_unseen(listed: Vec<Browser>, saved: &[Browser]) -> Vec<Browser> {
+    with_the_unseen_on(&Current, listed, saved)
+}
+
+fn with_the_unseen_on(
+    system: &impl Launching,
+    mut listed: Vec<Browser>,
+    saved: &[Browser],
+) -> Vec<Browser> {
+    let given: Vec<char> = listed
+        .iter()
+        .filter(|b| !b.hidden)
+        .flat_map(|b| b.keys.values().filter_map(|key| usable_key(*key)))
+        .collect();
+    for (at, kept) in saved.iter().enumerate() {
+        if kept.custom || listed.iter().any(|b| b.id == kept.id) {
+            continue;
+        }
+        let after = saved[..at]
+            .iter()
+            .rev()
+            .find_map(|before| listed.iter().position(|b| b.id == before.id));
+        let mut unseen = settled_on(system, kept.clone(), &kept.exe);
+        if !unseen.hidden {
+            unseen
+                .keys
+                .retain(|_, key| usable_key(*key).is_none_or(|key| !given.contains(&key)));
+        }
+        listed.insert(after.map_or(0, |i| i + 1), unseen);
+    }
+    listed
 }
 
 /// A guess on a file without `detected_name` is never saved as one, so it stays a guess.
@@ -487,6 +529,9 @@ mod hand_added;
 
 #[cfg(test)]
 mod only_links;
+
+#[cfg(test)]
+mod unseen;
 
 #[cfg(test)]
 mod merging {

@@ -41,6 +41,29 @@ pub fn split(said: &str) -> Vec<String> {
     out
 }
 
+/// The program a command in the registry starts. Without quotes, a path with spaces ends at its
+/// `.exe`, and one that names no `.exe` at its first space.
+#[must_use]
+pub fn program_of(command: &str) -> Option<String> {
+    let command = command.trim();
+    let program = match command.strip_prefix('"') {
+        Some(quoted) => quoted.split('"').next()?,
+        None => match end_of_exe(command) {
+            Some(end) => &command[..end],
+            None => command.split_whitespace().next()?,
+        },
+    };
+    (!program.is_empty()).then(|| program.to_owned())
+}
+
+fn end_of_exe(command: &str) -> Option<usize> {
+    let lower = command.to_ascii_lowercase();
+    lower
+        .match_indices(".exe")
+        .map(|(at, exe)| at + exe.len())
+        .find(|&end| lower[end..].chars().next().is_none_or(char::is_whitespace))
+}
+
 /// What the field shows for what was stored. An argument that carries a space has to come back
 /// quoted or the next save would split it again — and so does one that carries a quote, or
 /// reopening the settings and saving without touching anything would quietly rewrite it.
@@ -60,7 +83,7 @@ pub fn join(args: &[String]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{join, split};
+    use super::{join, program_of, split};
 
     fn said(raw: &str) -> Vec<String> {
         split(raw)
@@ -181,5 +204,70 @@ mod tests {
     fn an_empty_list_and_an_empty_line_are_the_same_thing() {
         assert_eq!(join(&[]), "");
         assert_eq!(split(""), Vec::<String>::new());
+    }
+
+    fn program(command: &str) -> Option<String> {
+        program_of(command)
+    }
+
+    #[test]
+    fn a_quoted_program_ends_at_its_closing_quote_whatever_follows() {
+        assert_eq!(
+            program(r#""C:\Program Files\Mozilla Firefox\firefox.exe" -osint -url "%1""#)
+                .as_deref(),
+            Some(r"C:\Program Files\Mozilla Firefox\firefox.exe")
+        );
+    }
+
+    #[test]
+    fn an_unquoted_program_without_spaces_is_read_up_to_its_argument() {
+        assert_eq!(
+            program(r"C:\Tools\picker.exe %1").as_deref(),
+            Some(r"C:\Tools\picker.exe")
+        );
+    }
+
+    #[test]
+    fn an_unquoted_program_with_spaces_ends_at_its_exe() {
+        assert_eq!(
+            program(r#"C:\Program Files\Mozilla Firefox\firefox.exe -osint -url "%1""#).as_deref(),
+            Some(r"C:\Program Files\Mozilla Firefox\firefox.exe")
+        );
+    }
+
+    #[test]
+    fn the_exe_ending_is_found_in_any_case() {
+        assert_eq!(
+            program(r"C:\Program Files\Old Browser\BROWSER.EXE %1").as_deref(),
+            Some(r"C:\Program Files\Old Browser\BROWSER.EXE")
+        );
+    }
+
+    #[test]
+    fn a_folder_that_only_contains_exe_in_its_name_does_not_end_the_program() {
+        assert_eq!(
+            program(r"C:\my.exes\a b\b.exe -x").as_deref(),
+            Some(r"C:\my.exes\a b\b.exe")
+        );
+    }
+
+    #[test]
+    fn a_command_that_names_no_exe_ends_at_its_first_space() {
+        assert_eq!(
+            program("rundll32 url.dll,Open %1").as_deref(),
+            Some("rundll32")
+        );
+    }
+
+    #[test]
+    fn a_bare_program_name_is_the_program() {
+        assert_eq!(program("firefox.exe").as_deref(), Some("firefox.exe"));
+    }
+
+    #[test]
+    fn a_command_with_nothing_to_start_names_no_program() {
+        for command in [r#""""#, "", "   ", r#"  "" %1"#] {
+            assert_eq!(program(command), None, "{command:?}");
+        }
     }
 }

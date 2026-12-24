@@ -42,7 +42,8 @@ pub fn rescanned(detected: Vec<Browser>, saved: &[Browser]) -> Found {
 mod tests {
     use super::rescanned;
     use crate::tests::{custom, detected};
-    use linkunbound_core::Profile;
+    use crate::{keep_in, save_in};
+    use linkunbound_core::{Profile, Store};
 
     /// Forgetting every detected entry would take the name, arguments, icon and
     /// place the person had given each one, and what they hid stays hidden.
@@ -184,5 +185,34 @@ mod tests {
                 Some("#aabbcc")
             );
         }
+    }
+
+    #[test]
+    fn a_browser_missing_from_the_list_stays_saved_until_the_person_looks_again() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let store = Store::at(dir.path());
+        let renamed = linkunbound_core::Browser {
+            name: "Work".to_owned(),
+            detected_name: Some("Google Chrome".to_owned()),
+            renamed: true,
+            extra_args: vec!["--new-window".to_owned()],
+            keys: [(String::new(), 'W')].into(),
+            ..detected("chrome")
+        };
+        let mut config = store.browsers().expect("should read");
+        config.browsers = vec![renamed.clone()];
+        store.save_browsers(&config).expect("should save");
+        let before = store.browsers().expect("should read").browsers;
+
+        keep_in(&store, Vec::new()).expect("should save");
+
+        let saved = store.browsers().expect("should read").browsers;
+        assert_eq!(saved, before);
+        let back = linkunbound_core::merge(vec![detected("chrome")], &saved);
+        assert_eq!(back[0].name, "Work");
+        assert_eq!(back[0].extra_args, ["--new-window"]);
+
+        save_in(&store, |_| Vec::new()).expect("should save");
+        assert!(store.browsers().expect("should read").browsers.is_empty());
     }
 }
