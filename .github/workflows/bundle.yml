@@ -16,6 +16,7 @@ on:
       - "scripts/sidecar.sh"
       - "scripts/digest.sh"
       - "scripts/check-installer.sh"
+      - "scripts/try-installer.ps1"
       - "scripts/check-linux-packages.sh"
       - "Cargo.toml"
       - ".github/workflows/bundle.yml"
@@ -55,6 +56,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       packaging: ${{ steps.look.outputs.packaging }}
+      installer: ${{ steps.look.outputs.installer }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -193,6 +195,56 @@ jobs:
       - name: How big it came out
         shell: bash
         run: ls -lh target/release/bundle/nsis/*-setup.exe
+
+      # The workspace says 2.0.0, which would go over a published version as a downgrade.
+      - name: The same installer, newer than any published one
+        if: needs.changes.outputs.installer == 'true' && github.event_name != 'push'
+        working-directory: app
+        shell: bash
+        env:
+          TAURI: ${{ steps.bundler.outputs.tauri }}
+        run: |
+          rm -f ../target/release/bundle/nsis/*-setup.exe
+          node "$TAURI" bundle --bundles nsis --no-sign --config '{"version":"99.0.0"}'
+          mkdir -p ../trial && mv ../target/release/bundle/nsis/*-setup.exe ../trial/built.exe
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.changes.outputs.installer == 'true' && github.event_name != 'push'
+        with:
+          name: installer-to-try
+          path: trial/built.exe
+          retention-days: 1
+          if-no-files-found: error
+
+  tried:
+    name: the installer installs, updates and leaves
+    needs: [changes, nsis]
+    if: needs.changes.outputs.installer == 'true' && github.event_name != 'push'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PUBLISHED: 2.21.0
+      PUBLISHED_SHA256: a45478d73ce56c94faafc28d779a1355ddc7da8cb9029d406cea6e5f919621cf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer-to-try
+          path: trial
+
+      - name: The published installer, and no other
+        shell: bash
+        run: |
+          curl -fsSL --retry 3 -o trial/published.exe \
+            "https://github.com/rgdevment/LinkUnbound/releases/download/v$PUBLISHED/tabear-installer-$PUBLISHED-windows-x86_64.exe"
+          echo "$PUBLISHED_SHA256 *trial/published.exe" | sha256sum --check --strict
+
+      - name: Install, update and remove
+        shell: powershell
+        run: ./scripts/try-installer.ps1 -Published "$PWD\trial\published.exe" -PublishedVersion $env:PUBLISHED -Built "$PWD\trial\built.exe" -BuiltVersion 99.0.0
 
   macos:
     name: the bundle builds

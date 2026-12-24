@@ -48,7 +48,7 @@ test("English and Spanish each get every installer string, in their own language
 test("Tauri's strings keep Tauri's names, and the hooks' strings keep their keys", () => {
   const spanish = render(locales).nsis.get("Spanish");
   for (const name of Object.values(TAURI_STRINGS)) assert.ok(line(spanish, name), name);
-  assert.ok(line(spanish, "choowHowToInstall"));
+  assert.ok(line(spanish, "chooseHowToInstall"));
   assert.match(line(spanish, "installer_register_failed"), /\(código \$0\)"$/);
 });
 

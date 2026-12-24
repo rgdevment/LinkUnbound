@@ -21,7 +21,7 @@ export const NSIS_LANGUAGES = {
   uk: "Ukrainian", uz: "Uzbek", vi: "Vietnamese", cy: "Welsh",
 };
 
-// Tauri's template names its strings, typo included; a key not here is a hooks.nsh string named as the key.
+// Tauri's template names its strings; a key not here is a hooks.nsh string named as the key.
 export const TAURI_STRINGS = {
   installer_add_or_reinstall: "addOrReinstall",
   installer_already_installed: "alreadyInstalled",
@@ -29,7 +29,7 @@ export const TAURI_STRINGS = {
   installer_app_running: "appRunning",
   installer_app_running_ok_kill: "appRunningOkKill",
   installer_choose_maintenance_option: "chooseMaintenanceOption",
-  installer_choose_how_to_install: "choowHowToInstall",
+  installer_choose_how_to_install: "chooseHowToInstall",
   installer_create_desktop: "createDesktop",
   installer_dont_uninstall: "dontUninstall",
   installer_dont_uninstall_downgrade: "dontUninstallDowngrade",
