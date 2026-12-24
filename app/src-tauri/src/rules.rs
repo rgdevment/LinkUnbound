@@ -585,7 +585,7 @@ fn program_of(app: &Offered) -> Option<String> {
 pub fn apps_seen() -> Vec<SeenAppView> {
     let store = store();
     let rules = store.rules().map(|set| set.rules).unwrap_or_default();
-    let all = offered(store.apps_seen(), &rules, shown_origin);
+    let all = offered(Current.told_apart(store.apps_seen()), &rules, shown_origin);
     linkunbound_core::prune_icons(
         &app_icons_dir(),
         all.iter().map(|app| app.origin.key.as_str()),
