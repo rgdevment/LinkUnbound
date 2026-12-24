@@ -37,7 +37,7 @@ fn main() {
     use objc2::runtime::{AnyClass, AnyObject};
     use objc2::{MainThreadOnly, msg_send};
     use objc2_app_kit::{
-        NSAppearanceCustomization, NSApplication, NSApplicationActivationPolicy,
+        NSAccessibility, NSAppearanceCustomization, NSApplication, NSApplicationActivationPolicy,
         NSBackingStoreType, NSColor, NSFloatingWindowLevel, NSGlassEffectView, NSView,
         NSVisualEffectView, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
     };
@@ -103,6 +103,10 @@ fn main() {
         "clicks go through to the picker"
     );
     assert!(!glass.hasShadow(), "the picker casts the only shadow");
+    let read =
+        |window: &NSWindow| window.isAccessibilityElement() || !window.isAccessibilityHidden();
+    assert!(!read(&glass), "VoiceOver would call the glass empty");
+    assert!(read(&window), "and the picker is the one it reads");
     let material = glass.contentView().expect("the material");
     // Only named where it exists: naming the class on a macOS before 26 panics.
     let as_glass = |material: &objc2_app_kit::NSView| {
@@ -170,6 +174,7 @@ fn main() {
     );
     assert!(bear.ignoresMouseEvents());
     assert!(!bear.hasShadow());
+    assert!(!read(&bear), "VoiceOver would call the bear empty");
     tuck_beside(bear_handle, handle, false);
     assert_eq!(
         bear.level(),

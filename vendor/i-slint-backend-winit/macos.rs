@@ -41,6 +41,25 @@ impl Drop for RevealOnFirstFrame {
     }
 }
 
+// LinkUnbound: whether VoiceOver runs, for `AccessKitAdapter::have_the_tree_ready`.
+#[cfg(enable_accesskit)]
+pub(crate) fn voice_over_is_on() -> bool {
+    unsafe {
+        let workspace: Retained<objc2::runtime::AnyObject> =
+            objc2::msg_send![objc2::class!(NSWorkspace), sharedWorkspace];
+        objc2::msg_send![&*workspace, isVoiceOverEnabled]
+    }
+}
+
+// LinkUnbound: a first question, as a reader's, which is what starts AccessKit's adapter.
+#[cfg(enable_accesskit)]
+pub(crate) fn ask_for_the_tree(winit_window: &winit::window::Window) {
+    if let Some(view) = ns_view(winit_window) {
+        let _: Option<Retained<objc2::runtime::AnyObject>> =
+            unsafe { objc2::msg_send![view, accessibilityChildren] };
+    }
+}
+
 pub(crate) fn ns_view(winit_window: &winit::window::Window) -> Option<&NSView> {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
