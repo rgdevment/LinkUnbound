@@ -7,7 +7,7 @@
   "startupWindows": "Managed from your desktop's startup applications",
   "unregisterTitle": "Stop being the default browser",
   "unregisterNote": "Links go back to the browser that opened them before",
-  "unregisterBody": "Links go back to your previous browser. You can pick TaBear again from the Links tab.",
+  "unregisterBody": "Links go back to your previous browser. You can pick TaBear again under Defaults.",
   "pendingBody": "Until you choose it in your system settings, links keep opening in your usual browser and TaBear cannot ask you anything.",
   "welcomeLinkBody": "To ask which browser should open each link, your system has to send the links to TaBear. You only do this once.",
   "welcomeLinkStep1": "Press «Choose TaBear»",
