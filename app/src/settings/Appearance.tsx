@@ -19,6 +19,7 @@ import {
   type Theme,
 } from "./look";
 import { Button, Card, Choice, Line, PageHead, Problem, Section, Switch, Text } from "./parts";
+import { onReturn } from "./returning";
 
 const THEMES: { id: Theme; label: Key }[] = [
   { id: "system", label: "themeAuto" },
@@ -160,8 +161,7 @@ export default function Appearance() {
   useEffect(() => {
     const read = () => void invoke<Fonts>("fonts_list").then(setFonts).catch(noop);
     read();
-    window.addEventListener("focus", read);
-    return () => window.removeEventListener("focus", read);
+    return onReturn(read);
   }, []);
 
   const preview = () => {

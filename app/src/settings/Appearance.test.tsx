@@ -2,11 +2,13 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CHROME, EDGE, MINE, MINE2, ODD } from "../tests/browsers";
+import { comeBackByTheDock } from "../tests/window";
 import { follow } from "../theme";
 import Appearance from "./Appearance";
 import type { Look } from "./look";
 
 const invoke = vi.fn();
+vi.mock("@tauri-apps/api/event", async () => (await import("../tests/window")).events);
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a) }));
 
 const LOOK: Look = {
@@ -897,6 +899,14 @@ describe("appearance settings", () => {
       expect(listed()).toBe(1);
       window.dispatchEvent(new Event("focus"));
       await waitFor(() => expect(listed()).toBe(2));
+    });
+
+    it("reads the fonts again on coming back by the Dock", async () => {
+      await mount();
+      const listed = () => invoke.mock.calls.filter(([cmd]) => cmd === "fonts_list").length;
+      expect(listed()).toBe(1);
+      await comeBackByTheDock();
+      expect(listed()).toBe(2);
     });
 
     it("writes the miniature in the chosen font, and only then", async () => {

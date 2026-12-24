@@ -7,6 +7,7 @@ import KeepFocus from "../KeepFocus";
 import { useTell } from "../Live";
 import { Button, Card, Section, Switch, Tag, Text } from "../parts";
 import { openProfileManager } from "../profiles";
+import { onReturn } from "../returning";
 import Sorting, { Grip, SortRow } from "../Sorting";
 import { KeyBox, type Save, useKey } from "./keys";
 import NewProfile from "./NewProfile";
@@ -192,8 +193,7 @@ export default function Profiles({
   // The browser may write its profiles after the dialog closed, so coming back still looks again.
   useEffect(() => {
     if (!before || creating) return;
-    window.addEventListener("focus", reread);
-    return () => window.removeEventListener("focus", reread);
+    return onReturn(reread);
   }, [before, creating, reread]);
 
   const { profiles } = browser;

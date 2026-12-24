@@ -29,6 +29,7 @@ import {
   Switch,
   Text,
 } from "./parts";
+import { onReturn } from "./returning";
 
 type Preferences = {
   schema_version: number;
@@ -308,8 +309,7 @@ export default function Application({
       void invoke<Settings>("prefs_get").then(setSettings).catch(noop);
     };
     read();
-    window.addEventListener("focus", read);
-    return () => window.removeEventListener("focus", read);
+    return onReturn(read);
   }, []);
 
   if (!settings) return <PageHead title={t("navApp")} />;

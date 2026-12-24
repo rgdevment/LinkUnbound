@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import bear from "./assets/tabear.svg";
 import { type Key, type Language, REFERENCE, Speaking, spoken, useWords } from "./i18n";
 import { Button, Card, Problem, Tag, Text } from "./settings/parts";
+import { onReturn } from "./settings/returning";
 import { type SystemState, useChooseUs } from "./system";
 
 type Step = "hello" | "links" | "try";
@@ -27,8 +28,7 @@ export default function Welcome() {
         })
         .catch(noop);
     read();
-    window.addEventListener("focus", read);
-    return () => window.removeEventListener("focus", read);
+    return onReturn(read);
   }, []);
 
   useEffect(() => {
