@@ -46,6 +46,8 @@ brew install --cask rgment-dev/tap/tabear
 
 La aplicación está firmada y notarizada por Apple. Homebrew elige por sí solo la versión para tu chip. Si ya tenías instalado el cask `linkunbound`, Homebrew lo migra a `tabear` automáticamente.
 
+Si agregaste el tap cuando se llamaba `rgdevment/tap`, el siguiente `brew update` le cambia el nombre a `rgment-dev/tap` y deja de confiar en él. Ejecuta una vez `brew trust rgment-dev/tap` para que Homebrew siga actualizando TaBear. Las actualizaciones desde la propia aplicación no dependen de esto.
+
 Para probar las versiones preliminares:
 
 ```bash
