@@ -90,7 +90,7 @@ updates:
       default-days: 7
     commit-message:
       prefix: "chore"
-    # @stryker-mutator/vitest-runner 10 kills no mutant under vitest 5, so the mutation score reads 0.
+    # A new major of vitest waits until @stryker-mutator/vitest-runner kills mutants under it: before that, the mutation score reads 0.
     ignore:
       - dependency-name: "@tauri-apps/*"
         update-types:
