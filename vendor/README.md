@@ -60,7 +60,8 @@ defines the same Objective-C class, and with two of them the macOS release does 
 **Why (screen readers):** the picker keeps the keyboard on one scope and moves a selection among
 its rows. Slint tells a reader that the scope has the focus, so nothing is said of the row the
 arrows land on. `accessible-delegate-focus` names a child by its place, one level down, and the
-rows hang deeper and at no fixed place.
+rows hang deeper and at no fixed place. And on macOS the first tree a reader asks for comes empty
+while the real one is made: VoiceOver calls the picker an empty window and stays at that.
 
 **What changed:** each change is marked `LinkUnbound:`.
 
@@ -77,26 +78,31 @@ rows hang deeper and at no fixed place.
   tree sent holds a node for it.
 - `winitwindowadapter.rs`, `with_access_kit_adapter_from_weak_window_adapter`: items a change
   brought in are made before the adapter is borrowed, so the selected one already has its node.
+- `accesskit.rs`, `have_the_tree_ready`, with two helpers in `macos.rs` and its call in
+  `winitwindowadapter.rs`, `set_visibility`: on macOS, with VoiceOver on, the real tree is made
+  before the window shows, and made again each time it comes back.
 
 Everything else is the crate as published on crates.io (`.cargo_vcs_info.json` names the
 upstream commit), minus its `Cargo.lock`.
 
-**Changed on:** 2026-12-07, the two for Linux; 2026-12-23, muda and the two for screen readers.
+**Changed on:** 2026-12-07, the two for Linux; 2026-12-23, muda and the two for screen readers;
+2026-12-24, the one for VoiceOver.
 
 **Licence:** the copy and the patch on it are distributed under the expression the files
 already carry, `GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0`,
 copyright SixtyFPS GmbH. The three texts are in `LICENSES/`, and every file keeps its copyright
 line and SPDX header untouched; the changed lines are only the ones marked `LinkUnbound:`, in
-`accesskit.rs`, `lib.rs`, `winitwindowadapter.rs`, `muda.rs` and `Cargo.toml`. It was already
-listed in the third-party notices as part of Slint.
+`accesskit.rs`, `lib.rs`, `macos.rs`, `winitwindowadapter.rs`, `muda.rs` and `Cargo.toml`. It was
+already listed in the third-party notices as part of Slint.
 
-**When it goes:** once a released Slint makes Wayland windows on their first `show()`, runs the
-hook on every window it makes, lets the focused item hand a reader's focus to one at any depth,
-and uses the same `muda` as Tauri: `cargo tree -d --target all` names no second one without this
-copy. The muda change alone goes with Slint 1.20. Then delete `vendor/i-slint-backend-winit` and
-its `[patch.crates-io]` entry, and check on a Wayland session that the first link of a session
-opens the picker with the keyboard, and that the browser chosen from it comes to the front. With
-a screen reader on, check that the arrows read out each destination.
+**When it goes:** once a released Slint makes Wayland windows on their first `show()`, runs
+the hook on every window it makes, lets the focused item hand a reader's focus to one at any
+depth, gives VoiceOver no empty tree first, and uses the same `muda` as Tauri: `cargo tree -d
+--target all` names no second one without this copy. The muda change alone goes with Slint
+1.20. Then delete `vendor/i-slint-backend-winit` and its `[patch.crates-io]` entry, and check
+on a Wayland session that the first link of a session opens the picker with the keyboard, and
+that the browser chosen from it comes to the front. With a screen reader on, check that the
+arrows read out each destination.
 
 **Updating Slint meanwhile:** the patch only applies while Slint asks for
 `i-slint-backend-winit` 1.18.1. On a newer Slint, Cargo warns that it is unused: copy the new

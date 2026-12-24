@@ -145,6 +145,7 @@ pub fn tuck_beside(view: isize, picker: isize, under: bool) {
     window.setBackgroundColor(Some(&NSColor::clearColor()));
     window.setHasShadow(false);
     window.setIgnoresMouseEvents(true);
+    crate::glass::unseen_by_a_reader(&window);
     let place = if under {
         NSWindowOrderingMode::Below
     } else {

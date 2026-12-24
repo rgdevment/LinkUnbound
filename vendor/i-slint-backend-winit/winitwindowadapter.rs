@@ -1695,6 +1695,14 @@ impl WinitWindowAdapter {
                 }
             }
 
+            // LinkUnbound: a reader finds the whole tree the moment the window shows.
+            #[cfg(all(enable_accesskit, target_os = "macos"))]
+            if let Some(adapter) = self.accesskit_adapter()
+                && let Ok(mut adapter) = adapter.try_borrow_mut()
+            {
+                adapter.have_the_tree_ready(&winit_window);
+            }
+
             winit_window.set_visible(true);
 
             // X11 and Windows discard what is drawn into a window that isn't mapped,

@@ -126,6 +126,19 @@ impl AccessKitAdapter {
         }
     }
 
+    // LinkUnbound: AccessKit first answers a reader with an empty tree, and VoiceOver takes the
+    // window for an empty one from then on, so the real tree is there before the window shows.
+    #[cfg(target_os = "macos")]
+    pub fn have_the_tree_ready(&mut self, window: &winit::window::Window) {
+        if !self.initial_tree_sent {
+            if !crate::macos::voice_over_is_on() {
+                return;
+            }
+            crate::macos::ask_for_the_tree(window);
+        }
+        let _ = self.process_accesskit_event(accesskit_winit::WindowEvent::InitialTreeRequested);
+    }
+
     pub fn handle_focus_item_change(&mut self) {
         // Ignore focus changes until an initial tree was sent, to avoid sending `tree: None`.
         if !self.initial_tree_sent {

@@ -5,11 +5,12 @@ use objc2::Message;
 use objc2::rc::Retained;
 use objc2::runtime::AnyClass;
 use objc2_app_kit::{
-    NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua, NSAppearanceNameDarkAqua,
-    NSBackingStoreType, NSColor, NSGlassEffectView, NSUserInterfaceItemIdentification, NSView,
-    NSViewFrameDidChangeNotification, NSVisualEffectBlendingMode, NSVisualEffectMaterial,
-    NSVisualEffectState, NSVisualEffectView, NSWindow, NSWindowDidMoveNotification,
-    NSWindowDidResizeNotification, NSWindowOrderingMode, NSWindowStyleMask, NSWorkspace,
+    NSAccessibility, NSAppearance, NSAppearanceCustomization, NSAppearanceNameAqua,
+    NSAppearanceNameDarkAqua, NSBackingStoreType, NSColor, NSGlassEffectView,
+    NSUserInterfaceItemIdentification, NSView, NSViewFrameDidChangeNotification,
+    NSVisualEffectBlendingMode, NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView,
+    NSWindow, NSWindowDidMoveNotification, NSWindowDidResizeNotification, NSWindowOrderingMode,
+    NSWindowStyleMask, NSWorkspace,
 };
 use objc2_foundation::{MainThreadMarker, NSNotification, NSNotificationCenter, NSString};
 
@@ -86,6 +87,12 @@ pub(crate) fn glass_behind(picker: &NSWindow) -> Option<Retained<NSWindow>> {
     picker.childWindows()?.iter().find(|child| is_glass(child))
 }
 
+/// A window that only draws: VoiceOver would stop at it and call it empty.
+pub(crate) fn unseen_by_a_reader(window: &NSWindow) {
+    window.setAccessibilityElement(false);
+    window.setAccessibilityHidden(true);
+}
+
 #[allow(unsafe_code)]
 fn glass_window(mtm: MainThreadMarker, picker: &NSWindow) -> Retained<NSWindow> {
     // SAFETY: a fresh allocation, initialised once with constant arguments.
@@ -109,6 +116,7 @@ fn glass_window(mtm: MainThreadMarker, picker: &NSWindow) -> Retained<NSWindow> 
     let material = material(mtm);
     material.setIdentifier(Some(&NSString::from_str(GLASS)));
     window.setContentView(Some(&material));
+    unseen_by_a_reader(&window);
     // SAFETY: both windows live on the main thread; AppKit keeps the child with its parent.
     unsafe { picker.addChildWindow_ordered(&window, NSWindowOrderingMode::Below) };
     keep_with(picker, &window);
