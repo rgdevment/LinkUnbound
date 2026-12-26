@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/app/src-tauri/icons/128x128.png" width="110" height="110" alt="TaBear"/>
+  <img src="https://raw.githubusercontent.com/rgment-dev/TaBear/main/app/src-tauri/icons/128x128.png" width="110" height="110" alt="TaBear"/>
 </p>
 
 <h1 align="center">The TaBear wiki</h1>
@@ -16,7 +16,7 @@ TaBear makes itself the default browser and then asks **you**. If you already ha
 
 It runs on **Windows**, **macOS** and **Linux**, it's free and open source, and the links you open never leave your computer.
 
-![A link clicked in a chat opens the picker, with Chrome, Edge and Firefox and their profiles, Brave and Zen, and the work profile gets chosen](https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/picker-hero-en.webp)
+![A link clicked in a chat opens the picker, with Chrome, Edge and Firefox and their profiles, Brave and Zen, and the work profile gets chosen](https://raw.githubusercontent.com/rgment-dev/TaBear/main/resources/assets/screenshots/picker-hero-en.webp)
 
 ## In 30 seconds
 
@@ -59,4 +59,4 @@ There is no company behind TaBear. It's one developer who got tired of the opera
 
 ---
 
-TaBear is free and open source under the GPL-3.0. The source, the issues and the releases are in the [main repository](https://github.com/rgment-dev/LinkUnbound), and the project page is [tabear.app](https://www.tabear.app/).
+TaBear is free and open source under the GPL-3.0. The source, the issues and the releases are in the [main repository](https://github.com/rgment-dev/TaBear), and the project page is [tabear.app](https://www.tabear.app/).

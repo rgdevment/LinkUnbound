@@ -13,7 +13,7 @@ which version you run, and whoever answers it sees your IP address, as with any
 website. You can turn it off.
 
 What TaBear does today is not something you have to take on trust — it is a
-property of the code, which is [public and auditable](https://github.com/rgment-dev/LinkUnbound).
+property of the code, which is [public and auditable](https://github.com/rgment-dev/TaBear).
 Run a network monitor against it if you like.
 
 ## What is stored, and how
@@ -139,7 +139,7 @@ its own; see the next section.
 | | |
 | :--- | :--- |
 | **Why** | To tell you a newer TaBear exists |
-| **What it asks for** | `release-manifest.json` and its signature, `release-manifest.json.minisig2`, from the first of these that answers with a file it can believe, in this order: your own source, if you set one; `https://www.tabear.app/update/`; `https://rgment.dev/update/tabear/`; `https://raw.githubusercontent.com/rgment-dev/LinkUnbound/manifest/`; and the addresses a signed file announced |
+| **What it asks for** | `release-manifest.json` and its signature, `release-manifest.json.minisig2`, from the first of these that answers with a file it can believe, in this order: your own source, if you set one; `https://www.tabear.app/update/`; `https://rgment.dev/update/tabear/`; `https://raw.githubusercontent.com/rgment-dev/TaBear/manifest/`; and the addresses a signed file announced |
 | **Who sees it** | The two domains are served through Cloudflare and redirect to GitHub, so both see it. The third address is GitHub's. Your own source is whoever runs it. Whoever maintains TaBear sees how many version checks arrive, by version and country |
 | **What it sends** | A GET with your IP address, as any request has, and `tabear/<version>`. When a file does not verify, it is asked for once more with the time added, so no cache answers. Nothing is uploaded |
 | **How often** | 20 seconds after TaBear starts and every six hours, and when Settings opens, but not again within 24 hours of a check that was answered. **Check now** asks at once, and asks every address |

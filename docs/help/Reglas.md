@@ -2,7 +2,7 @@
 
 Una regla le dice a TaBear *«los enlaces como este se abren siempre ahí»*, para que deje de preguntar. Las creas desde el [[selector|El-selector]] mientras trabajas, o desde **Ajustes › Reglas** antes de necesitarlas.
 
-![La página Reglas: las reglas en grupos, en el orden en que ganan, con el campo para buscarlas o probar un enlace arriba](https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/store/screenshots/es/03-reglas.png)
+![La página Reglas: las reglas en grupos, en el orden en que ganan, con el campo para buscarlas o probar un enlace arriba](https://raw.githubusercontent.com/rgment-dev/TaBear/main/resources/assets/store/screenshots/es/03-reglas.png)
 
 ## Los alcances
 

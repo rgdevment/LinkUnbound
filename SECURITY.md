@@ -13,7 +13,7 @@ network, see [PRIVACY.md](PRIVACY.md).
 **Do not open a public issue or pull request.** Use either private channel:
 
 1. **A private advisory on GitHub**, the preferred one:
-   [open it here](https://github.com/rgment-dev/LinkUnbound/security/advisories/new).
+   [open it here](https://github.com/rgment-dev/TaBear/security/advisories/new).
    Only you and the maintainer see it.
 2. **Email** <rgdevment@tisty.app>, subject `[SECURITY] short description`.
 
@@ -59,7 +59,7 @@ Please give a reasonable time to fix the problem before you publish it.
 
 Fixes, security ones included, land on `main` and ship in the next release; an
 earlier release does not receive them. Always use the
-[latest version](https://github.com/rgment-dev/LinkUnbound/releases/latest).
+[latest version](https://github.com/rgment-dev/TaBear/releases/latest).
 
 ## What counts as a vulnerability
 
@@ -80,7 +80,7 @@ earlier release does not receive them. Always use the
 **Out of scope:**
 
 - Ideas and bugs with no effect on security. Open
-  [an issue](https://github.com/rgment-dev/LinkUnbound/issues/new/choose) for those.
+  [an issue](https://github.com/rgment-dev/TaBear/issues/new/choose) for those.
 - A flaw in a dependency that TaBear does not expose. Report it to its project.
 - What the section
   [What it deliberately does not protect](#what-it-deliberately-does-not-protect)
@@ -161,4 +161,4 @@ whose package owns it.
 
 - **About security:** <rgdevment@tisty.app>.
 - **About anything else:**
-  [an issue](https://github.com/rgment-dev/LinkUnbound/issues/new/choose).
+  [an issue](https://github.com/rgment-dev/TaBear/issues/new/choose).

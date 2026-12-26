@@ -4,14 +4,14 @@ TaBear lo hace una sola persona en su tiempo libre. Toda ayuda cuenta, y casi ni
 
 ## Úsalo y cuéntanos
 
-- **Informa un error**: [abre un reporte](https://github.com/rgment-dev/LinkUnbound/issues/new). Adjuntar un [informe de diagnóstico](Solución-de-problemas#armar-un-informe) ahorra muchas idas y vueltas.
+- **Informa un error**: [abre un reporte](https://github.com/rgment-dev/TaBear/issues/new). Adjuntar un [informe de diagnóstico](Solución-de-problemas#armar-un-informe) ahorra muchas idas y vueltas.
 - **Un navegador que no detecta**, o un argumento de ventana privada que no conoce: di cuál, con su versión y tu sistema.
-- **Ideas**: lo que te gustaría que hiciera un selector de navegador. [Propón una idea](https://github.com/rgment-dev/LinkUnbound/issues/new?template=idea.yml), o [haz una pregunta](https://github.com/rgment-dev/LinkUnbound/issues/new?template=question.yml) cuando algo no quede claro.
-- **Problemas de seguridad**: en privado, como explica [SECURITY.md](https://github.com/rgment-dev/LinkUnbound/blob/main/SECURITY.md), nunca en un reporte público.
+- **Ideas**: lo que te gustaría que hiciera un selector de navegador. [Propón una idea](https://github.com/rgment-dev/TaBear/issues/new?template=idea.yml), o [haz una pregunta](https://github.com/rgment-dev/TaBear/issues/new?template=question.yml) cuando algo no quede claro.
+- **Problemas de seguridad**: en privado, como explica [SECURITY.md](https://github.com/rgment-dev/TaBear/blob/main/SECURITY.md), nunca en un reporte público.
 
 ## Corre la voz
 
-No hay publicidad, así que la gente solo encuentra TaBear cuando alguien lo recomienda. Una estrella en [GitHub](https://github.com/rgment-dev/LinkUnbound), una valoración en [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC) o mencionárselo a un colega que hace malabares con navegadores, todo ayuda.
+No hay publicidad, así que la gente solo encuentra TaBear cuando alguien lo recomienda. Una estrella en [GitHub](https://github.com/rgment-dev/TaBear), una valoración en [Microsoft Store](https://apps.microsoft.com/detail/9N9F7C8Q43KC) o mencionárselo a un colega que hace malabares con navegadores, todo ayuda.
 
 ## Apoya el trabajo
 
@@ -43,14 +43,14 @@ TaBear es un workspace de Cargo (Rust) más una ventana de ajustes en React sobr
 Para empezar:
 
 ```sh
-git clone https://github.com/rgment-dev/LinkUnbound.git
-cd LinkUnbound
+git clone https://github.com/rgment-dev/TaBear.git
+cd TaBear
 pnpm install && pnpm --dir app install
 bash scripts/sidecar.sh
 cd app && pnpm run tauri dev
 ```
 
-Todo pull request parte de un issue abierto: [abre uno](https://github.com/rgment-dev/LinkUnbound/issues/new/choose) o elige uno, y escribe `Refs #123` en la descripción con su número. Antes de abrirlo:
+Todo pull request parte de un issue abierto: [abre uno](https://github.com/rgment-dev/TaBear/issues/new/choose) o elige uno, y escribe `Refs #123` en la descripción con su número. Antes de abrirlo:
 
 ```sh
 cargo fmt --all
@@ -60,9 +60,9 @@ bash scripts/rules.sh
 pnpm --dir app run lint && pnpm --dir app test
 ```
 
-Crea tu rama desde el último `main`, con la forma `tipo/qué`. Los commits siguen Conventional Commits. El primer pull request te pide firmar una única vez un [CLA](https://github.com/rgment-dev/LinkUnbound/blob/main/CLA.md); conservas los derechos de autor de tu trabajo.
+Crea tu rama desde el último `main`, con la forma `tipo/qué`. Los commits siguen Conventional Commits. El primer pull request te pide firmar una única vez un [CLA](https://github.com/rgment-dev/TaBear/blob/main/CLA.md); conservas los derechos de autor de tu trabajo.
 
-Todo lo demás (lo que necesita cada sistema, la arquitectura, las convenciones, los hooks) está en [CONTRIBUTING.md](https://github.com/rgment-dev/LinkUnbound/blob/main/CONTRIBUTING.md), en inglés.
+Todo lo demás (lo que necesita cada sistema, la arquitectura, las convenciones, los hooks) está en [CONTRIBUTING.md](https://github.com/rgment-dev/TaBear/blob/main/CONTRIBUTING.md), en inglés.
 
 ## Mejora este wiki
 

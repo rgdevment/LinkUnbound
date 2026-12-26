@@ -7,7 +7,7 @@ A small app that becomes your default browser and then lets you choose, for ever
 Anyone with more than one browser or profile: work and personal, a client's account, a browser for development and another for everything else. If you've ever had a Teams link open in the wrong profile, it's for you.
 
 **Is it free?**
-Yes. Free and open source under the GPL-3.0. No premium tier, no subscription, nothing held back, and that includes using it across a whole company. Only redistributing it inside a product of your own needs [separate terms](https://github.com/rgment-dev/LinkUnbound/blob/main/COMMERCIAL.md).
+Yes. Free and open source under the GPL-3.0. No premium tier, no subscription, nothing held back, and that includes using it across a whole company. Only redistributing it inside a product of your own needs [separate terms](https://github.com/rgment-dev/TaBear/blob/main/COMMERCIAL.md).
 
 **Does it track my browsing?**
 No. Links are routed in memory and never logged. An address reaches the disk only inside a rule you asked to remember for that exact address. See [[Privacy]].
@@ -46,7 +46,7 @@ In the picker: `1`–`9` and then letters to choose, the arrows and `Enter` to o
 Not built in, on purpose: there's no cloud. The rules are a plain file (`rules.json`); you can copy it to another computer with TaBear closed. On another system, app rules may not match, since apps are named differently on Windows, macOS and Linux.
 
 **Does it work on Linux?**
-Yes, as a beta: with GNOME or KDE Plasma, on Wayland or X11, from a `.deb` or `.rpm` package. So far it has only been tested in virtual machines (Ubuntu 24.04 and 26.04, Debian 13 and Fedora with KDE Plasma), so on real hardware something may still surprise you; if it does, [tell us](https://github.com/rgment-dev/LinkUnbound/issues/new?template=bug_report.yml). On Wayland your desktop decides where the picker opens, because Wayland doesn't let apps place their windows. See [[Installation|Installation#linux-beta]].
+Yes, as a beta: with GNOME or KDE Plasma, on Wayland or X11, from a `.deb` or `.rpm` package. So far it has only been tested in virtual machines (Ubuntu 24.04 and 26.04, Debian 13 and Fedora with KDE Plasma), so on real hardware something may still surprise you; if it does, [tell us](https://github.com/rgment-dev/TaBear/issues/new?template=bug_report.yml). On Wayland your desktop decides where the picker opens, because Wayland doesn't let apps place their windows. See [[Installation|Installation#linux-beta]].
 
 **Which languages does it speak?**
 English and Spanish, chosen automatically from your system or under **Settings › Application**. Want to add yours? See [[How to help|How-to-Help]].
@@ -58,7 +58,7 @@ English and Spanish, chosen automatically from your system or under **Settings �
 It's signed with a self-signed certificate, because trusted ones cost hundreds of dollars a year. Install from the Microsoft Store to avoid it. See [[Installation]].
 
 **How is it different from other browser pickers?**
-One app for Windows, macOS *and* Linux, rules by the app a link came from (not only the address), profiles detected on their own, and signed automatic updates, all without writing a config file. The [README](https://github.com/rgment-dev/LinkUnbound#alternatives) lists the alternatives honestly, in case another one suits you better.
+One app for Windows, macOS *and* Linux, rules by the app a link came from (not only the address), profiles detected on their own, and signed automatic updates, all without writing a config file. The [README](https://github.com/rgment-dev/TaBear#alternatives) lists the alternatives honestly, in case another one suits you better.
 
 **Who makes it?**
 One independent developer, [@rgment-dev](https://github.com/rgment-dev), who also makes [Tisty](https://www.tisty.app/) and [CoPanda](https://www.copanda.app/). No company, no investors.

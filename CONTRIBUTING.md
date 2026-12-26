@@ -70,7 +70,7 @@ You need:
 Fork the repository, clone your fork, and branch from this repository's `main`:
 
 ```sh
-git remote add upstream https://github.com/rgment-dev/LinkUnbound.git
+git remote add upstream https://github.com/rgment-dev/TaBear.git
 git fetch upstream && git switch --no-track -c feat/my-improvement upstream/main
 pnpm install && pnpm --dir app install    # the first one also turns the hooks on
 ```
@@ -234,7 +234,7 @@ already here.
 
 You do not need to code: a language is a folder of JSON files in `locales/`, edited
 and sent from the GitHub website. Start from a
-[translation issue](https://github.com/rgment-dev/LinkUnbound/issues/new/choose), so
+[translation issue](https://github.com/rgment-dev/TaBear/issues/new/choose), so
 nobody does the same language twice, and follow the
 [translation guide](TRANSLATING.md) step by step.
 
@@ -286,7 +286,7 @@ into this repository requires the agreement.
 - Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Do not open a public issue for a vulnerability: see [SECURITY.md](SECURITY.md).
 - Questions, ideas and bugs all go in the
-  [issues](https://github.com/rgment-dev/LinkUnbound/issues/new/choose).
+  [issues](https://github.com/rgment-dev/TaBear/issues/new/choose).
 - For sensitive matters, write to <rgdevment@tisty.app>.
 
 ## Architecture

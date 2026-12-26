@@ -526,7 +526,7 @@ mod tests {
 
     use super::{Rule, RuleSet, Scope, Target, site_of};
 
-    const URL: &str = "https://github.com/rgment-dev/LinkUnbound";
+    const URL: &str = "https://github.com/rgment-dev/TaBear";
 
     fn rule(id: &str, scope: Scope, source_app: Option<&str>, browser: &str) -> Rule {
         Rule {

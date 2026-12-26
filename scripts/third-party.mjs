@@ -389,7 +389,7 @@ TaBear is GPL-3.0-only. The binary carries the work below, each under its own
 licence. Nothing of it was copied into TaBear's own source, save the crates under
 \`vendor/\`, kept as published with the changes \`vendor/README.md\` describes, and the icons
 under "Drawn into the window", whose paths were redrawn from the work named there. The licence text
-of every crate is in [THIRD-PARTY-LICENSES.md](https://github.com/rgment-dev/LinkUnbound/blob/main/THIRD-PARTY-LICENSES.md),
+of every crate is in [THIRD-PARTY-LICENSES.md](https://github.com/rgment-dev/TaBear/blob/main/THIRD-PARTY-LICENSES.md),
 also under About → Licence texts.
 
 ## In the window (${js.size} packages)
@@ -424,7 +424,7 @@ writeFileSync(
 
 <!-- Written by \`pnpm run notices\`. Do not edit by hand. -->
 
-Every crate in [THIRD-PARTY-BUNDLED.md](https://github.com/rgment-dev/LinkUnbound/blob/main/THIRD-PARTY-BUNDLED.md)
+Every crate in [THIRD-PARTY-BUNDLED.md](https://github.com/rgment-dev/TaBear/blob/main/THIRD-PARTY-BUNDLED.md)
 comes with the licence text it ships, or, when it ships none, the text of the licence it declares.
 Each text appears once, under the crates that carry it: ${licences.length} texts for ${rs.size} crates.
 

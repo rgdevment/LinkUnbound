@@ -136,7 +136,7 @@ mod tests {
         }
     }
 
-    const PAGE: &str = "https://github.com/rgment-dev/LinkUnbound/releases/latest";
+    const PAGE: &str = "https://github.com/rgment-dev/TaBear/releases/latest";
 
     #[test]
     fn a_rule_for_the_site_of_the_page_picks_its_browser_profile_and_private_flag() {

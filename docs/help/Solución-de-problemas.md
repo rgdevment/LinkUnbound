@@ -37,7 +37,7 @@ Cerrar la ventana de ajustes nunca detiene TaBear; solo **Salir** en el menú de
 2. Revisa que no esté **oculto**, o usa **Mostrar todo** para devolver al selector todo lo que ocultaste.
 3. Si el sistema no lo registra (navegadores portables, versiones de desarrollo), **agrégalo a mano**. Consulta [[Navegadores y perfiles|Navegadores-y-perfiles]].
 
-Si un navegador conocido no se detecta, [abre un reporte](https://github.com/rgment-dev/LinkUnbound/issues/new) con su nombre y versión.
+Si un navegador conocido no se detecta, [abre un reporte](https://github.com/rgment-dev/TaBear/issues/new) con su nombre y versión.
 
 ## Falta un perfil, o está mal
 
@@ -126,7 +126,7 @@ Para saber cuál usas, ejecuta `echo $XDG_SESSION_TYPE`. Donde tu distribución 
 1. Abre **Ajustes › Mantenimiento › Si algo va mal** y presiona **Ver informe**.
 2. **Guardar informe…**, dentro del informe, escribe un archivo de texto plano, en inglés, con la versión de TaBear, tu sistema, el estado del registro, tus navegadores, preferencias, reglas y los errores recientes. **No contiene las direcciones que visitas.** El mensaje en pantalla dice dónde quedó. Si prefieres pegarlo, usa **Copiar informe**.
 3. Léelo: es texto plano. Nombra los sitios para los que tienes reglas; quita lo que prefieras no compartir.
-4. [Abre un reporte](https://github.com/rgment-dev/LinkUnbound/issues/new) y adjúntalo.
+4. [Abre un reporte](https://github.com/rgment-dev/TaBear/issues/new) y adjúntalo.
 
 En el reporte, cuéntanos:
 
@@ -135,4 +135,4 @@ En el reporte, cuéntanos:
 - qué hiciste, qué esperabas y qué pasó en cambio;
 - la aplicación de donde vino el enlace y el navegador que esperabas.
 
-Para problemas de seguridad, no abras un reporte público: consulta [SECURITY.md](https://github.com/rgment-dev/LinkUnbound/blob/main/SECURITY.md).
+Para problemas de seguridad, no abras un reporte público: consulta [SECURITY.md](https://github.com/rgment-dev/TaBear/blob/main/SECURITY.md).
