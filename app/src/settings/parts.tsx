@@ -170,8 +170,8 @@ export function Toast({
       className={`flex items-center gap-3 rounded-card bg-ink py-2.5 pr-2.5 pl-3.5 text-panel shadow-lg ${className}`}
       {...rest}
     >
-      <div className="min-w-0 flex-1">
-        <Text as="div" kind="title">
+      <div className="min-w-0 flex-1 wrap-anywhere">
+        <Text as="div" kind="title" className="line-clamp-4">
           {title}
         </Text>
         {note && <small className="mt-px block text-sm">{note}</small>}
