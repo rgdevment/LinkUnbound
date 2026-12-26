@@ -1,6 +1,6 @@
 # Traducir TaBear
 
-> Fuente de verdad: [TRANSLATING.md](https://github.com/rgment-dev/LinkUnbound/blob/main/TRANSLATING.md) en el repositorio (en inglés). Esta página dice lo mismo.
+> Fuente de verdad: [TRANSLATING.md](https://github.com/rgment-dev/Tabear/blob/main/TRANSLATING.md) en el repositorio (en inglés). Esta página dice lo mismo.
 
 Puedes llevar TaBear a tu idioma, o corregir una traducción que suena mal, **sin escribir código**. Una traducción es una carpeta de archivos de texto y la puedes escribir y enviar desde la web de GitHub. Lleva una tarde como mucho, y puedes parar a la mitad: lo que no traduzcas sale en el idioma base o en inglés.
 
@@ -17,9 +17,9 @@ No hace falta instalar nada, y traducir nunca toca el código.
 
 ## La carpeta
 
-Cada idioma es una **carpeta** en [`locales`](https://github.com/rgment-dev/LinkUnbound/tree/main/locales) con el código del idioma como nombre: `es` para español, `pt-BR` para portugués de Brasil, `es-CL` para español de Chile. Busca tu código en la [lista de etiquetas de idioma](https://es.wikipedia.org/wiki/Etiqueta_de_idioma_IETF); un código de dos letras (`de`, `fr`, `it`) es lo correcto salvo que tu idioma necesite una variante regional.
+Cada idioma es una **carpeta** en [`locales`](https://github.com/rgment-dev/Tabear/tree/main/locales) con el código del idioma como nombre: `es` para español, `pt-BR` para portugués de Brasil, `es-CL` para español de Chile. Busca tu código en la [lista de etiquetas de idioma](https://es.wikipedia.org/wiki/Etiqueta_de_idioma_IETF); un código de dos letras (`de`, `fr`, `it`) es lo correcto salvo que tu idioma necesite una variante regional.
 
-**Todo el trabajo es: copiar la carpeta [`locales/en`](https://github.com/rgment-dev/LinkUnbound/tree/main/locales/en) como `locales/<tu código>` y traducir lo de dentro.** Una carpeta nueva en `locales` agrega el idioma al selector de Ajustes; no hace falta nada más.
+**Todo el trabajo es: copiar la carpeta [`locales/en`](https://github.com/rgment-dev/Tabear/tree/main/locales/en) como `locales/<tu código>` y traducir lo de dentro.** Una carpeta nueva en `locales` agrega el idioma al selector de Ajustes; no hace falta nada más.
 
 Dentro hay estos archivos:
 
@@ -36,7 +36,7 @@ Dentro hay estos archivos:
 
 Un archivo con nombre `<nombre>.<plataforma>.json`, como `settings.macos.json`, es una variante: repite algunas claves de `<nombre>.json` con la redacción para ese sistema, y solo esas. Tradúcelo como los demás.
 
-La carpeta [`en`](https://github.com/rgment-dev/LinkUnbound/tree/main/locales/en) es la referencia: si luego se agrega un archivo ahí, todos los idiomas reciben el mismo.
+La carpeta [`en`](https://github.com/rgment-dev/Tabear/tree/main/locales/en) es la referencia: si luego se agrega un archivo ahí, todos los idiomas reciben el mismo.
 
 **Todos los archivos deben existir** en tu carpeta, aunque traduzcas solo unas líneas de cada uno: si falta alguno, la comprobación **Locales** dice cuál. Lo que no traduzcas *dentro* de un archivo puede quedar fuera.
 
@@ -91,7 +91,7 @@ El idioma base (`es`) debe existir en `locales`; lo que la variante no diga vien
 
 ## Empieza por un issue
 
-Todo pull request parte de un issue abierto, y una comprobación busca el enlace. [Abre uno](https://github.com/rgment-dev/LinkUnbound/issues/new/choose): **New translation** para un idioma nuevo o **Translation fix** para corregir un texto. Lleva un minuto, avisa a los demás en qué trabajas y no hace falta que esperes respuesta. Guarda su número para el pull request.
+Todo pull request parte de un issue abierto, y una comprobación busca el enlace. [Abre uno](https://github.com/rgment-dev/Tabear/issues/new/choose): **New translation** para un idioma nuevo o **Translation fix** para corregir un texto. Lleva un minuto, avisa a los demás en qué trabajas y no hace falta que esperes respuesta. Guarda su número para el pull request.
 
 ## Envíalo desde la web de GitHub
 
@@ -99,9 +99,9 @@ No necesitas nada en tu computadora: un navegador y tu cuenta de GitHub.
 
 ### Un idioma nuevo
 
-1. Abre la carpeta [`locales/en`](https://github.com/rgment-dev/LinkUnbound/tree/main/locales/en). Copiarás sus archivos uno a uno: primero `meta.json`, luego los de `app` y `shell`.
+1. Abre la carpeta [`locales/en`](https://github.com/rgment-dev/Tabear/tree/main/locales/en). Copiarás sus archivos uno a uno: primero `meta.json`, luego los de `app` y `shell`.
 2. Abre el primer archivo y copia todo su texto con el botón de copiar sobre el archivo (los dos cuadrados superpuestos).
-3. Vuelve a [`locales`](https://github.com/rgment-dev/LinkUnbound/tree/main/locales) y elige **Add file → Create new file**.
+3. Vuelve a [`locales`](https://github.com/rgment-dev/Tabear/tree/main/locales) y elige **Add file → Create new file**.
 4. En el cuadro del nombre escribe `locales/`, tu código y la ruta del archivo, por ejemplo `locales/de/meta.json`. Cada `/` que escribes crea una carpeta, así que `locales/de/app/settings.json` crea `de` y `app` solo.
 5. Pega el texto y traduce los valores (en `meta.json`, pon el `name`).
 6. Haz clic en **Commit changes…**. Con el **primer** archivo, elige **Create a new branch for this commit and start a pull request**, ponle a la rama el nombre `feat/german` y haz clic en **Propose changes**. En la página siguiente ponle al pull request un título como `feat(i18n): add German`, escribe `Refs #123` en la descripción, con el número de tu issue, y haz clic en **Create pull request**.
@@ -123,7 +123,7 @@ Si no estás seguro de que un texto esté mal, o prefieres no enviarlo tú, con 
 
 ### La primera vez que contribuyes
 
-Cada persona que contribuye firma un acuerdo único ([CLA](https://github.com/rgment-dev/LinkUnbound/blob/main/CLA.md)). Un bot comenta en tu pull request con la frase que debes responder; lleva un minuto, y tu traducción sigue siendo tuya (conservas los derechos de autor).
+Cada persona que contribuye firma un acuerdo único ([CLA](https://github.com/rgment-dev/Tabear/blob/main/CLA.md)). Un bot comenta en tu pull request con la frase que debes responder; lleva un minuto, y tu traducción sigue siendo tuya (conservas los derechos de autor).
 
 ---
 
@@ -167,6 +167,6 @@ Si un mensaje no se entiende, deja un comentario en tu pull request y alguien de
 - Deja el título en inglés, con la forma `feat(i18n): add German` o `fix(i18n): correct the German wording of the update notice`: pasa a ser la línea del historial del proyecto.
 - El resto de la descripción puede ser corto, en inglés o en el idioma que traduces. Di qué tradujiste y, en una corrección, qué sonaba mal.
 - **No pongas configuración ni notas de ninguna herramienta** en el pull request, solo la traducción.
-- Tu traducción se publica bajo la licencia del proyecto; mira [License and CLA](https://github.com/rgment-dev/LinkUnbound/blob/main/CONTRIBUTING.md#license-and-cla).
+- Tu traducción se publica bajo la licencia del proyecto; mira [License and CLA](https://github.com/rgment-dev/Tabear/blob/main/CONTRIBUTING.md#license-and-cla).
 
 Gracias. Una traducción es lo más útil que puede dar a TaBear una persona que no programa.

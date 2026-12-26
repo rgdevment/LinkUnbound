@@ -311,6 +311,6 @@ describe("the report", () => {
   it("hands the issues page to the system browser", async () => {
     show();
     await press(button("Abrir GitHub"));
-    expect(opened).toEqual(["https://github.com/rgment-dev/LinkUnbound/issues"]);
+    expect(opened).toEqual(["https://github.com/rgment-dev/Tabear/issues"]);
   });
 });

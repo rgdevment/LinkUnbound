@@ -29,7 +29,7 @@ pub fn about() -> Build {
     Build {
         version: HERE,
         license: "GPL-3.0-only",
-        repository: "https://github.com/rgment-dev/LinkUnbound",
+        repository: "https://github.com/rgment-dev/Tabear",
         candidates: update::tracking(HERE, kept.candidates),
         candidates_apply: <platform::Current as platform::Updates>::OFFERS_RELEASES && !store_copy,
         kept_by_the_store: store_copy,

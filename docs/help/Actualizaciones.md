@@ -28,7 +28,7 @@ Pide el archivo a estas direcciones, en orden, hasta que una responde con un can
 1. tu fuente propia, si pusiste una (más abajo);
 2. `www.tabear.app/update/`, en Cloudflare, que redirige a GitHub;
 3. `rgment.dev/update/tabear/`, también en Cloudflare, que redirige a GitHub;
-4. `raw.githubusercontent.com/rgment-dev/LinkUnbound/manifest/`, en GitHub;
+4. `raw.githubusercontent.com/rgment-dev/Tabear/manifest/`, en GitHub;
 5. las direcciones que anunció antes un canal firmado.
 
 Cada una ve tu dirección IP y la versión de TaBear, nada más. Si una no responde, se pregunta a la siguiente; si no responde ninguna, TaBear lo intenta más tarde.
@@ -66,10 +66,10 @@ En Mac con Homebrew, el cask `tabear-beta` también sigue las versiones prelimin
 | :-- | :-- |
 | *Instálala desde Microsoft Store: esta copia no puede hacerlo por sí sola* | Abre la Store › Biblioteca › Obtener actualizaciones |
 | *Mueve TaBear a Aplicaciones y ábrelo desde ahí; desde la imagen de disco no puede actualizarse* | Arrástralo primero a Aplicaciones |
-| *Esta copia no puede reemplazarse a sí misma* | Descarga la versión nueva desde [Releases](https://github.com/rgment-dev/LinkUnbound/releases/latest) e instálala a mano |
+| *Esta copia no puede reemplazarse a sí misma* | Descarga la versión nueva desde [Releases](https://github.com/rgment-dev/Tabear/releases/latest) e instálala a mano |
 | *Esa versión ya no se ofrece; ahora se ofrece la 2.x* | Salió una versión más nueva entretanto; presiona Actualizar otra vez |
-| *Esta copia no se instaló desde el paquete .deb o .rpm, así que no puede actualizarse sola; descarga el paquete desde la web* (Linux) | Instala el `.deb` o el `.rpm` desde [Releases](https://github.com/rgment-dev/LinkUnbound/releases/latest) como en [Instalación](Instalación#linux-beta); desde ahí se actualiza sola |
-| *La actualización se descargó, pero no se instaló. Si el sistema no te pidió la contraseña, descarga el paquete desde la web y ábrelo con tu instalador de software* (Linux) | Descarga el `.deb` o el `.rpm` desde [Releases](https://github.com/rgment-dev/LinkUnbound/releases/latest) y ábrelo con tu instalador de software, o instálalo desde una terminal como en [Instalación](Instalación#linux-beta) |
-| *No se pudo actualizar* | Reintenta; si sigue fallando, instala a mano e [infórmalo](https://github.com/rgment-dev/LinkUnbound/issues/new) |
+| *Esta copia no se instaló desde el paquete .deb o .rpm, así que no puede actualizarse sola; descarga el paquete desde la web* (Linux) | Instala el `.deb` o el `.rpm` desde [Releases](https://github.com/rgment-dev/Tabear/releases/latest) como en [Instalación](Instalación#linux-beta); desde ahí se actualiza sola |
+| *La actualización se descargó, pero no se instaló. Si el sistema no te pidió la contraseña, descarga el paquete desde la web y ábrelo con tu instalador de software* (Linux) | Descarga el `.deb` o el `.rpm` desde [Releases](https://github.com/rgment-dev/Tabear/releases/latest) y ábrelo con tu instalador de software, o instálalo desde una terminal como en [Instalación](Instalación#linux-beta) |
+| *No se pudo actualizar* | Reintenta; si sigue fallando, instala a mano e [infórmalo](https://github.com/rgment-dev/Tabear/issues/new) |
 
 La versión de la Store llega cuando la certificación de Microsoft la deja pasar, lo que puede ser unos días después de la versión de GitHub.

@@ -27,7 +27,7 @@ import {
 import Star from "./Star";
 import { downloadPage, type Ready, type StoreWait, type Underway } from "./update";
 
-export const REPO = "https://github.com/rgment-dev/LinkUnbound";
+export const REPO = "https://github.com/rgment-dev/Tabear";
 const COFFEE = "https://buymeacoffee.com/rgdevment";
 const COPANDA = "https://www.copanda.app/";
 const TISTY = "https://www.tisty.app/";
@@ -528,7 +528,7 @@ export default function About({
               <Gives
                 tone="star"
                 said={t("aboutStar")}
-                where="github.com/rgment-dev/LinkUnbound"
+                where="github.com/rgment-dev/Tabear"
                 onPick={() => void openUrl(REPO).catch(noop)}
               >
                 <path d="M8 1.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 12l-4.2 2.2.8-4.7L1.2 6.2l4.7-.7L8 1.2z" />

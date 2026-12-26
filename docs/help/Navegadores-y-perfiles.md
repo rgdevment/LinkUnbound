@@ -6,8 +6,8 @@ Al iniciar, TaBear le pregunta al sistema qué navegadores hay instalados: el re
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es-light.png" alt="Ajustes › Navegadores: Chrome, Edge y Firefox en el orden del selector, cada uno con su asa, sus perfiles y teclas, y su interruptor"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-browsers-es-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-browsers-es-light.png" alt="Ajustes › Navegadores: Chrome, Edge y Firefox en el orden del selector, cada uno con su asa, sus perfiles y teclas, y su interruptor"/>
   </picture>
 </p>
 
@@ -39,8 +39,8 @@ El selector usa nombres cortos: *Google Chrome* se muestra como *Chrome*. En Aju
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browser-es-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browser-es-light.png" alt="La pantalla de Google Chrome: su interruptor y su nombre en el selector, sus cuatro perfiles con sus asas, el predeterminado y las teclas, «Nuevo perfil» y las opciones avanzadas"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-browser-es-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-browser-es-light.png" alt="La pantalla de Google Chrome: su interruptor y su nombre en el selector, sus cuatro perfiles con sus asas, el predeterminado y las teclas, «Nuevo perfil» y las opciones avanzadas"/>
   </picture>
 </p>
 

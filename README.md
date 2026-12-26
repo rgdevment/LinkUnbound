@@ -20,11 +20,11 @@
 **English** · [Español](https://www.tabear.app/es/)
 
 <p>
-  <a href="https://github.com/rgment-dev/LinkUnbound/releases"><img src="https://img.shields.io/github/v/release/rgment-dev/LinkUnbound?include_prereleases&style=flat-square&label=Latest&color=0078D4" alt="Latest Release"/></a>
+  <a href="https://github.com/rgment-dev/Tabear/releases"><img src="https://img.shields.io/github/v/release/rgment-dev/Tabear?include_prereleases&style=flat-square&label=Latest&color=0078D4" alt="Latest Release"/></a>
   <img src="https://img.shields.io/badge/Platform-Windows-0078D4?style=flat-square" alt="Platform: Windows"/>
   <img src="https://img.shields.io/badge/Platform-macOS-000000?style=flat-square&logo=apple" alt="Platform: macOS"/>
   <img src="https://img.shields.io/badge/Platform-Linux-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Platform: Linux"/>
-  <a href="#license"><img src="https://img.shields.io/github/license/rgment-dev/LinkUnbound?style=flat-square&color=lightgrey" alt="License GPL-3.0"/></a>
+  <a href="#license"><img src="https://img.shields.io/github/license/rgment-dev/Tabear?style=flat-square&color=lightgrey" alt="License GPL-3.0"/></a>
   <a href="https://github.com/sponsors/rgment-dev"><img src="https://img.shields.io/badge/GitHub-Sponsor-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"/></a>
   <a href="https://buymeacoffee.com/rgdevment"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-☕-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee"/></a>
 </p>
@@ -44,7 +44,7 @@
 </p>
 
 <p align="center">
-  <sub>Direct installers on <a href="https://github.com/rgment-dev/LinkUnbound/releases/latest">GitHub Releases</a> (Windows <code>.exe</code> · macOS <code>.dmg</code> · Linux <code>.deb</code> and <code>.rpm</code>) · Site &amp; docs at <a href="https://www.tabear.app/"><b>www.tabear.app</b></a></sub>
+  <sub>Direct installers on <a href="https://github.com/rgment-dev/Tabear/releases/latest">GitHub Releases</a> (Windows <code>.exe</code> · macOS <code>.dmg</code> · Linux <code>.deb</code> and <code>.rpm</code>) · Site &amp; docs at <a href="https://www.tabear.app/"><b>www.tabear.app</b></a></sub>
 </p>
 
 </div>
@@ -71,7 +71,7 @@ brew trust rgment-dev/tap
 brew install --cask rgment-dev/tap/tabear
 ```
 
-**Linux (beta)**: download the `.deb` or `.rpm` from [GitHub Releases](https://github.com/rgment-dev/LinkUnbound/releases/latest) (`x86_64` for Intel and AMD, `aarch64` for ARM) and install it:
+**Linux (beta)**: download the `.deb` or `.rpm` from [GitHub Releases](https://github.com/rgment-dev/Tabear/releases/latest) (`x86_64` for Intel and AMD, `aarch64` for ARM) and install it:
 
 ```bash
 # Ubuntu, Debian
@@ -80,9 +80,9 @@ sudo apt install ./tabear-*-linux-x86_64.deb
 sudo dnf install ./tabear-*-linux-x86_64.rpm
 ```
 
-It needs GNOME or KDE Plasma on Ubuntu 24.04 or newer, Debian 13 or Fedora: see [what your desktop needs](https://www.tabear.app/docs/installation/#what-your-desktop-needs). It has only been tested in virtual machines, so if you run it on a real one, [tell me how it goes](https://github.com/rgment-dev/LinkUnbound/issues/new/choose).
+It needs GNOME or KDE Plasma on Ubuntu 24.04 or newer, Debian 13 or Fedora: see [what your desktop needs](https://www.tabear.app/docs/installation/#what-your-desktop-needs). It has only been tested in virtual machines, so if you run it on a real one, [tell me how it goes](https://github.com/rgment-dev/Tabear/issues/new/choose).
 
-**Direct download**: the Windows `.exe` (self-signed) and the macOS `.dmg` are on [GitHub Releases](https://github.com/rgment-dev/LinkUnbound/releases/latest) too. TaBear needs Windows 10 or 11, or macOS 13 or later.
+**Direct download**: the Windows `.exe` (self-signed) and the macOS `.dmg` are on [GitHub Releases](https://github.com/rgment-dev/Tabear/releases/latest) too. TaBear needs Windows 10 or 11, or macOS 13 or later.
 
 **Then make it your default browser** in **Settings → Defaults**, so links reach it. Coming from LinkUnbound 1.x? Remove it first: see the [migration notes](https://www.tabear.app/docs/coming-from-1x/).
 
@@ -126,7 +126,7 @@ The full manual is at [tabear.app/docs](https://www.tabear.app/docs/), in Englis
 
 ## Contributing & Translating
 
-Found a bug, miss something, or want TaBear in your language? [Open an issue](https://github.com/rgment-dev/LinkUnbound/issues/new/choose), in English or Spanish. Every pull request starts from one, and [CONTRIBUTING.md](CONTRIBUTING.md) covers the rest. Coding agents follow [AGENTS.md](AGENTS.md).
+Found a bug, miss something, or want TaBear in your language? [Open an issue](https://github.com/rgment-dev/Tabear/issues/new/choose), in English or Spanish. Every pull request starts from one, and [CONTRIBUTING.md](CONTRIBUTING.md) covers the rest. Coding agents follow [AGENTS.md](AGENTS.md).
 
 TaBear speaks English and Spanish today. A language is a folder of text files, no code needed: see [TRANSLATING.md](TRANSLATING.md).
 
@@ -146,9 +146,9 @@ TaBear speaks English and Spanish today. A language is a folder of text files, n
 ## Project health
 
 <p>
-  <a href="https://github.com/rgment-dev/LinkUnbound/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/rgment-dev/LinkUnbound/ci.yml?style=flat-square&logo=github-actions&label=Build" alt="Build Status"/></a>
+  <a href="https://github.com/rgment-dev/Tabear/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/rgment-dev/Tabear/ci.yml?style=flat-square&logo=github-actions&label=Build" alt="Build Status"/></a>
   <a href="https://sonarcloud.io/summary/overall?id=rgdevment_LinkUnbound"><img src="https://img.shields.io/sonar/quality_gate/rgdevment_LinkUnbound?server=https%3A%2F%2Fsonarcloud.io&style=flat-square&logo=sonarcloud&label=Quality%20Gate" alt="Quality Gate"/></a>
-  <a href="https://github.com/rgment-dev/LinkUnbound/actions/workflows/mutants-sweep.yml"><img src="https://img.shields.io/endpoint?style=flat-square&url=https%3A%2F%2Fraw.githubusercontent.com%2Frgment-dev%2FLinkUnbound%2Fscore%2Fmutants.json" alt="Mutation score"/></a>
+  <a href="https://github.com/rgment-dev/Tabear/actions/workflows/mutants-sweep.yml"><img src="https://img.shields.io/endpoint?style=flat-square&url=https%3A%2F%2Fraw.githubusercontent.com%2Frgment-dev%2FTabear%2Fscore%2Fmutants.json" alt="Mutation score"/></a>
   <a href="https://dashboard.stryker-mutator.io/reports/github.com/rgdevment/LinkUnbound/main"><img src="https://img.shields.io/endpoint?style=flat-square&label=window%20logic&url=https%3A%2F%2Fbadge-api.stryker-mutator.io%2Fgithub.com%2Frgdevment%2FLinkUnbound%2Fmain" alt="Window mutation score"/></a>
   <a href="https://sonarcloud.io/summary/overall?id=rgdevment_LinkUnbound"><img src="https://img.shields.io/sonar/coverage/rgdevment_LinkUnbound?server=https%3A%2F%2Fsonarcloud.io&style=flat-square&logo=sonarcloud&label=Coverage" alt="Coverage"/></a>
 </p>

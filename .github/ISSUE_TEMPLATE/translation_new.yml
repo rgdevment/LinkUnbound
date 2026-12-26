@@ -7,7 +7,7 @@ body:
       value: |
         English or Spanish, whichever you prefer. You do not need to know how to code: a
         translation is a folder of text files, and the
-        [translation guide](https://github.com/rgment-dev/LinkUnbound/blob/main/TRANSLATING.md)
+        [translation guide](https://github.com/rgment-dev/Tabear/blob/main/TRANSLATING.md)
         shows how to write it and send it from the GitHub website, step by step.
 
         Every pull request starts from an issue, and this is the one for a new language: it tells

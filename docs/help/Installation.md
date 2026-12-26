@@ -21,7 +21,7 @@ The Windows Package Manager takes the same installer from GitHub Releases, check
 
 ### Standalone installer
 
-Download the `.exe` from [GitHub Releases](https://github.com/rgment-dev/LinkUnbound/releases/latest) and run it. The installer:
+Download the `.exe` from [GitHub Releases](https://github.com/rgment-dev/Tabear/releases/latest) and run it. The installer:
 
 1. registers TaBear as a browser Windows can offer,
 2. starts it, so it is already in the tray,
@@ -56,7 +56,7 @@ brew install --cask rgment-dev/tap/tabear-beta
 
 ### Disk image
 
-Download the `.dmg` from [GitHub Releases](https://github.com/rgment-dev/LinkUnbound/releases/latest). There are two:
+Download the `.dmg` from [GitHub Releases](https://github.com/rgment-dev/Tabear/releases/latest). There are two:
 
 | File | For |
 | :-- | :-- |
@@ -71,7 +71,7 @@ Open the image and **drag TaBear to Applications**. Then open it from Applicatio
 
 ### `.deb` or `.rpm` package
 
-Download the package for your system and your machine from [GitHub Releases](https://github.com/rgment-dev/LinkUnbound/releases/latest):
+Download the package for your system and your machine from [GitHub Releases](https://github.com/rgment-dev/Tabear/releases/latest):
 
 | File | For |
 | :-- | :-- |
@@ -99,7 +99,7 @@ The package manager pulls in what TaBear needs, and TaBear shows up in your app 
 - **The tray icon** is a StatusNotifierItem. Plasma shows it; GNOME needs the AppIndicator extension, which Ubuntu brings turned on. Without it TaBear still works, and you open it from the app list.
 - **NVIDIA's driver:** if the settings window comes up black, start TaBear with `LINKUNBOUND_SAFE_GRAPHICS=1` (see [[Troubleshooting|Troubleshooting#linux]]).
 
-Linux support is new and has only been tested in virtual machines: Ubuntu 24.04 and 26.04, Debian 13 and Fedora with KDE Plasma, on GNOME and KDE with Wayland and X11. Real hardware and other desktops may still hold surprises, so tell us how it goes: [report a bug](https://github.com/rgment-dev/LinkUnbound/issues/new?template=bug_report.yml) or [ask a question](https://github.com/rgment-dev/LinkUnbound/issues/new?template=question.yml).
+Linux support is new and has only been tested in virtual machines: Ubuntu 24.04 and 26.04, Debian 13 and Fedora with KDE Plasma, on GNOME and KDE with Wayland and X11. Real hardware and other desktops may still hold surprises, so tell us how it goes: [report a bug](https://github.com/rgment-dev/Tabear/issues/new?template=bug_report.yml) or [ask a question](https://github.com/rgment-dev/Tabear/issues/new?template=question.yml).
 
 ## After installing
 

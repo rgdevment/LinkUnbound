@@ -4,8 +4,8 @@ Abre la ventana de ajustes con doble clic en el ícono de la bandeja (o de la ba
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browsers-es-light.png" alt="La ventana de ajustes en la página Navegadores: los navegadores en el orden del selector, cada uno con sus perfiles, sus teclas y su interruptor"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-browsers-es-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-browsers-es-light.png" alt="La ventana de ajustes en la página Navegadores: los navegadores en el orden del selector, cada uno con sus perfiles, sus teclas y su interruptor"/>
   </picture>
 </p>
 
@@ -25,8 +25,8 @@ Si el sistema le está enviando los enlaces a TaBear, y el botón para lograrlo.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-defaults-es-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-defaults-es-light.png" alt="Ajustes › Predeterminadas en Windows: el estado arriba con su botón, y qué abre hoy los enlaces, las páginas web guardadas y los tipos opcionales"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-defaults-es-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-defaults-es-light.png" alt="Ajustes › Predeterminadas en Windows: el estado arriba con su botón, y qué abre hoy los enlaces, las páginas web guardadas y los tipos opcionales"/>
   </picture>
 </p>
 

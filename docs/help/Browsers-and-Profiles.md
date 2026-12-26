@@ -6,8 +6,8 @@ On start, TaBear asks the system which browsers are installed: the registry on W
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browsers-en-light.png" alt="Settings › Browsers: Chrome, Edge and Firefox in the picker's order, each with its handle, its profiles and keys, and its switch"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-browsers-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-browsers-en-light.png" alt="Settings › Browsers: Chrome, Edge and Firefox in the picker's order, each with its handle, its profiles and keys, and its switch"/>
   </picture>
 </p>
 
@@ -39,8 +39,8 @@ The picker uses short names: *Google Chrome* shows as *Chrome*. In Settings you 
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browser-en-dark.png"/>
-    <img src="https://raw.githubusercontent.com/rgment-dev/LinkUnbound/main/resources/assets/screenshots/settings-browser-en-light.png" alt="Google Chrome's screen: its switch and its name in the picker, its four profiles with their handles, the default and the keys, «New profile» and the advanced options"/>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-browser-en-dark.png"/>
+    <img src="https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/settings-browser-en-light.png" alt="Google Chrome's screen: its switch and its name in the picker, its four profiles with their handles, the default and the keys, «New profile» and the advanced options"/>
   </picture>
 </p>
 

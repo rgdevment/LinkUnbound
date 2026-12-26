@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 pub const BASES: [&str; 3] = [
     "https://www.tabear.app/update/",
     "https://rgment.dev/update/tabear/",
-    "https://raw.githubusercontent.com/rgment-dev/LinkUnbound/manifest/",
+    "https://raw.githubusercontent.com/rgment-dev/Tabear/manifest/",
 ];
 
 const LAST_RESORT: &str = BASES[2];
