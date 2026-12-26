@@ -2,7 +2,7 @@
   "name": "linkunbound",
   "private": true,
   "packageManager": "pnpm@12.29.0",
-  "repository": "github:rgment-dev/TaBear",
+  "repository": "github:rgment-dev/Tabear",
   "devDependencies": {
     "js-yaml": "^5.6.0",
     "markdownlint-cli2": "^0.24.2"

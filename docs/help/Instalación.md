@@ -21,7 +21,7 @@ El administrador de paquetes de Windows toma el mismo instalador de GitHub Relea
 
 ### Instalador independiente
 
-Descarga el `.exe` desde [GitHub Releases](https://github.com/rgment-dev/TaBear/releases/latest) y ejecútalo. El instalador:
+Descarga el `.exe` desde [GitHub Releases](https://github.com/rgment-dev/Tabear/releases/latest) y ejecútalo. El instalador:
 
 1. registra TaBear como un navegador que Windows puede ofrecer,
 2. lo inicia, así que ya queda en la bandeja del sistema,
@@ -56,7 +56,7 @@ brew install --cask rgment-dev/tap/tabear-beta
 
 ### Imagen de disco
 
-Descarga el `.dmg` desde [GitHub Releases](https://github.com/rgment-dev/TaBear/releases/latest). Hay dos:
+Descarga el `.dmg` desde [GitHub Releases](https://github.com/rgment-dev/Tabear/releases/latest). Hay dos:
 
 | Archivo | Para |
 | :-- | :-- |
@@ -71,7 +71,7 @@ Abre la imagen y **arrastra TaBear a Aplicaciones**. Luego ábrelo desde Aplicac
 
 ### Paquete `.deb` o `.rpm`
 
-Descarga el paquete de tu sistema y de tu máquina desde [GitHub Releases](https://github.com/rgment-dev/TaBear/releases/latest):
+Descarga el paquete de tu sistema y de tu máquina desde [GitHub Releases](https://github.com/rgment-dev/Tabear/releases/latest):
 
 | Archivo | Para |
 | :-- | :-- |
@@ -99,7 +99,7 @@ El gestor de paquetes trae lo que TaBear necesita, y TaBear aparece en tu lista 
 - **El ícono de la bandeja** es un StatusNotifierItem. Plasma lo muestra; GNOME necesita la extensión AppIndicator, que Ubuntu trae activada. Sin ella TaBear funciona igual, y lo abres desde la lista de apps.
 - **Driver de NVIDIA:** si la ventana de ajustes sale negra, abre TaBear con `LINKUNBOUND_SAFE_GRAPHICS=1` (mira [[Solución de problemas|Solución-de-problemas#linux]]).
 
-Linux es nuevo y solo se ha probado en máquinas virtuales: Ubuntu 24.04 y 26.04, Debian 13 y Fedora con KDE Plasma, en GNOME y KDE con Wayland y X11. En hardware real y en otros escritorios todavía puede haber sorpresas, así que cuéntanos cómo te va: [informa un error](https://github.com/rgment-dev/TaBear/issues/new?template=bug_report.yml) o [haz una pregunta](https://github.com/rgment-dev/TaBear/issues/new?template=question.yml).
+Linux es nuevo y solo se ha probado en máquinas virtuales: Ubuntu 24.04 y 26.04, Debian 13 y Fedora con KDE Plasma, en GNOME y KDE con Wayland y X11. En hardware real y en otros escritorios todavía puede haber sorpresas, así que cuéntanos cómo te va: [informa un error](https://github.com/rgment-dev/Tabear/issues/new?template=bug_report.yml) o [haz una pregunta](https://github.com/rgment-dev/Tabear/issues/new?template=question.yml).
 
 ## Después de instalar
 

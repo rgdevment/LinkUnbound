@@ -28,7 +28,7 @@ The file is asked for at these addresses, in order, until one answers with a fee
 1. your own source, if you set one (below);
 2. `www.tabear.app/update/`, on Cloudflare, which redirects to GitHub;
 3. `rgment.dev/update/tabear/`, also on Cloudflare, which redirects to GitHub;
-4. `raw.githubusercontent.com/rgment-dev/TaBear/manifest/`, on GitHub;
+4. `raw.githubusercontent.com/rgment-dev/Tabear/manifest/`, on GitHub;
 5. any address a signed feed announced earlier.
 
 Each of them sees your IP address and the version of TaBear, nothing else. If one is down, the next is asked; if all are, TaBear tries later.
@@ -66,10 +66,10 @@ On a Mac with Homebrew, the `tabear-beta` cask follows pre-releases too.
 | :-- | :-- |
 | *Install it from Microsoft Store: this copy cannot do it on its own* | Open the Store › Library › Get updates |
 | *Move TaBear to Applications and open it from there; it cannot update from the disk image* | Drag it to Applications first |
-| *This copy cannot replace itself* | Download the new version from [Releases](https://github.com/rgment-dev/TaBear/releases/latest) and install it by hand |
-| *This copy was not installed from the .deb or .rpm package, so it cannot update itself; download the package from the web* (Linux) | Install the `.deb` or `.rpm` from [Releases](https://github.com/rgment-dev/TaBear/releases/latest) as in [Installation](Installation#linux-beta); from then on it updates itself |
+| *This copy cannot replace itself* | Download the new version from [Releases](https://github.com/rgment-dev/Tabear/releases/latest) and install it by hand |
+| *This copy was not installed from the .deb or .rpm package, so it cannot update itself; download the package from the web* (Linux) | Install the `.deb` or `.rpm` from [Releases](https://github.com/rgment-dev/Tabear/releases/latest) as in [Installation](Installation#linux-beta); from then on it updates itself |
 | *That version is no longer offered; 2.x is* | A newer version came out in the meantime; press Update again |
-| *The update downloaded but did not install. If your system never asked for your password, download the package from the web and open it with your software installer* (Linux) | Download the `.deb` or `.rpm` from [Releases](https://github.com/rgment-dev/TaBear/releases/latest) and open it with your software installer, or install it from a terminal as in [Installation](Installation#linux-beta) |
-| *The update did not go through* | Try again; if it keeps failing, install by hand and [report it](https://github.com/rgment-dev/TaBear/issues/new) |
+| *The update downloaded but did not install. If your system never asked for your password, download the package from the web and open it with your software installer* (Linux) | Download the `.deb` or `.rpm` from [Releases](https://github.com/rgment-dev/Tabear/releases/latest) and open it with your software installer, or install it from a terminal as in [Installation](Installation#linux-beta) |
+| *The update did not go through* | Try again; if it keeps failing, install by hand and [report it](https://github.com/rgment-dev/Tabear/issues/new) |
 
 The Store version arrives when Microsoft's certification lets it through, which may be a few days after the GitHub release.

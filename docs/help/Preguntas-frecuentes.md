@@ -7,7 +7,7 @@ Una aplicación pequeña que se convierte en tu navegador predeterminado y luego
 Para cualquiera con más de un navegador o perfil: trabajo y personal, la cuenta de un cliente, un navegador para desarrollar y otro para todo lo demás. Si alguna vez un enlace de Teams se te abrió en el perfil equivocado, es para ti.
 
 **¿Es gratis?**
-Sí. Libre y de código abierto bajo la GPL-3.0. Sin versión premium, sin suscripción, sin nada guardado bajo llave, y eso incluye usarlo en toda una empresa. Solo redistribuirlo dentro de un producto propio necesita [otros términos](https://github.com/rgment-dev/TaBear/blob/main/COMMERCIAL.md).
+Sí. Libre y de código abierto bajo la GPL-3.0. Sin versión premium, sin suscripción, sin nada guardado bajo llave, y eso incluye usarlo en toda una empresa. Solo redistribuirlo dentro de un producto propio necesita [otros términos](https://github.com/rgment-dev/Tabear/blob/main/COMMERCIAL.md).
 
 **¿Rastrea lo que navego?**
 No. Los enlaces se reparten en memoria y nunca se registran. Una dirección solo llega al disco dentro de una regla que pediste recordar para esa dirección exacta. Consulta [[Privacidad]].
@@ -46,7 +46,7 @@ En el selector: `1`–`9` y luego letras para elegir, las flechas y `Enter` para
 No viene incluido, a propósito: no hay nube. Las reglas son un archivo de texto (`rules.json`); puedes copiarlo a otro equipo con TaBear cerrado. En otro sistema, las reglas de aplicación pueden no coincidir, porque las aplicaciones se nombran distinto en Windows, macOS y Linux.
 
 **¿Funciona en Linux?**
-Sí, en beta: con GNOME o KDE Plasma, en Wayland o X11, desde un paquete `.deb` o `.rpm`. Por ahora solo se ha probado en máquinas virtuales (Ubuntu 24.04 y 26.04, Debian 13 y Fedora con KDE Plasma), así que en hardware real algo todavía puede sorprenderte; si pasa, [cuéntanos](https://github.com/rgment-dev/TaBear/issues/new?template=bug_report.yml). En Wayland tu escritorio decide dónde se abre el selector, porque Wayland no les deja a las apps ubicar sus ventanas. Consulta [[Instalación|Instalación#linux-beta]].
+Sí, en beta: con GNOME o KDE Plasma, en Wayland o X11, desde un paquete `.deb` o `.rpm`. Por ahora solo se ha probado en máquinas virtuales (Ubuntu 24.04 y 26.04, Debian 13 y Fedora con KDE Plasma), así que en hardware real algo todavía puede sorprenderte; si pasa, [cuéntanos](https://github.com/rgment-dev/Tabear/issues/new?template=bug_report.yml). En Wayland tu escritorio decide dónde se abre el selector, porque Wayland no les deja a las apps ubicar sus ventanas. Consulta [[Instalación|Instalación#linux-beta]].
 
 **¿En qué idiomas está?**
 Inglés y español, elegido automáticamente según tu sistema o en **Ajustes › Aplicación**. ¿Quieres agregar el tuyo? Consulta [[Cómo ayudar|Cómo-ayudar]].
@@ -58,7 +58,7 @@ En `%USERPROFILE%\.tabear\` en Windows, en `~/Library/Application Support/LinkUn
 Está firmado con un certificado autofirmado, porque los de confianza cuestan cientos de dólares al año. Instálalo desde Microsoft Store para evitarla. Consulta [[Instalación]].
 
 **¿En qué se diferencia de otros selectores de navegador?**
-Una sola aplicación para Windows, macOS *y* Linux, reglas según la aplicación de donde vino el enlace (no solo la dirección), perfiles detectados por sí solos y actualizaciones automáticas firmadas, todo sin escribir un archivo de configuración. El [README](https://github.com/rgment-dev/TaBear#alternatives) enumera las alternativas con honestidad, por si otra te queda mejor.
+Una sola aplicación para Windows, macOS *y* Linux, reglas según la aplicación de donde vino el enlace (no solo la dirección), perfiles detectados por sí solos y actualizaciones automáticas firmadas, todo sin escribir un archivo de configuración. El [README](https://github.com/rgment-dev/Tabear#alternatives) enumera las alternativas con honestidad, por si otra te queda mejor.
 
 **¿Quién lo hace?**
 Un desarrollador independiente, [@rgment-dev](https://github.com/rgment-dev), que también hace [Tisty](https://www.tisty.app/) y [CoPanda](https://www.copanda.app/). Sin empresa, sin inversionistas.

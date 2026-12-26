@@ -2,7 +2,7 @@
 
 A rule tells TaBear *"links like this one always open there"*, so it stops asking. You make them from the [[picker|The-Picker]] while you work, or from **Settings › Rules** before you need them.
 
-![The Rules page: the rules in groups, in the order they win, with the field to search them or test a link on top](https://raw.githubusercontent.com/rgment-dev/TaBear/main/resources/assets/store/screenshots/en/03-rules.png)
+![The Rules page: the rules in groups, in the order they win, with the field to search them or test a link on top](https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/store/screenshots/en/03-rules.png)
 
 ## The reaches
 

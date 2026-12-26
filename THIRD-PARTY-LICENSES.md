@@ -2,7 +2,7 @@
 
 <!-- Written by `pnpm run notices`. Do not edit by hand. -->
 
-Every crate in [THIRD-PARTY-BUNDLED.md](https://github.com/rgment-dev/TaBear/blob/main/THIRD-PARTY-BUNDLED.md)
+Every crate in [THIRD-PARTY-BUNDLED.md](https://github.com/rgment-dev/Tabear/blob/main/THIRD-PARTY-BUNDLED.md)
 comes with the licence text it ships, or, when it ships none, the text of the licence it declares.
 Each text appears once, under the crates that carry it: 238 texts for 375 crates.
 

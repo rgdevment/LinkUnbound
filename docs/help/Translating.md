@@ -1,6 +1,6 @@
 # Translating TaBear
 
-> Source of truth: [TRANSLATING.md](https://github.com/rgment-dev/TaBear/blob/main/TRANSLATING.md) in the repository. This page says the same.
+> Source of truth: [TRANSLATING.md](https://github.com/rgment-dev/Tabear/blob/main/TRANSLATING.md) in the repository. This page says the same.
 
 You can bring TaBear to your language, or fix a translation that reads
 wrong, **without writing any code**. A translation is a folder of text files,
@@ -21,14 +21,14 @@ You do not need to install anything, and translating never touches code.
 
 ## The folder
 
-Every language is a **folder** in [`locales`](https://github.com/rgment-dev/TaBear/tree/main/locales), named after the language
+Every language is a **folder** in [`locales`](https://github.com/rgment-dev/Tabear/tree/main/locales), named after the language
 code: `es` for Spanish, `pt-BR` for Brazilian Portuguese, `es-CL` for Chilean
 Spanish. Find your code in the
 [list of language tags](https://en.wikipedia.org/wiki/IETF_language_tag#List_of_common_primary_language_subtags);
 a plain two-letter code (`de`, `fr`, `it`) is right unless your language needs a
 regional version.
 
-**The whole job is: copy the [`locales/en`](https://github.com/rgment-dev/TaBear/tree/main/locales/en) folder as
+**The whole job is: copy the [`locales/en`](https://github.com/rgment-dev/Tabear/tree/main/locales/en) folder as
 `locales/<your code>` and translate what is inside.** A new folder in `locales`
 adds the language to the picker in Settings; nothing else is needed.
 
@@ -47,7 +47,7 @@ Inside, the folder has these files:
 
 A file named `<name>.<platform>.json`, like `settings.macos.json`, is a variant: it repeats some keys of `<name>.json` with the wording for that system, and only those keys. Translate it like the others.
 
-The [`en`](https://github.com/rgment-dev/TaBear/tree/main/locales/en) folder is the reference: if a file is added there later,
+The [`en`](https://github.com/rgment-dev/Tabear/tree/main/locales/en) folder is the reference: if a file is added there later,
 every language gets the same one.
 
 **Every file must exist** in your folder, even if you translate only a few lines
@@ -128,7 +128,7 @@ say comes from it.
 ## Start from an issue
 
 Every pull request starts from an open issue, and a check looks for the link.
-[Open one](https://github.com/rgment-dev/TaBear/issues/new/choose): **New
+[Open one](https://github.com/rgment-dev/Tabear/issues/new/choose): **New
 translation** for a language, or **Translation fix** for a wording. It takes a
 minute, tells everybody what you are working on, and you do not need to wait for
 an answer. Keep its number for the pull request.
@@ -139,11 +139,11 @@ You need nothing on your computer: a browser and your GitHub account.
 
 ### A new language
 
-1. Open the [`locales/en`](https://github.com/rgment-dev/TaBear/tree/main/locales/en) folder. You will copy its files one by
+1. Open the [`locales/en`](https://github.com/rgment-dev/Tabear/tree/main/locales/en) folder. You will copy its files one by
    one: `meta.json` first, then those in `app` and `shell`.
 2. Open the first file and copy its whole text with the copy button above the
    file (the two overlapping squares).
-3. Go back to [`locales`](https://github.com/rgment-dev/TaBear/tree/main/locales) and choose **Add file → Create new file**.
+3. Go back to [`locales`](https://github.com/rgment-dev/Tabear/tree/main/locales) and choose **Add file → Create new file**.
 4. In the name box type `locales/`, your code and the file's path, for example
    `locales/de/meta.json`. Each `/` you type makes a folder, so
    `locales/de/app/settings.json` creates `de` and `app` on its own.
@@ -186,7 +186,7 @@ issue alone is enough.
 
 ### The first time you contribute
 
-Every contributor signs a one-time agreement ([CLA](https://github.com/rgment-dev/TaBear/blob/main/CLA.md)). A bot comments on
+Every contributor signs a one-time agreement ([CLA](https://github.com/rgment-dev/Tabear/blob/main/CLA.md)). A bot comments on
 your pull request with the sentence to reply with; it takes a minute, and your
 translation stays yours (you keep the copyright).
 
@@ -251,7 +251,7 @@ will help.
 - **Do not put configuration or notes of any tool** in the pull request, only the
   translation.
 - Your translation is released under the project's licence; see
-  [License and CLA](https://github.com/rgment-dev/TaBear/blob/main/CONTRIBUTING.md#license-and-cla).
+  [License and CLA](https://github.com/rgment-dev/Tabear/blob/main/CONTRIBUTING.md#license-and-cla).
 
 Thank you. A translation is the most useful thing a person who does not code can
 give to TaBear.

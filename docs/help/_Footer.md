@@ -1,1 +1,1 @@
-TaBear — libre, de código abierto y local · free, open source and local. [Repositorio · Repository](https://github.com/rgment-dev/TaBear) · [Versiones · Releases](https://github.com/rgment-dev/TaBear/releases) · [Reportes · Issues](https://github.com/rgment-dev/TaBear/issues)
+TaBear — libre, de código abierto y local · free, open source and local. [Repositorio · Repository](https://github.com/rgment-dev/Tabear) · [Versiones · Releases](https://github.com/rgment-dev/Tabear/releases) · [Reportes · Issues](https://github.com/rgment-dev/Tabear/issues)

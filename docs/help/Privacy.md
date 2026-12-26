@@ -1,10 +1,10 @@
 # Privacy
 
-**Everything stays on your computer.** TaBear has no account, no ads and no server that receives your data. Today it sends no usage statistics, and if that ever changes it will ask you first. The links you open never leave your machine. You don't have to take what it does today on trust: the code is [open](https://github.com/rgment-dev/TaBear), and you can watch its network traffic yourself.
+**Everything stays on your computer.** TaBear has no account, no ads and no server that receives your data. Today it sends no usage statistics, and if that ever changes it will ask you first. The links you open never leave your machine. You don't have to take what it does today on trust: the code is [open](https://github.com/rgment-dev/Tabear), and you can watch its network traffic yourself.
 
-![Nothing leaves your computer: no accounts, no subscriptions, no telemetry](https://raw.githubusercontent.com/rgment-dev/TaBear/main/resources/assets/store/screenshots/en/06-private.png)
+![Nothing leaves your computer: no accounts, no subscriptions, no telemetry](https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/store/screenshots/en/06-private.png)
 
-This page is the short version. The full policy is [PRIVACY.md](https://github.com/rgment-dev/TaBear/blob/main/PRIVACY.md) in the repository.
+This page is the short version. The full policy is [PRIVACY.md](https://github.com/rgment-dev/Tabear/blob/main/PRIVACY.md) in the repository.
 
 ## What it keeps
 

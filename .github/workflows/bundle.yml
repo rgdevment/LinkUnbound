@@ -239,7 +239,7 @@ jobs:
         shell: bash
         run: |
           curl -fsSL --retry 3 -o trial/published.exe \
-            "https://github.com/rgment-dev/TaBear/releases/download/v$PUBLISHED/tabear-installer-$PUBLISHED-windows-x86_64.exe"
+            "https://github.com/rgment-dev/Tabear/releases/download/v$PUBLISHED/tabear-installer-$PUBLISHED-windows-x86_64.exe"
           echo "$PUBLISHED_SHA256 *trial/published.exe" | sha256sum --check --strict
 
       - name: Install, update and remove

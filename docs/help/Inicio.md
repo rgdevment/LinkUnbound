@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/rgment-dev/TaBear/main/app/src-tauri/icons/128x128.png" width="110" height="110" alt="TaBear"/>
+  <img src="https://raw.githubusercontent.com/rgment-dev/Tabear/main/app/src-tauri/icons/128x128.png" width="110" height="110" alt="TaBear"/>
 </p>
 
 <h1 align="center">El wiki de TaBear</h1>
@@ -16,7 +16,7 @@ TaBear se convierte en el navegador predeterminado y luego **te pregunta a ti**.
 
 Funciona en **Windows**, **macOS** y **Linux**, es gratuito y de código abierto, y los enlaces que abres nunca salen de tu equipo.
 
-![Un enlace en un chat abre el selector, con Chrome, Edge y Firefox y sus perfiles, Brave y Zen, y se elige el perfil del trabajo](https://raw.githubusercontent.com/rgment-dev/TaBear/main/resources/assets/screenshots/picker-hero-es.webp)
+![Un enlace en un chat abre el selector, con Chrome, Edge y Firefox y sus perfiles, Brave y Zen, y se elige el perfil del trabajo](https://raw.githubusercontent.com/rgment-dev/Tabear/main/resources/assets/screenshots/picker-hero-es.webp)
 
 ## En 30 segundos
 
@@ -59,4 +59,4 @@ Detrás de TaBear no hay una empresa. Es un desarrollador que se cansó de que e
 
 ---
 
-TaBear es libre y de código abierto bajo la GPL-3.0. El código, los reportes y las versiones están en el [repositorio principal](https://github.com/rgment-dev/TaBear), y la página del proyecto es [tabear.app](https://www.tabear.app/).
+TaBear es libre y de código abierto bajo la GPL-3.0. El código, los reportes y las versiones están en el [repositorio principal](https://github.com/rgment-dev/Tabear), y la página del proyecto es [tabear.app](https://www.tabear.app/).

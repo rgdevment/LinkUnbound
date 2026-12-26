@@ -37,7 +37,7 @@ Closing the settings window never stops TaBear; only **Exit** in the tray menu d
 2. Check it isn't **hidden**, or use **Show all** to bring back to the picker everything you hid.
 3. If the system doesn't register it (portable browsers, development builds), **Add a browser** by hand. See [[Browsers and profiles|Browsers-and-Profiles]].
 
-If a well-known browser isn't detected, [open an issue](https://github.com/rgment-dev/TaBear/issues/new) with its name and version.
+If a well-known browser isn't detected, [open an issue](https://github.com/rgment-dev/Tabear/issues/new) with its name and version.
 
 ## A profile is missing, or wrong
 
@@ -126,7 +126,7 @@ To see which one you're using, run `echo $XDG_SESSION_TYPE`. Where your distribu
 1. Open **Settings › Maintenance › If something goes wrong** and press **Show report**.
 2. **Save report…**, inside the report, writes one plain text file, in English, with TaBear's version, your system, the registration status, your browsers, preferences, rules and the recent errors. **It doesn't contain the addresses you visit.** The message on screen says where it was saved. If you'd rather paste it, use **Copy report**.
 3. Read it: it's plain text. It names the sites you have rules for; remove anything you'd rather not share.
-4. [Open an issue](https://github.com/rgment-dev/TaBear/issues/new) and attach it.
+4. [Open an issue](https://github.com/rgment-dev/Tabear/issues/new) and attach it.
 
 In the issue, tell us:
 
@@ -135,4 +135,4 @@ In the issue, tell us:
 - what you did, what you expected, and what happened instead;
 - the app the link came from, and the browser you expected.
 
-For security problems, don't open a public issue: see [SECURITY.md](https://github.com/rgment-dev/TaBear/blob/main/SECURITY.md).
+For security problems, don't open a public issue: see [SECURITY.md](https://github.com/rgment-dev/Tabear/blob/main/SECURITY.md).

@@ -153,7 +153,7 @@ say comes from it.
 ## Start from an issue
 
 Every pull request starts from an open issue, and a check looks for the link.
-[Open one](https://github.com/rgment-dev/TaBear/issues/new/choose): **New
+[Open one](https://github.com/rgment-dev/Tabear/issues/new/choose): **New
 translation** for a language, or **Translation fix** for a wording. It takes a
 minute, tells everybody what you are working on, and you do not need to wait for
 an answer. Keep its number for the pull request.
@@ -218,7 +218,7 @@ folder at once, which makes a new language easier than file by file. You need
 nothing on your computer.
 
 1. Sign in to GitHub and open the
-   [project page](https://github.com/rgment-dev/TaBear).
+   [project page](https://github.com/rgment-dev/Tabear).
 2. Press the `.` (period) key. The editor opens with the project's files on the
    left. You can also change `github.com` to `github.dev` in the address.
 3. **A new language:** right-click [`locales/en`](locales/en), choose **Copy**,
@@ -244,7 +244,7 @@ The **Locales** check and the agreement below work the same whichever way you ch
 If you already use git and have [Node](https://nodejs.org) 22 or newer, one
 command makes the folder and checks your work each time you save.
 
-1. [Fork the project](https://github.com/rgment-dev/TaBear/fork), clone your
+1. [Fork the project](https://github.com/rgment-dev/Tabear/fork), clone your
    fork and make a branch from the latest `main`, such as `feat/german`.
 2. In the project folder, run:
 
